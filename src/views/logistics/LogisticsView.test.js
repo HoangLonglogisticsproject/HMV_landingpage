@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { StrictMode, act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { TestRouter } from '@/test/TestRouter';
 import { logisticsServicesData } from '@/data/logisticsServices';
 import { LogisticsView } from './LogisticsView.jsx';
 
@@ -27,7 +27,7 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
 });
-const render = lang => act(() => root.render(h(MemoryRouter, null, h(LogisticsView, { lang }))));
+const render = lang => act(() => root.render(h(TestRouter, null, h(LogisticsView, { lang }))));
 const { dangerousGoods, crossBorder } = logisticsServicesData;
 
 test('the page sections, in both languages', async () => {
@@ -58,7 +58,7 @@ test('a gallery photo is a button that opens it in a modal dialog; closing gives
 });
 
 test('under StrictMode the dialog stays open: the close event of the replayed effect is ignored', async () => {
-  await act(() => root.render(h(StrictMode, null, h(MemoryRouter, null, h(LogisticsView, { lang: 'en' })))));
+  await act(() => root.render(h(StrictMode, null, h(TestRouter, null, h(LogisticsView, { lang: 'en' })))));
   await act(() => container.querySelector('.dg-img-thumb').click());
   await act(() => new Promise(resolve => setTimeout(resolve, 20)));
   assert.ok(container.querySelector('dialog.pack-lightbox')?.open);

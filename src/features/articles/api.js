@@ -97,7 +97,7 @@ async function fetchArticle(get, slug, locale) {
 }
 
 // CMS slugs differ per locale, so a slug may belong to the other language (a shared link, a switch, or the
-// locale-free Vite URL). Resolve it through `alternates`; never show the other language's content on its own.
+// an English-slug URL). Resolve it through `alternates`; never show the other language's content on its own.
 // `redirect.to` is an English key path (/blog/<slug>); each adapter localizes it.
 /** @returns {Promise<ArticleResolution>} */
 export async function resolveArticle(get, { slug, lang }) {

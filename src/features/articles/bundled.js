@@ -1,5 +1,5 @@
 // Bundled EcoNews articles (data/articles.js) in the view shape the CMS client returns (api.js).
-// Pure, no hooks or transport: shared by the Vite hooks (hooks.js) and the Next.js routes.
+// Pure, no hooks or transport: used by the Next.js routes (src/next/content.ts, src/next/article.tsx).
 import { photos } from '@/data/hmv';
 import { articles, articleSlug, findArticle } from '@/data/articles';
 import { cassavaEvidence } from '@/data/cassavaEvidence';
@@ -71,13 +71,4 @@ export const listBundledArticles = (lang, { pageSize }) => ({
 export function bundledArticle(slug, lang) {
   const a = findArticle(slug);
   return a ? staticView(a, lang) : null;
-}
-
-// MIGRATION-ONLY (Vite): URLs are locale-free, so one canonical (English) slug serves both languages. Next.js resolves
-// slugs per locale (src/next/article.tsx).
-export function resolveBundledArticle(slug, lang) {
-  const a = findArticle(slug);
-  if (!a) return { status: 'redirect', to: '/insights' };
-  if (articleSlug(a) !== slug) return { status: 'redirect', to: `/blog/${articleSlug(a)}` };
-  return { status: 'ready', article: staticView(a, lang) };
 }

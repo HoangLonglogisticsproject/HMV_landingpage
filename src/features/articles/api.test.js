@@ -2,10 +2,10 @@ import { test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { fetchArticleIndex, fetchArticles, resolveArticle } from './api.js';
-import { browserCms } from '../../app/cms.js';
+import { testCms } from '../../test/cmsTransport.js';
 
-// The browser transport (src/app/cms.js) against a mocked global fetch.
-const get = browserCms();
+// The test transport (src/test/cmsTransport.js) against a mocked global fetch.
+const get = testCms();
 
 // Shapes follow CMS_HMV docs/api/openapi-spec.json (PublicArticleSummary / PublicArticle / ErrorResponse).
 const summary = (over = {}) => ({
@@ -33,12 +33,11 @@ function mockFetch(routes) {
   return calls;
 }
 
-test('list: exact public URL, no credentials, no custom headers', async () => {
+test('list: exact public URL, no custom headers', async () => {
   const calls = mockFetch({ '/api/v1/public/articles?locale=en&pageSize=3': { items: [summary()], page: 1, pageSize: 3, total: 1 } });
   await fetchArticles(get, { locale: 'en', pageSize: 3 });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, '/api/v1/public/articles?locale=en&pageSize=3');
-  assert.equal(calls[0].init.credentials, 'omit');
   assert.deepEqual(calls[0].init.headers, { Accept: 'application/json' });
 });
 
@@ -107,7 +106,6 @@ test('detail: found in the requested locale', async () => {
   assert.equal(r.article.description, 'SEO description');
   assert.deepEqual(r.article.content, detail().content);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].init.credentials, 'omit');
 });
 
 test('detail: seo.description null falls back to the excerpt', async () => {

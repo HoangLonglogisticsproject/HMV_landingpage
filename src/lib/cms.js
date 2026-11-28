@@ -1,6 +1,6 @@
 // HMV CMS public API contract (docs/cms-integration.md), shared by the transports and the response mappers.
 // A transport is `get(path, params) → Promise<body>` that rejects with `{ status }` (the HTTP status, 0 when the body
-// is malformed): the browser one in the Vite app (src/app/cms.js), a server one in Next.js (CMS PR). Mappers
+// is malformed): the server one of the Next.js app (src/next/cms.ts) and, in unit tests, src/test/cmsTransport.js. Mappers
 // (features/*/api.js) take the transport as an argument, so they never touch fetch, caching or the environment.
 // Plain .js with no aliases or import.meta so `node --test` can load it.
 

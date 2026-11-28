@@ -59,7 +59,8 @@ test('every image the pages import is a tracked WebP derivative; no original is 
   }
 });
 
-test('nothing in the source tree reaches into the private originals, and no loose image is left in the passion fruit folder root', () => {
+// Reads every file under src/: slow on a cold or networked disk, so more than the default 5 s.
+test('nothing in the source tree reaches into the private originals, and no loose image is left in the passion fruit folder root', { timeout: 30_000 }, () => {
   const root = path.resolve(import.meta.dirname, '../..');
   const files = fs.readdirSync(path.join(root, 'src'), { recursive: true }).filter(f => /\.(jsx?|tsx?|css)$/.test(f));
   assert.ok(files.length > 100);

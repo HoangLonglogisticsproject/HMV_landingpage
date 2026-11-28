@@ -39,13 +39,13 @@ for (const { key, lang, path } of URLS) {
     expect(h.description).toBeTruthy();
     expect(h.canonical).toBe(abs(path));
     expect(h.hreflang).toEqual(hreflangOf(key));
-    // This is the Next.js build, not the Vite SPA shell.
+    // The content is in the server HTML, not made by the browser.
     expect(html).toContain('/_next/static/');
     expect(html).not.toContain('<div id="root"></div>');
   });
 }
 
-// Spot checks of the visible copy (the full Vite/Next parity check compares every page).
+// Spot checks of the visible copy (the full check compares every page).
 const COPY = [
   { path: '/', h1: 'Rooted in the land.Connecting the world.', title: 'Vietnam Agricultural Sourcing & Supply Chain for Wholesale Buyers | HMV Global' },
   { path: '/vi', h1: 'Bám rễ từ đất lành.Vươn tầm ra thế giới.', title: 'Nguồn hàng nông sản Việt Nam & chuỗi cung ứng cho khách hàng B2B | HMV Global' },
@@ -108,7 +108,7 @@ test('internal links in Vietnamese pages point to Vietnamese URLs', async ({ req
   expect(hrefs).not.toContain('/about');
 });
 
-// Unknown URLs: a real 404 (not the SPA's 200), noindex, and the same chrome-less English 404 page as the Vite site,
+// Unknown URLs: a real 404 (not the SPA's 200), noindex, and a chrome-less English 404 page,
 // server-rendered (app/global-not-found.tsx). Unknown products and articles are not generated (dynamicParams = false).
 const NOT_FOUND = ['/this-page-does-not-exist', '/vi/trang-khong-ton-tai', '/about/extra', '/products/unknown', '/products/passion-fruit/wholesale', '/products/bananas/retail', '/vi/san-pham/chanh-day/foodservice', '/vi/san-pham/chuoi-cavendish/doi-tac-ban-le',
   '/vi/san-pham/unknown'];

@@ -1,8 +1,7 @@
 'use client';
 // Navigation port `@/lib/navigation`, Next.js implementation (tsconfig.json `paths`). Shared components import the
-// port, never this file; the Vite build maps the port to src/app/navigation.jsx (vite.config.js).
+// port, never this file (tsconfig.json `paths`; vitest.config.js resolves it to this file too).
 // Survives cleanup: components write English key paths and `Link` localizes them to the page's locale.
-// MIGRATION-ONLY: the `useSearchParams` re-export; after cleanup, import it from next/navigation directly.
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { delocalizePath, localeOf, localizePath, pageLocales, switchHref } from '@/i18n/routes';

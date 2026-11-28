@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { TestRouter } from '@/test/TestRouter';
 import { cassavaChina } from '@/data/cassavaChina.js';
 import { cassavaEvidence } from '@/data/cassavaEvidence.js';
 import { cassavaKorea } from '@/data/cassavaKorea.js';
@@ -84,7 +84,7 @@ for (const { name, View, c, lang, locale } of PAGES) {
 // commercial support, before the call to action. The EN/VI page is the product route's
 // body (ProductView), in the site's main element (SiteShell is the layout's).
 const cassava = products.find(p => p.id === 'dried-cassava-chips');
-const productPage = lang => () => h(MemoryRouter, null, h('main', null, h(ProductView, { lang, product: cassava })));
+const productPage = lang => () => h(TestRouter, null, h('main', null, h(ProductView, { lang, product: cassava })));
 const PROCUREMENT = [
   ...PAGES,
   { name: 'English', View: productPage('en'), c: productPages['dried-cassava-chips'].en, lang: 'en' },
@@ -206,7 +206,7 @@ for (const { name, View, c, lang } of PROCUREMENT) {
     stubDialog();
     const { evidence } = c.quality;
     const pages = [1, 2].map(n => ({ src: `/report-${n}.webp`, width: 1654, height: 2339 }));
-    await act(() => root.render(h(Quality, { quality: c.quality, reportPages: pages })));
+    await act(() => root.render(h(TestRouter, null, h(Quality, { quality: c.quality, reportPages: pages }))));
     const button = container.querySelector('#quality aside button');
     assert.equal(button.type, 'button');
     assert.equal(button.textContent, evidence.view);
@@ -219,7 +219,7 @@ for (const { name, View, c, lang } of PROCUREMENT) {
     assert.equal(close.getAttribute('aria-label'), evidence.close);
     assert.equal(document.activeElement, close);
     assert.deepEqual([...dialog.querySelectorAll('img')].map(i => [i.getAttribute('src'), i.alt, i.getAttribute('loading')]), [
-      ['/report-1.webp', `${evidence.name} · 1/2`, null],
+      ['/report-1.webp', `${evidence.name} · 1/2`, 'eager'],
       ['/report-2.webp', `${evidence.name} · 2/2`, 'lazy'],
     ]);
     assert.ok(dialog.textContent.includes(evidence.redacted));

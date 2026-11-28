@@ -76,6 +76,14 @@ test('unfinished browser downloads are refused: any folder, any letter case, eve
   assert.deepEqual(check(['docs/download-guide.md', 'src/data/partners.js']), []);
 });
 
+test('Git ignores unfinished downloads in any letter case, even on a case-sensitive file system', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  for (const file of ['a/Unconfirmed 1.crdownload', 'a/Unconfirmed 1.CRDOWNLOAD', 'b.CrDownload', 'c.part', 'c.PART', 'd.Part', 'e.download', 'e.DOWNLOAD', 'f.DownLoad']) {
+    // `check-ignore -q` exits 0 for an ignored path and 1 otherwise; the case-sensitive mode is Linux's.
+    assert.doesNotThrow(() => execFileSync('git', ['-c', 'core.ignorecase=false', 'check-ignore', '-q', file], { cwd: root, stdio: 'pipe' }), file);
+  }
+});
+
 test('a force-added file inside private-sources is refused in the index and in a commit', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'protected-private-'));
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, stdio: 'pipe' }).toString();

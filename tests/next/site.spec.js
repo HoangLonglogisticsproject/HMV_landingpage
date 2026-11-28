@@ -1,0 +1,89 @@
+// @ts-check
+import { test, expect } from '@playwright/test';
+
+/**
+ * Site-level checks that the retired Vite suite (tests/*.spec.js) held and the other Next.js suites do not: the contact form and
+ * its "draft prepared, never sent" copy, the footer, browser history, a hash deep link, and zero runtime errors on the key
+ * pages in both languages with every image loaded. Everything else the Vite suite covered is in the files beside this one
+ * (routes and SEO: next.spec.js; language: language-switch.desktop.spec.js; CMS: tests/next-cms; Trade Desk and Quick RFQ:
+ * trade-desk.spec.js, quick-rfq.spec.js, home-journey.spec.js).
+ */
+
+for (const [lang, path, noteWord] of [['en', '/contact', /draft/], ['vi', '/vi/contact', /bản nháp|email/i]]) {
+  test(`${lang} contact page: the inquiry form has its fields, and its copy says a draft is prepared, never that it was sent`, async ({ page }) => {
+    await page.goto(path);
+    const form = page.locator('form.inquiry-form');
+    await expect(form).toBeVisible();
+    for (const field of ['input[name="name"]', 'input[name="email"]', 'input[name="company"]', 'select[name="product"]', 'textarea[name="message"]'])
+      await expect(form.locator(field)).toBeAttached();
+    const text = (await page.locator('body').innerText()).toLowerCase();
+    expect(text).toMatch(noteWord);
+    expect(text).not.toMatch(/your (request|message|inquiry|email) (has been|was|is) sent/);
+    expect(text).not.toMatch(/(successfully|thank you).{0,40}sent/);
+  });
+}
+
+test('the footer carries the HMV Global identity and rights line', async ({ page }) => {
+  await page.goto('/about');
+  const footer = page.locator('footer').first();
+  await footer.scrollIntoViewIfNeeded();
+  await expect(footer).toBeVisible();
+  await expect(footer).toContainText(/HMV Global/i);
+  await expect(footer).toContainText(/All rights reserved/i);
+});
+
+test('browser back and forward keep the page identity', async ({ page }) => {
+  await page.goto('/');
+  await page.goto('/about');
+  await page.goto('/supply-chain');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.locator('h1').first()).toHaveText(/about hmv/i);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/supply-chain$/);
+  await expect(page.locator('h1').first()).toHaveText(/supply chain/i);
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('a hash deep link reaches its section: /supply-chain#commodities', async ({ page }) => {
+  await page.goto('/supply-chain#commodities');
+  const section = page.locator('#commodities');
+  await expect(section).toBeAttached();
+  await expect(page.locator('h1').first()).toBeAttached();
+  // The browser scrolls to the anchor on load: its section is in or near the first viewport after the jump.
+  await expect.poll(async () => section.evaluate(el => Math.abs(el.getBoundingClientRect().top)), { timeout: 5000 }).toBeLessThan(400);
+});
+
+// Key pages, English and Vietnamese: no uncaught error, no console error, the main landmark and one h1 present, every image
+// loaded (below the fold included: the images are made eager first).
+const SMOKE = [
+  ['/', /rooted in the land|connecting the world/i], ['/about', /about hmv/i], ['/supply-chain', /supply chain/i],
+  ['/trade-solutions', /trade solutions/i], ['/contact', /partner with us/i], ['/products/passion-fruit', /passion fruit/i],
+  ['/insights', /econews/i], ['/logistics', /specialized operational capabilities/i],
+];
+const harmless = text => /favicon\.ico|Download the React DevTools/.test(text);
+
+for (const [path, h1] of SMOKE) {
+  for (const prefix of ['', '/vi']) {
+    const url = prefix ? (path === '/' ? '/vi' : `/vi${path === '/products/passion-fruit' ? '/san-pham/chanh-day' : path}`) : path;
+    test(`smoke ${url}: no runtime error, one h1, every image loads`, async ({ page }) => {
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('console', message => { if (message.type() === 'error' && !harmless(message.text())) errors.push(message.text()); });
+      await page.goto(url, { waitUntil: 'networkidle' });
+      await expect(page.locator('main#main-content')).toBeVisible();
+      await expect(page.locator('h1')).toHaveCount(1);
+      if (!prefix) await expect(page.locator('h1')).toHaveText(h1);
+      const broken = await page.evaluate(async () => {
+        const images = [...document.images];
+        for (const image of images) image.loading = 'eager';
+        await Promise.all(images.map(image => (image.complete ? 0 : new Promise(done => { image.onload = image.onerror = done; }))));
+        return images.filter(image => !image.naturalWidth && !/\.svg(\?|$)/.test(image.currentSrc)).map(image => image.currentSrc.slice(-60));
+      });
+      expect(broken, 'images that did not load').toEqual([]);
+      expect(errors, 'runtime errors').toEqual([]);
+    });
+  }
+}

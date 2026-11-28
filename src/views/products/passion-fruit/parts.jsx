@@ -95,17 +95,6 @@ export function Faq({ items, className }) {
   );
 }
 
-/** A numbered list item: a figure, a title and a line, ruled above. */
-export function Numbered({ index, title, text }) {
-  return (
-    <li className="list-none border-t border-(--pf-line) pt-4">
-      <span className="text-xs font-semibold text-(--pf-gold-ink)">{String(index + 1).padStart(2, '0')}</span>
-      <h3 className={cn(styles.heading, 'mt-1 text-lg leading-snug font-semibold text-(--pf-ink)')}>{title}</h3>
-      {text && <p className="mt-1 text-[15px] leading-relaxed text-(--pf-muted)">{text}</p>}
-    </li>
-  );
-}
-
 /** A row of short commercial points under the segment navigation: a line icon, a title and a line, thin vertical rules between them. */
 export function ValueStrip({ items, icons, label, className }) {
   return (

@@ -1,5 +1,7 @@
 # Migration Roadmap: Vite SPA to Next.js App Router
 
+> **Historical record.** The migration this document describes is complete: Next.js (App Router) is the only application framework and the Vite single-page app was retired. This file is kept as the record of why and how; it is **not** a current instruction. Where it says "Vite", "dual build", "coexistence", "rollback to Vite" or names `vite:*` commands, `src/app/`, `index.html` or `vite.config.js`, read it as history. The current architecture, commands and rollback procedure are in `docs/architecture.md`.
+
 | | |
 |---|---|
 | Status | Revision 8, 2026-11-09. PR-01 to PR-08 are implemented on `feat/nextjs-foundation`, open as a pull request into `main` for the final automated review only (not merged; D-18 not approved). Fonts stay on Google Fonts (D-20). Production runs Vite with `CMS_CONTENT` off. No cutover, and no CMS in production. Test and CI numbers: [architecture §12](NEXTJS_TARGET_ARCHITECTURE.md#12-coexistence-evidence-branch-featnextjs-foundation). |

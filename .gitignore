@@ -7,9 +7,10 @@ dist-cms
 coverage/
 
 # Unfinished browser downloads (Chrome, Firefox, generic): never source material, and locked while they download
-*.crdownload
-*.part
-*.download
+# (case-insensitive on every file system, whatever core.ignorecase is; scripts/check-protected-assets.js refuses them in any case too)
+*.[cC][rR][dD][oO][wW][nN][lL][oO][aA][dD]
+*.[pP][aA][rR][tT]
+*.[dD][oO][wW][nN][lL][oO][aA][dD]
 
 # Playwright
 tests/screenshots/

@@ -3,16 +3,15 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { HelmetProvider } from 'react-helmet-async';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { LanguageProvider } from '../../i18n/LanguageContext.jsx';
-import { copy, products } from '../../data/hmv.js';
+import { TestRouter } from '../../test/TestRouter.jsx';
+import { products } from '../../data/hmv.js';
+import { isProductSegment, localizePath } from '../../i18n/routes.js';
 import { productPages } from '../../data/productPages.js';
 import { SEGMENTS, passionFruitPages, segmentPath } from '../../data/passionFruitPages.js';
 import { claimsIn } from '../../data/unsupportedClaims.js';
 import { createInquiryMailto } from '../../features/inquiries/inquiry.js';
 import { productMeta } from '../meta.js';
-import { ProductDetailPage } from './ProductDetailPage.jsx';
+import { ProductView } from './ProductView.jsx';
 
 // The draft URL is a same-page hash: jsdom cannot open a mailto: link.
 vi.mock('../../features/inquiries/inquiry.js', () => ({ createInquiryMailto: vi.fn(() => '#draft') }));
@@ -28,27 +27,25 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
-  localStorage.clear();
 });
 
+// The shared product view at the page's own URL, as the Next.js route renders it: the product, and the segment only where the
+// route contract declares one (i18n/routes.js isProductSegment). Unknown products and segments are 404s there (tests/next).
 async function renderProduct(lang, id, segment) {
-  localStorage.setItem('hmv_lang', lang);
-  const page = h(Routes, null,
-    h(Route, { path: '/products/:id', element: h(ProductDetailPage) }),
-    h(Route, { path: '/products/:id/:segment', element: h(ProductDetailPage) }));
-  const path = segment ? `/products/${id}/${segment}` : `/products/${id}`;
-  await act(() =>
-    root.render(h(HelmetProvider, null, h(LanguageProvider, null, h(MemoryRouter, { initialEntries: [path] }, page)))),
-  );
+  const product = products.find(p => p.id === id && (!segment || isProductSegment(id, segment)));
+  assert.ok(product, `${id}/${segment}`);
+  const path = localizePath(segment ? `/products/${id}/${segment}` : `/products/${id}`, lang);
+  await act(() => root.render(h(TestRouter, { path }, h(ProductView, { lang, product, segment }))));
 }
 
-// The document title targets wholesale sourcing searches; the visible heading stays the product name.
+// The metadata title targets wholesale sourcing searches; the visible heading stays the product name.
 for (const lang of ['en', 'vi']) {
-  test(`${lang} product page: the heading is the product name, the document title the sourcing title`, async () => {
+  test(`${lang} product page: the heading is the product name; the metadata title is the sourcing title`, async () => {
     const product = products.find(p => p.id === 'bananas');
     await renderProduct(lang, product.id);
     assert.equal(container.querySelector('h1').textContent, product[lang]);
-    assert.equal(document.title, `${productMeta(lang, product).title} | HMV Global`);
+    assert.match(productMeta(lang, product).title, /\S/);
+    assert.notEqual(productMeta(lang, product).title, product[lang]);
   });
 }
 
@@ -66,10 +63,10 @@ for (const lang of ['en', 'vi']) {
       await renderProduct(lang, 'passion-fruit', segment === 'export' ? undefined : segment);
       const headings = [...container.querySelectorAll('h1')].map(e => e.textContent.replaceAll(/\s+/g, ' ').trim());
       assert.deepEqual(headings, [headingOf(lang, segment)]);
-      assert.equal(document.title, `${passionFruitPages[lang][segment].seo.title} | HMV Global`);
+      assert.equal(productMeta(lang, products.find(p => p.id === 'passion-fruit'), segment === 'export' ? undefined : segment).title, passionFruitPages[lang][segment].seo.title);
       assert.deepEqual(
         [...container.querySelectorAll('nav li a')].map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]),
-        SEGMENTS.map(s => [passionFruitPages[lang].nav.items[s], segmentPath(s), s === segment ? 'page' : null]),
+        SEGMENTS.map(s => [passionFruitPages[lang].nav.items[s], localizePath(segmentPath(s), lang), s === segment ? 'page' : null]),
       );
       const described = [...container.querySelectorAll('img')].map(img => img.alt).join(' ');
       assert.deepEqual(claimsIn(`${container.textContent} ${described}`), []);
@@ -109,16 +106,6 @@ for (const lang of ['en', 'vi']) {
   }
 }
 
-test('an unknown passion fruit segment, or a segment of another product, renders the not-found heading', async () => {
-  for (const [id, segment] of [['passion-fruit', 'wholesale'], ['bananas', 'retail']]) {
-    // A new router per case: the memory router reads its first entry only when it is created.
-    await act(() => root.unmount());
-    root = createRoot(container);
-    await renderProduct('en', id, segment);
-    assert.equal(container.querySelector('h1').textContent, copy.en.notfound, `${id}/${segment}`);
-  }
-});
-
 // Dried cassava chips: the procurement page (views/products/CassavaProcurement) through the product route, in the site's
 // language and chrome; both calls to action open the HMV Trade Desk, and the page has no RFQ form or email draft.
 for (const lang of ['en', 'vi']) {
@@ -126,7 +113,7 @@ for (const lang of ['en', 'vi']) {
     const page = productPages['dried-cassava-chips'];
     await renderProduct(lang, 'dried-cassava-chips');
     assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [page[lang].hero.h1]);
-    assert.equal(document.title, `${page.seo[lang].title} | HMV Global`);
+    assert.equal(productMeta(lang, products.find(p => p.id === 'dried-cassava-chips')).title, page.seo[lang].title);
     assert.equal(container.querySelector('form, input[name="product"], .rfq-form'), null);
     const opened = [];
     const onOpen = e => opened.push(e.detail);
@@ -174,16 +161,11 @@ test('a product with a see-also links the related product page', async () => {
   await renderProduct('en', 'tapioca-starch');
   const link = container.querySelector('.money-see-also a');
   assert.equal(link.textContent, products.find(p => p.id === 'tapioca-starch').seeAlso.en);
-  assert.equal(link.getAttribute('href'), '/products/dried-cassava-chips');
+  assert.equal(link.getAttribute('href'), localizePath('/products/dried-cassava-chips', 'en'));
 });
 
 test('a product without a see-also has no related-product link', async () => {
   assert.equal(products.find(p => p.id === 'bananas').seeAlso, undefined);
   await renderProduct('en', 'bananas');
   assert.equal(container.querySelector('.money-see-also'), null);
-});
-
-test('an unknown product id renders the not-found heading', async () => {
-  await renderProduct('en', 'unknown');
-  assert.equal(container.querySelector('h1').textContent, copy.en.notfound);
 });

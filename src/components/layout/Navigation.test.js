@@ -3,8 +3,8 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
-import { LanguageProvider } from '@/i18n/LanguageContext.jsx';
+import { TestRouter } from '@/test/TestRouter.jsx';
+import { localizePath } from '@/i18n/routes.js';
 import { copy, products } from '@/data/hmv.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { Navigation } from './Navigation.jsx';
@@ -28,7 +28,7 @@ afterEach(async () => {
 });
 
 const render = (lang, path = '/') =>
-  act(() => root.render(h(MemoryRouter, { key: path, initialEntries: [path] }, h(LanguageProvider, null, h(Navigation, { lang })))));
+  act(() => root.render(h(TestRouter, { key: path, path: localizePath(path, lang) }, h(Navigation, { lang }))));
 const $ = selector => container.querySelector(selector);
 const button = label => container.querySelector(`button[aria-label="${label}"]`);
 const click = el => act(() => el.click());

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { TestRouter } from '@/test/TestRouter';
 import { packagingData } from '@/data/operationalLogistics';
 import { PackagingView } from './PackagingView.jsx';
 
@@ -25,7 +25,7 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
 });
-const render = lang => act(() => root.render(h(MemoryRouter, null, h(PackagingView, { lang }))));
+const render = lang => act(() => root.render(h(TestRouter, null, h(PackagingView, { lang }))));
 const texts = selector => [...container.querySelectorAll(selector)].map(e => e.textContent);
 
 test('the hero figures and the three parts, in both languages', async () => {

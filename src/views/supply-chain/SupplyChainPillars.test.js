@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { TestRouter } from '@/test/TestRouter';
 import { products } from '@/data/hmv';
 import { SupplyChainPillars } from './SupplyChainPillars.jsx';
 
@@ -18,7 +18,7 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
 });
-const render = lang => act(() => root.render(h(MemoryRouter, null, h(SupplyChainPillars, { lang }))));
+const render = lang => act(() => root.render(h(TestRouter, null, h(SupplyChainPillars, { lang }))));
 const texts = selector => [...container.querySelectorAll(selector)].map(e => e.textContent);
 
 test('the three pillars, the jump links to them, and the logistics capacity, in both languages', async () => {

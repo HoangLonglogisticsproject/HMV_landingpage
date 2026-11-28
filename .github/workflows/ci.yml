@@ -1,7 +1,6 @@
-# Build and test gate for both builds during the migration (docs/architecture/MIGRATION_ROADMAP.md, PR-02): the Vite
-# site that production serves today, and the Next.js site. Read-only: no secrets, no deployment, no indexing switch
-# (SITE_INDEXABLE is unset, so the Next.js suite also checks the noindex fail-safe; a production smoke then checks an
-# indexable build).
+# Build and test gate of the Next.js site, the only website application (docs/architecture.md). Read-only: no secrets, no
+# deployment, no indexing switch (SITE_INDEXABLE is unset, so the suite also checks the noindex fail-safe; a production smoke
+# then checks an indexable build). The Vite frontend is retired; Vitest is the unit-test runner only.
 name: CI
 
 on:
@@ -19,7 +18,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Lint, unit, builds and E2E (Vite and Next.js)
+    name: Lint, unit, build and E2E (Next.js)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -31,17 +30,17 @@ jobs:
           node-version: 24.18.0 # same Node.js as development
           cache: npm
       - run: npm ci
-      - run: npm run lint # ESLint, the layer boundaries (scripts/check-boundaries.js), the stylesheet entry (scripts/check-css-entry.js)
+      # ESLint, the layer boundaries (scripts/check-boundaries.js), the stylesheet entry (scripts/check-css-entry.js) and the
+      # protected assets (scripts/check-protected-assets.js).
+      - run: npm run lint
       - run: npm test
-      - run: npm run next:build
+      - run: npm run build
+      - run: npx tsc --noEmit # after the build: it writes the route types the type-check reads
       - run: npx playwright install --with-deps chromium
-      # With CI set, the Vite configs build their bundle before serving it (playwright*.config.js).
-      - run: npx playwright test
-      - run: npx playwright test -c playwright.cms.config.js
       - run: npx playwright test -c playwright.next.config.js
       # Production smoke: rebuilt as an indexable production deployment, served by `next start` with the same
       # environment; only the robots tests run, expecting pages without noindex and 404s still noindex.
-      - run: npm run next:build
+      - run: npm run build
         env:
           SITE_INDEXABLE: 'true'
       - run: 'npx playwright test -c playwright.next.config.js --grep "robots: "'

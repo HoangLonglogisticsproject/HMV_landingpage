@@ -1,4 +1,4 @@
-// Next.js-only metadata adapter (Vite: components/common/PageMeta). Titles and descriptions come from the shared
+// Next.js metadata adapter. Titles and descriptions come from the shared
 // views/meta.js; URLs from the shared route contract, so canonical, hreflang and links cannot disagree.
 import type { Metadata } from 'next';
 import { baseUrl } from '@/data/hmv';

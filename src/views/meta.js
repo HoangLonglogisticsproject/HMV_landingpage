@@ -1,4 +1,4 @@
-// Page titles and descriptions, shared by the Vite head tags (PageMeta) and Next.js route metadata, so both
+// Page titles and descriptions, shared by every route's metadata (src/next/seo.ts), so both
 // builds emit the same values. Titles are without the " | HMV Global" suffix that both add. Pages framed by
 // DetailLayout also use them as their visible heading and lead; Supply Chain, Trade Solutions and product pages
 // keep their nav label or product name as the heading, since their titles target buyer search intent.
@@ -22,7 +22,7 @@ const HOME = {
 };
 export const homeMeta = lang => HOME[lang];
 
-// `state` is a usePage() result. Until the page is ready (CMS mode) the heading is the nav label.
+// `state` is the page state of src/next/content.ts. Until the page is ready (CMS mode) the heading is the nav label.
 export const aboutMeta = (lang, state) =>
   state.status === 'ready'
     ? {
@@ -92,7 +92,7 @@ const PACKAGING = {
 };
 export const packagingMeta = lang => PACKAGING[lang];
 
-// `product` is undefined for an unknown id on the Vite site, which renders a not-found heading (Next.js: 404).
+// `product` is undefined only for an unknown id, which the routes answer with a 404.
 // Titles follow wholesale sourcing intent; the EN product name is title-cased ("Cavendish bananas" → "Cavendish Bananas").
 // Products with a buyer page (data/productPages.js) carry their own title and description; golden passion fruit one per
 // buyer `segment` (export, foodservice, retail).
@@ -115,7 +115,7 @@ export const productMeta = (lang, product, segment) => {
 
 export const notFoundMeta = { title: 'Page not found', description: 'Return to HMV Global.' };
 
-// `state` is an article resolution; without an article the title is the status message (CMS mode on Vite).
+// `state` is an article resolution; without an article the title is the status message (CMS mode).
 /** @param {'en' | 'vi'} lang @param {{ status: string, article?: object }} state */
 export const articleMeta = (lang, { status, article }) =>
   article

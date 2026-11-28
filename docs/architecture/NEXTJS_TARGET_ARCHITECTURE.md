@@ -1,5 +1,7 @@
 # Next.js Target Architecture: HMV Global public website
 
+> **Historical record.** The migration this document describes is complete: Next.js (App Router) is the only application framework and the Vite single-page app was retired. This file is kept as the record of why and how; it is **not** a current instruction. Where it says "Vite", "dual build", "coexistence", "rollback to Vite" or names `vite:*` commands, `src/app/`, `index.html` or `vite.config.js`, read it as history. The current architecture, commands and rollback procedure are in `docs/architecture.md`.
+
 | | |
 |---|---|
 | Status | Revision 8, 2026-11-09. On branch `feat/nextjs-foundation`, open as a pull request into `main` for the final automated review (not merged): every page, product and article in EN and VI, the CMS server layer behind `CMS_CONTENT` (off), sitemap (caching measured, §9.4), robots and confirmed-facts structured data, the revalidation endpoint, stale-on-error tested, layer rules enforced and tested, TypeScript `strict`, CI, D-14 visual baselines compared on CI, images through `next/image` with sources sized from measured rendering and an image fidelity test. Fonts stay on Google Fonts (D-20). Production runs Vite. Cutover is still a design. Review: §16. |
