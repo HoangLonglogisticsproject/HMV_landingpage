@@ -29,45 +29,44 @@ Contract sources: `CMS_HMV/docs/api/public-content-contract.md`, `CMS_HMV/docs/a
 
 ## How it works here
 
+The site is one Next.js app. It reads the CMS **on the server** when `CMS_CONTENT=true`: the browser never calls the CMS (no CORS, no same-origin proxy, no CMS origin in any client bundle). The legacy Vite client (browser transport, data hooks, `?lang=` handling and its dev-server proxy) was retired with the Vite frontend.
+
 | Piece | File |
 |---|---|
-| Mode flag | `.env.cms` sets `VITE_CMS_CONTENT=true`; it is loaded only by `--mode cms` (`npm run dev:cms`, `npm run build:cms` → `dist-cms/`). With the flag off, the CMS client is tree-shaken out of the bundle. |
-| Same-origin access | `vite.config.js` proxies **only** `/api/v1/public` to `CMS_API_ORIGIN` (shell variable, default `http://localhost:4000`) for `vite` and `vite preview`, and strips the `Cookie` header (localhost cookies ignore the port, so the admin `hmv_session` would otherwise be forwarded). |
+| Mode flag | `CMS_CONTENT=true` in the server environment, read at build and at regeneration (`src/next/content.ts`). Off: the bundled content, and no CMS request is made. |
+| Origin | `CMS_API_ORIGIN`, server only. |
 | CMS contract | `src/lib/cms.js`: the URL builder (`/api/v1/public/...`) and error helpers. A transport is `get(path, params)` that rejects with `{ status }`. |
-| Browser transport (Vite) | `src/app/cms.js` (`browserCms(signal)`: relative URLs, `credentials: 'omit'`, only an `Accept` header) and `src/lib/useFetched.js` (`CMS_CONTENT` flag, keyed fetch hook with abort). Next.js gets a server transport in the CMS PR (docs/architecture/NEXTJS_TARGET_ARCHITECTURE.md §7). |
-| API client | `src/features/articles/api.js`, `src/features/pages/api.js`: take the transport as their first argument and map CMS DTOs to the view shape the pages render. No `fetch`, caching or environment access. |
-| Data hooks | `src/features/articles/hooks.js`: `useArticleList(lang, { pageSize })`, `useArticle(slug, lang)`. In static mode they map the bundled articles to the same shape. States: `loading`, `ready`, `empty`, `error`, `not-found`, `unavailable`, `redirect`. |
+| Server transport | `src/next/cms.ts`: 300 s data cache under the tag `cms` (`CMS_REVALIDATE_SECONDS` overrides it in tests), `Cache-Control: no-cache` on requests (asks caches in front of the CMS to revalidate; purges nothing), 8 s timeout, normalized errors. |
+| Source selection, takedown list | `src/next/content.ts`: bundled or CMS, `CMS_BLOCKED_SLUGS`. |
+| API clients (mappers) | `src/features/articles/api.js`, `src/features/pages/api.js`: take the transport as their first argument and map CMS DTOs to the view shape the pages render. No `fetch`, caching or environment access (unit tests use `src/test/cmsTransport.js`). |
 | Cards and states | `src/features/articles/ArticleGrid.jsx` (Home shows 3, `/insights` shows up to 100: no pagination UI yet). |
 | Rich text | `src/features/articles/RichText.js` (see [Rich text](#rich-text)). |
+| Operator endpoint | `POST /api/revalidate` with `x-revalidate-secret: <REVALIDATE_SECRET>`. |
+| Tests | `tests/next-cms/` against a mock CMS server (`npm run test:e2e:cms`), including the stale-on-error suite. |
 
-With CMS mode on, the CMS is the only source: a failed request shows an error state and **never** falls back to bundled articles.
+With CMS mode on, the CMS is the only source: a failed request never falls back to bundled articles (an uncached page whose CMS request fails is a 5xx; a cached one stays in place until the CMS answers again).
 
 ### Running locally
 
 ```bash
 # CMS_HMV: Postgres (docker compose up -d postgres), then pnpm dev:backend (:4000) and pnpm dev:frontend (:3000)
-npm run dev:cms                     # landing on :5173, EcoNews from the local CMS
-CMS_API_ORIGIN=http://host:4000 npm run dev:cms   # another CMS
+CMS_CONTENT=true CMS_API_ORIGIN=http://localhost:4000 npm run dev   # the site on :4175, EcoNews from the local CMS
+npm run test:e2e:cms                                                # against the mock CMS instead: no CMS needed
 ```
 
 ## Locale and slug resolution
 
-URLs stay locale-free (`/blog/:slug`); the language comes from `?lang=` or the stored preference (`hmv_lang`). For `/blog/<slug>` in language `L`:
+Each article has one URL per language: `/blog/<en-slug>` and `/vi/tin-tuc/<vi-slug>`, each with its own canonical and a reciprocal `hreflang` set built from the CMS `alternates`. For a slug in language `L`, on the server:
 
-1. Fetch `<slug>` in `L`. Found: render it.
-2. Not found: fetch `<slug>` in the other language.
-   - Found and its `alternates` contain `L`: replace the URL with `/blog/<alternate slug>`.
-   - Found without an `L` alternate: show "not available in this language" (noindex) with a **Read in …** button that switches the language. The other language's content is never shown automatically.
-   - Not found: show the not-found state (noindex). The URL is kept.
-3. An alternate equal to the current slug (only possible with a stale cached 404) shows "not available" rather than redirecting in a loop.
+1. Found in `L`: render it.
+2. Not found in `L` but found in the other language: if its `alternates` contain `L`, answer **308** to this language's URL; without an `L` alternate, answer 200 with "not available in this language" (noindex) and a link to the published version.
+3. Not found in either, or on `CMS_BLOCKED_SLUGS`: **404** under every URL form.
 
-Switching language on an article runs the same resolution, so `/blog/test-econews-integration` becomes `/blog/test-econews-tich-hop` when the visitor picks Tiếng Việt. A shareable Vietnamese link is `/blog/<vi-slug>?lang=vi`.
-
-Each localized slug is its own URL with its own canonical link. Static mode keeps the old behavior (one English slug for both languages; Vietnamese slugs redirect to it).
+The language menu on an article links to its alternate. Static mode (CMS off) has one bundled article per slug pair.
 
 ### Legacy URLs
 
-- `/en/blog/<slug>` and `/vi/blog/<slug>` set the language and pass `/blog/<slug>` through to the resolution above.
+- `/en/blog/<slug>`, `/vi/blog/<slug>` and `/tin-tuc/<slug>` (the CMS admin's link format) take one 308 hop to the localized URL above.
 - The bundled articles' URLs (`/blog/exporting-passion-fruit-eu`, `/blog/optimizing-tropical-logistics`, `/blog/circular-agriculture`, and their Vietnamese slugs) keep working in CMS mode **only if** those articles are recreated in the CMS with the same per-locale slugs:
 
 | Article | `en` slug | `vi` slug |
@@ -85,12 +84,11 @@ independently in the CMS (submit → approve → publish per locale).
 | Piece | File |
 |---|---|
 | Client | `src/features/pages/api.js` (`fetchPage`: 200 → `ready`, 404 → `not-found`, anything else → error) |
-| Hook | `src/features/pages/usePage.js` (`usePage(key, lang)`; bundled copy per key in static mode) |
 | Bundled copy | `src/data/about.js`, EN + VI in the CMS shape (the CMS was seeded from it) |
-| Rendering | `views/about/AboutView.jsx` + `CompanyStory.jsx` (Vite adapter: `AboutPage.jsx`): same markup for both sources; icons, grids and the `/contact` link stay in code |
+| Rendering | `views/about/AboutView.jsx` + `CompanyStory.jsx` : same markup for both sources; icons, grids and the `/contact` link stay in code |
 
-- The h1 and lead come from `hero`; `seo` sets the meta title/description (`DetailLayout` `seo` prop).
-- CMS mode states: loading, error (no noindex), and "not published in this language" (noindex). The bundled copy
+- The h1 and lead come from `hero`; `seo` sets the meta title/description (`DetailLayout` `seo` prop, route metadata).
+- CMS mode states: ready, an error (5xx for an uncached page; no noindex), and "not published in this language" (200, noindex, no canonical). The bundled copy
   is never shown in CMS mode, and the other language is never shown automatically.
 - Lists are rendered as the CMS sends them. The layout expects about 3 highlights, 4 values and 4 team members;
   other counts wrap in the existing grids (team icons repeat `Award` after the fourth member).
@@ -109,35 +107,16 @@ independently in the CMS (submit → approve → publish per locale).
 
 Styles for elements the bundled articles never used (`h3`, `ol`, `blockquote`, `a`, `img`, `pre`, `hr`) are minimal placeholders in `hmv.css` pending design review.
 
-## Next.js (migration branch `feat/nextjs-foundation`)
+## SEO
 
-The Next.js build reads the CMS on the server when `CMS_CONTENT=true` (server environment): no browser request, no CORS, no same-origin rewrite. Design and takedown runbook: [architecture §7 and §9.3](architecture/NEXTJS_TARGET_ARCHITECTURE.md#7-data-fetching-and-the-cms-layer).
-
-| Piece | File |
-|---|---|
-| Server transport | `src/next/cms.ts`: `CMS_API_ORIGIN`, 300 s data cache under the tag `cms` (`CMS_REVALIDATE_SECONDS` overrides it in tests), `Cache-Control: no-cache` on requests (asks caches in front of the CMS to revalidate; purges nothing), 8 s timeout, normalized errors |
-| Source selection, takedown list | `src/next/content.ts`: bundled or CMS, `CMS_BLOCKED_SLUGS` |
-| Mappers | `src/features/*/api.js`, shared with the Vite CMS mode |
-| Operator endpoint | `POST /api/revalidate` with `x-revalidate-secret: <REVALIDATE_SECRET>` |
-| CMS admin links | `/tin-tuc/<slug>` redirects to `/vi/tin-tuc/<slug>` or `/blog/<slug>` (URL matrix M-56) |
-| Tests | `tests/next-cms/` against a mock CMS server (`npm run test:e2e:next-cms`) |
-
-The limitations below apply to the Vite CMS mode; the Next.js build renders on the server, has per-locale URLs with `hreflang`, and a generated sitemap that includes CMS articles.
-
-## SEO limitations (Vite CMS mode)
-
-- **Client-side rendering.** Article content, titles and meta tags are fetched and set in the browser. Crawlers that do not run JavaScript see only `index.html`'s static fallback tags. Crawlability of the rendered HTML has **not** been verified.
-- **Language outside the URL.** A visitor or crawler without a stored preference gets English. Vietnamese content is reachable only via `?lang=vi` or a stored preference, and Vietnamese slugs opened in English redirect to the English slug. There are no `hreflang` alternates.
-- **Static sitemap.** `public/sitemap.xml` lists the bundled article URLs only; CMS articles are not in it.
-- **Error caching.** A 404 can be served from the CMS cache for up to 360 s after an article is published.
-- Not-found and unavailable states set `noindex`; error states do not, so a temporary outage does not deindex a live article.
+Server rendering: the content and the metadata are in the initial HTML; every language has its own URL with `hreflang`; the sitemap is generated and includes every CMS article (cached until revalidation, regenerated before it answers, 5xx while the CMS fails). Not-found and unavailable states set `noindex`; a temporary outage does not deindex a live article (the last good page stays: tests/next-cms/stale.spec.js). Design and takedown runbook: [architecture §7 and §9.3](architecture/NEXTJS_TARGET_ARCHITECTURE.md#7-data-fetching-and-the-cms-layer) (a historical design record).
 
 ## Before enabling in production
 
 1. A deployed CMS API, with media on https (`MEDIA_PUBLIC_BASE_URL`).
-2. A same-origin host rewrite for `/api/v1/public/*` only (the Vite proxy is development/preview only). Do not add the site to the CMS `CORS_ORIGIN`. In `vercel.json` it must be listed **before** the SPA fallback rewrite, which sends every extension-less path (`/api/...` included) to `index.html`.
+2. `CMS_API_ORIGIN` and `REVALIDATE_SECRET` set in the Vercel environment (server only). No rewrite and no CORS entry: the site does not call the CMS from the browser, so do not add it to the CMS `CORS_ORIGIN`.
 3. A CDN or rate limit in front of the public API (the CMS has none on public routes).
-4. An SEO decision: pre-rendering or server rendering, a generated sitemap, and `hreflang`/locale URLs. These are URL and SEO changes that need approval.
+4. The CDN check described in `src/next/cms.ts` (whether it honours `Cache-Control: no-cache` revalidation), then `CMS_CONTENT=true`.
 5. The three bundled articles recreated in the CMS with their legacy slugs (table above).
    The two dried cassava chips buyer guides (`data/articles.js`) too, under the same EN and VI slugs: the cassava pages link them by those slugs (`data/productPages.js` `guides`), and a CMS article has no Trade Desk source, so their call to action would fall back to the quotation link until the CMS contract carries one.
 6. Editors should not add "| HMV Global" to SEO titles; the site appends it.
@@ -153,9 +132,9 @@ The limitations below apply to the Vite CMS mode; the Next.js build renders on t
 
 | Domain | CMS status | Landing page today |
 |---|---|---|
-| EcoNews articles | Implemented, public | CMS mode: public API. Default: `data/articles.js`. |
-| Media assets | Admin API only; public URLs arrive inside article payloads | Bundled `src/assets`, plus CMS media inside articles in CMS mode |
-| Website pages | About: implemented, public (`/public/pages/about`). Other pages: not modelled | About: CMS mode via `features/pages`, default `data/about.js`. Others: `copy` in `data/hmv.js` |
+| EcoNews articles | Implemented, public | `CMS_CONTENT=true`: public API, on the server. Default: `data/articles.js`. |
+| Media assets | Admin API only; public URLs arrive inside article payloads | Bundled `src/assets`, plus CMS media inside articles when `CMS_CONTENT=true` |
+| Website pages | About: implemented, public (`/public/pages/about`). Other pages: not modelled | About: `CMS_CONTENT=true` via `features/pages`, default `data/about.js`. Others: `copy` in `data/hmv.js` |
 | Supply chain stories | Absent: mock UI in the admin app only | `stages` in `data/hmv.js` |
 | Commodities / products | Planned: scaffold schema, no endpoint | `products` in `data/hmv.js`, `data/productPhotos.js` |
 | RFQ / contact | Absent: no endpoint, model, spam protection or public rate limit | mailto drafts (`features/inquiries`) |

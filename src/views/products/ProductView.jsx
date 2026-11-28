@@ -12,8 +12,8 @@ import { PRODUCT_ID } from '@/data/passionFruitPages';
 import { PassionFruitView } from './passion-fruit/PassionFruitView';
 import Image from '@/lib/image';
 
-// Product page body, shared by both builds, inside the site's chrome (SiteShell). `product` is undefined for an unknown
-// id on the Vite site only. Golden passion fruit gets its buyer-segment pages (`segment`: export, the product's own URL,
+// Product page body, shared by the English and Vietnamese routes, inside the site's chrome (SiteShell). `product` is
+// undefined only for an unknown id, which the routes answer with a 404. Golden passion fruit gets its buyer-segment pages (`segment`: export, the product's own URL,
 // foodservice or retail); dried cassava chips the cassava procurement page (`procurement`, data/productPages.js, as on the
 // Chinese and Korean pages); the remaining products the generic one.
 /** @param {{ lang: string, product?: any, segment?: string }} props */

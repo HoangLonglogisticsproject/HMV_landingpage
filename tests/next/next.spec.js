@@ -39,13 +39,13 @@ for (const { key, lang, path } of URLS) {
     expect(h.description).toBeTruthy();
     expect(h.canonical).toBe(abs(path));
     expect(h.hreflang).toEqual(hreflangOf(key));
-    // This is the Next.js build, not the Vite SPA shell.
+    // The content is in the server HTML, not made by the browser.
     expect(html).toContain('/_next/static/');
     expect(html).not.toContain('<div id="root"></div>');
   });
 }
 
-// Spot checks of the visible copy (the full Vite/Next parity check compares every page).
+// Spot checks of the visible copy (the full check compares every page).
 const COPY = [
   { path: '/', h1: 'Rooted in the land.Connecting the world.', title: 'Vietnam Agricultural Sourcing & Supply Chain for Wholesale Buyers | HMV Global' },
   { path: '/vi', h1: 'Bám rễ từ đất lành.Vươn tầm ra thế giới.', title: 'Nguồn hàng nông sản Việt Nam & chuỗi cung ứng cho khách hàng B2B | HMV Global' },
@@ -58,10 +58,10 @@ const COPY = [
   { path: '/products/nuts', h1: 'Cashew nuts', title: 'Vietnam Cashew Nuts Sourcing for Wholesale Buyers | HMV Global' },
   { path: '/products/passion-fruit', h1: 'Vietnam Golden Passion Fruit Supplier', title: 'Golden Passion Fruit Supplier from Vietnam | HMV Global' },
   { path: '/vi/san-pham/chanh-day', h1: 'Nhà cung ứng chanh dây vàng Việt Nam', title: 'Nhà cung ứng chanh dây vàng Việt Nam | HMV Global' },
-  { path: '/products/passion-fruit/foodservice', h1: 'An Exceptional Ingredient. A Memorable Experience.', title: 'Golden Passion Fruit for Hotels & Foodservice | HMV Global' },
-  { path: '/vi/san-pham/chanh-day/khach-san-nha-hang', h1: 'Nguyên liệu khác biệt. Trải nghiệm đáng nhớ.', title: 'Chanh dây vàng cho khách sạn, nhà hàng & F&B | HMV Global' },
-  { path: '/products/passion-fruit/retail', h1: 'Distinctive Fruit. Distinguished Shelves.', title: 'Golden Passion Fruit for Retail Businesses | HMV Global' },
-  { path: '/vi/san-pham/chanh-day/doi-tac-ban-le', h1: 'Trái cây khác biệt. Giá trị tại điểm bán.', title: 'Chanh dây vàng cho đối tác bán lẻ | HMV Global' },
+  { path: '/products/passion-fruit/foodservice', h1: 'Golden Passion Fruit for Professional Food & Beverage', title: 'Golden Passion Fruit for Hotels & Foodservice | HMV Global' },
+  { path: '/vi/san-pham/chanh-day/khach-san-nha-hang', h1: 'Chanh dây vàng cho ẩm thực và đồ uống chuyên nghiệp', title: 'Chanh dây vàng cho khách sạn & F&B | HMV Global' },
+  { path: '/products/passion-fruit/retail', h1: 'Golden Passion Fruit for Retail & Distribution', title: 'Golden Passion Fruit Supplier for Retailers | HMV Global' },
+  { path: '/vi/san-pham/chanh-day/doi-tac-ban-le', h1: 'Chanh dây vàng cho đối tác phân phối và bán lẻ', title: 'Nhà cung ứng chanh dây vàng cho đối tác bán lẻ | HMV Global' },
   { path: '/products/dried-cassava-chips', h1: 'Bulk Dried Cassava Chips Supply Managed by HMV Global', title: 'Dried Cassava Chips Supplier in Vietnam | HMV Global' },
   { path: '/vi/san-pham/san-lat-kho', h1: 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối', title: 'Nhà cung cấp sắn lát khô B2B tại Việt Nam | HMV Global' },
   { path: '/vi/tin-tuc/xuat-khau-chanh-day-eu', title: 'Xuất khẩu Chanh dây sang Châu Âu: Tiêu chuẩn GlobalGAP và câu chuyện của HMV Global. | HMV Global' },
@@ -108,7 +108,7 @@ test('internal links in Vietnamese pages point to Vietnamese URLs', async ({ req
   expect(hrefs).not.toContain('/about');
 });
 
-// Unknown URLs: a real 404 (not the SPA's 200), noindex, and the same chrome-less English 404 page as the Vite site,
+// Unknown URLs: a real 404 (not the SPA's 200), noindex, and a chrome-less English 404 page,
 // server-rendered (app/global-not-found.tsx). Unknown products and articles are not generated (dynamicParams = false).
 const NOT_FOUND = ['/this-page-does-not-exist', '/vi/trang-khong-ton-tai', '/about/extra', '/products/unknown', '/products/passion-fruit/wholesale', '/products/bananas/retail', '/vi/san-pham/chanh-day/foodservice', '/vi/san-pham/chuoi-cavendish/doi-tac-ban-le',
   '/vi/san-pham/unknown'];

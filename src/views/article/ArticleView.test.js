@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { TestRouter } from '@/test/TestRouter';
 import { bundledArticle } from '../../features/articles/bundled.js';
 import { OPEN_TRADE_DESK } from '../../features/trade-desk/open.js';
 import { ArticleView } from './ArticleView.jsx';
@@ -22,7 +22,7 @@ afterEach(async () => {
 
 async function renderArticle(slug) {
   const article = bundledArticle(slug, 'en');
-  await act(() => root.render(h(MemoryRouter, null, h(ArticleView, { lang: 'en', state: { status: 'ready', article } }))));
+  await act(() => root.render(h(TestRouter, null, h(ArticleView, { lang: 'en', state: { status: 'ready', article } }))));
   return article;
 }
 

@@ -34,7 +34,7 @@ export async function articleMetadata(lang: Lang, slug: string): Promise<Metadat
   return {};
 }
 
-// Outside the (site) layout: the article page frames its own site shell, as on the Vite site.
+// Outside the (site) layout: the article page frames its own site shell.
 export async function ArticlePage({ lang, slug }: Readonly<{ lang: Lang; slug: string }>) {
   const state = await stateAt(lang, slug);
   return (

@@ -1,4 +1,4 @@
-// Locale URL contract (docs/architecture/SEO_I18N_GEO_SPEC.md §2), shared by the Vite app, the Next.js app
+// Locale URL contract (docs/architecture/SEO_I18N_GEO_SPEC.md §2), shared by the Next.js app
 // (pages, proxy, next.config) and the tests. Pure: no React, no framework, relative imports only, so every
 // runtime can load it as-is.
 import { findArticle } from '../data/articles.js';

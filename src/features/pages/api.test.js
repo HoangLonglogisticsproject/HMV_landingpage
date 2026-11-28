@@ -2,10 +2,10 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { fetchPage } from './api.js';
 import { about } from '../../data/about.js';
-import { browserCms } from '../../app/cms.js';
+import { testCms } from '../../test/cmsTransport.js';
 
-// The browser transport (src/app/cms.js) against a mocked global fetch.
-const get = browserCms();
+// The test transport (src/test/cmsTransport.js) against a mocked global fetch.
+const get = testCms();
 
 // Shape follows CMS_HMV docs/api/openapi-spec.json (PublicPage).
 const publicPage = (over = {}) => ({
@@ -24,11 +24,10 @@ function mockFetch(respond) {
   return calls;
 }
 
-test('requests the public page with the locale only, no credentials, no custom headers', async () => {
+test('requests the public page with the locale only, no custom headers', async () => {
   const calls = mockFetch(() => Response.json(publicPage()));
   const r = await fetchPage(get, { key: 'about', locale: 'en' });
   assert.equal(calls[0].url, '/api/v1/public/pages/about?locale=en');
-  assert.equal(calls[0].init.credentials, 'omit');
   assert.deepEqual(calls[0].init.headers, { Accept: 'application/json' });
   assert.deepEqual(r, { status: 'ready', page: { content: about.en, seo: { title: 'About HMV Global', description: 'SEO description' } } });
 });

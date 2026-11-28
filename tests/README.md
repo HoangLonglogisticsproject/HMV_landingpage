@@ -1,71 +1,32 @@
-# Smoke & Regression Tests
+# Tests
 
-This directory contains the reproducible smoke test suite for HMV Global landing page.
+The site is one Next.js app; every test targets it. (The retired Vite frontend had its own Playwright suites; what they asserted that the Next.js suites did not is ported, see "Coverage of the retired suites".)
 
 ## Test stack
 
 | Layer | Tool | Command |
 |---|---|---|
-| Unit (inquiry/RFQ logic, CMS API clients, rich-text renderer, About page and its data hooks) | Vitest (Node; jsdom for React) | `npm test` |
-| E2E, EcoNews in CMS mode (mocked public API) | Playwright (Chromium) | `npm run test:e2e:cms` |
-| E2E smoke | Playwright (Chromium) | `npm run test:e2e` |
-| Visual smoke screenshots | Playwright (Chromium) | `npm run test:visual` |
-| Lint | ESLint flat config | `npm run lint` |
+| Unit (inquiry/RFQ logic, CMS mappers, rich-text renderer, views, the Trade Desk, the Next.js adapters, the repository scripts) | Vitest (Node; jsdom for React), `vitest.config.js` | `npm test`, `npm run test:coverage` |
+| E2E of the site, desktop and phone (`tests/next/`) | Playwright (Chromium), `playwright.next.config.js` (the default configuration) | `npm run test:e2e` |
+| E2E with the CMS on, against a mock CMS (`tests/next-cms/`), then the stale-on-error suite | Playwright | `npm run test:e2e:cms` |
+| Visual baselines (`tests/next-visual/`), Linux only | Playwright in the pinned image | `npm run test:visual`; CI job `visual` |
+| Lint, layer boundaries, stylesheet entry, protected assets | ESLint flat config and `scripts/check-*.js` | `npm run lint` |
+| Type-check | TypeScript | `npx tsc --noEmit` (after a build) |
 
 ## Running tests
 
-### Prerequisites
-
 ```bash
-npm ci                        # Install all deps
-npm run build                 # Build the production bundle
+npm ci
+npm test                     # unit tests
+npm run test:e2e             # builds (next build), serves it on 4175, runs tests/next/
+npm run test:e2e:cms         # rebuilds .next with CMS_CONTENT=true against a mock CMS (port 4400), then with a 2 s revalidation interval
 ```
 
-### Unit tests (fast, no browser needed)
+`npm run test:e2e:cms` replaces `.next`, so run it last. Against a hosted preview: `PLAYWRIGHT_BASE_URL=<preview URL>` (plus `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected deployment); these are preview acceptance tests and refuse to run against the production domain. `*.local-build.spec.js` files read this machine's build and are not collected against a preview. `*.desktop.spec.js` runs in the desktop project (1280×720) only, `*.mobile.spec.js` in the phone project (375×667) only, the rest in both.
 
-```bash
-npm test
-```
+### Unit-test doubles (`src/test/`, `vitest.config.js`)
 
-Runs Vitest (`vitest run`, configured in `vite.config.js`, so the `@/` alias and `import.meta.env` work as in the app) on all `*.test.js` files under `src/`. Covers the inquiry mailto builder, RFQ field validation, the CMS public API clients (URLs, no credentials, DTO mapping, locale/slug resolution), the Tiptap rich-text renderer (whitelist and XSS cases), the keyed fetch hook (`useFetched`: loading, errors, abort, stale responses), `usePage` in static and CMS mode, and the About page (EN/VI copy, list rendering, SEO, loading/error/not-published states).
-
-Tests run in Node; React component and hook tests start with `// @vitest-environment jsdom`. Tests that depend on CMS mode set `VITE_CMS_CONTENT` with `vi.stubEnv` and import the module fresh.
-
-`npm run test:coverage` also writes `coverage/lcov.info` (V8 provider, gitignored), which the SonarQube workflow imports.
-
-### E2E smoke tests
-
-```bash
-npm run test:e2e
-# or directly:
-npx playwright test --ignore-snapshots
-```
-
-Playwright spins up `vite preview` on port 4173 automatically. Tests cover:
-
-| File | Coverage |
-|---|---|
-| `routes.spec.js` | All 13 routes load; deep links; 404; legacy `/en/*` `/vi/*` redirect smoke |
-| `i18n.spec.js` | `?lang=` switching; language persists across navigation |
-| `navigation.spec.js` | Desktop nav; mobile hamburger; footer; browser back/forward; product/article pages |
-| `workflows.spec.js` | Contact form; RFQ section; support chat; mailto-draft-only assertion |
-| `visual.spec.js` | Full-page screenshots; zero JS errors on 8 key pages |
-| `cms-pages.spec.js` | CMS mode only: About renders the CMS copy in the existing layout (h1, lead, SEO, lists of any length), EN/VI, loading, error and not-published states (no bundled copy), no cookie/CSRF on requests |
-| `cms-articles.spec.js` | CMS mode only (`playwright.cms.config.js`, `dist-cms` on port 4174, API mocked with `page.route`): list → detail, rich content, loading/empty/error/not-found, EN↔VI slugs via `alternates`, unavailable-in-locale, legacy `/vi/blog`, no cookie/CSRF on requests, bundle scan for admin markers |
-
-`npm run test:e2e` builds both bundles and runs both suites. The default config ignores `cms-*.spec.js`, so `test:e2e:fast` and `test:visual` need only `dist`.
-
-Next.js (migration branch): `npm run test:e2e:next` builds and tests the Next.js site (`tests/next/`, port 4175). `npm run test:e2e:next-cms` starts a mock CMS (port 4400), builds Next.js with `CMS_CONTENT=true` against it and runs `tests/next-cms/` (port 4176), then rebuilds with a 2 s revalidation interval for the stale-on-error test (`playwright.next-cms-stale.config.js`); those builds replace `.next`, so run them last. `scripts/check-boundaries.test.js` runs with `npm test`.
-
-Both desktop (1280×720) and mobile (375×667) viewports are tested.
-
-### Visual screenshots
-
-```bash
-npm run test:visual
-```
-
-Screenshots are saved to `tests/screenshots/` (gitignored — never committed). They are for **manual review** only, not pixel-diff CI.
+The three ports shared views import resolve to their Next.js implementations; two stand-ins are explicit: `src/test/image.jsx` is `next/image` with the optimizer switched off (the app's `/_next/image` endpoint does not exist in a unit test; the optimizer is checked in the browser by `tests/next/images.desktop.spec.js`), and a small plugin gives static image imports the `{ src, width, height }` shape the bundler gives. `src/test/TestRouter.jsx` provides the App Router contexts so a view calling `usePathname` or `useSearchParams` renders at a given URL, and `src/test/cmsTransport.js` is the transport of the CMS mapper tests (the production one is server-only and exercised by `tests/next-cms/`).
 
 ### Visual baselines of the Next.js build (D-14)
 
@@ -89,15 +50,32 @@ To view the HTML report after a test run:
 npx playwright show-report
 ```
 
+## Coverage of the retired suites
+
+The Vite frontend's Playwright suites (`tests/*.spec.js`) were removed with it. Each assertion is covered by the Next.js suites, or was ported to `tests/next/site.spec.js`:
+
+| Retired assertion | Now |
+|---|---|
+| routes load with their own h1; unknown route is a not-found page | `tests/next/next.spec.js` (server HTML and h1 per URL, 404 per URL form), `route-lookups.spec.js` |
+| legacy `/en/*`, `/vi/*`, `/vi/blog/*`, `?lang=` | `next.spec.js` redirect chains (one 308 hop), `language-switch.desktop.spec.js` |
+| language switching and persistence | `language-switch.desktop.spec.js` (the language is in the URL now: no stored preference) |
+| `#initiate-trade` deep link, Quick RFQ, "never claims a request was received" | `home-journey*.spec.js`, `quick-rfq*.spec.js` |
+| the nav "HMV Trade Desk" button opens the desk; no support chat; the Trade Desk with the product (passion fruit, cassava) | `trade-desk.spec.js`, `passion-fruit.spec.js`, `cassava-procurement.spec.js` |
+| EcoNews: list, detail, rich content, states, localized slugs, takedown, no admin cookie, no secret in bundles; About from the CMS | `tests/next-cms/` (server-rendered; the browser never calls the CMS) and the unit tests of the mappers and `RichText` |
+| contact form fields and "draft prepared, never sent"; footer; back/forward; `/supply-chain#commodities`; no runtime error and every image loaded on the key pages | **ported:** `tests/next/site.spec.js` |
+| `/sitemap.xml`, `/robots.txt` | `next.spec.js` (sitemap, robots), `sitemap.local-build.spec.js` |
+| Next.js URLs render on the Vite build (rollback compatibility) | obsolete: rollback is a previous Next.js deployment or a revert, see `docs/architecture.md` |
+| unknown blog slug redirects to `/insights` | changed on purpose: an unknown article is a real 404 (`next.spec.js`, accepted exception D-17) |
+| unit: `AboutPage`, `usePage`, `useFetched`, the Vite navigation adapter, the soft 404 of `ProductDetailPage` | removed with that code; the shared views are tested directly (`ProductView.test.js`, `AboutView` through `tests/next-cms/`), 404s by `route-lookups.spec.js` |
+
 ## Updating tests after intentional changes
 
-- **New route:** add it to the `ROUTES` array in `routes.spec.js`.
-- **New page with visual coverage:** add it to `VISUAL_PAGES` in `visual.spec.js`.
-- **Changed UI copy or selectors:** update the relevant `spec.js` file. Do not disable assertions to make tests pass.
-- **Screenshot baselines:** screenshots are intentionally not committed. Re-run `npm run test:visual` and inspect manually.
+- **New route:** add it to `URLS` in `tests/next/next.spec.js` (and the visual set in `tests/next-visual/visual.spec.js` if it should have baselines).
+- **Changed UI copy or selectors:** update the relevant spec. Do not disable assertions to make tests pass.
+- **Accepted visual change:** regenerate only the changed baselines (below), in the same commit.
+- **Private media:** `tests/next/private-media*.spec.js` fail if an original, a design reference, a document or an unfinished download becomes reachable or lands in the build output.
 
 ## CI notes
 
-- Set `CI=true` to enable single-worker mode and retries.
-- The webServer auto-starts `npm run preview`; ensure port 4173 is free.
-- Legacy locale redirect tests (`/en/*`, `/vi/*`) reflect client-side React Router behavior; they pass once the SPA is loaded. On production Vercel, these are pre-handled by `vercel.json` 301 redirects.
+- Set `CI=true` for single-worker mode and retries. The webServer starts `next start` on port 4175; ensure it is free.
+- `.github/workflows/ci.yml`: lint, unit tests, build, type-check, the E2E suite, an indexable production smoke, the CMS suites, and (job `visual`) the baselines in the pinned image.

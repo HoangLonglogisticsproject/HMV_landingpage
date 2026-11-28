@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
-import base from './playwright.config.js';
+import base from './playwright.base.js';
 import { NEXT_PORT } from './tests/next-cms/env.js';
 
 /**
- * Next.js with CMS_CONTENT=true against the mock CMS (tests/next-cms/). `npm run test:e2e:next-cms` builds into .next,
+ * Next.js with CMS_CONTENT=true against the mock CMS (tests/next-cms/). `npm run test:e2e:cms` builds into .next,
  * replacing the bundled build. Desktop only and serial: the tests share the mock's state and the Next.js cache.
  */
 export default defineConfig({
@@ -13,7 +13,7 @@ export default defineConfig({
   testIgnore: /stale\.spec\.js/,
   fullyParallel: false,
   workers: 1,
-  // The desktop project without the Vite suite's own file filter (playwright.config.js).
+  // The desktop project only.
   projects: [{ name: base.projects[0].name, use: base.projects[0].use }],
   use: { ...base.use, baseURL: `http://localhost:${NEXT_PORT}` },
   webServer: {

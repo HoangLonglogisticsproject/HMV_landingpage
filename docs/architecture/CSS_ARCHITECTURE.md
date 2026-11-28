@@ -38,8 +38,8 @@ migrate the styling to utilities and remove the legacy rule.
 
 ### C. Entry
 
-`src/styles/hmv.css` holds comments and the module imports only; `src/main.jsx` (Vite) and `src/next/Document.tsx`
-(Next.js) import it after `index.css`. Its order stays the legacy cascade order until the modules are migrated.
+`src/styles/hmv.css` holds comments and the module imports only; `src/next/Document.tsx`
+imports it after `index.css`. Its order stays the legacy cascade order until the modules are migrated.
 
 ## New code
 
@@ -51,8 +51,8 @@ migrate the styling to utilities and remove the legacy rule.
 - The legacy modules are not extended with new features. A small fix to UI they already style can stay in its module;
   a larger change is the moment to migrate that part (Phase 3).
 - When a new component genuinely needs authored CSS (below), prefer a small CSS Module colocated with the component or
-  feature (`Component.module.css`) over feature rules in `index.css`. This is an escape hatch, not the default. Vite
-  and Next.js both support CSS Modules without configuration. The first one, `views/products/CassavaProcurement.module.css`,
+  feature (`Component.module.css`) over feature rules in `index.css`. This is an escape hatch, not the default. Next.js
+  supports CSS Modules without configuration. The first one, `views/products/CassavaProcurement.module.css`,
   holds a single class: the legacy element rules on `h1`–`h3` (weight; size and line height of `h2` and `h3`) are
   unlayered, so they beat any utility on a heading; the class sets those three properties to `revert-layer`, which
   hands them back to the heading's utilities. It goes once those element rules are migrated. The consolidation page
@@ -123,7 +123,7 @@ The ranges were drawn at `main` b29652f. #30 then fixed 17 lines in place (below
 
 ## Build
 
-Vite inlines the imports; its CSS bundle is byte-identical to the single file's. For Next.js, `@tailwindcss/postcss`
+(Historical: the Vite build inlined the imports and its CSS bundle was byte-identical to the single file's.) With Next.js, `@tailwindcss/postcss`
 now processes `hmv.css` (it skips CSS without `@import`) and inlines the modules with one more Lightning CSS pass: the
 minified chunk has the same size and rule order, and one rule (`.log-title-gradient`) lists two independent declarations
 in the other order.

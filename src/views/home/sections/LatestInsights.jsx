@@ -2,7 +2,7 @@ import { Link } from '@/lib/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { ArticleGrid } from '@/features/articles/ArticleGrid';
 
-// `state` is a useArticleList() result (Vite) or the bundled/server list (Next.js).
+// `state` is the bundled or server-fetched article list (src/next/content.ts).
 export function LatestInsights({ lang, state }) {
   const vi = lang === 'vi';
   return (

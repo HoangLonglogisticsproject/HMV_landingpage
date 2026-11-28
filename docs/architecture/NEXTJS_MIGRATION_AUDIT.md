@@ -1,5 +1,7 @@
 # Next.js Migration Audit: HMV Global public website
 
+> **Historical record.** The migration this document describes is complete: Next.js (App Router) is the only application framework and the Vite single-page app was retired. This file is kept as the record of why and how; it is **not** a current instruction. Where it says "Vite", "dual build", "coexistence", "rollback to Vite" or names `vite:*` commands, `src/app/`, `index.html` or `vite.config.js`, read it as history. The current architecture, commands and rollback procedure are in `docs/architecture.md`.
+
 | | |
 |---|---|
 | Status | Revision 2, 2026-11-07: the audit of `main`; its baseline numbers describe `main` and do not change. Implementation status: [roadmap §2](MIGRATION_ROADMAP.md#2-status-on-branch-featnextjs-foundation-pr-01-to-pr-06); current test numbers: [architecture §12](NEXTJS_TARGET_ARCHITECTURE.md#12-coexistence-evidence-branch-featnextjs-foundation). |

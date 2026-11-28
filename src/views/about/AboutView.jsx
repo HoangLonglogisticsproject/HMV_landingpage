@@ -7,7 +7,7 @@ const status = {
   vi: { loading: 'Đang tải…', error: 'Không thể tải trang. Vui lòng thử lại sau.', 'not-found': 'Trang này chưa được xuất bản bằng tiếng Việt.' },
 };
 
-// About page body, shared by both builds. `state` is a usePage('about') result: bundled copy, or the CMS page.
+// About page body, shared by the English and Vietnamese routes. `state` is the page state of src/next/content.ts: bundled copy, or the CMS page.
 export function AboutView({ lang, state }) {
   if (state.status !== 'ready') {
     // CMS mode only: the heading is the nav label; the page copy itself is never replaced by bundled text.

@@ -42,7 +42,7 @@ function Flag({ code, loading }) {
 
 /**
  * `items`: [{ code, label, href, current }], in display order; the current one is the trigger. An item without `href`
- * is a menu action (Vite: URLs carry no locale). `onSelect(code)`: handles the choice instead of the link (the site
+ * is a menu action. `onSelect(code)`: handles the choice instead of the link (the site
  * header keeps the query and #hash); without it, a link is followed as it is. `menuClassName` sizes the list.
  */
 export function PremiumLanguageMenu({ items, onSelect, className = '', menuClassName = '' }) {

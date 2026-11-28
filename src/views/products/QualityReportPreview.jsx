@@ -36,7 +36,7 @@ export function QualityReportPreview({ closeLabel }) {
                 width={p.width}
                 height={p.height}
                 sizes="(max-width: 880px) 100vw, 880px"
-                loading={i ? 'lazy' : undefined}
+                loading={i ? 'lazy' : 'eager'}
                 alt={p.alt}
                 className="h-auto w-full rounded-md bg-white"
               />

@@ -46,7 +46,7 @@ test('buyer pages: their own titles; Dried Cassava Chips and Tapioca Starch neve
   }
 });
 
-test('product metadata: an unknown product (Vite soft 404) falls back to the not-found heading', () => {
+test('product metadata: an unknown product falls back to the not-found heading', () => {
   for (const lang of ['en', 'vi']) {
     assert.deepEqual(productMeta(lang, undefined), { title: copy[lang].notfound, description: copy[lang].chainText }, lang);
   }

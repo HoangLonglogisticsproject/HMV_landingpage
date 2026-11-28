@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { TestRouter } from '@/test/TestRouter';
 import { vnCambodiaConsolidation } from '@/data/vnCambodiaConsolidation';
 import { createInquiryMailto } from '@/features/inquiries/inquiry';
 import { sendInquiry } from '@/lib/inquiry';
@@ -27,7 +27,7 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
 });
-const render = lang => act(() => root.render(h(MemoryRouter, null, h('main', null, h(ConsolidationView, { lang })))));
+const render = lang => act(() => root.render(h(TestRouter, null, h('main', null, h(ConsolidationView, { lang })))));
 const $ = selector => container.querySelector(selector);
 const SECTIONS = ['overview', 'audience', 'when-to-consolidate', 'workflow', 'corridor', 'shipment-information', 'boundaries', 'faq', 'route-assessment'];
 

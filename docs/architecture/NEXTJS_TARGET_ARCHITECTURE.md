@@ -1,5 +1,7 @@
 # Next.js Target Architecture: HMV Global public website
 
+> **Historical record.** The migration this document describes is complete: Next.js (App Router) is the only application framework and the Vite single-page app was retired. This file is kept as the record of why and how; it is **not** a current instruction. Where it says "Vite", "dual build", "coexistence", "rollback to Vite" or names `vite:*` commands, `src/app/`, `index.html` or `vite.config.js`, read it as history. The current architecture, commands and rollback procedure are in `docs/architecture.md`.
+
 | | |
 |---|---|
 | Status | Revision 8, 2026-11-09. On branch `feat/nextjs-foundation`, open as a pull request into `main` for the final automated review (not merged): every page, product and article in EN and VI, the CMS server layer behind `CMS_CONTENT` (off), sitemap (caching measured, §9.4), robots and confirmed-facts structured data, the revalidation endpoint, stale-on-error tested, layer rules enforced and tested, TypeScript `strict`, CI, D-14 visual baselines compared on CI, images through `next/image` with sources sized from measured rendering and an image fidelity test. Fonts stay on Google Fonts (D-20). Production runs Vite. Cutover is still a design. Review: §16. |
@@ -353,8 +355,8 @@ The only place these numbers are kept; the other documents link here.
 
 | Check | `main` (baseline) | Branch (revision 6) |
 |---|---|---|
-| `npm run build` (Vite) JS / CSS | 620.42 kB / 156.50 kB `index-CUg3tHd_.css` | 626.37 kB (gzip 200.60 kB) / **156.50 kB, same file hash**; `dist/assets` 8.0 MB with the re-exported images; `dist/sitemap.xml` and `dist/robots.txt` are `main`'s files (line endings follow the checkout) |
-| `npm run build:cms` | passes | passes |
+| `npm run vite:build` (was `npm run build`) JS / CSS | 620.42 kB / 156.50 kB `index-CUg3tHd_.css` | 626.37 kB (gzip 200.60 kB) / **156.50 kB, same file hash**; `dist/assets` 8.0 MB with the re-exported images; `dist/sitemap.xml` and `dist/robots.txt` are `main`'s files (line endings follow the checkout) |
+| `npm run vite:build:cms` (was `build:cms`) | passes | passes |
 | `npm test` (Vitest) | 49/49 | 71/71: +9 layer checker, +4 route contract, +1 product slugs, +4 CMS mappers, +4 structured data |
 | `npm run lint` | 0 errors, 9 warnings | 0 errors, 9 warnings; layer boundaries OK (two ports) |
 | `tsc --noEmit`, `next build` type check | n/a | pass with `strict: true` |

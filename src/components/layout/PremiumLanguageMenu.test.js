@@ -90,7 +90,7 @@ test('with onSelect, a choice is handled instead of the link: the site header ke
   assert.deepEqual(onSelect.mock.calls, [['vi']]);
 });
 
-test('without URLs (Vite), the options are menu actions', async () => {
+test('without URLs, the options are menu actions', async () => {
   const onSelect = vi.fn();
   const options = await open({ items: items('vi').slice(0, 2).map(item => ({ ...item, href: undefined })), onSelect });
   assert.deepEqual(options.map(o => o.tagName), ['DIV', 'DIV']);

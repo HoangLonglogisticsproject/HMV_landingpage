@@ -1,5 +1,7 @@
 # SEO, i18n and GEO Specification: HMV Global public website
 
+> **Historical record.** The migration this document describes is complete: Next.js (App Router) is the only application framework and the Vite single-page app was retired. This file is kept as the record of why and how; it is **not** a current instruction. Where it says "Vite", "dual build", "coexistence", "rollback to Vite" or names `vite:*` commands, `src/app/`, `index.html` or `vite.config.js`, read it as history. The current architecture, commands and rollback procedure are in `docs/architecture.md`.
+
 | | |
 |---|---|
 | Status | Revision 4, 2026-11-08. Implemented on `feat/nextjs-foundation` for every page: §2–§5, §6 (behind `CMS_CONTENT`), §7.1–§7.3, §7.5, §7.6 and §8 (`Organization`, `WebSite`, `Article`). Still specification: article Open Graph (§7.4: `og:type=article`, cover image) and sitemap `lastmod`. `llms.txt` moves to the D-12 content PRs (§9). |
