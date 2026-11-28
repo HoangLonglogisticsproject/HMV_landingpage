@@ -28,6 +28,35 @@ test('the guard catches what it is for, and lets a page say what it does not off
   }
 });
 
+// The Foodservice and Retail pages speak as a supplier: no sentence about what the page leaves out, no review of the images or of
+// HMV's own packaging. What an image is stays in its short caption; provenance and rights are in docs/architecture/PASSION_FRUIT.md.
+test('the Foodservice and Retail copy has no internal or defensive wording', () => {
+  const internal = /this page (does|is|has)|not published here|(không|chưa) (nêu|công bố|niêm yết)|trang này không|official (or manufactured )?HMV|chính thức của HMV|not HMV packaging|không phải bao bì|AI-generated|do AI tạo|private-label|nhãn riêng|không đại diện|market references|tham khảo thị trường/i;
+  for (const lang of ['en', 'vi']) {
+    for (const segment of ['foodservice', 'retail']) {
+      for (const text of flat(passionFruitPages[lang][segment])) assert.doesNotMatch(text, internal, `${lang} ${segment}: ${text}`);
+    }
+    for (const key of ['premiumPackaging', 'nets', 'foodserviceHero', 'foodservicePulp', 'refinedDessert', 'signatureDrinks', 'luxuryCulinary']) {
+      assert.doesNotMatch(passionFruitMedia[key].caption[lang], internal, `${lang} ${key}`);
+      assert.ok(passionFruitMedia[key].caption[lang].length <= 70, `${lang} ${key} caption is short`);
+    }
+  }
+});
+
+test('the Retail packaging section: the approved commercial copy, three points and the Trade Desk call to action', () => {
+  const { packaging } = passionFruitPages.en.retail;
+  assert.equal(packaging.title, 'Tailored to Your Distribution Channel');
+  assert.deepEqual(packaging.items.map(i => i.title), ['Product Protection', 'Packaging Requirements', 'Retail Presentation']);
+  assert.equal(packaging.cta, 'Discuss Your Supply Requirements');
+  assert.equal(passionFruitPages.vi.retail.packaging.title, 'Phù hợp với từng kênh phân phối');
+  assert.equal(passionFruitPages.vi.retail.packaging.cta, 'Trao đổi quy cách cung ứng');
+  assert.equal(passionFruitPages.en.retail.faq.items[0].title, 'What does HMV supply to retail partners?');
+  assert.equal(passionFruitPages.vi.retail.faq.items[0].title, 'HMV cung ứng dòng sản phẩm nào cho đối tác bán lẻ?');
+  // The packaging image is labelled as an illustration on the page, in both languages.
+  assert.match(passionFruitMedia.premiumPackaging.caption.en, /illustration/i);
+  assert.match(passionFruitMedia.premiumPackaging.caption.vi, /minh họa/i);
+});
+
 test('every segment has complete English and Vietnamese copy, the same shape in both, and its own path and metadata', () => {
   const shape = tree => (tree && typeof tree === 'object' ? Object.keys(tree).map(k => `${k}:${shape(tree[k])}`).join(',') : typeof tree);
   for (const segment of SEGMENTS) {

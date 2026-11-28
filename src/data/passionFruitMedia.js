@@ -58,7 +58,7 @@ export const passionFruitMedia = {
   // Illustrative packaging images: formats the fruit can be packed in, subject to buyer requirements.
   nets: photo(nets, 600, 600,
     t('Golden passion fruit in yellow foam nets on a clear display stand', 'Chanh dây vàng bọc lưới xốp vàng trên kệ trưng bày trong suốt'),
-    t('Individual fruit protection with foam nets. Illustrative packaging format.', 'Bảo vệ từng trái bằng lưới xốp. Định dạng đóng gói minh họa.')),
+    t('Individual fruit protection illustration.', 'Minh họa quy cách bảo vệ từng trái.')),
   carton: photo(carton, 1086, 1448,
     t('An open carton with twelve yellow passion fruit, each in its own compartment', 'Thùng mở với mười hai trái chanh dây vàng, mỗi trái trong một ngăn riêng'),
     t('A twelve-compartment carton. Packaging presentation reference, not HMV packaging.', 'Thùng mười hai ngăn. Hình ảnh tham khảo cách đóng gói, không phải bao bì của HMV.')),
@@ -87,7 +87,7 @@ export const passionFruitMedia = {
     t('Illustrative application imagery.', 'Hình ảnh minh họa ứng dụng.')),
   premiumPackaging: photo(premiumPackaging, 1448, 1086,
     t('A cream and gold gift carton with twelve golden passion fruit in yellow foam nets, each in its own compartment, beside cut-out lid boxes and whole and halved golden fruit', 'Hộp quà màu kem và vàng với mười hai trái chanh dây vàng bọc lưới xốp vàng, mỗi trái một ngăn, cạnh các hộp nắp đục hoa văn và trái vàng nguyên quả, bổ đôi'),
-    t('Illustrative packaging concept, not official HMV packaging.', 'Concept bao bì minh họa, chưa phải bao bì chính thức của HMV.')),
+    t('Premium packaging illustration.', 'Minh họa hình thức đóng gói cao cấp.')),
   // Documentary photographs supplied by HMV.
   vine: photo(vine, 960, 1280,
     t('Green passion fruit growing on the vine in a field', 'Chanh dây xanh đang phát triển trên giàn ngoài đồng'),
