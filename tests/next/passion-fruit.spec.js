@@ -22,6 +22,21 @@ const h1Text = lang => key => {
   return Array.isArray(title) ? title.join(' ') : title;
 };
 
+test('retail: the packaging section opens the Retail Trade Desk and carries only commercial copy and short image captions', async ({ page }) => {
+  for (const [path, cta, heading] of [['/products/passion-fruit/retail', 'Discuss Your Supply Requirements', 'Tailored to Your Distribution Channel'], ['/vi/san-pham/chanh-day/doi-tac-ban-le', 'Trao đổi quy cách cung ứng', 'Phù hợp với từng kênh phân phối']]) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const section = page.locator('#packaging');
+    await expect(section.getByRole('heading', { level: 2 })).toHaveText(heading);
+    await expect(section.getByRole('heading', { level: 3 })).toHaveCount(3);
+    await expect(page.locator('main')).not.toContainText(/official HMV|chính thức của HMV|not HMV packaging|không phải bao bì/i);
+    await section.getByRole('button', { name: cta, exact: true }).click();
+    await expect(desk(page)).toBeVisible();
+    await expect(desk(page).getByRole('complementary')).toContainText(/passion fruit|chanh dây/i);
+    await page.keyboard.press('Escape');
+    await expect(desk(page)).toBeHidden();
+  }
+});
+
 test('the segment navigation: three real links, the current page marked, back and forward work', async ({ page }) => {
   await page.goto('/products/passion-fruit', { waitUntil: 'networkidle' });
   const nav = page.getByRole('navigation', { name: 'Buyer segments' });

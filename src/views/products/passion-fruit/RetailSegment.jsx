@@ -9,8 +9,8 @@ import styles from './PassionFruit.module.css';
 
 // Premium Retail Business: product-led, on one warm ivory page from the hero to the closing banner, with deep blue only in type,
 // buttons and icons and champagne-gold hairlines (no full-width dark block). The fruit's appearance and its presentation come
-// before the farm. The hero is an AI-generated gift-carton concept, labelled as such; the carton and net photographs elsewhere are
-// market references. Never an HMV pack, and there are no prices or shopping controls.
+// before the farm. The hero is an AI-generated premium-packaging illustration, captioned as an illustration; the carton and net
+// photographs elsewhere are packaging-format references. Never presented as an HMV pack, and there are no prices or shopping controls.
 
 const title = cn(styles.heading, styles.display, 'font-semibold text-(--pf-ink)');
 const solid = 'h-12 rounded-md bg-(--pf-accent) px-7 text-sm font-semibold text-[#f3efe3] hover:bg-(--pf-accent)/90';
@@ -60,18 +60,20 @@ function Hero({ lang, c }) {
   );
 }
 
-/** A mosaic tile: a photograph filling its frame and a small label with its caption. */
-function Tile({ photo, lang, className, sizes, position }) {
+/** A mosaic tile (`className`: its grid cell): a photograph filling its frame (`ratio` on a phone, the cell from 640 px) and a quiet caption under it. */
+function Tile({ photo, caption, lang, className, sizes, position }) {
   return (
-    <figure className={cn('relative m-0 overflow-hidden rounded-xl bg-(--pf-soft)', className)}>
-      <Photo photo={photo} lang={lang} sizes={sizes} className={cn('absolute inset-0', position)} />
-      <figcaption className="absolute bottom-2 left-2 max-w-[85%] rounded-md bg-(--pf-bg)/90 px-2 py-1 text-[11px] leading-snug text-(--pf-muted)">{photo.caption[lang]}</figcaption>
+    <figure className={cn('m-0 flex min-h-0 flex-col', className)}>
+      <div className="relative aspect-[4/3] min-h-0 overflow-hidden rounded-xl bg-(--pf-soft) sm:aspect-auto sm:flex-1">
+        <Photo photo={photo} lang={lang} sizes={sizes} className={cn('absolute inset-0', position)} />
+      </div>
+      <figcaption className="mt-1.5 text-xs leading-snug text-(--pf-muted)">{caption}</figcaption>
     </figure>
   );
 }
 
-// Packaging and presentation: the three formats on the left, an asymmetric mosaic on the right: the concept (large), the nets and
-// the divided carton (the carton's inset in the hero is a small view of the same photograph).
+// Packaging and distribution: the three points and the call to action on the left, an asymmetric mosaic on the right: the premium
+// packaging illustration (large), the nets and the divided carton (the carton's inset in the hero is a small view of the same photograph).
 function Packaging({ lang, c }) {
   const { packaging } = c;
   return (
@@ -97,12 +99,15 @@ function Packaging({ lang, c }) {
             );
           })}
         </ul>
-        <p className="mt-6 text-sm leading-relaxed text-(--pf-muted)">{packaging.note}</p>
+        <TradeDeskButton size="lg" product={PRODUCT_ID} segment="retail" source="pf_retail_packaging" className={cn(solid, 'mt-8')}>
+          {packaging.cta}
+          <ArrowRight />
+        </TradeDeskButton>
       </div>
       <div className="grid gap-3 sm:aspect-[5/4] sm:grid-cols-[3fr_2fr] sm:grid-rows-2">
-        <Tile photo={media.premiumPackaging} lang={lang} sizes="(max-width: 639px) calc(100vw - 32px), 720px" className="aspect-[4/3] sm:row-span-2 sm:aspect-auto" position="object-[65%_50%]" />
-        <Tile photo={media.nets} lang={lang} sizes="(max-width: 639px) calc(100vw - 32px), 300px" className="aspect-[4/3] sm:aspect-auto" />
-        <Tile photo={media.carton} lang={lang} sizes="(max-width: 639px) calc(100vw - 32px), 300px" className="aspect-[4/3] sm:aspect-auto" position="object-[50%_40%]" />
+        <Tile photo={media.premiumPackaging} caption={media.premiumPackaging.caption[lang]} lang={lang} sizes="(max-width: 639px) calc(100vw - 32px), 720px" className="sm:row-span-2" position="object-[65%_50%]" />
+        <Tile photo={media.nets} caption={media.nets.caption[lang]} lang={lang} sizes="(max-width: 639px) calc(100vw - 32px), 300px" />
+        <Tile photo={media.carton} caption={packaging.carton} lang={lang} sizes="(max-width: 639px) calc(100vw - 32px), 300px" position="object-[50%_40%]" />
       </div>
     </section>
   );

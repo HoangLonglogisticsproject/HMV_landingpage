@@ -11,7 +11,7 @@ import styles from './PassionFruit.module.css';
 // a bar can do with it, before any logistics. A Playfair Display serif for the headings (self-hosted, this page only), hairlines,
 // thin line icons and large photographs; botanical green only in type, buttons and icons, never in a full-width block. The hero is
 // the AI-generated macro of whole and halved golden fruit with a pulp-detail inset; the applications are AI-generated
-// illustrations of a beverage, a dessert and a plated dish (said in their captions and in a note under them).
+// illustrations of a beverage, a dessert and a plated dish (said in their captions).
 
 const display = cn(styles.heading, styles.serif, 'font-medium text-(--pf-ink)');
 const solid = 'h-12 rounded-none bg-(--pf-accent) px-7 text-sm font-semibold text-[#f3efe3] hover:bg-(--pf-accent)/90';
@@ -104,7 +104,6 @@ function Applications({ lang, c }) {
           );
         })}
       </ol>
-      <p className="mx-auto mt-8 max-w-2xl text-center text-sm text-(--pf-muted)">{applications.note}</p>
     </section>
   );
 }
