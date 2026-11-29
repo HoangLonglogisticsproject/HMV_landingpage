@@ -16,18 +16,26 @@ const PAGES = {
     h1: 'Bulk Dried Cassava Chips Supply Managed by HMV Global',
     headings: [
       'Cassava chips for feed, starch and bioethanol', 'Why buyers work with HMV', 'Real supply evidence', 'Quality reference',
-      'Supply network and capacity', 'Supply workflow', 'Frequently asked questions', 'Build Your Cassava Supply Plan with HMV',
+      'Supply network and capacity', 'New Opportunities in Dried Cassava Chips Sourcing', 'Supply workflow', 'Frequently asked questions', 'Build Your Cassava Supply Plan with HMV',
     ],
     strip: 'On this page',
     evidence: ['Third-party laboratory analysis', 'How to read this sample result'],
     copy: [
-      'Laboratory', 'Intertek Vietnam', 'Report number', 'AGRIVIETNAM2026-1700', 'Report date', '05 Oct 2026', 'Analysed', 'Submitted sample',
+      'Laboratory', 'Intertek Vietnam', 'Analysis date', 'October 2026', 'Analysed', 'Submitted sample',
+      'Request Product Quality Information', 'HMV shares the detailed test analysis with interested buyers on request.',
+      'HMV GLOBAL · AGRICULTURAL SOURCING & SUPPLY CHAIN PARTNER', 'HMV coordinates the network as a sourcing and supply-chain partner, not as the manufacturer',
       'Not a fixed specification for every lot or shipment.',
-      'Source: Intertek Vietnam analysis report AGRIVIETNAM2026-1700, dated 05 Oct 2026. The reported values apply to the analyzed sample.',
+      'Source: Intertek Vietnam analysis of a submitted sample, October 2026. The reported values apply to the analyzed sample.',
       '50,000 MT/month', '150 containers/month', 'not a guaranteed output for every buyer',
       'Is the 71.1% starch result a fixed specification?',
       'No. 71.1% is the result of one sample analysed by Intertek, not a fixed specification for every shipment.',
       'Looking for tapioca starch? It is a separate product.',
+      // The confirmed product: unpeeled, sun-dried, not mechanically dried.
+      'HMV Global supplies unpeeled, sun-dried cassava chips for industrial buyers.', 'Unpeeled, sun-dried', 'What exactly is HMV’s dried cassava chips product?',
+      'dried naturally in sunlight, not mechanically dried',
+      // The market module: national statistics with their period and source.
+      '2026 DRIED CASSAVA CHIPS MARKET INSIGHT', '43.39%', '924,460 MT', 'Jan–Sep 2026', 'Dried cassava chips only (HS 07141020), national trade statistics, not HMV figures.',
+      'Read the Market Analysis', 'Discuss Your Dried Cassava Chips Requirements',
     ],
     hero: 'Build Your Cassava Supply Plan with HMV',
     closing: 'Send your requirement to HMV',
@@ -39,26 +47,31 @@ const PAGES = {
     h1: 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối',
     headings: [
       'Sắn lát cho thức ăn chăn nuôi, tinh bột và bioethanol', 'Vì sao người mua chọn HMV', 'Hình ảnh nguồn hàng thực tế',
-      'Tham chiếu chất lượng', 'Mạng lưới và năng lực cung ứng', 'Quy trình cung ứng', 'Câu hỏi thường gặp',
+      'Tham chiếu chất lượng', 'Mạng lưới và năng lực cung ứng', 'Cơ hội mới trong chuỗi cung ứng sắn lát khô', 'Quy trình cung ứng', 'Câu hỏi thường gặp',
       'Xây dựng phương án cung ứng sắn lát cùng HMV',
     ],
     strip: 'Trên trang này',
     evidence: ['Phân tích phòng thí nghiệm bên thứ ba', 'Cách hiểu kết quả mẫu này'],
     copy: [
-      'Phòng thí nghiệm', 'Intertek Việt Nam', 'Số báo cáo', 'AGRIVIETNAM2026-1700', 'Ngày báo cáo', '05/10/2026', 'Đối tượng phân tích',
+      'Phòng thí nghiệm', 'Intertek Việt Nam', 'Thời điểm phân tích', 'tháng 10 năm 2026', 'Đối tượng phân tích',
+      'Yêu cầu thông tin chất lượng sản phẩm', 'HMV chia sẻ bản phân tích chi tiết với người mua quan tâm khi có yêu cầu.',
+      'HMV GLOBAL · ĐỐI TÁC NGUỒN CUNG & CHUỖI CUNG ỨNG NÔNG SẢN', 'HMV điều phối mạng lưới với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất',
       'Mẫu gửi phân tích', 'Third-party laboratory analysis', 'Không phải thông số cố định cho mọi lô hàng.',
-      'Nguồn: Báo cáo phân tích Intertek Việt Nam AGRIVIETNAM2026-1700 ngày 05/10/2026. Các giá trị áp dụng cho mẫu được phân tích.',
+      'Nguồn: Intertek Việt Nam phân tích một mẫu gửi kiểm, tháng 10 năm 2026. Các giá trị áp dụng cho mẫu được phân tích.',
       '50.000 tấn/tháng', '150 container/tháng', 'không phải sản lượng cam kết cho mọi khách hàng',
       'Kết quả tinh bột 71,1% có phải thông số cố định không?',
       'Không. 71,1% là kết quả của một mẫu do Intertek phân tích, không phải thông số cố định cho mọi lô hàng.',
       'Bạn cần tinh bột sắn? Đó là một sản phẩm riêng.',
+      'HMV Global cung ứng sắn lát khô chưa bóc vỏ, được thái lát và phơi nắng tự nhiên', 'Chưa bóc vỏ, phơi nắng tự nhiên', 'Sắn lát khô của HMV cụ thể là sản phẩm gì?',
+      'THỊ TRƯỜNG SẮN LÁT KHÔ 2026', '43,39%', '924.460 tấn', '9T/2026', 'Chỉ tính sắn lát khô (HS 07141020), số liệu thương mại quốc gia, không phải số liệu của HMV.',
+      'Xem phân tích thị trường', 'Trao đổi nhu cầu thu mua sắn lát khô',
     ],
     hero: 'Xây dựng phương án cung ứng sắn lát cùng HMV',
     closing: 'Gửi yêu cầu thu mua cho HMV',
     desk: { destination: 'Nơi giao hàng', volume: 'Sản lượng dự kiến', request: 'Yêu cầu báo giá', company: 'Công ty', email: 'Email doanh nghiệp', consent: 'Tôi đồng ý để HMV liên hệ về yêu cầu này.', send: 'Gửi yêu cầu' },
   },
 };
-const SECTIONS = ['overview', 'applications', 'why-hmv', 'supply-evidence', 'quality', 'capability', 'workflow', 'faq', 'rfq'];
+const SECTIONS = ['overview', 'applications', 'why-hmv', 'supply-evidence', 'quality', 'capability', 'market', 'workflow', 'faq', 'rfq'];
 // One submitted sample analysed by Intertek: no certification or guarantee of the product, the supplier or a shipment.
 // The one guarantee named is denied: the network figures' "not a guaranteed output".
 const CLAIMS = /certif|guarant|accredit|chứng nhận|bảo đảm|đảm bảo/i;
@@ -90,7 +103,7 @@ for (const [lang, p] of Object.entries(PAGES)) {
     const strip = html.slice(html.indexOf(`aria-label="${p.strip}"`), html.indexOf('id="applications"'));
     expect([...strip.matchAll(/href="#([\w-]+)"/g)].map(m => m[1])).toEqual(['overview', 'applications', 'supply-evidence', 'quality', 'capability', 'workflow', 'faq']);
     // Closed disclosure widgets whose answers are server-rendered, crawlable text; no FAQ structured data.
-    expect(html.match(/<details\b/g)).toHaveLength(6);
+    expect(html.match(/<details\b/g)).toHaveLength(7);
     expect(html).not.toMatch(/<details[^>]*\bopen\b/);
     expect(html).not.toContain('FAQPage');
     const body = text(html);
@@ -104,8 +117,10 @@ for (const [lang, p] of Object.entries(PAGES)) {
     expect(order.every(at => at > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(quality).toContain('<aside aria-labelledby="quality-evidence-title"');
-    // The sanitized report pages are not committed yet (src/data/cassavaQualityReport.js): nothing to open or download.
-    expect(quality).not.toMatch(/<(button|a|dialog)\b/);
+    // No public document: nothing to open or download. The one button asks HMV for the detailed analysis (the Trade Desk).
+    expect(quality).not.toMatch(/<(a|dialog|img)\b/);
+    expect(quality.match(/<button\b/g)).toHaveLength(1);
+    expect(quality).not.toMatch(/AGRIVIETNAM|\.pdf/);
     expect(text(html).replaceAll('not a guaranteed output', '')).not.toMatch(CLAIMS);
     // No legacy RFQ form or email draft on this page: its calls to action are the Trade Desk.
     expect(html).not.toMatch(/<form\b|name="product"/);

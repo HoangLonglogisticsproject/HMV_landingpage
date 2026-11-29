@@ -54,7 +54,7 @@ export const pageLocales = path => Object.keys(own(PAGE_LOCALES, path) ?? {});
 // not translations of a page, so they have no hreflang set; each is its own canonical, listed in the sitemap.
 // The Simplified Chinese dried cassava chips guides and market updates, by slug (data/cassavaChinaGuides.js), under the
 // Chinese procurement page; listed here because that data is too large for the proxy, which loads this module.
-export const ZH_CASSAVA_GUIDES = ['procurement-guide', 'quality-guide', 'ethanol-guide'];
+export const ZH_CASSAVA_GUIDES = ['procurement-guide', 'quality-guide', 'ethanol-guide', 'china-import-market-2026'];
 // The Korean buyer guides, by slug (data/cassavaKoreaGuides.js), under the Korean procurement page: original Korean
 // pages, not translations of the Chinese guides or the EN/VI articles.
 export const KO_CASSAVA_GUIDES = ['procurement-guide', 'quality-guide', 'ethanol-guide'];

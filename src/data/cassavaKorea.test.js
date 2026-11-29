@@ -12,8 +12,9 @@ test('the Korean page shows the EN/VI evidence: the same network figures and Int
   assert.equal(ko.quality.rows.length, en.quality.rows.length);
   ko.quality.rows.forEach(([, value], i) => assert.equal(value, en.quality.rows[i][1] === 'Not detected' ? '불검출' : en.quality.rows[i][1]));
   assert.deepEqual(ko.intertek.results, ko.quality.rows.slice(0, 2));
-  assert.equal(ko.intertek.report, en.intertek.report);
-  assert.match(ko.quality.source, /AGRIVIETNAM2026-1700, 보고일 2026년 10월 5일/);
+  // The laboratory and the month, never a report number.
+  assert.equal(ko.intertek.report, 'Intertek 베트남 · 2026년 10월');
+  assert.match(ko.quality.source, /Intertek 베트남의 제출 샘플 분석, 2026년 10월\./);
 });
 
 test('no specification, guarantee or figure beyond the evidence', () => {
@@ -45,7 +46,8 @@ test('타피오카 칩, not 카사바 칩, as the product term', () => {
   for (const s of [ko.seo.title, ko.seo.description, ko.hero.h1, ko.applications.title]) assert.match(s, /타피오카 칩/, s);
   // One brand suffix (D-06): the title template adds ' | HMV Global', so the title has no pipe of its own.
   assert.doesNotMatch(ko.seo.title, /\|/);
-  assert.doesNotMatch(JSON.stringify(ko), /카사바 칩/);
+  // 카사바 칩 only in the owner-confirmed description of the product, which gives 타피오카 칩 beside it.
+  assert.doesNotMatch(JSON.stringify(ko).replaceAll('햇볕에 자연 건조한 카사바 칩(타피오카 칩)', ''), /카사바 칩/);
 });
 
 // The use cases are possible raw materials, never what every plant uses.

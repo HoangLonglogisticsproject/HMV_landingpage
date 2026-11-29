@@ -17,7 +17,7 @@ const card = (title, text, key) => ({ key, title, text });
 export const cassavaKorea = {
   seo: {
     title: '베트남 타피오카 칩 공급 - 주정·에탄올·사료 제조업체용 원료',
-    description: 'HMV Global은 주정·에탄올, 사료 및 전분 가공 제조사를 위한 베트남 타피오카 칩 대량 공급을 관리합니다. 월간 구매량, 품질 요구사항, 집하 및 납품 계획에 맞춰 공급안을 조율합니다.',
+    description: 'HMV Global은 주정·에탄올, 사료 및 전분 가공 제조사에 껍질을 제거하지 않고 햇볕에 자연 건조한 베트남 타피오카 칩을 대량 공급합니다. 구매량, 품질 요구사항, 납품 계획에 맞춰 조율합니다.',
   },
   // The header's section links, in page order.
   nav: {
@@ -40,13 +40,13 @@ export const cassavaKorea = {
   // The HMV Trade Desk has no Korean version yet: every call to action opens it in English, and says so.
   tradeDesk: 'HMV에 원료 구매 요구사항 전달 (HMV Trade Desk는 현재 영어로 제공됩니다)',
   hero: {
-    eyebrow: 'HMV GLOBAL · 산업용 원료 공급 관리',
+    eyebrow: 'HMV GLOBAL · 농산물 소싱·공급망 파트너',
     h1: 'HMV Global이 관리하는 제조사용 타피오카 칩 대량 공급',
-    lead: 'HMV Global은 주정·에탄올, 사료 및 전분 가공 공장의 정기적인 원료 조달을 위해 베트남산 타피오카 칩 대량 공급을 관리합니다. 목적지, 월간 구매량 및 품질 요구사항을 바탕으로 공급처 조율, 샘플링, 집하, 선적 서류 및 납품 계획을 조정합니다.',
+    lead: 'HMV Global이 공급하는 제품은 껍질을 제거하지 않고 햇볕에 자연 건조한 카사바 칩(타피오카 칩)으로, 기계 건조 제품이 아닙니다. 주정·에탄올, 사료 및 전분 가공 공장의 정기적인 원료 조달을 위해 베트남산 타피오카 칩 대량 공급을 관리합니다. 목적지, 월간 구매량 및 품질 요구사항을 바탕으로 공급처 조율, 샘플링, 집하, 선적 서류 및 납품 계획을 조정합니다.',
     support: '수입업체와 대량 도매 바이어의 정기 구매도 지원하지만, HMV의 핵심 공급 모델은 산업용 원료를 정기적으로 구매하는 제조사를 중심으로 설계됩니다.',
     cta: 'HMV에 원료 구매 요구사항 전달',
     secondary: '품질 참고자료 보기',
-    trust: ['제조사 원료 조달', '월간 대량 공급', '구매 기준에 따른 품질 조율', '지역 공급 네트워크'],
+    trust: ['껍질 미제거 · 자연 일광 건조', '월간 대량 공급', '구매 기준에 따른 품질 조율', '지역 공급 네트워크'],
   },
   // Beside the hero: what a factory buys from HMV. The network figures come later, below the buyer value.
   panel: {
@@ -92,15 +92,13 @@ export const cassavaKorea = {
     rows: dossier.results,
     source: dossier.source,
     // The laboratory analysis behind the results: one submitted sample, not a certification of the product, the
-    // supplier or any shipment. Its report pages, once committed: data/cassavaQualityReport.js.
+    // supplier or any shipment. No report, report image or identification number is public: `request` asks HMV Sales.
     evidence: {
       title: '제3자 실험실 분석',
       en: 'Third-party laboratory analysis',
-      name: `Intertek 베트남 분석 보고서 ${dossier.reportNo}`,
       details: [
         ['분석 기관', 'Intertek 베트남'],
-        ['보고서 번호', dossier.reportNo],
-        ['보고서 일자', dossier.reportDate],
+        ['분석 시기', dossier.reportDate],
         ['분석 대상', '제출 샘플'],
       ],
       explain: {
@@ -112,14 +110,12 @@ export const cassavaKorea = {
           'HMV는 합의된 품질 기준에 따라 공급원 조율과 샘플링 확인을 조정합니다.',
         ],
       },
-      view: '분석 보고서 보기',
-      close: '분석 보고서 닫기',
-      redacted: '보고서의 송하인, 수하인 등 거래 정보는 가려져 있습니다.',
+      request: dossier.request,
     },
   },
   network: {
     title: '지역 공급 네트워크',
-    text: 'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다. 실제 원산지, 규격, 공급 가능 물량 및 상업 조건은 각 공급 제안과 선적별로 확인됩니다.',
+    text: 'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다. 실제 원산지, 규격, 공급 가능 물량 및 상업 조건은 각 공급 제안과 선적별로 확인됩니다. HMV는 제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율하며, 수치는 네트워크의 역량을 나타낼 뿐 HMV 소유 시설을 의미하지 않습니다.',
     // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
     regions: {
       label: '공급 네트워크 개요 (지도 아님)',
@@ -153,6 +149,10 @@ export const cassavaKorea = {
     title: '자주 묻는 질문',
     text: '제조사가 타피오카 칩을 구매할 때 자주 묻는 질문입니다.',
     items: [
+      {
+        q: 'HMV가 공급하는 타피오카 칩은 어떤 제품인가요?',
+        a: '카사바 뿌리를 껍질을 제거하지 않은 채 얇게 썰어 햇볕에 자연 건조한 제품으로, 기계 건조가 아니며 산업용 원료로 대량 공급됩니다. 뿌리 슬라이스이며 카사바 껍질 폐기물, 껍질을 벗긴 칩, 전분, 가루, 펠릿 또는 생 카사바가 아닙니다.',
+      },
       {
         q: '타피오카 칩은 어떤 제조 분야에 사용되나요?',
         a: '타피오카 칩은 주정·에탄올 생산, 사료 및 전분 가공의 산업용 원료로 사용될 수 있습니다. 실제 적용 여부는 각 공장의 공정, 배합 설계 및 품질 기준에 따라 달라지며, HMV는 상업 협의 단계에서 용도와 규격을 구매사와 확인합니다.',

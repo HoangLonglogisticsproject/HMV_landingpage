@@ -37,6 +37,25 @@ test('About comes from the CMS in each language, in the server HTML', async ({ r
   expect(head(await html(request, '/vi/about')).h1).toBe('[CMS] Về HMV');
 });
 
+// The cassava page links only to articles the CMS publishes: the bundled guides and the China market update are not CMS
+// articles, so their cards and the module's link are left out rather than answering 404; the module keeps its figures,
+// source and call to action.
+test('the cassava page links no article the CMS does not publish', async ({ request }) => {
+  for (const [path, article, cta] of [
+    ['/products/dried-cassava-chips', '/blog/china-cassava-chip-imports-2026', 'Discuss Your Dried Cassava Chips Requirements'],
+    ['/vi/san-pham/san-lat-kho', '/vi/tin-tuc/thi-truong-san-lat-trung-quoc-2026', 'Trao đổi nhu cầu thu mua sắn lát khô'],
+  ]) {
+    const page = await html(request, path);
+    expect(await status(request, article), article).toBe(404);
+    expect(page, path).not.toContain('<section id="guides"');
+    const market = page.slice(page.indexOf('<section id="market"'), page.indexOf('</section>', page.indexOf('<section id="market"')));
+    expect(market, path).toContain(cta);
+    expect(market, path).toContain('43');
+    expect(tags(market, 'a').map(a => a.href), path).toEqual([expect.stringContaining('moit.gov.vn')]);
+    expect(tags(page, 'a').map(a => a.href).filter(href => /china-cassava-chip|thi-truong-san-lat|importing-dried|huong-dan-nhap-khau/.test(href)), path).toEqual([]);
+  }
+});
+
 test('a page not published in a language: 200, noindex, no canonical, the not-published message', async ({ request }) => {
   await mock(request, 'unpublish-page', '?locale=vi');
   await revalidate(request);

@@ -1,4 +1,6 @@
 // Article copy supplied by HMV; regulatory statements checked against EU sources.
+import { MARKET_ARTICLE } from './cassavaChinaMarket.js';
+
 const passionVi = [
   ['p', 'Thị trường Châu Âu (EU) luôn được biết đến là một trong những điểm đến khắt khe nhất đối với nông sản nhập khẩu. Tuy nhiên, đây cũng là thị trường mang lại giá trị gia tăng cao nhất cho các mặt hàng nông sản nhiệt đới, đặc biệt là Chanh dây (Passion Fruit).'],
   ['h2', 'Thách thức từ hàng rào kỹ thuật'],
@@ -53,7 +55,7 @@ const ethanolEn = [
     ['Program length:', 'a trial lot, a quarterly program or a recurring annual program.'],
     ['Packaging and loading:', 'bulk or bagged, the container type and how loading is checked.'],
   ]],
-  ['p', 'HMV coordinates sourcing across its regional network in Vietnam and Cambodia and consolidates lots around the agreed shipment volume, rather than relying on one source for a whole program. The volume for each buyer is confirmed in the supply proposal and contract.'],
+  ['p', 'HMV supplies unpeeled, sun-dried cassava chips: roots sliced with the peel retained and dried naturally in sunlight, not mechanically dried. HMV coordinates sourcing across its regional network in Vietnam and Cambodia and consolidates lots around the agreed shipment volume, rather than relying on one source for a whole program. The volume for each buyer is confirmed in the supply proposal and contract.'],
   ['h2', 'Origin and documentation'],
   ['p', 'The origin of a shipment is confirmed for each proposal according to the destination, the application and the quality requirements. Import documentation depends on the destination market and the contract; confirm it with your import team and with HMV before the first shipment.'],
   ['h2', 'What to send HMV'],
@@ -80,7 +82,7 @@ const ethanolVi = [
     ['Thời hạn chương trình:', 'lô thử, chương trình theo quý hay chương trình định kỳ hằng năm.'],
     ['Đóng gói và đóng hàng:', 'hàng rời hay đóng bao, loại container và cách kiểm tra khi đóng hàng.'],
   ]],
-  ['p', 'HMV điều phối nguồn hàng trong mạng lưới khu vực tại Việt Nam và Campuchia, gom các lô theo sản lượng xuất đã thống nhất thay vì phụ thuộc vào một nguồn duy nhất cho cả chương trình. Sản lượng cho từng khách hàng được xác nhận trong phương án cung ứng và hợp đồng.'],
+  ['p', 'HMV cung ứng sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên: củ sắn được thái lát khi còn vỏ và phơi dưới ánh nắng tự nhiên, không sấy bằng máy. HMV điều phối nguồn hàng trong mạng lưới khu vực tại Việt Nam và Campuchia, gom các lô theo sản lượng xuất đã thống nhất thay vì phụ thuộc vào một nguồn duy nhất cho cả chương trình. Sản lượng cho từng khách hàng được xác nhận trong phương án cung ứng và hợp đồng.'],
   ['h2', 'Xuất xứ và chứng từ'],
   ['p', 'Xuất xứ của lô hàng được xác nhận theo từng phương án, dựa trên điểm đến, mục đích sử dụng và yêu cầu chất lượng. Chứng từ nhập khẩu phụ thuộc vào thị trường đích và hợp đồng; hãy xác nhận với bộ phận nhập khẩu của bạn và với HMV trước lô hàng đầu tiên.'],
   ['h2', 'Gửi gì cho HMV'],
@@ -107,7 +109,7 @@ const qualityEn = [
     ['Sample:', 'who submitted it and how it was drawn.'],
     ['Method and basis:', 'the analytical method and whether results are as received or on a dry basis.'],
   ]],
-  ['p', `HMV publishes one reference of this kind: an Intertek Vietnam analysis of a submitted sample, with starch 71.1%, moisture 11.55%, raw fiber 2.99%, ash 1.86%, sand and silica 0.45% and no foreign matter detected. These are the results of that sample only, not a fixed specification for every shipment; the full table and the report are in the [quality reference](${CASSAVA_EN}#quality).`],
+  ['p', `HMV publishes one reference of this kind: an Intertek Vietnam analysis of a submitted sample, with starch 71.1%, moisture 11.55%, raw fiber 2.99%, ash 1.86%, sand and silica 0.45% and no foreign matter detected. These are the results of that sample only, not a fixed specification for every shipment, and they do not by themselves show the peel status or drying method of HMV’s unpeeled, sun-dried cassava chips; the full table is in the [quality reference](${CASSAVA_EN}#quality). HMV shares the detailed test analysis with interested buyers on request.`],
   ['h2', 'From requirement to supply proposal'],
   ['ul', [
     ['Agreed before commitment:', 'the parameters, their limits and the basis of measurement are set in the supply proposal and contract.'],
@@ -139,7 +141,7 @@ const qualityVi = [
     ['Mẫu:', 'ai gửi mẫu và mẫu được lấy như thế nào.'],
     ['Phương pháp và cơ sở tính:', 'phương pháp phân tích và kết quả tính theo mẫu nguyên trạng hay theo chất khô.'],
   ]],
-  ['p', `HMV công bố một tham chiếu như vậy: kết quả Intertek Việt Nam phân tích một mẫu gửi kiểm, với tinh bột 71,1%, độ ẩm 11,55%, xơ thô 2,99%, tro 1,86%, cát sạn 0,45% và không phát hiện tạp chất. Đây là kết quả của riêng mẫu đó, không phải thông số cố định cho mọi lô hàng; bảng đầy đủ và báo cáo có trong [phần tham chiếu chất lượng](${CASSAVA_VI}#quality).`],
+  ['p', `HMV công bố một tham chiếu như vậy: kết quả Intertek Việt Nam phân tích một mẫu gửi kiểm, với tinh bột 71,1%, độ ẩm 11,55%, xơ thô 2,99%, tro 1,86%, cát sạn 0,45% và không phát hiện tạp chất. Đây là kết quả của riêng mẫu đó, không phải thông số cố định cho mọi lô hàng, và tự chúng không cho thấy tình trạng vỏ hay phương pháp làm khô của sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên của HMV; bảng đầy đủ có trong [phần tham chiếu chất lượng](${CASSAVA_VI}#quality). HMV chia sẻ bản phân tích chi tiết với người mua quan tâm khi có yêu cầu.`],
   ['h2', 'Từ yêu cầu đến phương án cung ứng'],
   ['ul', [
     ['Thống nhất trước khi cam kết:', 'các chỉ tiêu, giới hạn và cơ sở đo được xác định trong phương án cung ứng và hợp đồng.'],
@@ -161,7 +163,7 @@ const importEn = [
   ['h2', 'Understand sample results versus the contractual specification'],
   ['p', `A laboratory result describes the sample the laboratory received, nothing more. HMV’s own reference is one Intertek Vietnam analysis of a submitted sample, shown in the [quality reference on the cassava page](${CASSAVA_EN}#quality). It supports a first evaluation. The specification of each lot, the sampling plan and the laboratory are agreed in the supply proposal and contract; the sample result is not a specification for every shipment.`],
   ['h2', 'Plan the origin and the continuity of supply'],
-  ['p', 'A recurring program should not rest on one source. HMV coordinates sourcing across its regional network in Vietnam and Cambodia and consolidates lots around the agreed shipment volume. Which origin supplies a shipment is confirmed in each proposal according to the destination, the application and the quality requirements, and the volume for each buyer is confirmed in the supply proposal and contract.'],
+  ['p', 'The chips HMV supplies are unpeeled and sun-dried: the roots are sliced with the peel retained and dried naturally in sunlight rather than by machine. A recurring program should not rest on one source. HMV coordinates sourcing across its regional network in Vietnam and Cambodia and consolidates lots around the agreed shipment volume. Which origin supplies a shipment is confirmed in each proposal according to the destination, the application and the quality requirements, and the volume for each buyer is confirmed in the supply proposal and contract.'],
   ['h2', 'Decide packaging and loading'],
   ['p', 'Decide whether the cargo ships in bulk or bagged, which container type is used and how loading is checked. State what is already fixed in the inquiry; if it is open, say so and settle it in the follow-up.'],
   ['h2', 'Documentation depends on the destination rules and the contract'],
@@ -191,7 +193,7 @@ const importVi = [
   ['h2', 'Phân biệt kết quả mẫu với thông số trong hợp đồng'],
   ['p', `Kết quả phòng thí nghiệm chỉ mô tả mẫu mà phòng thí nghiệm đã nhận, không hơn. HMV công bố một tham chiếu như vậy, kết quả Intertek Việt Nam phân tích một mẫu sắn lát khô được gửi, trong [phần tham chiếu chất lượng trên trang sắn lát khô](${CASSAVA_VI}#quality). Nó hỗ trợ đánh giá ban đầu. Thông số của từng lô, kế hoạch lấy mẫu và phòng thí nghiệm được thống nhất trong phương án cung ứng và hợp đồng; kết quả mẫu không phải thông số cho mọi chuyến hàng.`],
   ['h2', 'Lên kế hoạch nguồn gốc và tính liên tục của nguồn cung'],
-  ['p', 'Một chương trình cung ứng định kỳ không nên dựa vào một nguồn duy nhất. HMV điều phối nguồn hàng trong mạng lưới khu vực tại Việt Nam và Campuchia và gom các lô theo sản lượng chuyến hàng đã thống nhất. Nguồn gốc của từng chuyến hàng được xác nhận trong mỗi phương án theo điểm đến, mục đích sử dụng và yêu cầu chất lượng, còn sản lượng cho mỗi người mua được xác nhận trong phương án cung ứng và hợp đồng.'],
+  ['p', 'Sắn lát khô HMV cung ứng là loại chưa bóc vỏ, phơi nắng tự nhiên: củ sắn được thái lát khi còn nguyên vỏ và làm khô dưới ánh nắng thay vì sấy bằng máy. Một chương trình cung ứng định kỳ không nên dựa vào một nguồn duy nhất. HMV điều phối nguồn hàng trong mạng lưới khu vực tại Việt Nam và Campuchia và gom các lô theo sản lượng chuyến hàng đã thống nhất. Nguồn gốc của từng chuyến hàng được xác nhận trong mỗi phương án theo điểm đến, mục đích sử dụng và yêu cầu chất lượng, còn sản lượng cho mỗi người mua được xác nhận trong phương án cung ứng và hợp đồng.'],
   ['h2', 'Đóng gói và đóng hàng'],
   ['p', 'Hãy quyết định hàng rời hay đóng bao, loại container sử dụng và cách kiểm tra khi đóng hàng. Nêu những gì đã cố định trong yêu cầu; nếu còn để ngỏ, hãy nói rõ và thống nhất khi trao đổi tiếp theo.'],
   ['h2', 'Chứng từ phụ thuộc quy định tại điểm đến và hợp đồng'],
@@ -210,7 +212,102 @@ const importVi = [
   ]],
   ['p', `Yêu cầu về tinh bột, độ ẩm và quy cách đóng hàng được xác nhận cùng HMV khi trao đổi tiếp theo. [Trang sắn lát khô Việt Nam](${CASSAVA_VI}) trình bày mạng lưới, tham chiếu mẫu phân tích và quy trình thực hiện.`],
 ];
+// The China dried cassava chips market update (EN/VI): external trade statistics, the original sources beside the claims
+// they support, then HMV's reading of them. The figures are not written here: the share table is the `['market']`
+// block (features/cassava-market/MarketShares, data/cassavaChinaMarket.js: HS 07141020, January–September 2026); the
+// prose quotes the headline figures, which data/cassavaChinaMarket.test.js checks against that data. HMV's product is
+// described as the owner confirmed it; the statistics do not distinguish peel status or drying method.
+const MOIT_URL = 'https://moit.gov.vn/upload/2005517/fck/files/B___n_tin_Th____tr_____ng_NLTS_s____ra_ng__y_11_11_2026_67bd0.pdf';
+const UN_URL = 'https://cambodia.un.org/sites/default/files/2026-04/Socio-economic%20Impact%20Assessment%20of%20Cambodia%E2%80%93Thailand%20Border%20Conflict%20-%20edited%20-%20reviewed%20-%20formatted.pdf';
+const TDRI_URL = 'https://tdri.or.th/en/2026/08/protecting-thailands-cassava-edge/';
+const marketEn = [
+  ['p', 'The composition of China’s dried cassava chips imports has changed substantially. In a contracting import market, Vietnam overtook Thailand by volume in the first nine months of 2026. For industrial buyers planning their next procurement cycle, the shift is a reason to review how concentrated their sourcing is, how shipments are assembled and what usable raw material costs once it reaches the plant.'],
+  ['h2', 'Key points'],
+  ['ul', [
+    ['Vietnam leads:', 'Vietnam supplied 43.39% of China’s dried cassava chips import volume in January–September 2026, up from 17.80% in the same period of 2025.'],
+    ['A smaller market:', 'Total imports fell 57.3% year on year to 2.13 million tonnes. This is a redistribution of supply within a contracting market, not a recovery in demand.'],
+    ['Sourcing under review:', 'Thailand remains a major supplier at 40.39%, Cambodia’s share rose to 15.49%, and buyers have a reason to evaluate more than one origin.'],
+  ]],
+  ['h2', 'A changing import landscape'],
+  ['p', `Vietnam’s Ministry of Industry and Trade, citing Chinese Customs data in its [11 November 2026 market bulletin](${MOIT_URL}), reports that China imported 2.13 million tonnes of dried cassava chips (HS 07141020) in January–September 2026, down 57.3% year on year. The table shows China’s three largest sources, by quantity.`],
+  ['market'],
+  ['p', 'Vietnam’s share rose 25.59 percentage points, although its volume grew by only 4.1%. The distinction matters: Vietnam improved its position within a smaller market. The same bulletin expects imports to improve but not to rebound strongly in the short term, and notes that higher average import prices may make processors more cautious. Suppliers can compete for procurement programmes that are already being reviewed; buyers have a reason to test alternatives.'],
+  ['h2', 'Why regional sourcing deserves a fresh review'],
+  ['p', `The [United Nations assessment of the Cambodia–Thailand border conflict](${UN_URL}) (April 2026) documents how Cambodian cassava trade was diverted after border restrictions and disruptions in 2025, with more of it going to Vietnam. Research from the [Thailand Development Research Institute](${TDRI_URL}) (18 August 2026) identifies uncertain cross-border raw-material flows, cassava mosaic disease and drought as challenges for Thai processors, whose downstream industry remains significant.`],
+  ['p', 'These factors are relevant to procurement risk, but they describe cassava raw-material supply in general and do not establish the cause of every change in China’s chip imports. Thailand remains a major supplier, and alternative sourcing brings its own transport costs, quality requirements and timing. The commercial question is how to build a more resilient procurement plan with additional sourcing options, not how to predict the outcome of a political dispute.'],
+  ['h2', 'Vietnam as an additional sourcing option'],
+  ['p', 'Vietnam connects regional agricultural sourcing with export logistics into Asian markets. An industrial buyer evaluating a new programme needs more than an origin-side price: the supplier must be able to coordinate the required volume, agree quality requirements, consolidate the shipment and plan delivery against the buyer’s production schedule. A second qualified source can add procurement flexibility and reduce dependence on a single origin when demand, freight costs or raw-material availability change.'],
+  ['p', 'Origin and documentation are determined for each shipment. Consolidation or transit through Vietnam does not make goods of another origin Vietnamese-origin.'],
+  ['h2', 'HMV Global: sourcing coordinated with logistics'],
+  ['p', `HMV Global supplies unpeeled, sun-dried cassava chips for industrial buyers through its regional sourcing network in Vietnam and Cambodia. The roots are sliced with the peel retained and dried naturally in sunlight, not mechanically dried. HMV’s logistics background supports a single commercial point of contact for sourcing, consolidation, quality discussions, documentation and delivery arrangements.`],
+  ['p', `For ethanol producers, feed manufacturers and other industrial buyers, HMV structures the conversation around expected volumes, intended use and delivery requirements. The [dried cassava chips procurement page](${CASSAVA_EN}) shows the network, the sample analysis reference and the workflow. The national statistics above cover all dried cassava chips under HS 07141020 and say nothing about peel status or drying method; they are not HMV figures. Actual availability, specifications, origin and shipment terms are confirmed for each proposal.`],
+  ['h2', 'Prepare a specification-matched procurement request'],
+  ['p', 'Compare offers on the same quality and delivery basis, so that a low price per tonne does not conceal higher logistics or processing costs. Before asking for a proposal, prepare:'],
+  ['ul', [
+    ['Intended use:', 'bioethanol, animal feed or other suitable industrial processing.'],
+    ['Expected volume:', 'monthly demand and the time you need the cargo.'],
+    ['Quality requirements:', 'starch, moisture, raw fiber, ash and foreign matter, with the testing method and sampling procedure.'],
+    ['Delivery destination:', 'the port or plant, the pricing basis and the documents required.'],
+  ]],
+  ['p', `If you are evaluating additional sourcing for the 2026–2027 cycle, send HMV your destination, expected volume and technical requirements and HMV will discuss a suitable arrangement. Related reading: [importing dried cassava chips from Vietnam](/blog/importing-dried-cassava-chips-from-vietnam), the [quality and procurement guide](/blog/dried-cassava-chips-quality-procurement-guide) and the [ethanol procurement guide](/blog/dried-cassava-chips-ethanol-procurement-guide).`],
+  ['h2', 'Original sources'],
+  ['ul', [
+    ['Trade statistics:', `[Vietnam Ministry of Industry and Trade, agriculture, forestry and fisheries market bulletin, 11 November 2026, pp. 26–27](${MOIT_URL}), based on Chinese Customs data, January–September 2026.`],
+    ['Regional context:', `[United Nations in Cambodia, Socio-economic Impact Assessment of the Cambodia–Thailand Border Conflict, April 2026, p. 101](${UN_URL}).`],
+    ['Regional context:', `[Thailand Development Research Institute, Markets Exist, Factories Are Ready, but Cassava Roots Are in Short Supply, 18 August 2026](${TDRI_URL}).`],
+  ]],
+  ['p', 'The procurement suggestions are HMV’s interpretation of public data, not a forecast or a supply commitment.'],
+];
+const marketVi = [
+  ['p', 'Cơ cấu nhập khẩu sắn lát khô của Trung Quốc đang thay đổi đáng kể. Trong bối cảnh tổng lượng nhập khẩu thu hẹp, Việt Nam đã vượt Thái Lan về lượng trong 9 tháng đầu năm 2026. Với các doanh nghiệp công nghiệp đang lên kế hoạch thu mua cho niên vụ tới, đây là lý do để xem lại mức độ tập trung của nguồn hàng, cách tổ chức chuyến hàng và chi phí thực của nguyên liệu khi về đến nhà máy.'],
+  ['h2', 'Những điểm chính'],
+  ['ul', [
+    ['Việt Nam dẫn đầu:', 'Việt Nam chiếm 43,39% lượng sắn lát khô Trung Quốc nhập khẩu trong 9 tháng đầu năm 2026, tăng từ 17,80% cùng kỳ năm 2025.'],
+    ['Thị trường thu hẹp:', 'Tổng lượng nhập khẩu giảm 57,3% so với cùng kỳ, còn 2,13 triệu tấn. Đây là sự dịch chuyển nguồn cung trong một thị trường đang thu hẹp, không phải sự phục hồi của nhu cầu.'],
+    ['Nguồn hàng được xem xét lại:', 'Thái Lan vẫn là nhà cung cấp lớn với 40,39%, thị phần Campuchia tăng lên 15,49%, và người mua có lý do để đánh giá nhiều hơn một nguồn cung.'],
+  ]],
+  ['h2', 'Nguồn cung thay đổi như thế nào?'],
+  ['p', `Theo [Bản tin thị trường nông, lâm, thủy sản ngày 11/11/2026](${MOIT_URL}) của Bộ Công Thương, dẫn số liệu Hải quan Trung Quốc, nước này nhập khẩu 2,13 triệu tấn sắn lát khô (HS 07141020) trong 9 tháng đầu năm 2026, giảm 57,3% so với cùng kỳ 2025. Bảng dưới đây là ba nguồn cung lớn nhất, tính theo lượng.`],
+  ['market'],
+  ['p', 'Thị phần Việt Nam tăng 25,59 điểm phần trăm trong khi lượng hàng chỉ tăng 4,1%. Sự khác biệt này rất quan trọng: Việt Nam cải thiện vị thế trong một thị trường nhỏ hơn. Bản tin cũng dự báo nhập khẩu có thể cải thiện nhưng khó phục hồi mạnh trong ngắn hạn, và lưu ý mặt bằng giá nhập khẩu cao hơn có thể khiến doanh nghiệp chế biến thận trọng hơn. Cơ hội của nhà cung ứng nằm ở những chương trình thu mua đang được xem xét lại; người mua có lý do để thử các phương án thay thế.'],
+  ['h2', 'Gián đoạn khu vực và bài toán đa dạng hóa nguồn hàng'],
+  ['p', `[Báo cáo đánh giá tác động kinh tế – xã hội của Liên Hợp Quốc tại Campuchia](${UN_URL}) (tháng 4/2026) ghi nhận một phần thương mại sắn của Campuchia bị chuyển hướng sau các hạn chế và gián đoạn biên giới Thái Lan – Campuchia từ năm 2025, trong đó có thêm lượng hàng sang Việt Nam. Nghiên cứu của [Viện Nghiên cứu Phát triển Thái Lan (TDRI)](${TDRI_URL}) ngày 18/8/2026 chỉ ra rằng nguồn nguyên liệu của các nhà chế biến Thái Lan chịu ảnh hưởng đồng thời bởi bất định thương mại xuyên biên giới, bệnh khảm lá sắn và hạn hán; ngành chế biến sâu của nước này vẫn có quy mô đáng kể.`],
+  ['p', 'Những yếu tố này liên quan đến rủi ro thu mua, nhưng mô tả nguồn nguyên liệu sắn nói chung và không xác định nguyên nhân của mọi biến động trong nhập khẩu sắn lát khô của Trung Quốc. Thái Lan vẫn là nhà cung cấp lớn, và nguồn hàng bổ sung cũng kéo theo chi phí vận chuyển, yêu cầu chất lượng và tiến độ riêng. Câu hỏi thương mại là làm thế nào xây dựng phương án thu mua có khả năng chống chịu tốt hơn nhờ thêm lựa chọn nguồn cung, không phải dự đoán kết cục của một tranh chấp chính trị.'],
+  ['h2', 'Việt Nam là một lựa chọn nguồn cung bổ sung'],
+  ['p', 'Việt Nam kết nối các vùng nguyên liệu khu vực với logistics xuất khẩu sang thị trường châu Á. Người mua công nghiệp đánh giá một chương trình mới cần nhiều hơn một mức giá tại nơi xuất hàng: nhà cung ứng phải điều phối được sản lượng cần thiết, thống nhất yêu cầu chất lượng, gom hàng và lập kế hoạch giao phù hợp với lịch sản xuất của người mua. Một nguồn thứ hai đủ điều kiện giúp tăng tính linh hoạt và giảm phụ thuộc vào một nguồn duy nhất khi nhu cầu, cước vận chuyển hoặc nguồn nguyên liệu thay đổi.'],
+  ['p', 'Xuất xứ và chứng từ được xác định cho từng chuyến hàng. Việc gom hàng hoặc quá cảnh qua Việt Nam không làm hàng hóa có xuất xứ khác trở thành hàng xuất xứ Việt Nam.'],
+  ['h2', 'HMV Global: tổ chức nguồn cung gắn với năng lực logistics'],
+  ['p', 'HMV Global cung ứng sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên cho các doanh nghiệp công nghiệp thông qua mạng lưới nguồn hàng tại Việt Nam và Campuchia. Củ sắn được thái lát khi vẫn còn vỏ và phơi dưới ánh nắng tự nhiên, không sấy bằng máy. Nền tảng logistics giúp HMV kết nối thu mua, gom hàng, thảo luận yêu cầu chất lượng, chứng từ và giao nhận trong một đầu mối thương mại.'],
+  ['p', `Với nhà máy ethanol, thức ăn chăn nuôi và các doanh nghiệp công nghiệp khác, HMV trao đổi dựa trên sản lượng dự kiến, mục đích sử dụng và yêu cầu giao hàng của từng đơn vị. [Trang cung ứng sắn lát khô](${CASSAVA_VI}) trình bày mạng lưới, tham chiếu mẫu phân tích và quy trình thực hiện. Số liệu quốc gia ở trên bao gồm toàn bộ sắn lát khô thuộc HS 07141020, không phân biệt vỏ hay phương pháp làm khô và không phải số liệu của HMV. Sản lượng khả dụng, quy cách, xuất xứ và điều kiện giao nhận được xác nhận cho từng đề xuất.`],
+  ['h2', 'Thông tin người mua nên chuẩn bị'],
+  ['p', 'Hãy so sánh các báo giá trên cùng quy cách và điều kiện giao hàng, vì giá mỗi tấn thấp có thể che khuất chi phí logistics hoặc chế biến cao hơn. Trước khi yêu cầu phương án, nên chuẩn bị:'],
+  ['ul', [
+    ['Mục đích sử dụng:', 'bioethanol, thức ăn chăn nuôi hoặc chế biến công nghiệp phù hợp.'],
+    ['Sản lượng dự kiến:', 'nhu cầu mỗi tháng và thời điểm cần nhận hàng.'],
+    ['Yêu cầu chất lượng:', 'tinh bột, độ ẩm, xơ thô, tro và tạp chất, kèm phương pháp kiểm tra và cách lấy mẫu.'],
+    ['Điểm giao hàng:', 'cảng hoặc nhà máy nhận, cơ sở báo giá và chứng từ cần thiết.'],
+  ]],
+  ['p', 'Nếu doanh nghiệp đang đánh giá thêm nguồn cung cho niên vụ 2026–2027, hãy gửi địa điểm giao hàng, sản lượng dự kiến và các yêu cầu kỹ thuật để HMV trao đổi phương án phù hợp. Tham khảo thêm: [hướng dẫn nhập sắn lát khô từ Việt Nam](/vi/tin-tuc/huong-dan-nhap-khau-san-lat-kho-tu-viet-nam), [hướng dẫn đánh giá chất lượng](/vi/tin-tuc/chat-luong-san-lat-kho-huong-dan-thu-mua) và [hướng dẫn thu mua cho sản xuất ethanol](/vi/tin-tuc/san-lat-kho-cho-san-xuat-ethanol).'],
+  ['h2', 'Nguồn tham khảo'],
+  ['ul', [
+    ['Số liệu thương mại:', `[Bộ Công Thương, Bản tin thị trường nông, lâm, thủy sản ngày 11/11/2026, tr. 26–27](${MOIT_URL}), dẫn số liệu Hải quan Trung Quốc, 9 tháng đầu năm 2026.`],
+    ['Bối cảnh khu vực:', `[Liên Hợp Quốc tại Campuchia, đánh giá tác động kinh tế – xã hội của xung đột biên giới Campuchia – Thái Lan, tháng 4/2026, tr. 101](${UN_URL}).`],
+    ['Bối cảnh khu vực:', `[Viện Nghiên cứu Phát triển Thái Lan (TDRI), Markets Exist, Factories Are Ready, but Cassava Roots Are in Short Supply, 18/8/2026](${TDRI_URL}).`],
+  ]],
+  ['p', 'Các khuyến nghị thu mua là phân tích của HMV dựa trên dữ liệu công khai, không phải dự báo hoặc cam kết cung ứng.'],
+];
 export const articles = [
+  {
+    id: 'cassava-market-2026', slug: MARKET_ARTICLE, iso: '2026-11-29', image: 'cassava-product',
+    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Phân tích thị trường', en: 'Market Intelligence' },
+    title: { vi: 'Việt Nam trở thành nguồn cung sắn lát khô lớn nhất của Trung Quốc trong 9 tháng đầu năm 2026', en: 'China’s Dried Cassava Chips Imports: Vietnam Emerges as the Leading Supply Source in January–September 2026' },
+    description: { vi: 'Phân tích thị trường sắn lát khô Trung Quốc 9 tháng đầu năm 2026, sự dịch chuyển nguồn cung và hướng đa dạng hóa thu mua cho doanh nghiệp công nghiệp.', en: 'China’s dried cassava chips import shift in January–September 2026 and what it means for industrial procurement, diversified sourcing and delivery planning.' },
+    alt: { vi: 'Cận cảnh sắn lát khô', en: 'Close-up of dried cassava chips' },
+    cta: { vi: 'Bạn đang đánh giá thêm nguồn cung sắn lát khô?', en: 'Evaluating additional dried cassava chips sourcing?' }, product: 'dried-cassava-chips',
+    tradeDesk: { vi: 'cassava_market_2026_vi', en: 'cassava_market_2026_en' },
+    ctaButton: { vi: 'Trao đổi nhu cầu thu mua sắn lát khô', en: 'Discuss Your Dried Cassava Chips Requirements' },
+    body: { vi: marketVi, en: marketEn },
+  },
   {
     id: 'cassava-import-guide', slug: { vi: 'huong-dan-nhap-khau-san-lat-kho-tu-viet-nam', en: 'importing-dried-cassava-chips-from-vietnam' }, iso: '2026-11-22', image: 'cassava-stock', imagePosition: 'center 72%',
     date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' },

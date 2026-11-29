@@ -5,6 +5,7 @@
 // and its qualifications, translated. No new figures, specifications, certifications, customers, prices, stock or lead
 // times. Its supply-evidence photographs and their Chinese captions: data/cassavaEvidence.js.
 import { cassavaChinaGuides } from './cassavaChinaGuides.js';
+import { marketModule } from './cassavaChinaMarket.js';
 import { cassavaDossier } from './productPages.js';
 
 const evidence = cassavaDossier('zh');
@@ -15,7 +16,7 @@ const card = (title, text, key) => ({ key, title, text });
 export const cassavaChina = {
   seo: {
     title: '越南木薯干片供应商与工厂批量采购方案',
-    description: 'HMV Global 面向饲料厂、淀粉加工厂和生物乙醇企业提供越南木薯干片批量供应与采购协调，按目的地、月度采购量和质量要求统筹货源、取样、集货、单证及交付，并提供中文商务沟通。',
+    description: 'HMV Global 面向饲料厂、淀粉加工厂和生物乙醇企业供应带皮、自然日晒的越南木薯干片，按目的地、月度采购量和质量要求统筹货源、取样、集货、单证及交付，并提供中文商务沟通。',
   },
   // The header's section links: the four a buyer looks for first.
   nav: {
@@ -38,12 +39,13 @@ export const cassavaChina = {
   // The HMV Trade Desk has no Chinese version yet: every call to action opens it in English, and says so.
   tradeDesk: '向 HMV 发送采购询盘（HMV Trade Desk 为英文界面）',
   hero: {
-    eyebrow: 'HMV GLOBAL · 工业原料批量供应管理',
+    eyebrow: 'HMV GLOBAL · 农产品货源与供应链合作伙伴',
     h1: '由 HMV Global 管理的木薯干片批量供应方案',
-    lead: 'HMV Global 面向饲料厂、淀粉加工厂和生物乙醇生产企业提供可执行的木薯干片批量供应方案，同时服务进口商及大宗批发采购。我们按目的地、月度采购量和质量要求，统筹货源、取样、集货、单证与交付。',
+    // The owner-approved product identity and positioning: unpeeled (带皮), naturally sun-dried, not mechanically dried.
+    lead: 'HMV Global 面向工业采购客户供应带皮木薯干片，产品采用带皮切片、自然日晒干燥的方式，不采用机械烘干。依托越南及柬埔寨的区域货源网络，并结合集货与物流协调能力，HMV 根据客户的质量要求、采购数量和交付地点沟通相应的供应方案。',
     cta: '向 HMV 提交采购需求',
     secondary: '查看质量参考',
-    trust: ['工业原料供应', '月度批量供应', '按买方要求协调质量', '区域供应网络'],
+    trust: ['带皮切片 · 自然日晒', '月度批量供应', '按买方要求协调质量', '区域供应网络'],
   },
   figures: {
     eyebrow: 'HMV GLOBAL 供应网络能力',
@@ -101,16 +103,14 @@ export const cassavaChina = {
     rows: evidence.results,
     source: evidence.source,
     // The third-party evidence beside the results: the one laboratory analysis they come from, and how to read it.
-    // An analysis of a submitted sample, not a certification of the product, the supplier or any shipment. Its report
-    // pages, once committed: data/cassavaQualityReport.js.
+    // An analysis of a submitted sample, not a certification of the product, the supplier or any shipment. No report,
+    // report image or identification number is public: `request` asks HMV Sales for the detailed test analysis.
     evidence: {
       title: '第三方实验室分析',
       en: 'Third-party laboratory analysis',
-      name: `Intertek 越南分析报告 ${evidence.reportNo}`,
       details: [
         ['检测机构', 'Intertek 越南'],
-        ['报告编号', evidence.reportNo],
-        ['报告日期', evidence.reportDate],
+        ['分析时间', evidence.reportDate],
         ['分析对象', '送检样品'],
       ],
       explain: {
@@ -122,14 +122,12 @@ export const cassavaChina = {
           'HMV 可按双方约定的质量要求协调货源组织与取样确认。',
         ],
       },
-      view: '查看检测报告',
-      close: '关闭检测报告',
-      redacted: '报告中的发货人、收货人等商业信息已遮盖。',
+      request: evidence.request,
     },
   },
   network: {
     title: '供应能力与网络',
-    text: 'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。',
+    text: 'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：所列数据反映网络能力，并非 HMV 自有设施。',
     // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
     regions: {
       label: '供应网络示意（非地图）',
@@ -156,6 +154,10 @@ export const cassavaChina = {
     title: '常见问题',
     text: '工业买家采购木薯干片时的常见问题。',
     items: [
+      {
+        q: 'HMV 供应的木薯干片具体是什么产品？',
+        a: '带皮木薯干片：木薯块根带皮切片，经自然日晒干燥，不采用机械烘干，作为工业原料批量供应。它是木薯块根切片，不是木薯皮废料，也不是去皮木薯片、淀粉、木薯粉、木薯颗粒或鲜木薯。',
+      },
       {
         q: '木薯干片适合哪些工业用途？',
         a: '木薯干片主要用作生物乙醇（酒精）生产、饲料原料和淀粉加工的工业原料。具体是否适用取决于买方的工艺、配方与质量要求，HMV 会在商务阶段与买方确认用途和规格。',
@@ -202,6 +204,8 @@ export const cassavaChina = {
     text: 'HMV Trade Desk 目前为英文界面。提交采购需求后，HMV 可安排中文商务沟通，协助确认：',
     items: ['产品规格', '月度采购量', '目的地', '商务条款', '订单跟进'],
   },
+  // The China market module after the supply network (data/cassavaChinaMarket.js): national trade statistics, not HMV's.
+  market: marketModule('zh-CN'),
   // The buyer guides (data/cassavaChinaGuides.js), each with its own page; market updates are not listed here.
   guides: {
     title: '采购指南',

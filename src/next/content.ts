@@ -46,6 +46,17 @@ export async function loadArticleIndex() {
   return index.map(withoutBlocked).filter(slugs => Object.keys(slugs).length);
 }
 
+/**
+ * The article slugs published in `lang` in the active content mode: every bundled article, or only what the CMS publishes.
+ * The cassava page's guide cards and market module link to articles only from this set (ProductView `published`), so
+ * they never lead to a page that answers 404 when CMS mode serves other articles than the bundled ones.
+ */
+export async function publishedArticleSlugs(lang: Lang) {
+  // A CMS outage must not take the cassava page down: with no index, no article is known to be published, so none is linked.
+  const index = await loadArticleIndex().catch((): Slugs[] => []);
+  return new Set(index.flatMap(slugs => slugs[lang] ?? []));
+}
+
 /** ready | redirect (`to`: an English key path) | unavailable (published in `locale` only) | not-found. */
 export async function loadArticle(lang: Lang, slug: string) {
   if (BLOCKED.has(slug)) return NOT_FOUND;

@@ -31,11 +31,11 @@ afterEach(async () => {
 
 // The shared product view at the page's own URL, as the Next.js route renders it: the product, and the segment only where the
 // route contract declares one (i18n/routes.js isProductSegment). Unknown products and segments are 404s there (tests/next).
-async function renderProduct(lang, id, segment) {
+async function renderProduct(lang, id, segment, published) {
   const product = products.find(p => p.id === id && (!segment || isProductSegment(id, segment)));
   assert.ok(product, `${id}/${segment}`);
   const path = localizePath(segment ? `/products/${id}/${segment}` : `/products/${id}`, lang);
-  await act(() => root.render(h(TestRouter, { path }, h(ProductView, { lang, product, segment }))));
+  await act(() => root.render(h(TestRouter, { path }, h(ProductView, { lang, product, segment, published }))));
 }
 
 // The metadata title targets wholesale sourcing searches; the visible heading stays the product name.
@@ -125,17 +125,44 @@ for (const lang of ['en', 'vi']) {
   });
 }
 
+// The cassava page links to an article only if the content mode publishes it (the route passes the published slugs): a card
+// or link without a destination is left out, the guides section with it when none is left, and the market module keeps its
+// figures, source and call to action.
+for (const lang of ['en', 'vi']) {
+  test(`${lang} dried-cassava-chips: guide cards and the market analysis link only for published articles`, async () => {
+    const { guides, market } = productPages['dried-cassava-chips'][lang];
+    const slug = href => href.split('/').pop();
+    const hrefs = selector => [...container.querySelectorAll(selector)].map(a => a.getAttribute('href'));
+    const sourceUrl = market.source.href;
+    // Nothing specified, or everything published: every card and the analysis link.
+    for (const published of [undefined, new Set(guides.items.map(g => slug(g.href)))]) {
+      await renderProduct(lang, 'dried-cassava-chips', undefined, published);
+      assert.deepEqual(hrefs('#guides a'), guides.items.map(g => g.href));
+      assert.deepEqual(hrefs('#market a'), [sourceUrl, market.link.href]);
+    }
+    // Only the market update published (a CMS that has just that article): its card and the analysis link, no other card.
+    await renderProduct(lang, 'dried-cassava-chips', undefined, new Set([slug(market.link.href)]));
+    assert.deepEqual(hrefs('#guides a'), [market.link.href]);
+    assert.deepEqual(hrefs('#market a'), [sourceUrl, market.link.href]);
+    // None published: no guides section, no analysis link, the module still there with its source and call to action.
+    await renderProduct(lang, 'dried-cassava-chips', undefined, new Set());
+    assert.equal(container.querySelector('#guides'), null);
+    assert.deepEqual(hrefs('#market a'), [sourceUrl]);
+    assert.equal(container.querySelector('#market button').textContent, market.cta);
+  });
+}
+
 // The dossier facts as rendered: written once in data/productPages.js and formatted per language.
 const CASSAVA_FACTS = {
   en: {
     results: ['71.1%', '11.55%', '2.99%', '1.86%', '0.45%', 'Not detected', '0.17 mg/kg', '0.28 mg/kg', '<0.02 mg/kg'],
     figures: ['50,000 MT/month', '10,000 MT/month', '150 containers/month', '250 containers/month'],
-    source: 'Source: Intertek Vietnam analysis report AGRIVIETNAM2026-1700, dated 05 Oct 2026. The reported values apply to the analyzed sample.',
+    source: 'Source: Intertek Vietnam analysis of a submitted sample, October 2026. The reported values apply to the analyzed sample.',
   },
   vi: {
     results: ['71,1%', '11,55%', '2,99%', '1,86%', '0,45%', 'Không phát hiện', '0,17 mg/kg', '0,28 mg/kg', '<0,02 mg/kg'],
     figures: ['50.000 tấn/tháng', '10.000 tấn/tháng', '150 container/tháng', '250 container/tháng'],
-    source: 'Nguồn: Báo cáo phân tích Intertek Việt Nam AGRIVIETNAM2026-1700 ngày 05/10/2026. Các giá trị áp dụng cho mẫu được phân tích.',
+    source: 'Nguồn: Intertek Việt Nam phân tích một mẫu gửi kiểm, tháng 10 năm 2026. Các giá trị áp dụng cho mẫu được phân tích.',
   },
 };
 

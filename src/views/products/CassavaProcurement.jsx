@@ -24,14 +24,12 @@ import {
   Wheat,
   Workflow,
 } from 'lucide-react';
-import { Lightbox, ZoomTrigger } from '@/components/common/Lightbox';
 import { cassavaEvidence } from '@/data/cassavaEvidence';
 import { SupplyEvidenceGallery } from '@/features/cassava-supply-evidence/SupplyEvidence';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { PRODUCT, ScopedPage } from './CassavaScoped';
-import { QualityReportPreview } from './QualityReportPreview';
 import styles from './CassavaProcurement.module.css';
 
 // The cassava procurement page, for industrial buyers (CassavaProcurementContent): in its own chrome on the page-scoped
@@ -299,8 +297,11 @@ function Evidence({ evidence, lang }) {
   );
 }
 
-/** The Intertek sample results: the four buyers compare first, every result, then the analysis they come from. */
-export function Quality({ quality, reportPages }) {
+/**
+ * The Intertek sample results: the four buyers compare first, every result, then the analysis they come from and the
+ * request for the detailed one (`tradeDesk`: the Trade Desk button's title on the pages whose desk is in English).
+ */
+export function Quality({ quality, tradeDesk }) {
   return (
     <Section id="quality" title={quality.title} text={quality.note}>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -343,22 +344,18 @@ export function Quality({ quality, reportPages }) {
           </div>
           <p className="text-xs leading-relaxed text-ink-muted">{quality.source}</p>
         </div>
-        <QualityEvidence evidence={quality.evidence} reportPages={reportPages} />
+        <QualityEvidence evidence={quality.evidence} tradeDesk={tradeDesk} />
       </div>
     </Section>
   );
 }
 
 /**
- * The laboratory analysis behind the results: who analysed what, how to read it, and the report itself once its
- * sanitized pages are committed (data/cassavaQualityReport.js); without them, no button.
+ * The laboratory analysis behind the results: who analysed what, how to read it, and how to ask for the detailed test
+ * analysis. No report, image or identification number is public: the request opens the HMV Trade Desk with dried
+ * cassava chips and its own source, and HMV Sales answers it; nothing is sent to the visitor.
  */
-function QualityEvidence({ evidence, reportPages }) {
-  const report = {
-    title: evidence.name,
-    note: evidence.redacted,
-    pages: reportPages.map((p, i) => ({ ...p, alt: `${evidence.name} · ${i + 1}/${reportPages.length}` })),
-  };
+function QualityEvidence({ evidence, tradeDesk }) {
   return (
     <aside aria-labelledby="quality-evidence-title" className={cn(CARD, 'flex flex-col gap-4 self-start p-5')}>
       <div className="flex items-center gap-3">
@@ -384,21 +381,19 @@ function QualityEvidence({ evidence, reportPages }) {
         <h4 className="text-sm font-semibold text-navy">{evidence.explain.title}</h4>
         <Checks items={evidence.explain.points} className="gap-2 text-sm leading-relaxed" />
       </div>
-      {report.pages.length > 0 && (
-        <Lightbox>
-          <ZoomTrigger
-            image={report}
-            className={cn(
-              'inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-brand/30 bg-brand-soft px-4 text-center text-sm font-semibold text-brand hover:border-brand/60',
-              FOCUS,
-            )}
-          >
-            <FileText className="size-4" aria-hidden="true" />
-            {evidence.view}
-          </ZoomTrigger>
-          <QualityReportPreview closeLabel={evidence.close} />
-        </Lightbox>
-      )}
+      <div className="flex flex-col gap-2.5">
+        <p className="text-sm leading-relaxed text-ink-muted">{evidence.request.text}</p>
+        <TradeDeskButton
+          variant="brand"
+          className="h-auto min-h-11 w-full shrink rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-normal"
+          product={PRODUCT}
+          source="cassava_quality_request"
+          title={tradeDesk}
+        >
+          {evidence.request.label}
+          <ArrowUpRight className="size-4" aria-hidden="true" />
+        </TradeDeskButton>
+      </div>
     </aside>
   );
 }
@@ -639,14 +634,75 @@ function MarketInsight({ market }) {
 }
 
 /**
+ * The China market module (`market.stats`, data/cassavaChinaMarket.js marketModule), after the supply network: the two
+ * headline figures with the period, the source beside them, the full analysis and the Trade Desk. National trade
+ * statistics, labelled as such; the detailed discussion is the article's.
+ */
+function MarketFigures({ market, c }) {
+  return (
+    <Section id="market" title={market.title}>
+      <div className={cn(CARD, 'flex flex-col gap-5 p-5 sm:p-6')}>
+        <div className="flex gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+            <TrendingUp className="size-5" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[11px] font-semibold text-(--farm-green-ink)">{market.eyebrow}</p>
+            <h3 className={H3}>{market.heading}</h3>
+            <p className="text-sm leading-relaxed text-ink-muted">{market.text}</p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {market.stats.map(([value, label]) => (
+            <div key={label} className="flex flex-col-reverse justify-end gap-1 rounded-xl border border-border/70 bg-surface px-4 py-3">
+              <dt className="text-xs leading-snug text-ink-muted">{label}</dt>
+              <dd className="text-2xl leading-tight font-bold text-navy tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs leading-relaxed text-ink-muted">
+          {market.source.text}{' '}
+          <a href={market.source.href} target="_blank" rel="noopener noreferrer" className={cn('rounded font-medium text-brand hover:underline', FOCUS)}>
+            {market.source.link}
+          </a>
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Absent when the content mode does not publish the analysis (ProductView marketLinked): never a dead link. */}
+          {market.link && (
+            <a
+              href={market.link.href}
+              className={cn('inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-navy hover:border-brand/50 hover:text-brand', FOCUS)}
+            >
+              {market.link.label}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+          )}
+          <TradeDeskButton
+            variant="brand"
+            // As the hero's: a long label wraps inside the card instead of widening the page.
+            className="h-auto min-h-11 shrink rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-normal"
+            product={PRODUCT}
+            source={market.tradeDeskSource}
+            title={c.tradeDesk}
+          >
+            {market.cta}
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </TradeDeskButton>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/**
  * The procurement page's body, whatever chrome surrounds it: the hero, the section strip, the sections in procurement
- * order, the buyer guides and the market intelligence block where the page has them (`content.guides`, `market`), the
+ * order, the buyer guides and the market intelligence block where the page has them (`content.guides`, `market`: the
+ * Korean link block at the end, the China market figures after the supply network), the
  * Chinese commercial support (`content.support`) and the closing call to action. `content` is
  * the page copy; `lang`, the supply-evidence copy's language (data/cassavaEvidence.js: 'en', 'vi', 'zh', 'ko'); `source`
- * prefixes the analytics source of its calls to action (`en_hero`, `ko_rfq`…); `reportPages`, the analysis report's
- * pages (data/cassavaQualityReport.js).
+ * prefixes the analytics source of its calls to action (`en_hero`, `ko_rfq`…).
  */
-export function CassavaProcurementContent({ content: c, lang, source, reportPages, market }) {
+export function CassavaProcurementContent({ content: c, lang, source, market }) {
   return (
     <>
       <ProcurementHero c={c} source={source} />
@@ -656,12 +712,13 @@ export function CassavaProcurementContent({ content: c, lang, source, reportPage
           <Applications content={c.applications} />
           <WhyHmv content={c.why} />
           <Evidence evidence={cassavaEvidence} lang={lang} />
-          <Quality quality={c.quality} reportPages={reportPages} />
+          <Quality quality={c.quality} tradeDesk={c.tradeDesk} />
           <Network network={c.network} figures={c.figures} />
+          {market?.stats && <MarketFigures market={market} c={c} />}
           <ProcessSteps workflow={c.workflow} />
           <Faq faq={c.faq} />
           {c.guides && <Guides guides={c.guides} />}
-          {market && <MarketInsight market={market} />}
+          {market && !market.stats && <MarketInsight market={market} />}
         </div>
         {c.support && <CommercialSupport support={c.support} />}
         <FinalCta c={c} source={source} />
@@ -674,11 +731,11 @@ export function CassavaProcurementContent({ content: c, lang, source, reportPage
  * A page-scoped cassava page in `locale` ('zh-CN', 'ko'): its own chrome (ScopedPage) around the procurement page's
  * body. The EN/VI page has the site's chrome instead (views/products/ProductView, inside SiteShell).
  */
-export function CassavaProcurementPage({ content, locale, source, reportPages, market }) {
+export function CassavaProcurementPage({ content, locale, source, market }) {
   return (
     <ScopedPage c={content} locale={locale} source={source}>
       {/* The supply-evidence copy is keyed by language, without the region. */}
-      <CassavaProcurementContent content={content} lang={locale.split('-')[0]} source={source} reportPages={reportPages} market={market} />
+      <CassavaProcurementContent content={content} lang={locale.split('-')[0]} source={source} market={market} />
     </ScopedPage>
   );
 }

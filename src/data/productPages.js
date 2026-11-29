@@ -11,6 +11,7 @@
 // page-scoped pages (data/cassavaChina.js, data/cassavaKorea.js), which show the same evidence.
 import { localizePath } from '../i18n/routes.js';
 import { articles } from './articles.js';
+import { marketModule } from './cassavaChinaMarket.js';
 import { resolve } from './localized.js';
 
 const LOCALES = { en: 'en-US', vi: 'vi-VN', zh: 'zh-CN', ko: 'ko-KR' };
@@ -37,14 +38,14 @@ const PER_MONTH = {
   tons: t(' MT/month', ' tấn/tháng', ' 吨/月', ' 톤/월'),
   containers: t(' containers/month', ' container/tháng', ' 集装箱/月', ' 컨테이너/월'),
 };
-const INTERTEK = { report: 'AGRIVIETNAM2026-1700', date: new Date(Date.UTC(2026, 9, 5)) };
+// The one quality reference: an Intertek Vietnam analysis of a submitted sample, shown by its laboratory and month. The
+// report's identification numbers, the report itself and its images are never published: HMV Sales gives the detailed
+// test analysis to interested buyers on request (`evidence.request`, the HMV Trade Desk).
+const INTERTEK = { date: new Date(Date.UTC(2026, 9, 5)) };
 const reportDate = lang =>
-  INTERTEK.date.toLocaleDateString({ en: 'en-GB', vi: 'vi-VN', zh: 'zh-CN', ko: 'ko-KR' }[lang], {
-    day: ['zh', 'ko'].includes(lang) ? 'numeric' : '2-digit',
-    month: { en: 'short', vi: '2-digit', zh: 'long', ko: 'long' }[lang],
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  INTERTEK.date.toLocaleDateString({ en: 'en-GB', vi: 'vi-VN', zh: 'zh-CN', ko: 'ko-KR' }[lang], { month: 'long', year: 'numeric', timeZone: 'UTC' });
+// The hero panel's reference line: the laboratory and the month, no report number.
+const REPORT_LABEL = lang => `Intertek ${{ en: 'Vietnam', vi: 'Việt Nam', zh: '越南', ko: '베트남' }[lang]} · ${reportDate(lang)}`;
 const percent = n => quantity(n, '%');
 const mgPerKg = (n, prefix) => quantity(n, ' mg/kg', prefix);
 // The two results the hero quotes, shared with the full results table.
@@ -69,11 +70,22 @@ const CASSAVA_RESULTS = [
   [t('Mercury (Hg)', 'Thủy ngân (Hg)', '汞 (Hg)', '수은 (Hg)'), mgPerKg(0.02, '<')],
 ];
 const CASSAVA_SOURCE = lang => t(
-  `Source: Intertek Vietnam analysis report ${INTERTEK.report}, dated ${reportDate(lang)}. The reported values apply to the analyzed sample.`,
-  `Nguồn: Báo cáo phân tích Intertek Việt Nam ${INTERTEK.report} ngày ${reportDate(lang)}. Các giá trị áp dụng cho mẫu được phân tích.`,
-  `来源：Intertek 越南分析报告 ${INTERTEK.report}，报告日期 ${reportDate(lang)}。所列数值仅适用于该送检样品。`,
-  `출처: Intertek 베트남 분석 보고서 ${INTERTEK.report}, 보고일 ${reportDate(lang)}. 기재된 수치는 분석된 샘플에만 해당합니다.`,
+  `Source: Intertek Vietnam analysis of a submitted sample, ${reportDate(lang)}. The reported values apply to the analyzed sample.`,
+  `Nguồn: Intertek Việt Nam phân tích một mẫu gửi kiểm, ${reportDate(lang)}. Các giá trị áp dụng cho mẫu được phân tích.`,
+  `来源：Intertek 越南对一份送检样品的分析，${reportDate(lang)}。所列数值仅适用于该送检样品。`,
+  `출처: Intertek 베트남의 제출 샘플 분석, ${reportDate(lang)}. 기재된 수치는 분석된 샘플에만 해당합니다.`,
 )(lang);
+// The request for the detailed test analysis, in place of any public report: the HMV Trade Desk with this product
+// (source `cassava_quality_request`), nothing is sent to the visitor.
+const QUALITY_REQUEST = {
+  label: t('Request Product Quality Information', 'Yêu cầu thông tin chất lượng sản phẩm', '索取产品质量检测资料', '제품 품질 자료 요청'),
+  text: t(
+    'HMV shares the detailed test analysis with interested buyers on request.',
+    'HMV chia sẻ bản phân tích chi tiết với người mua quan tâm khi có yêu cầu.',
+    '如需详细检测资料，HMV 可向有意向的采购方提供。',
+    '자세한 시험 분석 자료는 관심 있는 구매사의 요청 시 HMV가 제공합니다.',
+  ),
+};
 // The four results buyers compare first (starch, moisture, raw fiber, sand and silica), for the quality cards: the
 // name without its English gloss, the English name beside it (the Intertek report is in English) and the value.
 const CASSAVA_HIGHLIGHTS = [0, 1, 2, 4].map(i => CASSAVA_RESULTS[i]).map(([name, value]) => ({
@@ -92,8 +104,8 @@ export const productPages = {
     seo: {
       title: t('Dried Cassava Chips Supplier in Vietnam', 'Nhà cung cấp sắn lát khô B2B tại Việt Nam'),
       description: t(
-        'HMV Global manages recurring bulk dried cassava chip supply for feed, starch and bioethanol buyers, coordinating sourcing, quality, consolidation and delivery.',
-        'HMV Global điều phối nguồn cung sắn lát khô số lượng lớn cho nhà máy thức ăn chăn nuôi, tinh bột và bioethanol, từ nguồn hàng, chất lượng đến giao hàng.',
+        'HMV Global supplies unpeeled, sun-dried cassava chips in bulk to feed, starch and bioethanol buyers, coordinating sourcing, consolidation and delivery.',
+        'Sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên số lượng lớn từ HMV Global cho nhà máy thức ăn chăn nuôi, tinh bột, bioethanol; điều phối nguồn hàng và giao hàng.',
       ),
     },
     content: {
@@ -111,17 +123,18 @@ export const productPages = {
         ],
       },
       hero: {
-        eyebrow: t('HMV GLOBAL · MANAGED BULK SUPPLY', 'HMV GLOBAL · ĐIỀU PHỐI NGUỒN CUNG SỐ LƯỢNG LỚN'),
+        eyebrow: t('HMV GLOBAL · AGRICULTURAL SOURCING & SUPPLY CHAIN PARTNER', 'HMV GLOBAL · ĐỐI TÁC NGUỒN CUNG & CHUỖI CUNG ỨNG NÔNG SẢN'),
         h1: t('Bulk Dried Cassava Chips Supply Managed by HMV Global', 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối'),
+        // The owner-approved product identity and positioning: unpeeled, naturally sun-dried, for industrial buyers.
         lead: t(
-          'HMV Global coordinates recurring dried cassava chip supply for feed, starch and bioethanol manufacturers, importers and distributors through a managed regional sourcing network.',
-          'HMV Global điều phối nguồn cung sắn lát khô định kỳ cho nhà máy thức ăn chăn nuôi, tinh bột, bioethanol, nhà nhập khẩu và nhà phân phối thông qua mạng lưới cung ứng khu vực do HMV quản lý.',
+          "HMV Global supplies unpeeled, sun-dried cassava chips for industrial buyers. Through its regional sourcing network in Vietnam and Cambodia, combined with consolidation and logistics coordination capabilities, HMV develops supply arrangements according to each buyer's quality requirements, purchasing volume and delivery destination.",
+          'HMV Global cung ứng sắn lát khô chưa bóc vỏ, được thái lát và phơi nắng tự nhiên, phục vụ nhu cầu thu mua nguyên liệu của các doanh nghiệp sản xuất công nghiệp. Với mạng lưới nguồn hàng tại Việt Nam và Campuchia, kết hợp năng lực gom hàng và điều phối logistics, HMV trao đổi phương án cung ứng phù hợp với yêu cầu chất lượng, sản lượng và địa điểm giao nhận của từng đối tác.',
         ),
         cta: t('Build Your Cassava Supply Plan with HMV', 'Xây dựng phương án cung ứng sắn lát cùng HMV'),
         secondary: t('View Quality Reference', 'Xem tham chiếu chất lượng'),
         // The lead's and the buyer section's own terms.
         trust: [
-          t('Managed bulk supply', 'Điều phối nguồn cung số lượng lớn'),
+          t('Unpeeled, sun-dried', 'Chưa bóc vỏ, phơi nắng tự nhiên'),
           t('Recurring supply', 'Cung ứng định kỳ'),
           t('Quality agreed before commitment', 'Thống nhất chất lượng trước khi cam kết'),
           t('Regional sourcing network', 'Mạng lưới cung ứng khu vực'),
@@ -142,7 +155,7 @@ export const productPages = {
       intertek: {
         title: t('Intertek reference', 'Tham chiếu Intertek'),
         results: [STARCH, MOISTURE],
-        report: `Intertek ${INTERTEK.report}`,
+        report: REPORT_LABEL,
         caption: t('Analyzed sample · not a fixed shipment specification', 'Mẫu đã phân tích · không phải thông số cố định cho lô hàng'),
       },
       applications: {
@@ -178,16 +191,14 @@ export const productPages = {
         rows: CASSAVA_RESULTS,
         source: CASSAVA_SOURCE,
         // The laboratory analysis behind the results: one submitted sample, not a certification of the product, the
-        // supplier or any shipment. Its report pages, once committed: data/cassavaQualityReport.js.
+        // supplier or any shipment. No report, report image or identification number is public: `request` asks HMV Sales.
         evidence: {
           title: t('Third-party laboratory analysis', 'Phân tích phòng thí nghiệm bên thứ ba'),
           // The report's English term beside the Vietnamese title; the English title is that term already.
           en: t(undefined, 'Third-party laboratory analysis'),
-          name: t(`Intertek Vietnam analysis report ${INTERTEK.report}`, `Báo cáo phân tích Intertek Việt Nam ${INTERTEK.report}`),
           details: [
             [t('Laboratory', 'Phòng thí nghiệm'), t('Intertek Vietnam', 'Intertek Việt Nam')],
-            [t('Report number', 'Số báo cáo'), INTERTEK.report],
-            [t('Report date', 'Ngày báo cáo'), reportDate],
+            [t('Analysis date', 'Thời điểm phân tích'), reportDate],
             [t('Analysed', 'Đối tượng phân tích'), t('Submitted sample', 'Mẫu gửi phân tích')],
           ],
           explain: {
@@ -199,16 +210,14 @@ export const productPages = {
               t('HMV coordinates sourcing and sampling against the quality requirements agreed with the buyer.', 'HMV điều phối nguồn hàng và lấy mẫu theo tiêu chí chất lượng đã thống nhất với người mua.'),
             ],
           },
-          view: t('View test analysis', 'Xem báo cáo phân tích'),
-          close: t('Close the test analysis', 'Đóng báo cáo phân tích'),
-          redacted: t('Shipper, consignee and other commercial details in the report are covered.', 'Thông tin người gửi hàng, người nhận hàng và các thông tin thương mại khác trong báo cáo đã được che.'),
+          request: QUALITY_REQUEST,
         },
       },
       network: {
         title: t('Supply network and capacity', 'Mạng lưới và năng lực cung ứng'),
         text: t(
-          "HMV's supply network includes sourcing capabilities in Vietnam and Cambodia. The applicable origin, specification, availability and commercial terms are confirmed for each proposal and shipment.",
-          'Mạng lưới cung ứng của HMV bao gồm khả năng huy động nguồn hàng tại Việt Nam và Campuchia. Xuất xứ áp dụng, thông số, khả năng cung ứng và điều kiện thương mại được xác nhận theo từng phương án và lô hàng.',
+          "HMV's supply network includes sourcing capabilities in Vietnam and Cambodia. The applicable origin, specification, availability and commercial terms are confirmed for each proposal and shipment. HMV coordinates the network as a sourcing and supply-chain partner, not as the manufacturer: the figures describe the network's capabilities, not facilities owned by HMV.",
+          'Mạng lưới cung ứng của HMV bao gồm khả năng huy động nguồn hàng tại Việt Nam và Campuchia. Xuất xứ áp dụng, thông số, khả năng cung ứng và điều kiện thương mại được xác nhận theo từng phương án và lô hàng. HMV điều phối mạng lưới với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất: các số liệu mô tả năng lực của mạng lưới, không phải cơ sở thuộc sở hữu của HMV.',
         ),
         // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
         regions: {
@@ -246,6 +255,13 @@ export const productPages = {
         title: t('Frequently asked questions', 'Câu hỏi thường gặp'),
         text: t('What industrial buyers ask before buying dried cassava chips.', 'Những câu hỏi người mua công nghiệp thường đặt ra trước khi mua sắn lát khô.'),
         items: [
+          {
+            q: t('What exactly is HMV’s dried cassava chips product?', 'Sắn lát khô của HMV cụ thể là sản phẩm gì?'),
+            a: t(
+              'Cassava roots sliced with the peel retained and dried naturally in sunlight, not mechanically dried, supplied in bulk as an industrial raw material. It is sliced root: not cassava peel waste, peeled chips, starch, flour, pellets or fresh cassava.',
+              'Củ sắn được thái lát khi còn nguyên vỏ và phơi nắng tự nhiên, không sấy bằng máy, cung ứng số lượng lớn làm nguyên liệu công nghiệp. Đây là củ sắn thái lát: không phải vỏ sắn phế phẩm, sắn lát đã bóc vỏ, tinh bột, bột sắn, sắn viên hay sắn tươi.',
+            ),
+          },
           {
             q: t('What are dried cassava chips supplied for?', 'Sắn lát khô được cung ứng cho mục đích nào?'),
             a: t(
@@ -292,6 +308,8 @@ export const productPages = {
           },
         ],
       },
+      // The China market module after the supply network (data/cassavaChinaMarket.js): national trade statistics, not HMV's.
+      market: marketModule,
       // The buyer guides: the EcoNews articles about this product (data/articles.js).
       guides: {
         title: t('Buyer guides', 'Hướng dẫn thu mua'),
@@ -328,8 +346,8 @@ export const cassavaDossier = lang => resolve({
   figures: CASSAVA_FIGURES,
   results: CASSAVA_RESULTS,
   highlights: CASSAVA_HIGHLIGHTS,
-  report: `Intertek ${INTERTEK.report}`,
-  reportNo: INTERTEK.report,
+  report: REPORT_LABEL,
   reportDate,
+  request: QUALITY_REQUEST,
   source: CASSAVA_SOURCE,
 }, lang);

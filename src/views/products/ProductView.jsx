@@ -5,7 +5,6 @@ import { Link } from '@/lib/navigation';
 import { copy, stages, photoCopy } from '@/data/hmv';
 import { productPhotos } from '@/data/productPhotos';
 import { productPages } from '@/data/productPages';
-import { qualityReportPages } from '@/data/cassavaQualityReport';
 import { productMeta } from '../meta';
 import { CassavaProcurementContent } from './CassavaProcurement';
 import { PRODUCT_ID } from '@/data/passionFruitPages';
@@ -16,12 +15,29 @@ import Image from '@/lib/image';
 // undefined only for an unknown id, which the routes answer with a 404. Golden passion fruit gets its buyer-segment pages (`segment`: export, the product's own URL,
 // foodservice or retail); dried cassava chips the cassava procurement page (`procurement`, data/productPages.js, as on the
 // Chinese and Korean pages); the remaining products the generic one.
-/** @param {{ lang: string, product?: any, segment?: string }} props */
-export function ProductView({ lang, product, segment }) {
+// The cassava page's links to articles (its guide cards and the market module), only to those the content mode publishes:
+// a guide card or link without a destination is left out, and the guides section with it when none is left.
+function withPublishedArticles(content, published) {
+  if (!published) return content;
+  const live = href => published.has(href.split('/').pop());
+  const items = content.guides?.items.filter(guide => live(guide.href));
+  return {
+    ...content,
+    guides: items?.length ? { ...content.guides, items } : undefined,
+    market: content.market && { ...content.market, link: live(content.market.link.href) ? content.market.link : undefined },
+  };
+}
+
+/**
+ * @param {{ lang: string, product?: any, segment?: string, published?: Set<string> }} props `published`: the article slugs the
+ * active content mode publishes in `lang` (src/next/content.ts); the cassava page links only to those, all when absent.
+ */
+export function ProductView({ lang, product, segment, published }) {
   if (product?.id === PRODUCT_ID) return <PassionFruitView lang={lang} segment={segment} />;
   const page = product && productPages[product.id];
   if (page?.procurement) {
-    return <CassavaProcurementContent content={page[lang]} lang={lang} source={lang} reportPages={qualityReportPages} />;
+    const content = withPublishedArticles(page[lang], published);
+    return <CassavaProcurementContent content={content} lang={lang} source={lang} market={content.market} />;
   }
   const t = copy[lang];
   const photo = product && productPhotos[product.id];
