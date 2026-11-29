@@ -129,9 +129,11 @@ append. **Strict cross-instance uniqueness is not guaranteed.** What the adapter
 5. Two rows with the same key but a different payload are two inquiries (one got the 409): keep both, contact the buyer
    if in doubt.
 
-**Owner acceptance is required** for this residual risk (the review thread on `sheets.js` about the check-then-append
-race stays open on purpose; it is mitigated by detection and reconciliation, not fixed). A strict guarantee needs a lock
-the site does not have (for example Google Apps Script `LockService` in front of the sheet, or a database).
+**Accepted by the owner (2026-11-29)**: the concurrent duplicate-race limitation and the non-destructive reconciliation
+above are the intended design, with no Redis, database or paid service added. It is mitigated by detection and
+reconciliation, not fixed: the review thread on `sheets.js` about the check-then-append race stays open as a record of
+that. A strict guarantee would need a lock the site does not have (for example Google Apps Script `LockService` in front
+of the sheet, or a database).
 
 ### Failures, recovery and what is not promised
 
@@ -201,8 +203,8 @@ stored, the buyer sees success, nothing is written again; it is logged as
 
 - *Missed*: Telegram down or slow, a wrong chat id, the bot removed from a channel, or the function ending after the
   row was stored. The lead is in the CRM and was not announced; nothing replays it. Watch the logs for `not sent`
-  (a Vercel log alert), and check the sheet for leads without a message (Sales also sees them there, and the sheet's own
-  notification rule is an independent second channel).
+  (a Vercel log alert), and compare the sheet with the channel for leads without a message (the sheet is the system of record: every
+  stored lead is in it, announced or not).
 - *Duplicate*: both rows of a simultaneous double submit (above) are new writes, so each announces its row (same reference).
   A message Telegram accepted but whose answer was lost is logged as not sent and **not** repeated.
 - A lead that went to the n8n webhook (`sheets+webhook`, Sheets certainly failed) is **not** announced here.
@@ -211,12 +213,16 @@ Missing, disabled or malformed configuration sends nothing and never breaks deli
 with a missing or malformed token or leads chat id logs one warning at start (no values) and sends nothing; a missing
 Consol chat id means only route assessments are not announced.
 
-### Sales email notification
+### Notification channel: Telegram only
 
-Independent of Telegram: the sheet's own rule, *Tools → Notification rules → "Any changes are made" → "Email - right
-away"*, per sales address, on **each** sheet (it also fires for the sales team's own edits; choose "Email - daily digest"
-if that is noisy). The app sends no email. It is not an operational notification until verified: after the real test
-inquiry, confirm that every sales address received it and when, and record it.
+Telegram is the **sole automated Sales notification channel**. The site sends no email for a lead: no SMTP, Resend,
+SendGrid, Nodemailer or other email service is used or needed, and **no Google Sheets notification rule is required**
+(do not set one up; it would be a second, unverified channel). Nothing about email is part of the deployment
+requirements or the verification.
+
+What stays: the buyer's email address is still a field of the inquiry, stored in the CRM sheet; the manual email contact
+options and the email draft the buyer is offered when delivery fails (a draft the buyer sends from their own mail
+application) are unchanged; and Sales contacts buyers by email by hand as before.
 
 ### Credentials and access
 
@@ -315,8 +321,7 @@ and deleting the old one.
 14. **Production cutover.** If n8n has expired, set `INQUIRY_DELIVERY=sheets` (**not** `sheets+webhook`: an expired n8n is not
     a fallback). While n8n still works you may use `sheets+webhook` first. **Redeploy** (a variable change reaches new
     deployments only). Submit one inquiry from the live site with an address you own, for each of the three forms: check
-    the live sheet's row, the reference, the phone, the attribution, the Telegram message and that every sales address
-    got the sheet's email notification. Mark the test rows (do not delete other rows). Keep an eye on the logs for
+    the live sheet's row, the reference, the phone, the attribution, and the Telegram message in the right channel. Mark the test rows (do not delete other rows). Keep an eye on the logs for
     `not delivered`, `not sent`, and `reconcile by Idempotency Key`. Rate limiting (below) still applies: each valid
     request is a sheet row and a message.
 
