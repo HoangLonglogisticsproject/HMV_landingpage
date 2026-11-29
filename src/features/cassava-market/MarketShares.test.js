@@ -14,6 +14,15 @@ test('an article body without the market block renders as plain rich text; a CMS
   assert.ok(!render({ type: 'doc', content: [paragraph('Body')] }).includes('<table'));
 });
 
+test('the table in each language: its own number format, the year-on-year wording, the caption and the origins', () => {
+  const doc = { type: 'doc', content: [{ type: 'marketShares' }] };
+  const vi = render(doc, 'vi');
+  assert.ok(vi.includes('924.460') && vi.includes('43,39%') && vi.includes('+370,1% so với cùng kỳ') && vi.includes('Campuchia'));
+  const zh = render(doc, 'zh-CN');
+  assert.ok(zh.includes('924,460') && zh.includes('43.39%') && zh.includes('同比 -78.6%') && zh.includes('柬埔寨'));
+  assert.match(zh, /<caption class="sr-only">2026年与2025年1—9月中国木薯干片进口量的来源份额/);
+});
+
 test('the market block is replaced by the share table, between the text before it and after it', () => {
   const html = render({ type: 'doc', content: [paragraph('Before'), { type: 'marketShares' }, paragraph('After')] });
   assert.ok(html.indexOf('<p>Before</p>') < html.indexOf('<table'));
