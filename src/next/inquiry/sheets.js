@@ -122,7 +122,6 @@ function sheetClient(getToken, fetchImpl, timeoutMs, { id, tab }) {
     },
     /** A row as stored (typed: a number is a number, text is text). */
     row: async n => (await values(`${n}:${n}`, 'Sheets row read', typed)).values?.[0] ?? [],
-    cell: async (column, n) => (await values(`${columnLetter(column)}${n}`, 'Sheets cell read', typed)).values?.[0]?.[0],
     append: row => call(`/values/${encodeURIComponent(range(tab, 'A1'))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'Sheets append', {
       method: 'POST',
       body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
@@ -182,28 +181,37 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const [keyAt, refAt, rawAt] = [KEY, REF, RAW].map(name => names.indexOf(name));
 
       const lookup = async () => {
-        const [keys, references] = await sheet.columns(keyAt, refAt);
-        return { rows: keys.flatMap((k, i) => (k === key ? [i + 2] : [])), references };
+        const [keys] = await sheet.columns(keyAt);
+        return { rows: keys.flatMap((k, i) => (k === key ? [i + 2] : [])) };
+      };
+      /**
+       * The first row holding the key, read whole in one response: its key, reference and payload then belong together
+       * even if Sales sorts the tab between two requests (the key is checked in the row that was read, and the lookup
+       * repeated when it moved).
+       */
+      const firstRow = async found => {
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const rows = attempt ? (await lookup()).rows : found.rows;
+          const cells = rows.length ? await sheet.row(rows[0]) : [];
+          if (cells[keyAt] === key) return { cells, count: rows.length };
+        }
+        throw new Error(`the row holding the key in "${target.tab}" keeps moving`);
       };
       /** The key is stored: from here on any failure is flagged, so no other destination may take the inquiry. */
       const existing = async found => {
         try {
-          const original = await sheet.cell(rawAt, found.rows[0]);
+          const { cells, count } = await firstRow(found);
           // A payload that cannot be read or parsed (edited, empty) cannot be compared: the key is taken as the same inquiry.
-          const stored = parsed(original);
+          const stored = parsed(cells[rawAt]);
           if (stored && content(stored) !== content(record)) {
-            throw flagged(new Error(`the key is already stored (${found.rows.length} row${found.rows.length > 1 ? 's' : ''}) for another inquiry`), true, { conflict: true });
+            throw flagged(new Error(`the key is already stored (${count} row${count > 1 ? 's' : ''}) for another inquiry`), true, { conflict: true });
           }
-          return reference(found);
+          // The reference of the first row holding the key: the one the sales team has.
+          if (!REFERENCE.test(cells[refAt])) throw flagged(new Error(`the first row of "${target.tab}" holding the key has no valid Reference: repair it`), true);
+          return { reference: cells[refAt] };
         } catch (error) {
           throw error.possiblyDelivered ? error : flagged(error, true);
         }
-      };
-      /** The reference in the first row holding the key: the one the sales team has. */
-      const reference = found => {
-        const value = found.references[found.rows[0] - 2];
-        if (!REFERENCE.test(value)) throw flagged(new Error(`the first row of "${target.tab}" holding the key has no valid Reference: repair it`), true);
-        return { reference: value };
       };
 
       const before = await lookup();
@@ -223,7 +231,8 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
         receipt = await existing(after);
       }
       try {
-        await notify?.(record, { target });
+        // The announcement carries the reference the buyer was shown (after a simultaneous double submit, the first row's).
+        await notify?.(receipt ? { ...record, reference: receipt.reference } : record, { target });
       } catch {
         // The lead is stored: a notification problem never changes the outcome (the notifier logs its own failures).
       }

@@ -92,6 +92,9 @@ below first and send the `missing_required` / `left_blank` output, and the mappi
   retry. The same key with another inquiry (compared with the row's `Raw Payload`, ignoring reference and times) is a
   **409 conflict**, the existing contract, and stores nothing. A row that has the key but no valid `Reference` fails
   until someone repairs it (it is not delivered anywhere else).
+- **One row, one response.** The stored row is read whole in a single request and its key is checked in what was read, so
+  the reference and the payload always belong to the key even if Sales sorts the tab meanwhile (the lookup is repeated
+  if the row moved; if it keeps moving the delivery fails, as stored, and is not sent to the webhook).
 - **Persistence is the read-back.** After the append the key column is read again: the row must be there, or the
   delivery fails (and is flagged as possibly stored). Google's answer alone is not accepted.
 

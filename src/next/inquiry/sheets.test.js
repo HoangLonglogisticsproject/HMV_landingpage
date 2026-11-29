@@ -490,6 +490,29 @@ test('a retry, a conflict and a failed delivery send no notification; a simultan
   const [a, b] = await Promise.all([1, 2].map(() => createInquiryService({ adapter: raced.adapter, now })(inquiry())));
   assert.equal(a.reference, b.reference);
   assert.equal(raced.bot.sent.length, 2);
+  // Both messages carry the reference the buyers were shown (the first row's), not each attempt's own.
+  assert.ok(raced.bot.sent.every(m => m.body.text.startsWith(`New agricultural lead ${a.reference}\n`)));
+});
+
+test('Sales sorting the tab between the lookup and the row read: the reference and payload of the key\'s own row are used, or the delivery fails; no fallback', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const sheet = google(data);
+  const [k1, k2] = ['11111111-2222-4333-8444-555555555555', '66666666-7777-4888-8999-000000000000'];
+  await adapter(sheet.fetchImpl).deliver({ ...record(), reference: 'HMV-2026-AAAAAA' }, { idempotencyKey: k1 });
+  await adapter(sheet.fetchImpl).deliver({ ...record(), reference: 'HMV-2026-BBBBBB' }, { idempotencyKey: k2 });
+  const rows = data[LEADS.id][LEADS.tab];
+  const sort = () => rows.splice(1, 2, rows[2], rows[1]);
+  // The tab is sorted once, right before the row is read: k1 is no longer where the lookup saw it.
+  let sorted = false;
+  const sortsOnce = vi.fn(async (url, init) => { if (String(url).includes('UNFORMATTED_VALUE') && !sorted) { sorted = true; sort(); } return sheet.fetchImpl(url, init); });
+  assert.deepEqual(await adapter(sortsOnce).deliver(record(), { idempotencyKey: k1 }), { reference: 'HMV-2026-AAAAAA' });
+  // The tab keeps moving: a failure that is stored, never the webhook.
+  const sortsAlways = vi.fn(async (url, init) => { if (String(url).includes('UNFORMATTED_VALUE')) sort(); return sheet.fetchImpl(url, init); });
+  const net = memoryAdapter();
+  const failure = await failoverAdapter(adapter(sortsAlways), net).deliver(record(), { idempotencyKey: k1 }).catch(e => e);
+  assert.match(failure.message, /keeps moving/);
+  assert.deepEqual([failure.possiblyDelivered, net.records.length], [true, 0]);
 });
 
 test('Telegram failing after the lead is stored changes nothing: accepted, one CRM row, one attempt, no token in the log', async () => {
