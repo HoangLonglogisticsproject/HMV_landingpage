@@ -52,7 +52,9 @@ export async function loadArticleIndex() {
  * they never lead to a page that answers 404 when CMS mode serves other articles than the bundled ones.
  */
 export async function publishedArticleSlugs(lang: Lang) {
-  return new Set((await loadArticleIndex()).flatMap(slugs => slugs[lang] ?? []));
+  // A CMS outage must not take the cassava page down: with no index, no article is known to be published, so none is linked.
+  const index = await loadArticleIndex().catch((): Slugs[] => []);
+  return new Set(index.flatMap(slugs => slugs[lang] ?? []));
 }
 
 /** ready | redirect (`to`: an English key path) | unavailable (published in `locale` only) | not-found. */

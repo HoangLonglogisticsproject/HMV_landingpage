@@ -24,5 +24,7 @@ export async function generateMetadata(props: Props) {
 
 export default async function Page(props: Props) {
   const product = await productAt(props);
-  return <ProductView lang="vi" product={product} published={await publishedArticleSlugs('vi')} />;
+  // Only the cassava page links to articles: no other product depends on the article index.
+  const published = product.id === 'dried-cassava-chips' ? await publishedArticleSlugs('vi') : undefined;
+  return <ProductView lang="vi" product={product} published={published} />;
 }
