@@ -1,0 +1,29 @@
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MarketBody } from './MarketShares.jsx';
+
+const render = (doc, lang = 'en') => renderToStaticMarkup(h(MarketBody, { doc, lang }));
+const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
+
+test('an article body without the market block renders as plain rich text; a CMS article without a body renders nothing', () => {
+  assert.equal(render(null), '');
+  assert.equal(render({ type: 'doc' }), '');
+  assert.equal(render({ type: 'doc', content: [paragraph('Body')] }), '<p>Body</p>');
+  assert.ok(!render({ type: 'doc', content: [paragraph('Body')] }).includes('<table'));
+});
+
+test('the market block is replaced by the share table, between the text before it and after it', () => {
+  const html = render({ type: 'doc', content: [paragraph('Before'), { type: 'marketShares' }, paragraph('After')] });
+  assert.ok(html.indexOf('<p>Before</p>') < html.indexOf('<table'));
+  assert.ok(html.indexOf('</table>') < html.indexOf('<p>After</p>'));
+  assert.equal(html.match(/<table/g).length, 1);
+  // The table is the text alternative of the bars: caption, five column headers, the three origins and the total.
+  assert.match(html, /<caption class="sr-only">Share of China’s dried cassava chips import volume/);
+  assert.equal(html.match(/<th scope="col"/g).length, 5);
+  assert.equal(html.match(/<th scope="row"/g).length, 4);
+  assert.equal(html.match(/aria-hidden="true"/g).length, 6);
+  // The scale is the market's own: a bar's width is the share, so Vietnam's 2026 bar is 43.39% wide.
+  assert.ok(html.includes('width:43.39%'));
+});

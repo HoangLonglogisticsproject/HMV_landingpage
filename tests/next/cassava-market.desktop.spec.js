@@ -14,7 +14,7 @@ test('the market updates: no horizontal page overflow from 1440 to 320 px; the t
       await page.setViewportSize({ width, height });
       await page.goto(path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBe(0);
-      const region = page.locator('figure [role="region"]');
+      const region = page.locator('figure section[aria-label]');
       const { scrolls, size } = await region.evaluate(el => ({ scrolls: el.scrollWidth > el.clientWidth, size: parseFloat(getComputedStyle(el.querySelector('tbody td')).fontSize) }));
       // Wide enough to show every column on a desktop, scrolling inside the region on a phone.
       expect(scrolls, where).toBe(width < 600);

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 // China's dried cassava chips imports by origin, January–September 2025 and 2026 (data/cassavaChinaMarket.js): a table
 // whose share cells carry a bar. The table is the data and its text alternative; the bars are decoration on a plain
 // 0–100% scale (the scale is the market, never stretched to the largest value). Server-rendered, no chart library. On a
-// phone the table scrolls inside its own labelled region, so the page never scrolls sideways.
+// phone the table scrolls inside its own labelled section, so the page never scrolls sideways.
 const BAR = ['bg-slate-400', 'bg-brand'];
 
 function Share({ value, text, tone }) {
@@ -26,7 +26,8 @@ function Share({ value, text, tone }) {
  * before it, the table, the text after it. A body without the block renders as it is, so CMS content is unaffected.
  */
 export function MarketBody({ doc, lang }) {
-  const blocks = doc.content ?? [];
+  // `doc` is null when a CMS article has no body: nothing to render, as before.
+  const blocks = doc?.content ?? [];
   const at = blocks.findIndex(node => node.type === 'marketShares');
   if (at < 0) return <RichText doc={doc} />;
   return (
@@ -44,7 +45,8 @@ export function MarketShares({ lang, className }) {
   const fmt = formatMarket(lang);
   return (
     <figure className={cn('my-6 overflow-hidden rounded-xl border border-border/70 bg-white', className)}>
-      <div role="region" aria-label={copy.caption} tabIndex={0} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
+      {/* A labelled section, not a role: the browsers' own keyboard focus on a scrolling container (Chromium, Firefox) reaches it, so no tabindex on a non-interactive element. */}
+      <section aria-label={copy.caption} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand">
         <table className="w-full min-w-160 text-left text-sm">
           <caption className="sr-only">{copy.caption}</caption>
           <thead className="bg-surface text-[13px] text-navy">
@@ -82,7 +84,7 @@ export function MarketShares({ lang, className }) {
             </tr>
           </tfoot>
         </table>
-      </div>
+      </section>
       <figcaption className="border-t border-border/60 px-3 py-2.5 text-xs leading-relaxed text-ink-muted">{copy.note}</figcaption>
     </figure>
   );
