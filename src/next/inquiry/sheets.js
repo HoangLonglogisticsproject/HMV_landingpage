@@ -4,7 +4,8 @@ import { createSign } from 'node:crypto';
 // Google Sheets delivery adapter: an accepted inquiry becomes one row of the lead sheet, written server to server with
 // a service account (no automation platform in between). The sheet's own header row is the column mapping: each header
 // the adapter recognises is filled, every other column (Status, Owner, ...) stays blank for the sales team. A sheet
-// without the headers the adapter needs for deduplication is refused (the delivery fails), never guessed at.
+// that lacks a header an essential field needs (REQUIRED) is refused, so no field disappears for an unrecognised
+// column name: the delivery fails and nothing is written.
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -51,8 +52,28 @@ export const COLUMNS = new Map(Object.entries({
   'Raw Payload': r => JSON.stringify(r),
 }).map(([header, value]) => [normalise(header), { header, value }]));
 
+const SHARED = ['Received At', 'Reference', 'Idempotency Key', 'Destination', 'Volume', 'Company', 'Business Email', 'WhatsApp / Phone',
+  'Source Page', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Raw Payload'];
+/**
+ * The headers each sheet must have: the identifiers, what the buyer asked for, who and where from (attribution). Optional
+ * columns (name, notes, requirements, ...) are filled when present. `Raw Payload` is the original inquiry and what a
+ * reused idempotency key is compared with.
+ */
+export const REQUIRED = {
+  leads: [...SHARED, 'Product'],
+  consol: [...SHARED, 'Service', 'Origin', 'Cargo', 'CTA Source'],
+};
+
 const KEY = normalise('Idempotency Key');
 const REF = normalise('Reference');
+const RAW = normalise('Raw Payload');
+
+/** What is missing for the sheet to take inquiries of `kind` (`leads` | `consol`): cell A1 and the required headers. */
+export function missingHeaders(header, kind) {
+  const names = header.map(normalise);
+  // Rows are appended below the table that A1 belongs to: a header that starts further right would put the row in A1.
+  return [...(names[0] ? [] : ['a header in cell A1']), ...REQUIRED[kind].filter(h => !names.includes(normalise(h)))];
+}
 
 /** Column letters of a zero-based index: 0 → A, 26 → AA. */
 export const columnLetter = index => (index >= 26 ? columnLetter(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26));
@@ -83,67 +104,146 @@ function tokenSource({ email, privateKey, fetchImpl, now }) {
   };
 }
 
+/** The calls on one tab of one sheet, all within one deadline. Row numbers are 1-based, column indexes 0-based. */
+function sheetClient(getToken, fetchImpl, timeoutMs, { id, tab }) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  const call = async (path, what, init = {}) => {
+    const headers = { authorization: `Bearer ${await getToken(signal)}`, 'content-type': 'application/json' };
+    return checked(await fetchImpl(`${SHEETS}/${id}${path}`, { ...init, headers, signal }), what);
+  };
+  const values = (cells, what, query = '') => call(`/values/${encodeURIComponent(range(tab, cells))}${query}`, what);
+  const typed = '?valueRenderOption=UNFORMATTED_VALUE';
+  return {
+    header: async () => (await values('1:1', 'Sheets header read')).values?.[0] ?? [],
+    /** The rows under the header of the given columns, one array per column (trailing blanks are not returned). */
+    columns: async (...at) => {
+      const ranges = at.map(i => `ranges=${encodeURIComponent(range(tab, `${columnLetter(i)}2:${columnLetter(i)}`))}`).join('&');
+      return (await call(`/values:batchGet?majorDimension=COLUMNS&${ranges}`, 'Sheets read')).valueRanges.map(v => v.values?.[0] ?? []);
+    },
+    /** A row as stored (typed: a number is a number, text is text). */
+    row: async n => (await values(`${n}:${n}`, 'Sheets row read', typed)).values?.[0] ?? [],
+    cell: async (column, n) => (await values(`${columnLetter(column)}${n}`, 'Sheets cell read', typed)).values?.[0]?.[0],
+    append: row => call(`/values/${encodeURIComponent(range(tab, 'A1'))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'Sheets append', {
+      method: 'POST',
+      body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
+    }),
+    clear: (n, width) => call(`/values/${encodeURIComponent(range(tab, `A${n}:${columnLetter(width - 1)}${n}`))}:clear`, 'Sheets clear', { method: 'POST', body: '{}' }),
+  };
+}
+
+const flagged = (error, possiblyDelivered, extra = {}) => Object.assign(error, { possiblyDelivered, ...extra });
+/** An inquiry's content: its record without what each attempt draws anew (reference, time, consent time). */
+const content = record => JSON.stringify(Object.fromEntries(Object.entries(record).filter(([k]) => !['reference', 'createdAt', 'consent'].includes(k))));
+
 /**
  * One row per inquiry in `targets.leads` (commodity inquiries) or `targets.consol` (route assessments, told apart by
- * `record.service`), each `{ id, tab }`. A retry of an inquiry whose idempotency key is already in the sheet appends
- * nothing and answers with the reference stored in that row, so the buyer is shown the reference the sales team has.
- * Values are written RAW: a phone number keeps its leading zero and a "+", and "=..." is text, never a formula.
- * ponytail: check-then-append, so two instances handling the same key within milliseconds could both append (the
- * Idempotency Key column makes such a pair visible); a lock or Apps Script dedup if that ever shows up.
+ * `record.service`), each `{ id, tab }`. Values are written RAW: a phone number keeps its leading zero and a "+", and
+ * "=..." is text, never a formula.
+ *
+ * Idempotency, kept in the sheet itself (no other store): an inquiry whose key is already in the Idempotency Key column
+ * appends nothing and answers with the reference stored in that row, so the buyer is shown the reference the sales team
+ * has. The same key with other content is a conflict (`error.conflict`, compared with the row's Raw Payload). After an
+ * append the key column is read back: the row must be there, and when another delivery of the same key appended too (two
+ * server instances at once), the lowest row owns the key and the later delivery clears its own row and answers with the
+ * owner's reference. No lock is involved, so the sheet may briefly hold both rows (and a "changes made" notification
+ * fires for both); a delivery that dies between its append and its clear leaves a duplicate, found by `findDuplicates`.
+ *
+ * Errors carry `possiblyDelivered` when the inquiry may be in the sheet (an unanswered or unconfirmed write, a stored
+ * row that needs repair, a conflict): nothing else may deliver it then (failoverAdapter).
  */
 export function sheetsAdapter({ email, privateKey, targets, fetchImpl = fetch, timeoutMs = 10_000, now = Date.now }) {
   const token = tokenSource({ email, privateKey, fetchImpl, now });
   return {
     name: 'sheets',
     async deliver(record, inquiry) {
-      const target = record.service ? targets.consol : targets.leads;
+      const kind = record.service ? 'consol' : 'leads';
+      const target = targets[kind];
       if (!target) throw new Error('no sheet is configured for this kind of inquiry');
-      const signal = AbortSignal.timeout(timeoutMs);
-      const auth = { authorization: `Bearer ${await token(signal)}` };
-      const call = async (path, what, init = {}) => checked(await fetchImpl(`${SHEETS}/${target.id}${path}`, { ...init, headers: { ...auth, 'content-type': 'application/json' }, signal }), what);
+      const sheet = sheetClient(token, fetchImpl, timeoutMs, target);
+      const key = inquiry.idempotencyKey;
 
-      const [header = []] = (await call(`/values/${encodeURIComponent(range(target.tab, '1:1'))}`, 'Sheets header read')).values ?? [];
+      const header = await sheet.header();
+      const missing = missingHeaders(header, kind);
+      if (missing.length) throw new Error(`sheet "${target.tab}" lacks: ${missing.join(', ')}`);
       const names = header.map(normalise);
-      const [keyAt, refAt] = [KEY, REF].map(name => names.indexOf(name));
-      if (keyAt < 0 || refAt < 0) throw new Error(`sheet "${target.tab}" needs the headers "Reference" and "Idempotency Key"`);
-      // Rows are appended below the table that A1 belongs to: a header that starts further right would put the row in A1.
-      if (!names[0]) throw new Error(`sheet "${target.tab}" needs a header in cell A1`);
+      const [keyAt, refAt, rawAt] = [KEY, REF, RAW].map(name => names.indexOf(name));
 
-      const columns = [keyAt, refAt].map(at => `ranges=${encodeURIComponent(range(target.tab, `${columnLetter(at)}2:${columnLetter(at)}`))}`);
-      const found = await call(`/values:batchGet?majorDimension=COLUMNS&${columns.join('&')}`, 'Sheets duplicate check');
-      const [keys = [], references = []] = found.valueRanges.map(v => v.values?.[0] ?? []);
-      const seen = keys.indexOf(inquiry.idempotencyKey);
-      if (seen >= 0) {
-        // The lead is stored; the buyer must be shown the reference the sales team has, so a row without one needs repair.
-        if (!REFERENCE.test(references[seen])) throw new Error(`the stored row ${seen + 2} of "${target.tab}" has no valid Reference: repair it`);
-        return { reference: references[seen] };
+      const lookup = async () => {
+        const [keys, references] = await sheet.columns(keyAt, refAt);
+        return { rows: keys.flatMap((k, i) => (k === key ? [i + 2] : [])), references };
+      };
+      /** The lead is stored in `found.rows[0]`: the buyer is shown the reference the sales team has. */
+      const stored = found => {
+        const reference = found.references[found.rows[0] - 2];
+        if (!REFERENCE.test(reference)) throw flagged(new Error(`row ${found.rows[0]} of "${target.tab}" holds the key but no valid Reference: repair it`), true);
+        return { reference };
+      };
+
+      const before = await lookup();
+      if (before.rows.length) {
+        const original = await sheet.cell(rawAt, before.rows[0]);
+        // A payload that cannot be read (edited or empty) cannot be compared: the key is taken as the same inquiry.
+        if (typeof original === 'string' && original.startsWith('{') && content(JSON.parse(original)) !== content(record)) {
+          throw flagged(new Error(`the key is already stored (row ${before.rows[0]}) for another inquiry`), true, { conflict: true });
+        }
+        return stored(before);
       }
 
-      const row = names.map(name => COLUMNS.get(name)?.value(record, inquiry.idempotencyKey) ?? '');
-      const query = 'valueInputOption=RAW&insertDataOption=INSERT_ROWS';
-      const written = await call(`/values/${encodeURIComponent(range(target.tab, 'A1'))}:append?${query}`, 'Sheets append', {
-        method: 'POST',
-        body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
-        // A lost or unanswered write (no response, a 5xx) may have been stored: nothing else may deliver this inquiry.
-      }).catch(error => { throw Object.assign(error, { possiblyDelivered: !error.status || error.status >= 500 }); });
-      if (written.updates?.updatedRows !== 1) throw Object.assign(new Error('Sheets did not confirm the row'), { possiblyDelivered: true });
+      const row = names.map(name => COLUMNS.get(name)?.value(record, key) ?? '');
+      // A lost or unanswered write (no response, a 5xx) may have been stored; a refused one (4xx) was not.
+      const written = await sheet.append(row).catch(error => { throw flagged(error, !error.status || error.status >= 500); });
+      const mine = Number(written.updates?.updatedRange?.match(/!\D+(\d+)(?::|$)/)?.[1]);
+      if (written.updates?.updatedRows !== 1 || !mine) throw flagged(new Error('Sheets did not confirm the row'), true);
+
+      // Persistence is the read-back, not the append's answer; and the race check.
+      const after = await lookup().catch(error => { throw flagged(error, true); });
+      if (!after.rows.includes(mine)) throw flagged(new Error(`row ${mine} of "${target.tab}" is not in the sheet after it was confirmed`), true);
+      if (after.rows[0] === mine) return undefined;
+      await sheet.clear(mine, header.length).catch(error => {
+        console.error(`inquiry ${key}: duplicate row ${mine} of "${target.tab}" left in the sheet (${error.message}): reconcile by Idempotency Key`);
+      });
+      return stored(after);
     },
   };
 }
 
-/** The sheet's header row against the columns the adapter fills: for the owner's setup check (scripts/check-inquiry-sheet.mjs). */
-export async function inspectHeader({ email, privateKey, id, tab, fetchImpl = fetch, now = Date.now }) {
-  const signal = AbortSignal.timeout(10_000);
-  const auth = { authorization: `Bearer ${await tokenSource({ email, privateKey, fetchImpl, now })(signal)}` };
-  const reply = await checked(await fetchImpl(`${SHEETS}/${id}/values/${encodeURIComponent(range(tab, '1:1'))}`, { headers: auth, signal }), 'Sheets header read');
-  const header = reply.values?.[0] ?? [];
+const authFor = ({ email, privateKey, fetchImpl = fetch, now = Date.now, timeoutMs = 10_000 }) => ({ getToken: tokenSource({ email, privateKey, fetchImpl, now }), fetchImpl, timeoutMs });
+
+/** The sheet's header row against the columns the adapter fills, for the owner's setup check (scripts/check-inquiry-sheet.mjs). */
+export async function inspectHeader({ target, kind, ...auth }) {
+  const { getToken, fetchImpl, timeoutMs } = authFor(auth);
+  const header = await sheetClient(getToken, fetchImpl, timeoutMs, target).header();
   const names = header.map(normalise);
   return {
     filled: header.filter(h => COLUMNS.has(normalise(h))),
     left_blank: header.filter(h => !COLUMNS.has(normalise(h))),
-    missing_required: [...(names[0] ? [] : ['a header in cell A1']), ...['Reference', 'Idempotency Key'].filter(h => !names.includes(normalise(h)))],
+    missing_required: missingHeaders(header, kind),
     not_in_sheet: [...COLUMNS.values()].map(c => c.header).filter(h => !names.includes(normalise(h))),
   };
+}
+
+/** The rows holding `key`, as stored and typed, keyed by normalised header: what the real-sheet verification reads back. */
+export async function readStored({ target, key, ...auth }) {
+  const { getToken, fetchImpl, timeoutMs } = authFor(auth);
+  const sheet = sheetClient(getToken, fetchImpl, timeoutMs, target);
+  const header = (await sheet.header()).map(normalise);
+  const keyAt = header.indexOf(KEY);
+  if (keyAt < 0) return [];
+  const [keys] = await sheet.columns(keyAt);
+  const rows = keys.flatMap((k, i) => (k === key ? [i + 2] : []));
+  return Promise.all(rows.map(async n => ({ row: n, values: Object.fromEntries((await sheet.row(n)).map((v, i) => [header[i], v])) })));
+}
+
+/** Idempotency keys that occur in more than one row (reconciliation): `[{ key, rows }]`; keys only, no lead data. */
+export async function findDuplicates({ target, ...auth }) {
+  const { getToken, fetchImpl, timeoutMs } = authFor(auth);
+  const sheet = sheetClient(getToken, fetchImpl, timeoutMs, target);
+  const keyAt = (await sheet.header()).map(normalise).indexOf(KEY);
+  if (keyAt < 0) return [];
+  const [keys] = await sheet.columns(keyAt);
+  const rows = new Map();
+  keys.forEach((k, i) => { if (k) rows.set(k, [...(rows.get(k) ?? []), i + 2]); });
+  return [...rows].filter(([, r]) => r.length > 1).map(([key, r]) => ({ key, rows: r }));
 }
 
 /** The service account's credentials from the environment: the key as Vercel stores it, with `\n` for line breaks. */

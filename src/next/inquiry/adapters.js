@@ -118,6 +118,11 @@ const isCmsUrl = url => {
   }
 };
 
+// The browser waits 15 s for /api/inquiry (src/next/inquiry-client.js). Sheets alone may take 10 s; with the webhook as the
+// second attempt each gets 6 s, so both together (12 s) end before the browser gives up.
+const SHEETS_TIMEOUT_MS = 10_000;
+const FAILOVER_TIMEOUT_MS = 6_000;
+
 /** `secondary` takes the inquiry only when `primary` fails without having possibly stored it (`error.possiblyDelivered`): a delivery path kept as the safety net while another is proven. */
 export function failoverAdapter(primary, secondary) {
   return {
@@ -138,13 +143,14 @@ export function failoverAdapter(primary, secondary) {
 }
 
 /** The Google Sheets adapter of the environment, or null: service account (email, PEM key) and a lead sheet are all required. */
-function sheetsFromEnv(env) {
+function sheetsFromEnv(env, timeoutMs) {
   const privateKey = privateKeyFrom(env.GOOGLE_SHEETS_PRIVATE_KEY ?? '');
   const leads = sheetTarget(env.GOOGLE_SHEETS_LEADS_ID, env.GOOGLE_SHEETS_LEADS_TAB);
   if (!(env.GOOGLE_SHEETS_CLIENT_EMAIL ?? '').includes('@') || !privateKey.includes('PRIVATE KEY') || !leads) return null;
   return sheetsAdapter({
     email: env.GOOGLE_SHEETS_CLIENT_EMAIL,
     privateKey,
+    timeoutMs,
     targets: { leads, consol: sheetTarget(env.GOOGLE_SHEETS_CONSOL_ID, env.GOOGLE_SHEETS_CONSOL_TAB) },
   });
 }
@@ -168,11 +174,11 @@ export function deliveryAdapterFromEnv(env) {
   if (env.INQUIRY_DELIVERY === 'webhook' && (env.INQUIRY_WEBHOOK_URL ?? '').startsWith('https://')) {
     return webhookAdapter({ url: env.INQUIRY_WEBHOOK_URL, secret: env.INQUIRY_WEBHOOK_SECRET });
   }
-  if (env.INQUIRY_DELIVERY === 'sheets') return sheetsFromEnv(env);
+  if (env.INQUIRY_DELIVERY === 'sheets') return sheetsFromEnv(env, SHEETS_TIMEOUT_MS);
   if (env.INQUIRY_DELIVERY === 'sheets+webhook') {
-    const sheets = sheetsFromEnv(env);
+    const sheets = sheetsFromEnv(env, FAILOVER_TIMEOUT_MS);
     return sheets && (env.INQUIRY_WEBHOOK_URL ?? '').startsWith('https://')
-      ? failoverAdapter(sheets, webhookAdapter({ url: env.INQUIRY_WEBHOOK_URL, secret: env.INQUIRY_WEBHOOK_SECRET }))
+      ? failoverAdapter(sheets, webhookAdapter({ url: env.INQUIRY_WEBHOOK_URL, secret: env.INQUIRY_WEBHOOK_SECRET, timeoutMs: FAILOVER_TIMEOUT_MS }))
       : null;
   }
   if (env.INQUIRY_DELIVERY === 'log' && env.NODE_ENV !== 'production') {

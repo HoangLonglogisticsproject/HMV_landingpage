@@ -55,55 +55,162 @@ Never prefix any of these variables with `NEXT_PUBLIC_`.
 ## Direct Google Sheets delivery (no n8n)
 
 `src/next/inquiry/sheets.js`. The inquiry becomes one row of the lead sheet, written server to server with a Google
-service account (an RS256-signed JWT exchanged for an access token; no library, no other platform). Per delivery it
-reads the sheet's header row, looks the inquiry's idempotency key up in the `Idempotency Key` column, appends the row
-and requires Google to confirm one updated row before the buyer is told it was sent (a failure is a 502, as for any
-adapter).
+service account (an RS256-signed JWT exchanged for an access token; no library, no other platform). Commodity
+inquiries go to `HMV Inbound Leads`, route assessments to `HMV - Consol VN Cambodia Leads`; each sheet is a tab the
+service account can edit. Per delivery: read the header row, check it, look the key up, append, **read back**.
 
-- **The sheet's own header row is the column mapping.** A header the adapter knows (matched ignoring case, spaces and
-  punctuation) is filled; any other column (`Status`, `Owner`, ...) stays blank for the sales team. Known headers:
-  `Received At`, `Reference`, `Language`, `Service`, `Product`, `Origin`, `Destination`, `Volume`, `Application`,
-  `Transport`, `Requirements`, `Cargo`, `Frequency`, `Company`, `Contact Name`, `Business Email`, `WhatsApp / Phone`,
-  `Source Page`, `Landing Page`, `CTA Source`, `Referrer`, `UTM Source`, `UTM Medium`, `UTM Campaign`, `Notes`,
-  `Consent At`, `Idempotency Key`, `Raw Payload` (the whole record as JSON). The Consol sheet's documented columns
-  (below) are a subset, so the same adapter writes both.
-- **`Reference` and `Idempotency Key` are required headers.** Without them the delivery fails and nothing is written:
-  it never guesses a layout. Add them to the right of the existing columns if the sheet has none (n8n kept its
-  deduplication in a separate table).
-- **Values are written RAW**: a phone number keeps its leading zero and `+`, and text starting with `=` is text, never a
-  formula.
-- **Retries.** A key already in the sheet appends nothing and the buyer is shown the reference stored in that row, from
-  whichever server instance handles the retry (this closes the "reference is not stable across retries" limitation
-  of the webhook path). Known ceiling: check-then-append, so two instances handling one key within milliseconds could
-  both append; the `Idempotency Key` column makes such a pair visible.
-- **Route assessments** (`service` present in the record) go to the Consol sheet (`GOOGLE_SHEETS_CONSOL_*`); without
-  it they are refused (502, or the webhook with `sheets+webhook`), never written to the commodity sheet.
-- **Failure and recovery.** A failed write is logged with the idempotency key and Google's status only. The buyer keeps
-  the answers, can retry (same key, no duplicate even if Google had stored the first attempt) and has the email draft.
-  With `sheets+webhook`, the n8n webhook takes the inquiry when the sheet write *certainly* did not happen (no token,
-  header or duplicate check, a refused write). When the write may have been stored (no answer, a timeout, a 5xx, no
-  confirmation), the webhook is **not** used: n8n deduplicates in its own table and cannot see the sheet's keys, so the
-  buyer sees a failure and the retry finds the row. A row with a key but no valid `Reference` also fails (repair it by
-  hand). A header must exist in cell A1 (rows are appended below that table).
-- **New-lead email.** The app sends no email (no email service is configured for this site). Use the sheet's own
-  notification: *Tools → Notification rules → "Any changes are made" → "Email - right away"* for each sales address.
+### The sheet's headers are the column mapping
 
-| Variable (server-side, never `NEXT_PUBLIC_*`) | Value |
+A header the adapter knows (matched ignoring case, spaces and punctuation) is filled; any other column (`Status`,
+`Owner`, notes of the sales team, ...) is left blank and never touched. Existing rows, column order and data are not
+changed: the adapter only appends rows (and, in the race below, clears its own duplicate row).
+
+Known headers: `Received At`, `Reference`, `Language`, `Service`, `Product`, `Origin`, `Destination`, `Volume`,
+`Application`, `Transport`, `Requirements`, `Cargo`, `Frequency`, `Company`, `Contact Name`, `Business Email`,
+`WhatsApp / Phone`, `Source Page`, `Landing Page`, `CTA Source`, `Referrer`, `UTM Source`, `UTM Medium`,
+`UTM Campaign`, `Notes`, `Consent At`, `Idempotency Key`, `Raw Payload` (the whole record as JSON).
+
+**Required headers, otherwise the delivery fails and nothing is written** (so no essential field disappears because
+its column was named differently):
+
+| Sheet | Required |
+| --- | --- |
+| both | `Received At`, `Reference`, `Idempotency Key`, `Destination`, `Volume`, `Company`, `Business Email`, `WhatsApp / Phone`, `Source Page`, `Referrer`, `UTM Source`, `UTM Medium`, `UTM Campaign`, `Raw Payload`, and a header in cell A1 |
+| Inbound Leads | `Product` |
+| Consol | `Service`, `Origin`, `Cargo`, `CTA Source` |
+
+If an existing column carries the same meaning under another name, say so (or rename the header cell, which sales
+formulas may depend on): the real header rows have **not** been checked against this list yet; run the setup check
+below first and send the `missing_required` / `left_blank` output, and the mapping is adjusted to the real names.
+
+### Values and idempotency
+
+- **RAW input.** Every cell is written RAW: a phone number keeps its leading zero and `+`, text starting with `=`,
+  `+`, `-` or `@` is text, never a formula.
+- **The sheet is the idempotency store** (no Redis, database or other service). A key already in `Idempotency Key`
+  appends nothing and the buyer gets the reference stored in that row, from whichever server instance handles the
+  retry. The same key with another inquiry (compared with the row's `Raw Payload`, ignoring reference and times) is a
+  **409 conflict**, the existing contract, and stores nothing. A row that has the key but no valid `Reference` fails
+  until someone repairs it (it is not delivered anywhere else).
+- **Persistence is the read-back.** After the append the key column is read again: the row must be there, or the
+  delivery fails (and is flagged as possibly stored). Google's answer alone is not accepted.
+
+### The limit that remains: simultaneous deliveries of one key
+
+Google Sheets has no unique constraint and no conditional append, and the app has no lock shared by its server
+instances. Two instances handling **the same key at the same instant** (a double submit that lands on two instances)
+can both pass the first check. They are reconciled afterwards, with no coordination: each re-reads the key column, the
+**lowest row owns the key**, the later delivery clears its own row and answers with the owner's reference. So:
+
+- Normally the sheet ends with exactly one row for the key, and both buyers' answers carry the same reference.
+- For a moment (milliseconds to a second or two) both rows exist, and a sheet notification rule ("any changes are
+  made") can email for both; a cleared row stays as an empty row between leads.
+- If the later delivery dies between its append and its clear, or the clear fails, **a duplicate remains**. It is
+  logged (`duplicate row N of "<tab>" left in the sheet ... reconcile by Idempotency Key`, no lead data) and found by
+  `node --env-file=<file> scripts/check-inquiry-sheet.mjs --duplicates`, which lists keys and row numbers; keep the
+  first row, compare and delete the others. A conditional-formatting rule `=COUNTIF(S:S,S2)>1` (with S replaced by the Idempotency Key
+  column's letter) on each sheet marks them visually.
+
+This is a convergent guarantee, not a strict one. A strict one needs a shared lock (for example Google Apps Script
+`LockService` on the sheet, or a store the site does not have): **owner acceptance of this limit is requested** (see the
+PR); until then the CodeRabbit thread stays open.
+
+### Failures, recovery and what is not promised
+
+| What happens | The buyer | The lead |
+| --- | --- | --- |
+| Google or the network fails **before** the append (token, header, lookup), or refuses the write (4xx) | 502 "could not be sent": answers kept, **Try again** (same key), email draft | Not stored. With `sheets+webhook`: sent to the n8n webhook instead |
+| The write gets no answer, a timeout, a 5xx, or is not confirmed or not found on read-back | 502, as above | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
+| A stored row needs repair (no valid `Reference`), or the key is used for another inquiry | 502 / 409 | Left as it is; fix the row by hand |
+
+**There is no durable lead queue.** While Google (or the service account's access) is down, a buyer who closes the
+page without retrying or emailing is lost: the server keeps nothing but a log line with the idempotency key. Zero loss
+is not promised. What exists: nothing is reported as sent unless the row was read back; the buyer keeps their answers
+and can retry or use the email draft. To limit exposure: alert on the log line `not delivered` (Vercel → Logs → alerts,
+or a log drain), watch Google Workspace status, and keep the CMS adapter (optional system of record, `INQUIRY_DELIVERY=cms`)
+in mind as the durable store if loss ever matters more than cost. Any further fallback adds a store to operate.
+
+With `sheets+webhook`: the retry **after a successful webhook fallback** is not deduplicated. The webhook (n8n) and the
+sheet do not share a key store, so if the buyer retries a submission the webhook already took (a lost response), and
+the sheet has recovered, the sheet appends another row for it. Cross-destination deduplication is **not** provided.
+`sheets+webhook` is therefore a transitional mode: **the final production mode is `sheets`**, once the sheets are
+verified, and **a lapsed or expired n8n is not a recovery path**; keep `INQUIRY_WEBHOOK_*` only while that webhook is
+actually operational (rollback = set `INQUIRY_DELIVERY=webhook` and redeploy). Time budget: the browser waits 15 s for
+`/api/inquiry`; `sheets` alone allows 10 s, and in `sheets+webhook` each attempt gets 6 s (12 s together).
+
+### Sales notification
+
+The app sends no email (no email service is configured for the site). The notification is the sheet's own rule:
+*Tools → Notification rules → "Any changes are made" → "Email - right away"*, per sales address, on **each** sheet
+(it also fires for edits by the sales team: choose "Email - daily digest" if that is noisy). It is not an operational
+notification until it has been verified: after the real test inquiry, confirm that every sales address received the
+email and when, and record it. The adapter does not send or check it.
+
+### Credentials and access
+
+Server-side variables only, never `NEXT_PUBLIC_*`, never in the repository:
+
+| Variable | Value |
 | --- | --- |
 | `GOOGLE_SHEETS_CLIENT_EMAIL` | The service account's `client_email` |
 | `GOOGLE_SHEETS_PRIVATE_KEY` | Its `private_key` (PEM; Vercel keeps it with a literal `\n` for line breaks, which is accepted) |
-| `GOOGLE_SHEETS_LEADS_ID` / `GOOGLE_SHEETS_LEADS_TAB` | The id (from the sheet's URL) and the tab name of `HMV Inbound Leads` |
-| `GOOGLE_SHEETS_CONSOL_ID` / `GOOGLE_SHEETS_CONSOL_TAB` | The same for `HMV - Consol VN Cambodia Leads` (optional) |
+| `GOOGLE_SHEETS_LEADS_ID` / `_TAB` | Id (from the sheet's URL) and tab name of `HMV Inbound Leads` |
+| `GOOGLE_SHEETS_CONSOL_ID` / `_TAB` | The same for `HMV - Consol VN Cambodia Leads` (without it route assessments are refused) |
 
-**Switching Production.** (1) Google Cloud: create a project, enable the *Google Sheets API*, create a service account
-and a JSON key. (2) Share each lead sheet with the service account's email as **Editor**. (3) Add the headers above that
-are missing (at least `Reference` and `Idempotency Key`). (4) With the variables in a file outside the repository, run
-`node --env-file=<file> scripts/check-inquiry-sheet.mjs` (reads the header and reports the mapping), then on a **copy**
-of the sheet with `--send-test` (writes one row labelled TEST twice and confirms the retry added none). (5) Vercel →
-Project → Settings → Environment Variables: add the `GOOGLE_SHEETS_*` variables and set `INQUIRY_DELIVERY=sheets+webhook`;
-redeploy (a variable change reaches new deployments only). (6) Submit one real test inquiry on the site and see the row.
-(7) Only then, once n8n is not needed, set `INQUIRY_DELIVERY=sheets`, **redeploy again** and repeat (6): the deployed
-mode is sheets-only only after that deployment. Retire n8n after that. Rate limiting (below) still applies: each valid request is a sheet row.
+The service account is dedicated to this site, has **no Google Cloud roles at all** (it needs none to use the Sheets API
+on sheets shared with it: do not grant it Editor or any project role), and has access to exactly the two spreadsheets,
+as Editor on each. A leaked key can then read and edit those two sheets and nothing else; rotate by creating a new key
+and deleting the old one.
+
+### Owner setup, step by step
+
+1. **Google Cloud project.** console.cloud.google.com → project picker → *New project* → name `hmv-lead-delivery` (the
+   Google account that owns the sheets, or the company's organisation).
+2. **Enable the API.** *APIs & Services → Library → Google Sheets API → Enable*.
+3. **Service account.** *IAM & Admin → Service accounts → Create service account*, name `hmv-sheets-writer`. At
+   *Grant this service account access to project* choose **nothing** (skip the role step). Open it → *Keys → Add key →
+   Create new key → JSON*. Keep the downloaded file **outside the repository** (e.g. `D:\HMV_global\private-briefs\`),
+   never in email or chat. If the organisation blocks key creation (policy `iam.disableServiceAccountKeyCreation`),
+   an organisation admin must allow it for this project.
+4. **Share the two spreadsheets.** Open `HMV Inbound Leads` → *Share* → add the service account's `client_email`
+   (looks like `hmv-sheets-writer@hmv-lead-delivery.iam.gserviceaccount.com`) as **Editor**, untick *Notify people*.
+   Repeat for `HMV - Consol VN Cambodia Leads`. Also make **test copies** of both (*File → Make a copy*) and share
+   those with it too.
+5. **Headers.** In each sheet's first row (starting in A1), add any missing required header from the table above, to the
+   right of the existing columns. Add the `Idempotency Key` and `Raw Payload` columns if they do not exist (n8n kept its
+   deduplication in its own table). Do not reorder or delete existing columns.
+6. **Local environment file** outside the repository, e.g. `D:\HMV_global\private-briefs\sheets-test.env`, with the **test
+   copies**' ids and tab names, and the key from the JSON file (the `private_key` value with its line breaks written as
+   `\n`):
+   ```
+   GOOGLE_SHEETS_CLIENT_EMAIL=hmv-sheets-writer@hmv-lead-delivery.iam.gserviceaccount.com
+   GOOGLE_SHEETS_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
+   GOOGLE_SHEETS_LEADS_ID=<id of the Inbound Leads TEST copy>
+   GOOGLE_SHEETS_LEADS_TAB=<tab name>
+   GOOGLE_SHEETS_CONSOL_ID=<id of the Consol TEST copy>
+   GOOGLE_SHEETS_CONSOL_TAB=<tab name>
+   ```
+7. **Verify against the sheets.** From the repository folder:
+   1. `node --env-file=D:\HMV_global\private-briefs\sheets-test.env scripts/check-inquiry-sheet.mjs`: reads the headers
+      (read only). Fix every `missing_required`; send the output to adjust the mapping if a column has another name.
+   2. `... scripts/check-inquiry-sheet.mjs --send-test`: writes labelled TEST inquiries to both test copies and reads
+      back what each stored. **Every line must say PASS** (row stored once; Reference matches; phone with its leading
+      zero is text; `=1+1` stays text; retry returns the stored reference and adds no row; same key with another payload
+      is a conflict; two simultaneous deliveries leave one row; the other sheet received nothing). Delete the TEST rows.
+   3. `... scripts/check-inquiry-sheet.mjs --duplicates`: no duplicate keys.
+8. **Vercel** (Project → Settings → Environment Variables, **Sensitive**). On **Preview**: the six `GOOGLE_SHEETS_*`
+   variables with the **test copies**' ids and tabs, and `INQUIRY_DELIVERY=sheets`; redeploy the preview and submit a
+   Trade Desk inquiry and a route assessment from it: both rows must land in the test copies. On **Production**: add
+   the six variables with the **live** sheets' ids and tabs (`GOOGLE_SHEETS_PRIVATE_KEY` with its `\n`), and leave
+   `INQUIRY_DELIVERY` as it is until step 9.
+9. **Production.** Set `INQUIRY_DELIVERY=sheets+webhook` (n8n still operational) or `sheets` (n8n gone) on Production and
+   **redeploy** (a variable change reaches new deployments only). Submit one inquiry from the live site with an address
+   you own (a Trade Desk inquiry; and a route assessment): check the row, the `Reference` the page showed, the phone
+   and the attribution columns, and that **every sales address got the notification email**. Delete the test rows.
+   Then, once n8n is not needed, set `INQUIRY_DELIVERY=sheets`, **redeploy**, and repeat the live test. Keep an eye on
+   the logs for `not delivered`. Rate limiting (below) still applies: each valid request is a sheet row.
+
+Rollback: set `INQUIRY_DELIVERY=webhook` and redeploy, only while the n8n webhook is operational.
 
 ## Production: the n8n webhook
 

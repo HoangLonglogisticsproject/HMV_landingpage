@@ -52,6 +52,9 @@ export function createInquiryService({ adapter, now = () => new Date(), newRefer
       // A destination that issues references (the CMS) is authoritative: the buyer quotes the one it stored.
       return { status: 'accepted', reference: receipt?.reference ?? reference };
     } catch (error) {
+      // A destination that holds this key for another inquiry (the sheet, across server instances): the same answer as
+      // the cache's conflict, never the stored inquiry's result.
+      if (error?.conflict) return { status: 'conflict' };
       // The idempotency key and the cause only: never contact details.
       console.error(`inquiry ${value.idempotencyKey} not delivered: ${error instanceof Error ? error.message : error}`);
       return { status: 'failed' };
