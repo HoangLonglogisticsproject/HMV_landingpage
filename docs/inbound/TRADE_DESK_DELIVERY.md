@@ -24,6 +24,9 @@ Production   INQUIRY_DELIVERY=webhook ──► n8n production webhook (JSON rec
                                   Agricultural Trade workflow ──► Google Sheet `HMV Inbound Leads`
                                                                   + the agricultural idempotency table
 
+Direct (no n8n)    INQUIRY_DELIVERY=sheets ──► Google Sheets API (service account) ──► the lead sheet, one row per inquiry
+                   (or sheets+webhook: the n8n webhook only if the sheet write fails)
+
 Optional, future   INQUIRY_DELIVERY=cms ──► HMV CMS POST /api/v1/integrations/trade-inquiries (server to server,
                                             HMAC-signed) ──► CMS Sales Inbox + notification email
 ```
@@ -39,7 +42,9 @@ buyer sees the failure state (nothing is silently dropped).
 
 | `INQUIRY_DELIVERY` | Needs | Use |
 | --- | --- | --- |
-| `webhook` | `INQUIRY_WEBHOOK_URL` (https), optional `INQUIRY_WEBHOOK_SECRET` | **Production**: the n8n production webhook (below) |
+| `webhook` | `INQUIRY_WEBHOOK_URL` (https), optional `INQUIRY_WEBHOOK_SECRET` | The n8n production webhook (below) |
+| `sheets` | the `GOOGLE_SHEETS_*` variables (below) | Direct delivery to the Google Sheets lead sheet, without n8n |
+| `sheets+webhook` | the `GOOGLE_SHEETS_*` variables and `INQUIRY_WEBHOOK_URL` (https) | The sheet first; the n8n webhook only when the sheet write fails (the safety net while the sheet is proven) |
 | `cms` | `CMS_INQUIRY_URL` (https; `http://localhost`/`127.0.0.1` allowed for local testing), `CMS_INQUIRY_SECRET` (≥ 32 characters) | Optional, future system of record; not used in Production |
 | `log` | not production | Local development: keeps inquiries in memory, logs the reference only |
 
@@ -47,9 +52,58 @@ buyer sees the failure state (nothing is silently dropped).
 `CMS_INQUIRY_SECRET` equals the CMS's `TRADE_INQUIRY_INGEST_SECRET` (generate with `openssl rand -hex 32`).
 Never prefix any of these variables with `NEXT_PUBLIC_`.
 
+## Direct Google Sheets delivery (no n8n)
+
+`src/next/inquiry/sheets.js`. The inquiry becomes one row of the lead sheet, written server to server with a Google
+service account (an RS256-signed JWT exchanged for an access token; no library, no other platform). Per delivery it
+reads the sheet's header row, looks the inquiry's idempotency key up in the `Idempotency Key` column, appends the row
+and requires Google to confirm one updated row before the buyer is told it was sent (a failure is a 502, as for any
+adapter).
+
+- **The sheet's own header row is the column mapping.** A header the adapter knows (matched ignoring case, spaces and
+  punctuation) is filled; any other column (`Status`, `Owner`, ...) stays blank for the sales team. Known headers:
+  `Received At`, `Reference`, `Language`, `Service`, `Product`, `Origin`, `Destination`, `Volume`, `Application`,
+  `Transport`, `Requirements`, `Cargo`, `Frequency`, `Company`, `Contact Name`, `Business Email`, `WhatsApp / Phone`,
+  `Source Page`, `Landing Page`, `CTA Source`, `Referrer`, `UTM Source`, `UTM Medium`, `UTM Campaign`, `Notes`,
+  `Consent At`, `Idempotency Key`, `Raw Payload` (the whole record as JSON). The Consol sheet's documented columns
+  (below) are a subset, so the same adapter writes both.
+- **`Reference` and `Idempotency Key` are required headers.** Without them the delivery fails and nothing is written:
+  it never guesses a layout. Add them to the right of the existing columns if the sheet has none (n8n kept its
+  deduplication in a separate table).
+- **Values are written RAW**: a phone number keeps its leading zero and `+`, and text starting with `=` is text, never a
+  formula.
+- **Retries.** A key already in the sheet appends nothing and the buyer is shown the reference stored in that row, from
+  whichever server instance handles the retry (this closes the "reference is not stable across retries" limitation
+  of the webhook path). Known ceiling: check-then-append, so two instances handling one key within milliseconds could
+  both append; the `Idempotency Key` column makes such a pair visible.
+- **Route assessments** (`service` present in the record) go to the Consol sheet (`GOOGLE_SHEETS_CONSOL_*`); without
+  it they are refused (502, or the webhook with `sheets+webhook`), never written to the commodity sheet.
+- **Failure and recovery.** A failed write is logged with the idempotency key and Google's status only. The buyer keeps
+  the answers, can retry (same key, no duplicate even if Google had stored the first attempt) and has the email draft.
+  With `sheets+webhook`, the n8n webhook takes the inquiry when the sheet write fails, so nothing depends on one path.
+- **New-lead email.** The app sends no email (no email service is configured for this site). Use the sheet's own
+  notification: *Tools → Notification rules → "Any changes are made" → "Email - right away"* for each sales address.
+
+| Variable (server-side, never `NEXT_PUBLIC_*`) | Value |
+| --- | --- |
+| `GOOGLE_SHEETS_CLIENT_EMAIL` | The service account's `client_email` |
+| `GOOGLE_SHEETS_PRIVATE_KEY` | Its `private_key` (PEM; Vercel keeps it with a literal `\n` for line breaks, which is accepted) |
+| `GOOGLE_SHEETS_LEADS_ID` / `GOOGLE_SHEETS_LEADS_TAB` | The id (from the sheet's URL) and the tab name of `HMV Inbound Leads` |
+| `GOOGLE_SHEETS_CONSOL_ID` / `GOOGLE_SHEETS_CONSOL_TAB` | The same for `HMV - Consol VN Cambodia Leads` (optional) |
+
+**Switching Production.** (1) Google Cloud: create a project, enable the *Google Sheets API*, create a service account
+and a JSON key. (2) Share each lead sheet with the service account's email as **Editor**. (3) Add the headers above that
+are missing (at least `Reference` and `Idempotency Key`). (4) With the variables in a file outside the repository, run
+`node --env-file=<file> scripts/check-inquiry-sheet.mjs` (reads the header and reports the mapping), then on a **copy**
+of the sheet with `--send-test` (writes one row labelled TEST twice and confirms the retry added none). (5) Vercel →
+Project → Settings → Environment Variables: add the `GOOGLE_SHEETS_*` variables and set `INQUIRY_DELIVERY=sheets+webhook`;
+redeploy. (6) Submit one real test inquiry on the site and see the row. (7) Only then, once n8n is not needed, set
+`INQUIRY_DELIVERY=sheets`. Rate limiting (below) still applies: each valid request is a sheet row.
+
 ## Production: the n8n webhook
 
-Production runs `INQUIRY_DELIVERY=webhook`; the webhook is the n8n production webhook. Per request (8 s timeout): a
+Production was documented as `INQUIRY_DELIVERY=webhook` (to be confirmed in Vercel before any change: the repository defaults
+are not the deployed variables); the webhook is the n8n production webhook. Per request (8 s timeout): a
 `POST` of the record as JSON, with
 
 | Header | Value |
