@@ -13,7 +13,6 @@ import { productPages } from '@/data/productPages.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { CassavaChinaView } from './CassavaChinaView.jsx';
 import { CassavaKoreaView } from './CassavaKoreaView.jsx';
-import { Quality } from './CassavaProcurement.jsx';
 import { ProductView } from './ProductView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,13 +72,14 @@ for (const { name, View, c, lang, locale } of PAGES) {
     const onOpen = e => opened.push(e.detail);
     window.addEventListener(OPEN_TRADE_DESK, onOpen);
     const buttons = [...container.querySelectorAll('button[title]')].filter(b => b.title === c.tradeDesk);
-    // The Chinese page's market module has its own, with its own campaign source, between the hero and the closing one.
-    const module = c.market?.stats;
-    assert.equal(buttons.length, module ? 4 : 3);
+    // Between the hero and the closing one: the quality-information request (its own source) and, on the Chinese page, the
+    // market module's call to action (its own campaign source).
+    const CAMPAIGN = { quality: 'cassava_quality_request', market: 'cassava_market_insights' };
+    const sources = ['nav', 'hero', 'quality', ...(c.market?.stats ? ['market'] : []), 'rfq'];
+    assert.equal(buttons.length, sources.length);
     for (const button of buttons) await act(() => button.click());
     window.removeEventListener(OPEN_TRADE_DESK, onOpen);
-    const sources = module ? ['nav', 'hero', 'market', 'rfq'] : ['nav', 'hero', 'rfq'];
-    assert.deepEqual(opened, sources.map(at => ({ product: 'dried-cassava-chips', source: at === 'market' ? 'cassava_market_insights' : `${lang}_${at}` })));
+    assert.deepEqual(opened, sources.map(at => ({ product: 'dried-cassava-chips', source: CAMPAIGN[at] ?? `${lang}_${at}` })));
   });
 }
 
@@ -115,19 +115,19 @@ const CARD_NAMES = {
   English: ['Starch', 'Moisture', 'Raw fiber', 'Sand & silica'],
   Vietnamese: ['Tinh bột', 'Độ ẩm', 'Xơ thô', 'Cát sạn'],
 };
-// The analysis' details, written out: laboratory, report number, report date, what was analysed.
+// The analysis' details, written out: laboratory, month, what was analysed. No report number is public.
 const DETAILS = {
-  Chinese: [['检测机构', 'Intertek 越南'], ['报告编号', 'AGRIVIETNAM2026-1700'], ['报告日期', '2026年10月5日'], ['分析对象', '送检样品']],
-  Korean: [['분석 기관', 'Intertek 베트남'], ['보고서 번호', 'AGRIVIETNAM2026-1700'], ['보고서 일자', '2026년 10월 5일'], ['분석 대상', '제출 샘플']],
-  English: [['Laboratory', 'Intertek Vietnam'], ['Report number', 'AGRIVIETNAM2026-1700'], ['Report date', '05 Oct 2026'], ['Analysed', 'Submitted sample']],
-  Vietnamese: [['Phòng thí nghiệm', 'Intertek Việt Nam'], ['Số báo cáo', 'AGRIVIETNAM2026-1700'], ['Ngày báo cáo', '05/10/2026'], ['Đối tượng phân tích', 'Mẫu gửi phân tích']],
+  Chinese: [['检测机构', 'Intertek 越南'], ['分析时间', '2026年10月'], ['分析对象', '送检样品']],
+  Korean: [['분석 기관', 'Intertek 베트남'], ['분석 시기', '2026년 10월'], ['분석 대상', '제출 샘플']],
+  English: [['Laboratory', 'Intertek Vietnam'], ['Analysis date', 'October 2026'], ['Analysed', 'Submitted sample']],
+  Vietnamese: [['Phòng thí nghiệm', 'Intertek Việt Nam'], ['Thời điểm phân tích', 'tháng 10 năm 2026'], ['Đối tượng phân tích', 'Mẫu gửi phân tích']],
 };
-// The report's name: the dialog's.
-const REPORT = {
-  Chinese: 'Intertek 越南分析报告 AGRIVIETNAM2026-1700',
-  Korean: 'Intertek 베트남 분석 보고서 AGRIVIETNAM2026-1700',
-  English: 'Intertek Vietnam analysis report AGRIVIETNAM2026-1700',
-  Vietnamese: 'Báo cáo phân tích Intertek Việt Nam AGRIVIETNAM2026-1700',
+// The request for the detailed test analysis, in place of a report viewer.
+const REQUEST = {
+  Chinese: '索取产品质量检测资料',
+  Korean: '제품 품질 자료 요청',
+  English: 'Request Product Quality Information',
+  Vietnamese: 'Yêu cầu thông tin chất lượng sản phẩm',
 };
 // One submitted sample analysed by Intertek: never a certification or a guarantee of the product, the supplier or a
 // shipment ("Intertek Certified Product", "Guaranteed by Intertek", "được Intertek chứng nhận" and the like), in any of
@@ -205,34 +205,29 @@ for (const { name, View, c, lang } of PROCUREMENT) {
     assert.deepEqual([...details.children].map(d => [d.querySelector('dt').textContent, d.querySelector('dd').textContent]), DETAILS[name]);
     assert.equal(aside.querySelector('h4').textContent, c.quality.evidence.explain.title);
     assert.deepEqual([...aside.querySelectorAll('li')].map(li => li.textContent), c.quality.evidence.explain.points);
-    // No report pages are committed yet (data/cassavaQualityReport.js): no button, no link, nothing to open.
-    assert.equal(quality.querySelector('button, a, dialog'), null);
+    // No public document: no link, no dialog, no image; the one button asks HMV for the detailed analysis.
+    assert.equal(quality.querySelector('a, dialog, img'), null);
+    assert.deepEqual(texts('#quality button'), [REQUEST[name]]);
   });
 
-  test(`${name} quality report: its pages open in a modal dialog from a button; Escape closes it and focus returns`, async () => {
-    stubDialog();
+  test(`${name} quality request: the button opens the HMV Trade Desk with dried cassava chips and its own source; no report is shown`, async () => {
+    await render(View);
     const { evidence } = c.quality;
-    const pages = [1, 2].map(n => ({ src: `/report-${n}.webp`, width: 1654, height: 2339 }));
-    await act(() => root.render(h(TestRouter, null, h(Quality, { quality: c.quality, reportPages: pages }))));
-    const button = container.querySelector('#quality aside button');
+    const aside = container.querySelector('#quality aside');
+    assert.ok(aside.textContent.includes(evidence.request.text));
+    const button = aside.querySelector('button');
     assert.equal(button.type, 'button');
-    assert.equal(button.textContent, evidence.view);
-    button.focus();
+    assert.equal(button.textContent, evidence.request.label);
+    // The Chinese and Korean desks are in English and say so; the EN/VI desk is the site's own.
+    assert.equal(button.getAttribute('title'), c.tradeDesk ?? null);
+    const opened = [];
+    const onOpen = e => opened.push(e.detail);
+    window.addEventListener(OPEN_TRADE_DESK, onOpen);
     await act(() => button.click());
-    const dialog = container.querySelector('dialog');
-    assert.equal(dialog.open, true);
-    assert.equal(dialog.getAttribute('aria-label'), REPORT[name]);
-    const close = dialog.querySelector('button');
-    assert.equal(close.getAttribute('aria-label'), evidence.close);
-    assert.equal(document.activeElement, close);
-    assert.deepEqual([...dialog.querySelectorAll('img')].map(i => [i.getAttribute('src'), i.alt, i.getAttribute('loading')]), [
-      ['/report-1.webp', `${evidence.name} · 1/2`, 'eager'],
-      ['/report-2.webp', `${evidence.name} · 2/2`, 'lazy'],
-    ]);
-    assert.ok(dialog.textContent.includes(evidence.redacted));
-    await act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
-    assert.equal(container.querySelector('dialog'), null);
-    assert.equal(document.activeElement, button);
+    window.removeEventListener(OPEN_TRADE_DESK, onOpen);
+    assert.deepEqual(opened, [{ product: 'dried-cassava-chips', source: 'cassava_quality_request' }]);
+    // Nothing opens in place: no dialog, no document.
+    assert.equal(container.querySelector('dialog, img[src*="report"]'), null);
   });
 
   test(`${name}: no certification or guarantee claim, on the page or in its copy`, async () => {

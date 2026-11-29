@@ -19,9 +19,13 @@ test('the market block is replaced by the share table, between the text before i
   assert.ok(html.indexOf('<p>Before</p>') < html.indexOf('<table'));
   assert.ok(html.indexOf('</table>') < html.indexOf('<p>After</p>'));
   assert.equal(html.match(/<table/g).length, 1);
-  // The table is the text alternative of the bars: caption, five column headers, the three origins and the total.
+  // The table is the text alternative of the bars: caption, four column headers, the three origins and the total, with the
+  // year-on-year change beneath each volume.
   assert.match(html, /<caption class="sr-only">Share of China’s dried cassava chips import volume/);
-  assert.equal(html.match(/<th scope="col"/g).length, 5);
+  assert.equal(html.match(/<th scope="col"/g).length, 4);
+  assert.deepEqual(html.match(/[+-]\d+\.\d% YoY/g), ['+4.1% YoY', '-78.6% YoY', '+370.1% YoY', '-57.3% YoY']);
+  // It fits every width, so nothing scrolls and no scroll region needs a keyboard stop.
+  assert.doesNotMatch(html, /tabindex|overflow-x-auto|role="region"/);
   assert.equal(html.match(/<th scope="row"/g).length, 4);
   assert.equal(html.match(/aria-hidden="true"/g).length, 6);
   // The scale is the market's own: a bar's width is the share, so Vietnam's 2026 bar is 43.39% wide.

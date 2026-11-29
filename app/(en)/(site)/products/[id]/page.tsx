@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { products } from '@/data/hmv';
+import { publishedArticleSlugs } from '@/next/content';
 import { pageMetadata } from '@/next/seo';
 import { ProductView } from '@/views/products/ProductView';
 import { productMeta } from '@/views/meta';
@@ -21,5 +22,6 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function Page(props: Props) {
-  return <ProductView lang="en" product={await productAt(props)} />;
+  const product = await productAt(props);
+  return <ProductView lang="en" product={product} published={await publishedArticleSlugs('en')} />;
 }

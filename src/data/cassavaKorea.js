@@ -40,7 +40,7 @@ export const cassavaKorea = {
   // The HMV Trade Desk has no Korean version yet: every call to action opens it in English, and says so.
   tradeDesk: 'HMV에 원료 구매 요구사항 전달 (HMV Trade Desk는 현재 영어로 제공됩니다)',
   hero: {
-    eyebrow: 'HMV GLOBAL · 산업용 원료 공급 관리',
+    eyebrow: 'HMV GLOBAL · 농산물 소싱·공급망 파트너',
     h1: 'HMV Global이 관리하는 제조사용 타피오카 칩 대량 공급',
     lead: 'HMV Global이 공급하는 제품은 껍질을 제거하지 않고 햇볕에 자연 건조한 카사바 칩(타피오카 칩)으로, 기계 건조 제품이 아닙니다. 주정·에탄올, 사료 및 전분 가공 공장의 정기적인 원료 조달을 위해 베트남산 타피오카 칩 대량 공급을 관리합니다. 목적지, 월간 구매량 및 품질 요구사항을 바탕으로 공급처 조율, 샘플링, 집하, 선적 서류 및 납품 계획을 조정합니다.',
     support: '수입업체와 대량 도매 바이어의 정기 구매도 지원하지만, HMV의 핵심 공급 모델은 산업용 원료를 정기적으로 구매하는 제조사를 중심으로 설계됩니다.',
@@ -92,15 +92,13 @@ export const cassavaKorea = {
     rows: dossier.results,
     source: dossier.source,
     // The laboratory analysis behind the results: one submitted sample, not a certification of the product, the
-    // supplier or any shipment. Its report pages, once committed: data/cassavaQualityReport.js.
+    // supplier or any shipment. No report, report image or identification number is public: `request` asks HMV Sales.
     evidence: {
       title: '제3자 실험실 분석',
       en: 'Third-party laboratory analysis',
-      name: `Intertek 베트남 분석 보고서 ${dossier.reportNo}`,
       details: [
         ['분석 기관', 'Intertek 베트남'],
-        ['보고서 번호', dossier.reportNo],
-        ['보고서 일자', dossier.reportDate],
+        ['분석 시기', dossier.reportDate],
         ['분석 대상', '제출 샘플'],
       ],
       explain: {
@@ -112,14 +110,12 @@ export const cassavaKorea = {
           'HMV는 합의된 품질 기준에 따라 공급원 조율과 샘플링 확인을 조정합니다.',
         ],
       },
-      view: '분석 보고서 보기',
-      close: '분석 보고서 닫기',
-      redacted: '보고서의 송하인, 수하인 등 거래 정보는 가려져 있습니다.',
+      request: dossier.request,
     },
   },
   network: {
     title: '지역 공급 네트워크',
-    text: 'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다. 실제 원산지, 규격, 공급 가능 물량 및 상업 조건은 각 공급 제안과 선적별로 확인됩니다.',
+    text: 'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다. 실제 원산지, 규격, 공급 가능 물량 및 상업 조건은 각 공급 제안과 선적별로 확인됩니다. HMV는 제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율하며, 수치는 네트워크의 역량을 나타낼 뿐 HMV 소유 시설을 의미하지 않습니다.',
     // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
     regions: {
       label: '공급 네트워크 개요 (지도 아님)',

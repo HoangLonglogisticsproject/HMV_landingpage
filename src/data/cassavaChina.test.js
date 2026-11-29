@@ -13,8 +13,10 @@ test('the Chinese page shows the EN/VI evidence: the same network figures and In
   assert.equal(zh.quality.rows.length, en.quality.rows.length);
   zh.quality.rows.forEach(([, value], i) => assert.equal(value, en.quality.rows[i][1] === 'Not detected' ? '未检出' : en.quality.rows[i][1]));
   assert.deepEqual(zh.intertek.results, zh.quality.rows.slice(0, 2));
-  assert.equal(zh.intertek.report, en.intertek.report);
-  assert.match(zh.quality.source, /AGRIVIETNAM2026-1700，报告日期 2026年10月5日/);
+  // The laboratory and the month, never a report number.
+  assert.equal(zh.intertek.report, 'Intertek 越南 · 2026年10月');
+  assert.equal(en.intertek.report, 'Intertek Vietnam · October 2026');
+  assert.match(zh.quality.source, /Intertek 越南对一份送检样品的分析，2026年10月。所列数值仅适用于该送检样品/);
   // The quality cards: starch, moisture, raw fiber and sand and silica, the table's own values and English names.
   const pick = [0, 1, 2, 4];
   assert.deepEqual(zh.quality.highlights.map(m => m.value), pick.map(i => zh.quality.rows[i][1]));

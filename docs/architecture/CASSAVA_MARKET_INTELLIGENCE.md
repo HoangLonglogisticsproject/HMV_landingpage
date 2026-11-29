@@ -10,7 +10,7 @@ Unpeeled, sun-dried cassava chips: roots sliced with the peel retained and dried
 
 `src/data/cassavaChinaMarket.js` is the only place the figures are written: China's imports of dried cassava chips, **HS 07141020**, by quantity, January-September 2026 compared with January-September 2025 (Vietnam 43.39%, Thailand 40.39%, Cambodia 15.49%; total 2,130,506 t, -57.3%). The category does not distinguish peel status or drying method and is never mixed with cassava starch (HS 110814) or broader totals. Every consumer reads this module:
 
-- the EN/VI article (`data/articles.js`, id `cassava-market-2026`) and the Chinese update (`data/cassavaChinaGuides.js`, `china-import-market-2026`, kind `market`), whose `['market']` block renders the share table (`features/cassava-market/MarketShares`: a real table with decorative bars on a plain 0-100% scale, scrolling inside its own labelled region on phones);
+- the EN/VI article (`data/articles.js`, id `cassava-market-2026`) and the Chinese update (`data/cassavaChinaGuides.js`, `china-import-market-2026`, kind `market`), whose `['market']` block renders the share table (`features/cassava-market/MarketShares`: a real table with decorative bars on a plain 0-100% scale, fitting every width down to 320 px);
 - the compact module after the supply network of the EN, VI and Chinese pages (`marketModule()`; the Korean page keeps its own market block);
 - `src/data/cassavaChinaMarket.test.js`, which checks the figures against an independent transcription of the printed table.
 
@@ -34,4 +34,14 @@ Copy never presents the disruption as the sole cause, says Thailand stopped expo
 
 ## Quality evidence
 
-The public quality reference is the one analysed sample labelled on the page (report, laboratory, date). A newer analysis report replaces it only after its identity, product scope and publication permission are confirmed, and its results are never merged with those of another report.
+The website is a commercial channel, not a document repository. The public quality reference is one analysed sample, shown by its results, laboratory and month (`data/productPages.js`, shared with the Chinese and Korean pages through `cassavaDossier`). No report, certificate, report image or identification number is published, and there is no public document viewer or download. The detailed test analysis is given by HMV Sales to interested buyers, so the quality section carries one action, "Request Product Quality Information" (Chinese and Korean equivalents), which opens the existing HMV Trade Desk with dried cassava chips and source `cassava_quality_request`: no new form or field, nothing sent automatically.
+
+A newer analysis replaces the reference only after its product scope and publication permission are confirmed, and its results are never merged with those of another report. Sharing a report privately with a buyer is not permission to publish it. Provenance and the original documents stay in private records outside the repository.
+
+## Article links and content modes
+
+The cassava page links to an article only if the active content mode publishes it (`publishedArticleSlugs` in `src/next/content.ts`, applied by `ProductView`): in bundled mode that is every bundled article; in CMS mode (`CMS_CONTENT=true`) only what the CMS publishes. A guide card or the market module's analysis link without a destination is left out (and the guides section with it when none is left), so no link answers 404. The Chinese update is bundled content and is not affected by the content mode.
+
+## Market table
+
+`features/cassava-market/MarketShares` is a four-column table (origin, the two shares, the volume with its year-on-year change beneath) that fits every width from 1440 down to 320 px, edge to edge on a phone. There is no scroll container, so no keyboard stop to reach in any browser; verified in Chromium and WebKit.

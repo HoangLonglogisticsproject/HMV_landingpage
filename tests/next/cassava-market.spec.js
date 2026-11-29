@@ -19,7 +19,14 @@ const EDITIONS = [
 ];
 const dataLayer = page => page.evaluate(() => /** @type {any} */ (window).dataLayer ?? []);
 
+const YOY = {
+  en: ['+4.1% YoY', '-78.6% YoY', '+370.1% YoY', '-57.3% YoY'],
+  vi: ['+4,1% so với cùng kỳ', '-78,6% so với cùng kỳ', '+370,1% so với cùng kỳ', '-57,3% so với cùng kỳ'],
+  'zh-CN': ['同比 +4.1%', '同比 -78.6%', '同比 +370.1%', '同比 -57.3%'],
+};
+
 for (const { path, lang, h1, names, first, source, button, product } of EDITIONS) {
+  const yoy = YOY[lang];
   test(`${path}: one h1, the share table with a caption and scope, every original source, the module's analysis page`, async ({ request }) => {
     const res = await request.get(path, { maxRedirects: 0 });
     expect(res.status()).toBe(200);
@@ -30,12 +37,14 @@ for (const { path, lang, h1, names, first, source, button, product } of EDITIONS
     // The data as a real table, readable without the bars: caption, column and row headers, the printed values.
     const table = html.slice(html.indexOf('<table'), html.indexOf('</table>'));
     expect(table).toMatch(/<caption class="sr-only">[^<]+<\/caption>/);
-    expect(table.match(/<th scope="col"/g)).toHaveLength(5);
+    expect(table.match(/<th scope="col"/g)).toHaveLength(4);
+    // The year-on-year change beneath each volume, as the source prints it.
+    for (const change of yoy) expect(table, change).toContain(change);
     expect(names.every(name => table.includes(`>${name}</th>`))).toBe(true);
     expect(table).toContain(`>${first}<`);
     expect(table).toContain(lang === 'vi' ? '924.460' : '924,460');
-    // Decorative bars are hidden from assistive technology; the table scrolls inside its own labelled section.
-    expect(html).toMatch(/<section aria-label="[^"]+" class="overflow-x-auto/);
+    // Decorative bars are hidden from assistive technology; the table fits every width, so there is no scroll region.
+    expect(html).not.toMatch(/role="region"|tabindex="0"|overflow-x-auto/);
     expect(table.match(/aria-hidden="true"/g)).toHaveLength(6);
     // Every original source is linked, the table's scope and period beside it.
     for (const { url } of Object.values(chinaChipImports.sources)) expect(html, url).toContain(url);
@@ -49,6 +58,25 @@ for (const { path, lang, h1, names, first, source, button, product } of EDITIONS
     await page.locator('.article-cta').getByRole('button', { name: button }).click();
     await expect(page.getByRole('dialog', { name: 'HMV Trade Desk' })).toBeVisible();
     expect(await dataLayer(page)).toContainEqual(expect.objectContaining({ event: 'trade_desk_open', source, product: 'dried-cassava-chips' }));
+  });
+}
+
+// The request for the detailed test analysis on the four cassava pages: the existing Trade Desk with dried cassava chips
+// and its own source. No report is shown and nothing is sent to the visitor.
+const QUALITY_REQUESTS = [
+  ['/products/dried-cassava-chips', 'Request Product Quality Information'],
+  ['/vi/san-pham/san-lat-kho', 'Yêu cầu thông tin chất lượng sản phẩm'],
+  ['/zh-cn/cassava-chips', '索取产品质量检测资料'],
+  ['/ko/tapioca-chips', '제품 품질 자료 요청'],
+];
+for (const [path, label] of QUALITY_REQUESTS) {
+  test(`${path}: "${label}" opens the Trade Desk with dried cassava chips and cassava_quality_request`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator('#quality').getByRole('button', { name: label }).click();
+    await expect(page.getByRole('dialog', { name: 'HMV Trade Desk' })).toBeVisible();
+    expect(await dataLayer(page)).toContainEqual(expect.objectContaining({ event: 'trade_desk_open', source: 'cassava_quality_request', product: 'dried-cassava-chips' }));
+    // Nothing public to open instead: no report image, document or link in the quality section.
+    await expect(page.locator('#quality a, #quality img')).toHaveCount(0);
   });
 }
 

@@ -30,7 +30,7 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
   expect(h.og).toMatchObject({ url: abs(PATH), locale: 'zh_CN', title: h.title, description: h.description });
   const body = text(html);
   for (const copy of [
-    'HMV GLOBAL · 工业原料批量供应管理',
+    'HMV GLOBAL · 农产品货源与供应链合作伙伴',
     'HMV Global 面向工业采购客户供应带皮木薯干片，产品采用带皮切片、自然日晒干燥的方式，不采用机械烘干。',
     '依托越南及柬埔寨的区域货源网络，并结合集货与物流协调能力，HMV 根据客户的质量要求、采购数量和交付地点沟通相应的供应方案。',
     '带皮切片 · 自然日晒', 'HMV 供应的木薯干片具体是什么产品？', '它是木薯块根切片，不是木薯皮废料',
@@ -44,8 +44,10 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
     '为什么选择 HMV Global', '多产地组织', '灵活的月度供应', '质量匹配', '出口与交付执行',
     '集货与出运实景',
     '质量参考', '送检样品结果，仅作采购评估参考；实际供货规格以双方确认的供应方案及合同为准。',
-    'Intertek 越南分析报告 AGRIVIETNAM2026-1700', '如何理解本次样品结果？',
-    '第三方实验室分析', 'Third-party laboratory analysis', '检测机构', 'Intertek 越南', '报告编号', '报告日期', '2026年10月5日', '分析对象', '送检样品',
+    'Intertek 越南 · 2026年10月', '如何理解本次样品结果？',
+    '第三方实验室分析', 'Third-party laboratory analysis', '检测机构', 'Intertek 越南', '分析时间', '2026年10月', '分析对象', '送检样品',
+    '索取产品质量检测资料', '如需详细检测资料，HMV 可向有意向的采购方提供。',
+    'HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：所列数据反映网络能力，并非 HMV 自有设施。',
     '71.1%', '11.55%', '2.99%', '1.86%', '0.45%', '未检出', '0.17 mg/kg', '0.28 mg/kg', '<0.02 mg/kg',
     '供应能力与网络',
     'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。',
@@ -88,9 +90,11 @@ test('server HTML: quality reference, key results, then the third-party evidence
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(quality).toContain('<aside aria-labelledby="quality-evidence-title"');
   expect(quality).toMatch(/<h3 id="quality-evidence-title"[^>]*>第三方实验室分析<\/h3>/);
-  // The sanitized report pages are not committed yet (src/data/cassavaQualityReport.js): nothing to open or download.
-  expect(quality).not.toMatch(/<(button|a|dialog)\b/);
-  expect(quality).not.toContain('查看检测报告');
+  // No public document: nothing to open or download. The one button asks HMV for the detailed analysis (the Trade Desk).
+  expect(quality).not.toMatch(/<(a|dialog|img)\b/);
+  expect(quality.match(/<button\b/g)).toHaveLength(1);
+  expect(quality).toContain('索取产品质量检测资料');
+  expect(quality).not.toMatch(/AGRIVIETNAM|\.pdf/);
   // One submitted sample analysed by Intertek: never a certification or guarantee of the product, supplier or shipment.
   expect(text(html)).not.toMatch(/certif|guarant|accredit|认证|认可|担保|保证/i);
 });

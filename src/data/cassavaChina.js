@@ -39,7 +39,7 @@ export const cassavaChina = {
   // The HMV Trade Desk has no Chinese version yet: every call to action opens it in English, and says so.
   tradeDesk: '向 HMV 发送采购询盘（HMV Trade Desk 为英文界面）',
   hero: {
-    eyebrow: 'HMV GLOBAL · 工业原料批量供应管理',
+    eyebrow: 'HMV GLOBAL · 农产品货源与供应链合作伙伴',
     h1: '由 HMV Global 管理的木薯干片批量供应方案',
     // The owner-approved product identity and positioning: unpeeled (带皮), naturally sun-dried, not mechanically dried.
     lead: 'HMV Global 面向工业采购客户供应带皮木薯干片，产品采用带皮切片、自然日晒干燥的方式，不采用机械烘干。依托越南及柬埔寨的区域货源网络，并结合集货与物流协调能力，HMV 根据客户的质量要求、采购数量和交付地点沟通相应的供应方案。',
@@ -103,16 +103,14 @@ export const cassavaChina = {
     rows: evidence.results,
     source: evidence.source,
     // The third-party evidence beside the results: the one laboratory analysis they come from, and how to read it.
-    // An analysis of a submitted sample, not a certification of the product, the supplier or any shipment. Its report
-    // pages, once committed: data/cassavaQualityReport.js.
+    // An analysis of a submitted sample, not a certification of the product, the supplier or any shipment. No report,
+    // report image or identification number is public: `request` asks HMV Sales for the detailed test analysis.
     evidence: {
       title: '第三方实验室分析',
       en: 'Third-party laboratory analysis',
-      name: `Intertek 越南分析报告 ${evidence.reportNo}`,
       details: [
         ['检测机构', 'Intertek 越南'],
-        ['报告编号', evidence.reportNo],
-        ['报告日期', evidence.reportDate],
+        ['分析时间', evidence.reportDate],
         ['分析对象', '送检样品'],
       ],
       explain: {
@@ -124,14 +122,12 @@ export const cassavaChina = {
           'HMV 可按双方约定的质量要求协调货源组织与取样确认。',
         ],
       },
-      view: '查看检测报告',
-      close: '关闭检测报告',
-      redacted: '报告中的发货人、收货人等商业信息已遮盖。',
+      request: evidence.request,
     },
   },
   network: {
     title: '供应能力与网络',
-    text: 'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。',
+    text: 'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：所列数据反映网络能力，并非 HMV 自有设施。',
     // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
     regions: {
       label: '供应网络示意（非地图）',

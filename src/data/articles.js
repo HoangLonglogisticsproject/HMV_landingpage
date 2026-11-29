@@ -1,4 +1,6 @@
 // Article copy supplied by HMV; regulatory statements checked against EU sources.
+import { MARKET_ARTICLE } from './cassavaChinaMarket.js';
+
 const passionVi = [
   ['p', 'Thị trường Châu Âu (EU) luôn được biết đến là một trong những điểm đến khắt khe nhất đối với nông sản nhập khẩu. Tuy nhiên, đây cũng là thị trường mang lại giá trị gia tăng cao nhất cho các mặt hàng nông sản nhiệt đới, đặc biệt là Chanh dây (Passion Fruit).'],
   ['h2', 'Thách thức từ hàng rào kỹ thuật'],
@@ -107,7 +109,7 @@ const qualityEn = [
     ['Sample:', 'who submitted it and how it was drawn.'],
     ['Method and basis:', 'the analytical method and whether results are as received or on a dry basis.'],
   ]],
-  ['p', `HMV publishes one reference of this kind: an Intertek Vietnam analysis of a submitted sample, with starch 71.1%, moisture 11.55%, raw fiber 2.99%, ash 1.86%, sand and silica 0.45% and no foreign matter detected. These are the results of that sample only, not a fixed specification for every shipment, and they do not by themselves show the peel status or drying method of HMV’s unpeeled, sun-dried cassava chips; the full table and the report are in the [quality reference](${CASSAVA_EN}#quality).`],
+  ['p', `HMV publishes one reference of this kind: an Intertek Vietnam analysis of a submitted sample, with starch 71.1%, moisture 11.55%, raw fiber 2.99%, ash 1.86%, sand and silica 0.45% and no foreign matter detected. These are the results of that sample only, not a fixed specification for every shipment, and they do not by themselves show the peel status or drying method of HMV’s unpeeled, sun-dried cassava chips; the full table is in the [quality reference](${CASSAVA_EN}#quality). HMV shares the detailed test analysis with interested buyers on request.`],
   ['h2', 'From requirement to supply proposal'],
   ['ul', [
     ['Agreed before commitment:', 'the parameters, their limits and the basis of measurement are set in the supply proposal and contract.'],
@@ -139,7 +141,7 @@ const qualityVi = [
     ['Mẫu:', 'ai gửi mẫu và mẫu được lấy như thế nào.'],
     ['Phương pháp và cơ sở tính:', 'phương pháp phân tích và kết quả tính theo mẫu nguyên trạng hay theo chất khô.'],
   ]],
-  ['p', `HMV công bố một tham chiếu như vậy: kết quả Intertek Việt Nam phân tích một mẫu gửi kiểm, với tinh bột 71,1%, độ ẩm 11,55%, xơ thô 2,99%, tro 1,86%, cát sạn 0,45% và không phát hiện tạp chất. Đây là kết quả của riêng mẫu đó, không phải thông số cố định cho mọi lô hàng, và tự chúng không cho thấy tình trạng vỏ hay phương pháp làm khô của sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên của HMV; bảng đầy đủ và báo cáo có trong [phần tham chiếu chất lượng](${CASSAVA_VI}#quality).`],
+  ['p', `HMV công bố một tham chiếu như vậy: kết quả Intertek Việt Nam phân tích một mẫu gửi kiểm, với tinh bột 71,1%, độ ẩm 11,55%, xơ thô 2,99%, tro 1,86%, cát sạn 0,45% và không phát hiện tạp chất. Đây là kết quả của riêng mẫu đó, không phải thông số cố định cho mọi lô hàng, và tự chúng không cho thấy tình trạng vỏ hay phương pháp làm khô của sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên của HMV; bảng đầy đủ có trong [phần tham chiếu chất lượng](${CASSAVA_VI}#quality). HMV chia sẻ bản phân tích chi tiết với người mua quan tâm khi có yêu cầu.`],
   ['h2', 'Từ yêu cầu đến phương án cung ứng'],
   ['ul', [
     ['Thống nhất trước khi cam kết:', 'các chỉ tiêu, giới hạn và cơ sở đo được xác định trong phương án cung ứng và hợp đồng.'],
@@ -296,7 +298,7 @@ const marketVi = [
 ];
 export const articles = [
   {
-    id: 'cassava-market-2026', slug: { vi: 'thi-truong-san-lat-trung-quoc-2026', en: 'china-cassava-chip-imports-2026' }, iso: '2026-11-29', image: 'cassava-product',
+    id: 'cassava-market-2026', slug: MARKET_ARTICLE, iso: '2026-11-29', image: 'cassava-product',
     date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Phân tích thị trường', en: 'Market Intelligence' },
     title: { vi: 'Việt Nam trở thành nguồn cung sắn lát khô lớn nhất của Trung Quốc trong 9 tháng đầu năm 2026', en: 'China’s Dried Cassava Chips Imports: Vietnam Emerges as the Leading Supply Source in January–September 2026' },
     description: { vi: 'Phân tích thị trường sắn lát khô Trung Quốc 9 tháng đầu năm 2026, sự dịch chuyển nguồn cung và hướng đa dạng hóa thu mua cho doanh nghiệp công nghiệp.', en: 'China’s dried cassava chips import shift in January–September 2026 and what it means for industrial procurement, diversified sourcing and delivery planning.' },

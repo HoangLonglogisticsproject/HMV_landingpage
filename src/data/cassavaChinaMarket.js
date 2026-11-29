@@ -10,6 +10,9 @@
 //
 // Verified against the printed table of the source, p. 27 ("Sắn lát (HS 07141020)"); shares rounded as printed, so
 // they need not sum to 100. Metric tonnes.
+// The slugs of the EN/VI update (data/articles.js), which the module's links and the routes' availability check use.
+export const MARKET_ARTICLE = { en: 'china-cassava-chip-imports-2026', vi: 'thi-truong-san-lat-trung-quoc-2026' };
+
 export const chinaChipImports = {
   hs: '07141020',
   period: { from: '2026-01', to: '2026-09', compared: '2025-01/2025-09' },
@@ -69,7 +72,7 @@ const MODULE = {
     unit: ' MT',
     source: 'Source: Chinese Customs, as compiled by Vietnam’s Ministry of Industry and Trade, 11 November 2026, pp. 26–27. Dried cassava chips only (HS 07141020), national trade statistics, not HMV figures.',
     sourceLink: 'View the source bulletin',
-    link: { label: 'Read the Market Analysis', href: '/blog/china-cassava-chip-imports-2026' },
+    link: { label: 'Read the Market Analysis', href: `/blog/${MARKET_ARTICLE.en}` },
     cta: 'Discuss Your Dried Cassava Chips Requirements',
   },
   vi: {
@@ -82,7 +85,7 @@ const MODULE = {
     unit: ' tấn',
     source: 'Nguồn: Hải quan Trung Quốc, tổng hợp bởi Bộ Công Thương Việt Nam, bản tin 11/11/2026, trang 26–27. Chỉ tính sắn lát khô (HS 07141020), số liệu thương mại quốc gia, không phải số liệu của HMV.',
     sourceLink: 'Xem bản tin nguồn',
-    link: { label: 'Xem phân tích thị trường', href: '/vi/tin-tuc/thi-truong-san-lat-trung-quoc-2026' },
+    link: { label: 'Xem phân tích thị trường', href: `/vi/tin-tuc/${MARKET_ARTICLE.vi}` },
     cta: 'Trao đổi nhu cầu thu mua sắn lát khô',
   },
   'zh-CN': {
@@ -121,21 +124,24 @@ export function marketModule(lang) {
 export const chinaChipImportsCopy = {
   en: {
     caption: 'Share of China’s dried cassava chips import volume by origin, January–September 2026 and 2025',
-    head: ['Origin', 'Share Jan–Sep 2025', 'Share Jan–Sep 2026', 'Volume Jan–Sep 2026 (MT)', 'Volume change YoY'],
+    head: ['Origin', 'Share Jan–Sep 2025', 'Share Jan–Sep 2026', 'Volume Jan–Sep 2026 (MT), change YoY'],
+    change: value => `${value} YoY`,
     names: { vietnam: 'Vietnam', thailand: 'Thailand', cambodia: 'Cambodia' },
     total: 'China total',
     note: 'Source: Chinese Customs, as compiled by Vietnam’s Ministry of Industry and Trade, market bulletin of 11 November 2026, pp. 26–27. Dried cassava chips only (HS 07141020), by quantity; the table shows selected origins, so shares do not add up to 100%. National trade statistics, not HMV figures.',
   },
   vi: {
     caption: 'Thị phần theo lượng nhập khẩu sắn lát khô của Trung Quốc theo nguồn cung, 9 tháng đầu năm 2026 và 2025',
-    head: ['Nguồn cung', 'Thị phần 9T/2025', 'Thị phần 9T/2026', 'Lượng 9T/2026 (tấn)', 'Thay đổi lượng so với cùng kỳ'],
+    head: ['Nguồn cung', 'Thị phần 9T/2025', 'Thị phần 9T/2026', 'Lượng 9T/2026 (tấn), thay đổi so với cùng kỳ'],
+    change: value => `${value} so với cùng kỳ`,
     names: { vietnam: 'Việt Nam', thailand: 'Thái Lan', cambodia: 'Campuchia' },
     total: 'Toàn thị trường',
     note: 'Nguồn: Hải quan Trung Quốc, tổng hợp bởi Bộ Công Thương Việt Nam, Bản tin thị trường nông, lâm, thủy sản ngày 11/11/2026, trang 26–27. Chỉ tính sắn lát khô (HS 07141020), theo lượng; bảng chỉ nêu một số nguồn cung nên tổng thị phần không bằng 100%. Đây là số liệu thương mại quốc gia, không phải số liệu của HMV.',
   },
   'zh-CN': {
     caption: '2026年与2025年1—9月中国木薯干片进口量的来源份额',
-    head: ['进口来源', '2025年1—9月份额', '2026年1—9月份额', '2026年1—9月进口量（吨）', '进口量同比'],
+    head: ['进口来源', '2025年1—9月份额', '2026年1—9月份额', '2026年1—9月进口量（吨）及同比'],
+    change: value => `同比 ${value}`,
     names: { vietnam: '越南', thailand: '泰国', cambodia: '柬埔寨' },
     total: '中国进口总量',
     note: '数据来源：中国海关，越南工贸部2026年11月11日农林水产品市场简报整理，第26—27页。仅统计木薯干片（HS 07141020），按进口量计；表中仅列出部分来源国，份额之和不等于100%。为国家层面贸易统计，并非 HMV 数据。',

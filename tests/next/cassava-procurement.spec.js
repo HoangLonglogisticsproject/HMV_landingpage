@@ -21,9 +21,11 @@ const PAGES = {
     strip: 'On this page',
     evidence: ['Third-party laboratory analysis', 'How to read this sample result'],
     copy: [
-      'Laboratory', 'Intertek Vietnam', 'Report number', 'AGRIVIETNAM2026-1700', 'Report date', '05 Oct 2026', 'Analysed', 'Submitted sample',
+      'Laboratory', 'Intertek Vietnam', 'Analysis date', 'October 2026', 'Analysed', 'Submitted sample',
+      'Request Product Quality Information', 'HMV shares the detailed test analysis with interested buyers on request.',
+      'HMV GLOBAL · AGRICULTURAL SOURCING & SUPPLY CHAIN PARTNER', 'HMV coordinates the network as a sourcing and supply-chain partner, not as the manufacturer',
       'Not a fixed specification for every lot or shipment.',
-      'Source: Intertek Vietnam analysis report AGRIVIETNAM2026-1700, dated 05 Oct 2026. The reported values apply to the analyzed sample.',
+      'Source: Intertek Vietnam analysis of a submitted sample, October 2026. The reported values apply to the analyzed sample.',
       '50,000 MT/month', '150 containers/month', 'not a guaranteed output for every buyer',
       'Is the 71.1% starch result a fixed specification?',
       'No. 71.1% is the result of one sample analysed by Intertek, not a fixed specification for every shipment.',
@@ -51,9 +53,11 @@ const PAGES = {
     strip: 'Trên trang này',
     evidence: ['Phân tích phòng thí nghiệm bên thứ ba', 'Cách hiểu kết quả mẫu này'],
     copy: [
-      'Phòng thí nghiệm', 'Intertek Việt Nam', 'Số báo cáo', 'AGRIVIETNAM2026-1700', 'Ngày báo cáo', '05/10/2026', 'Đối tượng phân tích',
+      'Phòng thí nghiệm', 'Intertek Việt Nam', 'Thời điểm phân tích', 'tháng 10 năm 2026', 'Đối tượng phân tích',
+      'Yêu cầu thông tin chất lượng sản phẩm', 'HMV chia sẻ bản phân tích chi tiết với người mua quan tâm khi có yêu cầu.',
+      'HMV GLOBAL · ĐỐI TÁC NGUỒN CUNG & CHUỖI CUNG ỨNG NÔNG SẢN', 'HMV điều phối mạng lưới với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất',
       'Mẫu gửi phân tích', 'Third-party laboratory analysis', 'Không phải thông số cố định cho mọi lô hàng.',
-      'Nguồn: Báo cáo phân tích Intertek Việt Nam AGRIVIETNAM2026-1700 ngày 05/10/2026. Các giá trị áp dụng cho mẫu được phân tích.',
+      'Nguồn: Intertek Việt Nam phân tích một mẫu gửi kiểm, tháng 10 năm 2026. Các giá trị áp dụng cho mẫu được phân tích.',
       '50.000 tấn/tháng', '150 container/tháng', 'không phải sản lượng cam kết cho mọi khách hàng',
       'Kết quả tinh bột 71,1% có phải thông số cố định không?',
       'Không. 71,1% là kết quả của một mẫu do Intertek phân tích, không phải thông số cố định cho mọi lô hàng.',
@@ -113,8 +117,10 @@ for (const [lang, p] of Object.entries(PAGES)) {
     expect(order.every(at => at > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(quality).toContain('<aside aria-labelledby="quality-evidence-title"');
-    // The sanitized report pages are not committed yet (src/data/cassavaQualityReport.js): nothing to open or download.
-    expect(quality).not.toMatch(/<(button|a|dialog)\b/);
+    // No public document: nothing to open or download. The one button asks HMV for the detailed analysis (the Trade Desk).
+    expect(quality).not.toMatch(/<(a|dialog|img)\b/);
+    expect(quality.match(/<button\b/g)).toHaveLength(1);
+    expect(quality).not.toMatch(/AGRIVIETNAM|\.pdf/);
     expect(text(html).replaceAll('not a guaranteed output', '')).not.toMatch(CLAIMS);
     // No legacy RFQ form or email draft on this page: its calls to action are the Trade Desk.
     expect(html).not.toMatch(/<form\b|name="product"/);

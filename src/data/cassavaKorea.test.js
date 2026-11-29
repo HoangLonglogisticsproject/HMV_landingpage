@@ -12,8 +12,9 @@ test('the Korean page shows the EN/VI evidence: the same network figures and Int
   assert.equal(ko.quality.rows.length, en.quality.rows.length);
   ko.quality.rows.forEach(([, value], i) => assert.equal(value, en.quality.rows[i][1] === 'Not detected' ? '불검출' : en.quality.rows[i][1]));
   assert.deepEqual(ko.intertek.results, ko.quality.rows.slice(0, 2));
-  assert.equal(ko.intertek.report, en.intertek.report);
-  assert.match(ko.quality.source, /AGRIVIETNAM2026-1700, 보고일 2026년 10월 5일/);
+  // The laboratory and the month, never a report number.
+  assert.equal(ko.intertek.report, 'Intertek 베트남 · 2026년 10월');
+  assert.match(ko.quality.source, /Intertek 베트남의 제출 샘플 분석, 2026년 10월\./);
 });
 
 test('no specification, guarantee or figure beyond the evidence', () => {

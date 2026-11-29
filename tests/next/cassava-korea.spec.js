@@ -29,7 +29,7 @@ test('server HTML: a ko document with the Korean title, description and heading;
   expect(h.og).toMatchObject({ url: abs(PATH), locale: 'ko_KR', title: h.title, description: h.description });
   const body = text(html);
   for (const copy of [
-    'HMV GLOBAL · 산업용 원료 공급 관리',
+    'HMV GLOBAL · 농산물 소싱·공급망 파트너',
     'HMV Global이 공급하는 제품은 껍질을 제거하지 않고 햇볕에 자연 건조한 카사바 칩(타피오카 칩)으로, 기계 건조 제품이 아닙니다.',
     '껍질 미제거 · 자연 일광 건조', 'HMV가 공급하는 타피오카 칩은 어떤 제품인가요?', '월간 대량 공급', '구매 기준에 따른 품질 조율', '지역 공급 네트워크',
     '주요 수요처', '주정·에탄올 · 사료 · 전분 가공', '월 단위 정기 대량 공급', '구매사 기준에 맞춰 협의', 'Intertek 분석 샘플',
@@ -41,9 +41,11 @@ test('server HTML: a ko document with the Korean title, description and heading;
     '50,000 톤/월', '10,000 톤/월', '150 컨테이너/월', '250 컨테이너/월', '모든 구매사에 대한 공급 확약이 아닙니다',
     '실제 공급 현장', 'HMV 공급 네트워크의 제품·대량 공급·출하 현장', '대량 타피오카 칩 — 실제 공급 현장',
     '아래 수치는 특정 제출 샘플의 시험 결과이며 모든 공급 물량의 고정 규격을 의미하지 않습니다.',
-    'Intertek 베트남 분석 보고서 AGRIVIETNAM2026-1700', '71.1%', '11.55%', '불검출', '<0.02 mg/kg',
-    '제3자 실험실 분석', 'Third-party laboratory analysis', '분석 기관', 'Intertek 베트남', '보고서 번호', '보고서 일자',
-    '2026년 10월 5일', '분석 대상', '제출 샘플', '모든 로트나 선적에 적용되는 고정 규격이 아닙니다.',
+    'Intertek 베트남 · 2026년 10월', '71.1%', '11.55%', '불검출', '<0.02 mg/kg',
+    '제3자 실험실 분석', 'Third-party laboratory analysis', '분석 기관', 'Intertek 베트남', '분석 시기',
+    '2026년 10월', '분석 대상', '제출 샘플', '모든 로트나 선적에 적용되는 고정 규격이 아닙니다.',
+    '제품 품질 자료 요청', '자세한 시험 분석 자료는 관심 있는 구매사의 요청 시 HMV가 제공합니다.',
+    '제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율하며',
     '공급 네트워크 개요 (지도 아님)', 'HMV의 조율 역할',
     '공급 절차', '구매 요구사항에서 납품까지', '공장 맞춤형 타피오카 칩', '공급을 HMV와 협의하세요',
     '회사 / 공장명', '도착지', '예상 월간 구매량', '톤/월', 'HMV Trade Desk는 현재 영어로 제공됩니다.',
@@ -89,9 +91,11 @@ test('server HTML: quality reference, key results, then the third-party evidence
   expect(order.every(at => at > 0)).toBe(true);
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(quality).toContain('<aside aria-labelledby="quality-evidence-title"');
-  // The sanitized report pages are not committed yet (src/data/cassavaQualityReport.js): nothing to open or download.
-  expect(quality).not.toMatch(/<(button|a|dialog)\b/);
-  expect(quality).not.toContain('분석 보고서 보기');
+  // No public document: nothing to open or download. The one button asks HMV for the detailed analysis (the Trade Desk).
+  expect(quality).not.toMatch(/<(a|dialog|img)\b/);
+  expect(quality.match(/<button\b/g)).toHaveLength(1);
+  expect(quality).toContain('제품 품질 자료 요청');
+  expect(quality).not.toMatch(/AGRIVIETNAM|\.pdf/);
   // One submitted sample analysed by Intertek: never a certification or guarantee of the product, supplier or shipment.
   expect(text(html)).not.toMatch(/certif|guarant|accredit|인증|보증|보장|공인/i);
 });

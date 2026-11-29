@@ -103,14 +103,24 @@ for (const [lang, content, patterns] of IDENTITY) {
   });
 }
 
-test('the public data quotes one analysis report, with no result of another report beside it', () => {
+test('the public data quotes one analysis, by laboratory and month: no report or certificate number, no result of another report beside it', () => {
   const everything = text([page, cassavaChina, cassavaKorea, articles, cassavaChinaGuides, cassavaKoreaGuides]);
-  // One report number, the historical Intertek sample; no laboratory report identifier of another record.
-  assert.deepEqual([...new Set(everything.match(/AGRIVIETNAM\d{4}-\d+/g))], ['AGRIVIETNAM2026-1700']);
-  assert.doesNotMatch(everything, /\bAGL\d{6,}/);
-  // That report's results stay whole: the starch figure is still paired with its report, and the market statistics never
-  // stand for a sample result.
-  assert.match(text(page.en.quality.source), /AGRIVIETNAM2026-1700/);
+  // Identification numbers, the report and its images stay private: HMV Sales gives the detailed test analysis on request.
+  assert.doesNotMatch(everything, /AGRIVIETNAM\d|\bAGL\d{6,}|-1836|-1700/);
+  // That analysis' results stay whole, paired with its laboratory and month, and the market statistics never stand for a
+  // sample result.
+  assert.match(text(page.en.quality.source), /Intertek Vietnam analysis of a submitted sample, October 2026/);
   assert.equal(page.en.quality.rows[0][1], '71.1%');
   assert.doesNotMatch(text(market.body), /Intertek|71\.1|71,1/);
+});
+
+test('no public access to a laboratory document: a request for the detailed analysis opens the Trade Desk instead', () => {
+  const labels = [page.en, page.vi, cassavaChina, cassavaKorea].map(content => content.quality.evidence.request.label);
+  assert.deepEqual(labels, ['Request Product Quality Information', 'Yêu cầu thông tin chất lượng sản phẩm', '索取产品质量检测资料', '제품 품질 자료 요청']);
+  for (const content of [page.en, page.vi, cassavaChina, cassavaKorea]) {
+    const { evidence } = content.quality;
+    // No viewer, report name, close or redaction note, and no document link in the data.
+    assert.deepEqual(Object.keys(evidence).filter(key => ['view', 'close', 'redacted', 'name', 'pages'].includes(key)), []);
+    assert.doesNotMatch(text(evidence), /\.pdf|\.webp|https?:/);
+  }
 });
