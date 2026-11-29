@@ -22,7 +22,7 @@ test('server HTML: a ko document with the Korean title, description and heading;
   const h = head(html);
   expect(h.lang).toBe('ko');
   expect(h.title).toBe('베트남 타피오카 칩 공급 - 주정·에탄올·사료 제조업체용 원료 | HMV Global');
-  expect(h.description).toBe('HMV Global은 주정·에탄올, 사료 및 전분 가공 제조사를 위한 베트남 타피오카 칩 대량 공급을 관리합니다. 월간 구매량, 품질 요구사항, 집하 및 납품 계획에 맞춰 공급안을 조율합니다.');
+  expect(h.description).toBe('HMV Global은 주정·에탄올, 사료 및 전분 가공 제조사에 껍질을 제거하지 않고 햇볕에 자연 건조한 베트남 타피오카 칩을 대량 공급합니다. 구매량, 품질 요구사항, 납품 계획에 맞춰 조율합니다.');
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   expect(h.h1).toBe('HMV Global이 관리하는 제조사용 타피오카 칩 대량 공급');
   expect(h.canonical).toBe(abs(PATH));
@@ -30,7 +30,8 @@ test('server HTML: a ko document with the Korean title, description and heading;
   const body = text(html);
   for (const copy of [
     'HMV GLOBAL · 산업용 원료 공급 관리',
-    '제조사 원료 조달', '월간 대량 공급', '구매 기준에 따른 품질 조율', '지역 공급 네트워크',
+    'HMV Global이 공급하는 제품은 껍질을 제거하지 않고 햇볕에 자연 건조한 카사바 칩(타피오카 칩)으로, 기계 건조 제품이 아닙니다.',
+    '껍질 미제거 · 자연 일광 건조', 'HMV가 공급하는 타피오카 칩은 어떤 제품인가요?', '월간 대량 공급', '구매 기준에 따른 품질 조율', '지역 공급 네트워크',
     '주요 수요처', '주정·에탄올 · 사료 · 전분 가공', '월 단위 정기 대량 공급', '구매사 기준에 맞춰 협의', 'Intertek 분석 샘플',
     '적용 분야', '공급 현장', '자주 묻는 질문',
     '타피오카 칩을 사용하는 주요 제조 분야', '주정·에탄올 생산', '사료 생산', '전분 가공',
@@ -55,7 +56,8 @@ test('server HTML: a ko document with the Korean title, description and heading;
   // Cambodia and the network figures come after the buyer value, never in the hero.
   expect(hero).not.toContain('캄보디아');
   expect(hero).not.toContain('톤/월');
-  expect(body).not.toMatch(/[≤≥]|카사바 칩|무역상|트레이더/);
+  // 카사바 칩 only in the owner-confirmed description of the product, which gives 타피오카 칩 beside it.
+  expect(body.replaceAll('햇볕에 자연 건조한 카사바 칩(타피오카 칩)', '')).not.toMatch(/[≤≥]|카사바 칩|무역상|트레이더/);
 });
 
 test('server HTML: the procurement sections in page order, each a labelled section with one h2; the strip and FAQ answers in it', async ({ request }) => {
@@ -68,7 +70,7 @@ test('server HTML: the procurement sections in page order, each a labelled secti
   const strip = html.slice(html.indexOf('aria-label="페이지 목차"'), html.indexOf('id="applications"'));
   expect([...strip.matchAll(/href="#([\w-]+)"/g)].map(m => m[1])).toEqual(['overview', 'applications', 'supply-evidence', 'quality', 'capability', 'workflow', 'faq']);
   // Closed disclosure widgets whose answers are server-rendered, crawlable text.
-  expect(html.match(/<details\b/g)).toHaveLength(6);
+  expect(html.match(/<details\b/g)).toHaveLength(7);
   expect(html).not.toMatch(/<details[^>]*\bopen\b/);
   const body = text(html);
   for (const copy of [

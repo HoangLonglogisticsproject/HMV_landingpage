@@ -639,8 +639,67 @@ function MarketInsight({ market }) {
 }
 
 /**
+ * The China market module (`market.stats`, data/cassavaChinaMarket.js marketModule), after the supply network: the two
+ * headline figures with the period, the source beside them, the full analysis and the Trade Desk. National trade
+ * statistics, labelled as such; the detailed discussion is the article's.
+ */
+function MarketFigures({ market, c }) {
+  return (
+    <Section id="market" title={market.title}>
+      <div className={cn(CARD, 'flex flex-col gap-5 p-5 sm:p-6')}>
+        <div className="flex gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+            <TrendingUp className="size-5" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[11px] font-semibold text-(--farm-green-ink)">{market.eyebrow}</p>
+            <h3 className={H3}>{market.heading}</h3>
+            <p className="text-sm leading-relaxed text-ink-muted">{market.text}</p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {market.stats.map(([value, label]) => (
+            <div key={label} className="flex flex-col-reverse justify-end gap-1 rounded-xl border border-border/70 bg-surface px-4 py-3">
+              <dt className="text-xs leading-snug text-ink-muted">{label}</dt>
+              <dd className="text-2xl leading-tight font-bold text-navy tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-xs leading-relaxed text-ink-muted">
+          {market.source.text}{' '}
+          <a href={market.source.href} target="_blank" rel="noopener noreferrer" className={cn('rounded font-medium text-brand hover:underline', FOCUS)}>
+            {market.source.link}
+          </a>
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={market.link.href}
+            className={cn('inline-flex h-11 items-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-navy hover:border-brand/50 hover:text-brand', FOCUS)}
+          >
+            {market.link.label}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </a>
+          <TradeDeskButton
+            variant="brand"
+            // As the hero's: a long label wraps inside the card instead of widening the page.
+            className="h-auto min-h-11 shrink rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-normal"
+            product={PRODUCT}
+            source={market.tradeDeskSource}
+            title={c.tradeDesk}
+          >
+            {market.cta}
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </TradeDeskButton>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/**
  * The procurement page's body, whatever chrome surrounds it: the hero, the section strip, the sections in procurement
- * order, the buyer guides and the market intelligence block where the page has them (`content.guides`, `market`), the
+ * order, the buyer guides and the market intelligence block where the page has them (`content.guides`, `market`: the
+ * Korean link block at the end, the China market figures after the supply network), the
  * Chinese commercial support (`content.support`) and the closing call to action. `content` is
  * the page copy; `lang`, the supply-evidence copy's language (data/cassavaEvidence.js: 'en', 'vi', 'zh', 'ko'); `source`
  * prefixes the analytics source of its calls to action (`en_hero`, `ko_rfq`…); `reportPages`, the analysis report's
@@ -658,10 +717,11 @@ export function CassavaProcurementContent({ content: c, lang, source, reportPage
           <Evidence evidence={cassavaEvidence} lang={lang} />
           <Quality quality={c.quality} reportPages={reportPages} />
           <Network network={c.network} figures={c.figures} />
+          {market?.stats && <MarketFigures market={market} c={c} />}
           <ProcessSteps workflow={c.workflow} />
           <Faq faq={c.faq} />
           {c.guides && <Guides guides={c.guides} />}
-          {market && <MarketInsight market={market} />}
+          {market && !market.stats && <MarketInsight market={market} />}
         </div>
         {c.support && <CommercialSupport support={c.support} />}
         <FinalCta c={c} source={source} />

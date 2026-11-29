@@ -4,6 +4,7 @@ import { KO_CASSAVA_GUIDES, ZH_CASSAVA_GUIDES } from '../i18n/routes.js';
 import { articles } from './articles.js';
 import { cassavaChina } from './cassavaChina.js';
 import { cassavaChinaGuides } from './cassavaChinaGuides.js';
+import { chinaChipImports, marketPercents } from './cassavaChinaMarket.js';
 import { cassavaKorea } from './cassavaKorea.js';
 import { cassavaKoreaGuides } from './cassavaKoreaGuides.js';
 import { cassavaDossier } from './productPages.js';
@@ -27,14 +28,15 @@ const CLAIMS = new RegExp([
 
 test('the Chinese guides are the routes the site serves, each with its own Trade Desk source', () => {
   assert.deepEqual(Object.keys(cassavaChinaGuides.items), ZH_CASSAVA_GUIDES);
-  assert.deepEqual(zhGuides.map(([, g]) => g.source), ['zh_procurement_guide', 'zh_quality_guide', 'zh_ethanol_guide']);
+  assert.deepEqual(zhGuides.map(([, g]) => g.source), ['zh_procurement_guide', 'zh_quality_guide', 'zh_ethanol_guide', 'cassava_market_2026_zh']);
   for (const [slug, g] of zhGuides) {
     assert.match(g.published, /^\d{4}-\d{2}-\d{2}$/, slug);
     // Never the supplier keyword of the procurement page they link to.
     assert.doesNotMatch(g.seo.title + g.h1, /供应商/, slug);
     if (g.kind === 'market') {
       assert.ok(g.data.length && g.buyers.length, slug);
-      for (const s of g.sources) assert.ok(s.publisher && s.title && s.url.startsWith('https://') && /^\d{4}-\d{2}-\d{2}$/.test(s.date), slug);
+      // A source is dated to the day, or to the month when it states no day.
+      for (const s of g.sources) assert.ok(s.publisher && s.title && s.url.startsWith('https://') && /^\d{4}-\d{2}(-\d{2})?$/.test(s.date), slug);
     }
   }
 });
@@ -51,6 +53,7 @@ test('the Korean guides are the routes the site serves, each with its own Trade 
 
 test('the EN/VI cassava articles open the Trade Desk with their own source per language', () => {
   assert.deepEqual(cassavaArticles.map(a => a.tradeDesk), [
+    { en: 'cassava_market_2026_en', vi: 'cassava_market_2026_vi' },
     { en: 'en_import_guide', vi: 'vi_import_guide' },
     { en: 'en_ethanol_guide', vi: 'vi_ethanol_guide' },
     { en: 'en_quality_guide', vi: 'vi_quality_guide' },
@@ -76,15 +79,24 @@ test('the import guide: its slugs, titles and the cassava page it supports', () 
   }
 });
 
-test('every guide links back to the cassava page in its language, and to nothing outside the site', () => {
+// A market update's blocks: its data, then HMV's reading.
+const blocksOf = g => g.body ?? [...g.data, ...g.buyers];
+const SOURCE_URLS = Object.values(chinaChipImports.sources).map(s => s.url);
+
+test('every guide links back to the cassava page in its language, and to nothing outside the site but its sources', () => {
   for (const a of cassavaArticles) {
     assert.ok(linksIn(a.body.en).includes('/products/dried-cassava-chips'), a.id);
     assert.ok(linksIn(a.body.vi).includes('/vi/san-pham/san-lat-kho'), a.id);
-    for (const href of [...linksIn(a.body.en), ...linksIn(a.body.vi)]) assert.match(href, /^\/(?!\/)/, href);
+    for (const href of [...linksIn(a.body.en), ...linksIn(a.body.vi)]) {
+      // The market update names its original sources (data/cassavaChinaMarket.js); no other guide leaves the site.
+      if (a.id === 'cassava-market-2026' && SOURCE_URLS.includes(href)) continue;
+      assert.match(href, /^\/(?!\/)/, href);
+    }
   }
   for (const [slug, g] of zhGuides) {
-    assert.ok(linksIn(g.body).includes('/zh-cn/cassava-chips') || linksIn(g.body).some(h => h.startsWith('/zh-cn/cassava-chips#')), slug);
-    for (const href of linksIn(g.body)) assert.match(href, /^\/zh-cn\/cassava-chips(\/[a-z-]+|#[a-z-]+)?$/, href);
+    const links = linksIn(blocksOf(g));
+    assert.ok(links.includes('/zh-cn/cassava-chips') || links.some(h => h.startsWith('/zh-cn/cassava-chips#')), slug);
+    for (const href of links) assert.match(href, /^\/zh-cn\/cassava-chips(\/[a-z-]+|#[a-z-]+)?$/, href);
   }
   for (const [slug, g] of koGuides) {
     // The page itself, not only its sections; the guides and the market page are the only other Korean links.
@@ -101,23 +113,36 @@ test('the Korean quality guide leads with the quality section of the page; the m
   assert.deepEqual(cassavaKorea.guides.items.map(g => g.href), KO_CASSAVA_GUIDES.map(slug => `/ko/tapioca-chips/${slug}`));
 });
 
-test('no claim beyond the evidence; every percentage is an Intertek sample result', () => {
+test('no claim beyond the evidence; every percentage is an Intertek sample result, or a market statistic of the market update', () => {
   const copies = [
-    ['en', cassavaArticles.map(a => [a.title.en, a.description.en, a.body.en])],
-    ['vi', cassavaArticles.map(a => [a.title.vi, a.description.vi, a.body.vi])],
-    ['zh', zhGuides.map(([, g]) => [g.seo, g.h1, g.lead, g.body])],
-    ['ko', koGuides.map(([, g]) => [g.seo, g.h1, g.lead, g.body])],
+    ['en', 'en', cassavaArticles.map(a => [a.title.en, a.description.en, a.body.en])],
+    ['vi', 'vi', cassavaArticles.map(a => [a.title.vi, a.description.vi, a.body.vi])],
+    ['zh', 'zh-CN', zhGuides.map(([, g]) => [g.seo, g.h1, g.lead, blocksOf(g)])],
+    ['ko', 'ko', koGuides.map(([, g]) => [g.seo, g.h1, g.lead, g.body])],
   ];
-  for (const [lang, copy] of copies) {
-    const all = text(copy);
+  for (const [lang, marketLang, copy] of copies) {
+    // Without the addresses of the sources, whose percent-encoding ("%20") is not a percentage.
+    const all = text(copy).replaceAll(/https?:[^)"\s]+/g, '');
     assert.doesNotMatch(all, CLAIMS, lang);
     assert.doesNotMatch(all, /[≤≥]|\d\s*[–~-]\s*\d+\s*%/, lang);
-    const results = new Set(cassavaDossier(lang).results.map(([, v]) => v));
+    // The sample results of the cassava page, plus the China import statistics (data/cassavaChinaMarket.js) that only the
+    // market update quotes: there they are national trade figures, written once and formatted per language.
+    const results = new Set([...cassavaDossier(lang).results.map(([, v]) => v), ...(lang === 'ko' ? [] : marketPercents(marketLang))]);
     for (const [p] of all.matchAll(/\d[\d.,]*%/g)) assert.ok(results.has(p), `${lang} ${p}`);
   }
-  // The Korean guides keep the page's term and its audience: 타피오카 칩, manufacturers; no trader positioning.
-  const ko = text(koGuides.map(([, g]) => g));
+  // The Korean guides keep the page's term and its audience: 타피오카 칩, manufacturers; no trader positioning. 카사바 칩
+  // appears only in the owner-confirmed description of the product, which gives 타피오카 칩 beside it.
+  const ko = text(koGuides.map(([, g]) => g)).replaceAll('햇볕에 자연 건조한 카사바 칩(타피오카 칩)', '');
   assert.doesNotMatch(ko, /카사바 칩|무역상|트레이더|중개상/);
+});
+
+test('the market update states only what its statistics support', () => {
+  const market = text([cassavaArticles.find(a => a.id === 'cassava-market-2026').body, zhGuides.find(([, g]) => g.kind === 'market')[1]]);
+  // National trade statistics of dried cassava chips, not HMV's performance, a boom or an exhausted competitor.
+  assert.doesNotMatch(market, /market share of HMV|HMV’s share|largest supplier|boom|bùng nổ|thị phần của HMV|HMV 的市场份额|需求激增|停止出口|无法供货/i);
+  // The share table stands once in each language, where the prose introduces it.
+  const { body } = cassavaArticles.find(a => a.id === 'cassava-market-2026');
+  for (const lang of ['en', 'vi']) assert.equal(body[lang].filter(([tag]) => tag === 'market').length, 1, lang);
 });
 
 test('the Chinese commercial support: what it covers, without times or promises; the page links every guide', () => {
@@ -125,5 +150,6 @@ test('the Chinese commercial support: what it covers, without times or promises;
   assert.equal(support.title, '中文商务支持');
   assert.deepEqual(support.items, ['产品规格', '月度采购量', '目的地', '商务条款', '订单跟进']);
   assert.doesNotMatch(JSON.stringify(support), /小时|分钟|工作日|24|全天|团队|谈判|保证|承诺/);
-  assert.deepEqual(guides.items.map(g => g.href), ZH_CASSAVA_GUIDES.map(slug => `/zh-cn/cassava-chips/${slug}`));
+  // The buyer guides only: a market update is linked from the market module, not listed among them.
+  assert.deepEqual(guides.items.map(g => g.href), ZH_CASSAVA_GUIDES.filter(slug => cassavaChinaGuides.items[slug].kind === 'guide').map(slug => `/zh-cn/cassava-chips/${slug}`));
 });

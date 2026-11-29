@@ -45,7 +45,8 @@ test('타피오카 칩, not 카사바 칩, as the product term', () => {
   for (const s of [ko.seo.title, ko.seo.description, ko.hero.h1, ko.applications.title]) assert.match(s, /타피오카 칩/, s);
   // One brand suffix (D-06): the title template adds ' | HMV Global', so the title has no pipe of its own.
   assert.doesNotMatch(ko.seo.title, /\|/);
-  assert.doesNotMatch(JSON.stringify(ko), /카사바 칩/);
+  // 카사바 칩 only in the owner-confirmed description of the product, which gives 타피오카 칩 beside it.
+  assert.doesNotMatch(JSON.stringify(ko).replaceAll('햇볕에 자연 건조한 카사바 칩(타피오카 칩)', ''), /카사바 칩/);
 });
 
 // The use cases are possible raw materials, never what every plant uses.

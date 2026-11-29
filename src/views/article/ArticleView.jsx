@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { RichText } from '@/features/articles/RichText';
+import { MarketBody } from '@/features/cassava-market/MarketShares';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
 import { BackButton } from './BackButton';
@@ -44,13 +44,13 @@ export function ArticleView({ lang, state, readIn }) {
         <>
           {a.image && <figure className="article-hero"><Image src={a.image.src} alt={a.image.alt} width={a.image.width} height={a.image.height} sizes="(max-width: 1120px) calc(100vw - 40px), 1080px" loading="eager" fetchPriority="high" decoding="async" style={a.image.position ? { objectPosition: a.image.position } : undefined} /></figure>}
           <article className="article-col article-body">
-            <RichText doc={a.content} />
+            <MarketBody doc={a.content} lang={lang} />
             <aside className="article-cta glass">
               {/* Bundled articles about a product link their question to its page; CMS articles have no product. */}
               {a.cta && <p>{a.product ? <Link to={`/products/${a.product}`}>{a.cta}</Link> : a.cta}</p>}
               {/* An article with a Trade Desk source opens the desk with its product; others keep the quotation form. */}
               {a.tradeDesk ? (
-                <TradeDeskButton size="lg" className="day-cta" product={a.product} source={a.tradeDesk}>{t.tradeDesk}<ArrowUpRight size={18} /></TradeDeskButton>
+                <TradeDeskButton size="lg" className="day-cta" product={a.product} source={a.tradeDesk}>{a.tradeDeskLabel ?? t.tradeDesk}<ArrowUpRight size={18} /></TradeDeskButton>
               ) : (
                 <Button asChild size="lg" className="day-cta"><Link to="/#initiate-trade">{t.quote}<ArrowUpRight size={18} /></Link></Button>
               )}

@@ -11,6 +11,7 @@
 // page-scoped pages (data/cassavaChina.js, data/cassavaKorea.js), which show the same evidence.
 import { localizePath } from '../i18n/routes.js';
 import { articles } from './articles.js';
+import { marketModule } from './cassavaChinaMarket.js';
 import { resolve } from './localized.js';
 
 const LOCALES = { en: 'en-US', vi: 'vi-VN', zh: 'zh-CN', ko: 'ko-KR' };
@@ -92,8 +93,8 @@ export const productPages = {
     seo: {
       title: t('Dried Cassava Chips Supplier in Vietnam', 'Nhà cung cấp sắn lát khô B2B tại Việt Nam'),
       description: t(
-        'HMV Global manages recurring bulk dried cassava chip supply for feed, starch and bioethanol buyers, coordinating sourcing, quality, consolidation and delivery.',
-        'HMV Global điều phối nguồn cung sắn lát khô số lượng lớn cho nhà máy thức ăn chăn nuôi, tinh bột và bioethanol, từ nguồn hàng, chất lượng đến giao hàng.',
+        'HMV Global supplies unpeeled, sun-dried cassava chips in bulk to feed, starch and bioethanol buyers, coordinating sourcing, consolidation and delivery.',
+        'Sắn lát khô chưa bóc vỏ, phơi nắng tự nhiên số lượng lớn từ HMV Global cho nhà máy thức ăn chăn nuôi, tinh bột, bioethanol; điều phối nguồn hàng và giao hàng.',
       ),
     },
     content: {
@@ -113,15 +114,16 @@ export const productPages = {
       hero: {
         eyebrow: t('HMV GLOBAL · MANAGED BULK SUPPLY', 'HMV GLOBAL · ĐIỀU PHỐI NGUỒN CUNG SỐ LƯỢNG LỚN'),
         h1: t('Bulk Dried Cassava Chips Supply Managed by HMV Global', 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối'),
+        // The owner-approved product identity and positioning: unpeeled, naturally sun-dried, for industrial buyers.
         lead: t(
-          'HMV Global coordinates recurring dried cassava chip supply for feed, starch and bioethanol manufacturers, importers and distributors through a managed regional sourcing network.',
-          'HMV Global điều phối nguồn cung sắn lát khô định kỳ cho nhà máy thức ăn chăn nuôi, tinh bột, bioethanol, nhà nhập khẩu và nhà phân phối thông qua mạng lưới cung ứng khu vực do HMV quản lý.',
+          "HMV Global supplies unpeeled, sun-dried cassava chips for industrial buyers. Through its regional sourcing network in Vietnam and Cambodia, combined with consolidation and logistics coordination capabilities, HMV develops supply arrangements according to each buyer's quality requirements, purchasing volume and delivery destination.",
+          'HMV Global cung ứng sắn lát khô chưa bóc vỏ, được thái lát và phơi nắng tự nhiên, phục vụ nhu cầu thu mua nguyên liệu của các doanh nghiệp sản xuất công nghiệp. Với mạng lưới nguồn hàng tại Việt Nam và Campuchia, kết hợp năng lực gom hàng và điều phối logistics, HMV trao đổi phương án cung ứng phù hợp với yêu cầu chất lượng, sản lượng và địa điểm giao nhận của từng đối tác.',
         ),
         cta: t('Build Your Cassava Supply Plan with HMV', 'Xây dựng phương án cung ứng sắn lát cùng HMV'),
         secondary: t('View Quality Reference', 'Xem tham chiếu chất lượng'),
         // The lead's and the buyer section's own terms.
         trust: [
-          t('Managed bulk supply', 'Điều phối nguồn cung số lượng lớn'),
+          t('Unpeeled, sun-dried', 'Chưa bóc vỏ, phơi nắng tự nhiên'),
           t('Recurring supply', 'Cung ứng định kỳ'),
           t('Quality agreed before commitment', 'Thống nhất chất lượng trước khi cam kết'),
           t('Regional sourcing network', 'Mạng lưới cung ứng khu vực'),
@@ -247,6 +249,13 @@ export const productPages = {
         text: t('What industrial buyers ask before buying dried cassava chips.', 'Những câu hỏi người mua công nghiệp thường đặt ra trước khi mua sắn lát khô.'),
         items: [
           {
+            q: t('What exactly is HMV’s dried cassava chips product?', 'Sắn lát khô của HMV cụ thể là sản phẩm gì?'),
+            a: t(
+              'Cassava roots sliced with the peel retained and dried naturally in sunlight, not mechanically dried, supplied in bulk as an industrial raw material. It is sliced root: not cassava peel waste, peeled chips, starch, flour, pellets or fresh cassava.',
+              'Củ sắn được thái lát khi còn nguyên vỏ và phơi nắng tự nhiên, không sấy bằng máy, cung ứng số lượng lớn làm nguyên liệu công nghiệp. Đây là củ sắn thái lát: không phải vỏ sắn phế phẩm, sắn lát đã bóc vỏ, tinh bột, bột sắn, sắn viên hay sắn tươi.',
+            ),
+          },
+          {
             q: t('What are dried cassava chips supplied for?', 'Sắn lát khô được cung ứng cho mục đích nào?'),
             a: t(
               "HMV supplies dried cassava chips for animal feed, starch processing and bioethanol production. Whether they suit a given process or formulation depends on the buyer's own requirements, confirmed in the commercial discussion.",
@@ -292,6 +301,8 @@ export const productPages = {
           },
         ],
       },
+      // The China market module after the supply network (data/cassavaChinaMarket.js): national trade statistics, not HMV's.
+      market: marketModule,
       // The buyer guides: the EcoNews articles about this product (data/articles.js).
       guides: {
         title: t('Buyer guides', 'Hướng dẫn thu mua'),

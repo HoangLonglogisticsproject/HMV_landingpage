@@ -30,12 +30,14 @@ function inline(text) {
 }
 
 function toNode([tag, c]) {
-  if (tag === 'h2') return { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: c }] };
+  // The China cassava chips share table (features/cassava-market/MarketShares): a marker the article views replace, never CMS content.
+  if (tag === 'market') return { type: 'marketShares' };
+  if (tag === 'h2' || tag === 'h3') return { type: 'heading', attrs: { level: Number(tag[1]) }, content: [{ type: 'text', text: c }] };
   if (tag === 'ul') return { type: 'bulletList', content: c.map(([b, t]) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: b, marks: [{ type: 'bold' }] }, ...inline(` ${t}`)] }] })) };
   return { type: 'paragraph', content: inline(c) };
 }
 
-/** Bundled copy blocks (['p' | 'h2', text] or ['ul', [[bold, text]]]) as a Tiptap document for RichText. */
+/** Bundled copy blocks (['p' | 'h2', text], ['ul', [[bold, text]]] or ['market']) as a Tiptap document for RichText. */
 export const toDoc = blocks => ({ type: 'doc', content: blocks.map(toNode) });
 
 function staticView(a, lang) {
@@ -56,6 +58,8 @@ function staticView(a, lang) {
     product: a.product,
     // The analytics source of the article's HMV Trade Desk call to action, where it has one (ArticleView).
     tradeDesk: a.tradeDesk?.[lang],
+    // The button's own label where the article has one (the market update), else the article page's shared one.
+    tradeDeskLabel: a.ctaButton?.[lang],
   };
 }
 

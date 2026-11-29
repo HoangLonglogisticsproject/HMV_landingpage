@@ -116,8 +116,15 @@
     margin: 30px auto 36px
   }
 
+  /* A long label (the market update's "Discuss Your Dried Cassava Chips Requirements") wraps inside the card instead of
+     widening the page; a short one keeps the 54px height. */
   .article-cta .day-cta {
-    width: 100%
+    width: 100%;
+    height: auto;
+    min-height: 54px;
+    padding: 12px 26px;
+    white-space: normal;
+    text-align: center
   }
 }
 

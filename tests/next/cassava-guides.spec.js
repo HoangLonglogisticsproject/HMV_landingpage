@@ -11,7 +11,7 @@ import { head, tags } from './html.js';
  */
 const dataLayer = page => page.evaluate(() => /** @type {any} */ (window).dataLayer ?? []);
 const SOURCES = {
-  '/zh-cn/cassava-chips': { 'procurement-guide': 'zh_procurement_guide', 'quality-guide': 'zh_quality_guide', 'ethanol-guide': 'zh_ethanol_guide' },
+  '/zh-cn/cassava-chips': { 'procurement-guide': 'zh_procurement_guide', 'quality-guide': 'zh_quality_guide', 'ethanol-guide': 'zh_ethanol_guide', 'china-import-market-2026': 'cassava_market_2026_zh' },
   '/ko/tapioca-chips': { 'procurement-guide': 'ko_procurement_guide', 'quality-guide': 'ko_quality_guide', 'ethanol-guide': 'ko_ethanol_guide' },
 };
 // Per language: the guides, the document language, the button that opens the Trade Desk, and the commercial support block.
@@ -58,6 +58,8 @@ test('the Korean guides link the market page, never replace it; they are not tra
 });
 
 const ARTICLES = [
+  ['/blog/china-cassava-chip-imports-2026', 'Discuss Your Dried Cassava Chips Requirements', 'cassava_market_2026_en', '/products/dried-cassava-chips'],
+  ['/vi/tin-tuc/thi-truong-san-lat-trung-quoc-2026', 'Trao đổi nhu cầu thu mua sắn lát khô', 'cassava_market_2026_vi', '/vi/san-pham/san-lat-kho'],
   ['/blog/dried-cassava-chips-ethanol-procurement-guide', 'Send your requirement to HMV', 'en_ethanol_guide', '/products/dried-cassava-chips'],
   ['/vi/tin-tuc/chat-luong-san-lat-kho-huong-dan-thu-mua', 'Gửi yêu cầu thu mua cho HMV', 'vi_quality_guide', '/vi/san-pham/san-lat-kho'],
   ['/blog/importing-dried-cassava-chips-from-vietnam', 'Send your requirement to HMV', 'en_import_guide', '/products/dried-cassava-chips'],
@@ -95,14 +97,17 @@ test('the cassava pages link their guides: the Chinese and Korean pages their th
     const section = html.slice(html.indexOf('<section id="guides"'), html.indexOf('</section>', html.indexOf('<section id="guides"')));
     return tags(section, 'a').map(a => a.href);
   };
-  expect(await guides('/zh-cn/cassava-chips')).toEqual(ZH_CASSAVA_GUIDES.map(slug => `/zh-cn/cassava-chips/${slug}`));
+  // The Chinese buyer guides only: the market update is linked by the market module, not listed among them.
+  expect(await guides('/zh-cn/cassava-chips')).toEqual(ZH_CASSAVA_GUIDES.filter(slug => slug !== 'china-import-market-2026').map(slug => `/zh-cn/cassava-chips/${slug}`));
   expect(await guides('/ko/tapioca-chips')).toEqual(KO_CASSAVA_GUIDES.map(slug => `/ko/tapioca-chips/${slug}`));
   expect(await guides('/products/dried-cassava-chips')).toEqual([
+    '/blog/china-cassava-chip-imports-2026',
     '/blog/importing-dried-cassava-chips-from-vietnam',
     '/blog/dried-cassava-chips-ethanol-procurement-guide',
     '/blog/dried-cassava-chips-quality-procurement-guide',
   ]);
   expect(await guides('/vi/san-pham/san-lat-kho')).toEqual([
+    '/vi/tin-tuc/thi-truong-san-lat-trung-quoc-2026',
     '/vi/tin-tuc/huong-dan-nhap-khau-san-lat-kho-tu-viet-nam',
     '/vi/tin-tuc/san-lat-kho-cho-san-xuat-ethanol',
     '/vi/tin-tuc/chat-luong-san-lat-kho-huong-dan-thu-mua',

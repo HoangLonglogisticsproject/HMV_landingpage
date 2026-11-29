@@ -5,6 +5,7 @@ import { cassavaKorea } from '@/data/cassavaKorea';
 import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides';
 import { RichText } from '@/features/articles/RichText';
 import { toDoc } from '@/features/articles/bundled';
+import { MarketBody } from '@/features/cassava-market/MarketShares';
 import { ScopedFooter, ScopedHeader } from '@/features/scoped-chrome/ScopedChrome';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { TradeDeskHost } from '@/features/trade-desk/TradeDeskHost';
@@ -24,8 +25,14 @@ const SETS = {
   ko: { page: '/ko/tapioca-chips', guides: cassavaKoreaGuides, content: cassavaKorea },
 };
 
+// A source dated to the month only ('2026-04') shows the month.
 const dateLabel = (iso, locale) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  new Date(`${iso}${iso.length === 7 ? '-01' : ''}T00:00:00Z`).toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'long',
+    day: iso.length === 7 ? undefined : 'numeric',
+    timeZone: 'UTC',
+  });
 
 // A <time>, not a <span>: the article meta line styles its spans as the eyebrow.
 function Dated({ copy, locale, label, iso }) {
@@ -44,7 +51,7 @@ function MarketData({ guide, copy, locale }) {
     <section id="market-data" aria-labelledby="market-data-title">
       <h2 id="market-data-title">{copy.market.data}</h2>
       <p className="article-note">{copy.market.dataNote}</p>
-      <RichText doc={toDoc(guide.data)} />
+      <MarketBody doc={toDoc(guide.data)} lang={locale} />
       <h3>{copy.market.sources}</h3>
       <ol>
         {guide.sources.map(source => (

@@ -123,7 +123,7 @@ test('a page-scoped locale has its own URL for its page only, and maps back to i
 test('a standalone content page keeps its URL: no translation, `lang` dropped and nothing else', () => {
   assert.deepEqual(SCOPED_CONTENT_PAGES, [
     { locale: 'ko', path: '/ko/tapioca-market' },
-    ...['procurement-guide', 'quality-guide', 'ethanol-guide'].map(slug => ({ locale: 'zh-CN', path: `/zh-cn/cassava-chips/${slug}` })),
+    ...['procurement-guide', 'quality-guide', 'ethanol-guide', 'china-import-market-2026'].map(slug => ({ locale: 'zh-CN', path: `/zh-cn/cassava-chips/${slug}` })),
     ...['procurement-guide', 'quality-guide', 'ethanol-guide'].map(slug => ({ locale: 'ko', path: `/ko/tapioca-chips/${slug}` })),
   ]);
   assert.deepEqual(LOCALES, ['en', 'vi']);

@@ -49,6 +49,8 @@ test('every title, description and heading of the cassava pages is unique: no gu
 const textOf = node => node.text ?? (node.content ?? []).map(textOf).join('');
 // Bundled copy as plain text, links resolved by the renderer's own parser: the whole body, or its paragraphs.
 const plain = blocks => textOf(toDoc(blocks));
+// A market update has its data and HMV's reading instead of a body.
+const bodyOf = g => g.body ?? [...g.data, ...g.buyers];
 const paragraphs = blocks => blocks.filter(([tag]) => tag === 'p').map(block => plain([block]));
 const sentences = copy => paragraphs(copy).flatMap(p => p.split(/[.。]\s+/)).filter(s => s.length > 20);
 
@@ -57,7 +59,7 @@ test('no thin page: each guide has substantial body copy and several sections', 
     assert.ok(plain(g.body).length >= 1200, g.h1);
     assert.ok(g.body.filter(([tag]) => tag === 'h2').length >= 5, g.h1);
   }
-  for (const g of zhGuides) assert.ok(plain(g.body).length >= 500, g.h1);
+  for (const g of zhGuides) assert.ok(plain(bodyOf(g)).length >= 500, g.h1);
   for (const a of cassavaArticles) {
     for (const lang of ['en', 'vi']) assert.ok(plain(a.body[lang]).length >= 2500, `${lang} ${a.id}`);
   }
@@ -67,7 +69,7 @@ test('no duplicate page: no paragraph sentence is repeated across the guides of 
   const sets = [
     ['en', cassavaArticles.map(a => a.body.en)],
     ['vi', cassavaArticles.map(a => a.body.vi)],
-    ['zh', zhGuides.map(g => g.body)],
+    ['zh', zhGuides.map(bodyOf)],
     ['ko', koGuides.map(g => g.body)],
   ];
   for (const [lang, bodies] of sets) {

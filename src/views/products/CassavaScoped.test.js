@@ -7,6 +7,7 @@ import { TestRouter } from '@/test/TestRouter';
 import { cassavaChina } from '@/data/cassavaChina.js';
 import { cassavaEvidence } from '@/data/cassavaEvidence.js';
 import { cassavaKorea } from '@/data/cassavaKorea.js';
+import { chinaChipImports } from '@/data/cassavaChinaMarket.js';
 import { products } from '@/data/hmv.js';
 import { productPages } from '@/data/productPages.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
@@ -72,10 +73,13 @@ for (const { name, View, c, lang, locale } of PAGES) {
     const onOpen = e => opened.push(e.detail);
     window.addEventListener(OPEN_TRADE_DESK, onOpen);
     const buttons = [...container.querySelectorAll('button[title]')].filter(b => b.title === c.tradeDesk);
-    assert.equal(buttons.length, 3);
+    // The Chinese page's market module has its own, with its own campaign source, between the hero and the closing one.
+    const module = c.market?.stats;
+    assert.equal(buttons.length, module ? 4 : 3);
     for (const button of buttons) await act(() => button.click());
     window.removeEventListener(OPEN_TRADE_DESK, onOpen);
-    assert.deepEqual(opened, ['nav', 'hero', 'rfq'].map(at => ({ product: 'dried-cassava-chips', source: `${lang}_${at}` })));
+    const sources = module ? ['nav', 'hero', 'market', 'rfq'] : ['nav', 'hero', 'rfq'];
+    assert.deepEqual(opened, sources.map(at => ({ product: 'dried-cassava-chips', source: at === 'market' ? 'cassava_market_insights' : `${lang}_${at}` })));
   });
 }
 
@@ -136,14 +140,17 @@ for (const { name, View, c, lang } of PROCUREMENT) {
     await render(View);
     assert.deepEqual(texts('h1'), [c.hero.h1]);
     const sections = [...container.querySelectorAll('main section')];
-    const extra = [['guides', c.guides], ['market', c.market], ['commercial-support', c.support]].filter(([, block]) => block);
-    assert.deepEqual(sections.map(s => s.id), [...SECTIONS, ...extra.map(([id]) => id), 'rfq']);
+    // The China market module (`stats`) follows the supply network; the Korean market block closes the sections.
+    const figures = c.market?.stats ? c.market : null;
+    const extra = [['guides', c.guides], ['market', c.market && !figures && c.market], ['commercial-support', c.support]].filter(([, block]) => block);
+    const order = figures ? SECTIONS.flatMap(id => (id === 'workflow' ? ['market', id] : [id])) : SECTIONS;
+    assert.deepEqual(sections.map(s => s.id), [...order, ...extra.map(([id]) => id), 'rfq']);
     for (const section of sections) {
       assert.equal(labelOf(section).closest('section'), section, section.id);
       assert.equal(labelOf(section).tagName, section.id === 'overview' ? 'H1' : 'H2', section.id);
     }
     assert.deepEqual(sections.slice(1).map(s => labelOf(s).textContent), [
-      c.applications.title, c.why.title, cassavaEvidence.copy[lang].title, c.quality.title, c.network.title, c.workflow.title, c.faq.title,
+      c.applications.title, c.why.title, cassavaEvidence.copy[lang].title, c.quality.title, c.network.title, ...(figures ? [figures.title] : []), c.workflow.title, c.faq.title,
       ...extra.map(([, block]) => block.title),
       c.rfq.title,
     ]);
@@ -296,7 +303,8 @@ test('Korean hero: what a factory buys and the Intertek reference, manufacturers
   assert.deepEqual([...container.querySelectorAll('#capability dd')].map(dd => dd.textContent), ko.figures.items.map(f => f.value));
 });
 
-// The Korean page's market block links to the Korean market page; the Chinese page has no market page to link to.
+// The Korean page's market block links to the Korean market page; the other pages' market module links to the China
+// import analysis in their own language, never to the Korean one.
 test('the market block links to /ko/tapioca-market on the Korean page only', async () => {
   await render(CassavaKoreaView);
   const market = container.querySelector('section#market');
@@ -304,8 +312,38 @@ test('the market block links to /ko/tapioca-market on the Korean page only', asy
   assert.ok(market.textContent.includes(ko.market.text));
   const link = market.querySelector('a');
   assert.deepEqual([link.getAttribute('href'), link.textContent], ['/ko/tapioca-market', '타피오카 조달 인사이트 보기']);
+  assert.equal(market.querySelector('dl'), null);
   await act(() => root.unmount());
   root = createRoot(container);
   await render(CassavaChinaView);
-  assert.equal(container.querySelector('#market, a[href^="/ko/tapioca-market"]'), null);
+  assert.equal(container.querySelector('a[href^="/ko/tapioca-market"]'), null);
 });
+
+// The China market module: the two headline figures and the period beside the source, the full analysis, the Trade Desk.
+// National trade statistics of dried cassava chips: labelled as such, never as HMV's own share.
+const MODULES = [
+  ['Chinese', CassavaChinaView, ['43.39%', '924,460吨', '2026年前三季度'], '/zh-cn/cassava-chips/china-import-market-2026', '提交木薯干片采购需求', /并非 HMV 数据/],
+  ['English', productPage('en'), ['43.39%', '924,460 MT', 'Jan–Sep 2026'], '/blog/china-cassava-chip-imports-2026', 'Discuss Your Dried Cassava Chips Requirements', /not HMV figures/],
+  ['Vietnamese', productPage('vi'), ['43,39%', '924.460 tấn', '9T/2026'], '/vi/tin-tuc/thi-truong-san-lat-trung-quoc-2026', 'Trao đổi nhu cầu thu mua sắn lát khô', /không phải số liệu của HMV/],
+];
+for (const [name, View, stats, article, cta, notHmv] of MODULES) {
+  test(`${name} market module: figures with period and source, the analysis in this language, the Trade Desk with its campaign source`, async () => {
+    await render(View);
+    const market = container.querySelector('section#market');
+    assert.equal(market.previousElementSibling.id, 'capability');
+    assert.deepEqual([...market.querySelectorAll('dd')].map(dd => dd.textContent), stats);
+    assert.match(market.textContent, notHmv);
+    assert.match(market.textContent, /HS 07141020/);
+    const [source, analysis] = market.querySelectorAll('a');
+    assert.deepEqual([source.getAttribute('href'), source.target, source.rel], [chinaChipImports.sources.moit.url, '_blank', 'noopener noreferrer']);
+    assert.equal(analysis.getAttribute('href'), article);
+    const opened = [];
+    const onOpen = e => opened.push(e.detail);
+    window.addEventListener(OPEN_TRADE_DESK, onOpen);
+    const button = market.querySelector('button');
+    assert.equal(button.textContent, cta);
+    await act(() => button.click());
+    window.removeEventListener(OPEN_TRADE_DESK, onOpen);
+    assert.deepEqual(opened, [{ product: 'dried-cassava-chips', source: 'cassava_market_insights' }]);
+  });
+}

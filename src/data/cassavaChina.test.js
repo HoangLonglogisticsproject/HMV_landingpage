@@ -2,6 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { cassavaChina as zh } from './cassavaChina.js';
 import { productPages } from './productPages.js';
+import { marketPercents } from './cassavaChinaMarket.js';
 
 const en = productPages['dried-cassava-chips'].en;
 const amount = value => value.split(' ')[0];
@@ -24,8 +25,8 @@ test('no specification, guarantee or figure beyond the evidence', () => {
   const copy = JSON.stringify(zh);
   // Specification limits and ranges (e.g. "moisture ≤13%", "starch 60–70%") are not asserted anywhere.
   assert.doesNotMatch(copy, /[≤≥]|\d\s*[–~-]\s*\d+\s*%/);
-  // Every percentage on the page is an Intertek sample result.
-  const results = new Set(en.quality.rows.map(([, v]) => v));
+  // Every percentage on the page is an Intertek sample result, or one of the China import statistics of the market module.
+  const results = new Set([...en.quality.rows.map(([, v]) => v), ...marketPercents('zh-CN')]);
   for (const [p] of copy.matchAll(/<?\d[\d.,]*%/g)) assert.ok(results.has(p), p);
   // The capability figures are qualified as a reference, not a commitment.
   assert.match(zh.figures.note, /仅作能力参考，并非对每一位买方的供货承诺/);
@@ -43,11 +44,18 @@ test('the section links: every section once, in page order; the header links a s
   for (const { link } of zh.faq.items.filter(item => item.link)) assert.ok(ids.includes(link[0].slice(1)), link[0]);
 });
 
-test('factories first; Cambodia only in the supply-network statement below the buyer section, not in the hero copy', () => {
-  const { lead } = zh.hero;
-  assert.ok(lead.indexOf('饲料厂') < lead.indexOf('淀粉加工厂') && lead.indexOf('淀粉加工厂') < lead.indexOf('生物乙醇'));
-  assert.ok(lead.indexOf('生物乙醇') < lead.indexOf('进口商') && lead.indexOf('进口商') < lead.indexOf('大宗批发'));
-  assert.doesNotMatch(JSON.stringify(zh.hero), /柬埔寨|越南/);
+test('the hero states the owner-confirmed product: unpeeled, naturally sun-dried, not mechanically dried', () => {
+  const { lead, trust } = zh.hero;
+  assert.match(lead, /工业采购客户供应带皮木薯干片/);
+  assert.match(lead, /带皮切片、自然日晒干燥的方式，不采用机械烘干/);
+  assert.match(lead, /依托越南及柬埔寨的区域货源网络/);
+  assert.ok(trust.includes('带皮切片 · 自然日晒'));
+  // The product is sliced root: the FAQ's first answer says what it is not.
+  assert.match(zh.faq.items[0].a, /不是木薯皮废料，也不是去皮木薯片、淀粉、木薯粉、木薯颗粒或鲜木薯/);
+  assert.doesNotMatch(JSON.stringify(zh), /去皮木薯干|机械烘干的木薯|烘干木薯干/);
+});
+
+test('factories first in the applications; the network is stated in the hero and in the supply-network section', () => {
   assert.match(zh.network.text, /覆盖越南及柬埔寨/);
   assert.deepEqual(zh.applications.items.map(i => i.title), ['生物乙醇生产', '饲料原料', '淀粉加工']);
   // Feed: the buyer's formulation decides the use, never a claim that cassava replaces another raw material.

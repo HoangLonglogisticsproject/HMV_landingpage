@@ -21,7 +21,7 @@ export function ProductView({ lang, product, segment }) {
   if (product?.id === PRODUCT_ID) return <PassionFruitView lang={lang} segment={segment} />;
   const page = product && productPages[product.id];
   if (page?.procurement) {
-    return <CassavaProcurementContent content={page[lang]} lang={lang} source={lang} reportPages={qualityReportPages} />;
+    return <CassavaProcurementContent content={page[lang]} lang={lang} source={lang} reportPages={qualityReportPages} market={page[lang].market} />;
   }
   const t = copy[lang];
   const photo = product && productPhotos[product.id];

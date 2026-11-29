@@ -5,6 +5,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cassavaChina } from '@/data/cassavaChina.js';
 import { cassavaChinaGuides } from '@/data/cassavaChinaGuides.js';
+import { chinaChipImports } from '@/data/cassavaChinaMarket.js';
 import { cassavaKorea } from '@/data/cassavaKorea.js';
 import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
@@ -29,27 +30,30 @@ const { copy, items } = cassavaChinaGuides;
 // The guides of each language: the page they belong to, the date line of their first entry and what their related list
 // adds after the other guides. Only the Chinese page has the commercial support block.
 const SETS = [
-  { locale: 'zh-CN', data: cassavaChinaGuides, content: cassavaChina, page: '/zh-cn/cassava-chips', date: '发布日期：2026年11月21日', nav: ['#guide', '#commercial-support', '#related'], extra: [] },
+  { locale: 'zh-CN', data: cassavaChinaGuides, content: cassavaChina, page: '/zh-cn/cassava-chips', date: '发布日期：2026年11月21日', marketDate: '发布日期：2026年11月29日', nav: ['#guide', '#commercial-support', '#related'], extra: [] },
   { locale: 'ko', data: cassavaKoreaGuides, content: cassavaKorea, page: '/ko/tapioca-chips', date: '게시일: 2026년 11월 22일', nav: ['#guide', '#related'], extra: ['/ko/tapioca-market'] },
 ];
 
-for (const { locale, data, content, page, date, nav, extra } of SETS) {
+for (const { locale, data, content, page, date, marketDate, nav: guideNav, extra } of SETS) {
   for (const [slug, guide] of Object.entries(data.items)) {
+    // A market update has its data and HMV's reading where a guide has its body.
+    const market = guide.kind === 'market';
+    const nav = market ? ['#market-data', '#buyers', ...guideNav.slice(1)] : guideNav;
     test(`${locale} ${slug}: one h1, its date, the body; every header link has its section`, async () => {
       await render({ slug, locale });
       assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [guide.h1]);
       assert.equal(container.querySelector('.article-meta time').getAttribute('datetime'), guide.published);
-      assert.equal(container.querySelector('.article-meta time').textContent, date);
+      assert.equal(container.querySelector('.article-meta time').textContent, market ? marketDate : date);
       assert.deepEqual(hrefs('.nav-center a'), nav);
       for (const href of nav) assert.ok(container.querySelector(href), href);
-      assert.ok(container.querySelector('#guide h2'));
+      assert.ok(container.querySelector(market ? '#market-data h2' : '#guide h2'));
     });
 
     test(`${locale} ${slug}: links back to the procurement page and to the other guides${extra.length ? ' and the market page' : ''}`, async () => {
       await render({ slug, locale });
       // The header action and the link above the title; the body links to the page or its sections.
       assert.deepEqual(hrefs('header a.nav-support-btn, main > .article-col:first-child a'), [page, page]);
-      assert.ok(hrefs('#guide a').some(href => href.startsWith(page)));
+      assert.ok(hrefs(market ? '#buyers a' : '#guide a').some(href => href.startsWith(page)));
       const others = Object.keys(data.items).filter(other => other !== slug).map(other => `${page}/${other}`);
       assert.deepEqual(hrefs('#related li a'), [page, ...others, ...extra]);
     });
@@ -73,8 +77,22 @@ for (const { locale, data, content, page, date, nav, extra } of SETS) {
   }
 }
 
-// A dated market update: external data with its original sources, apart from HMV's reading. Fixture only: none is
-// published until HMV approves sourced figures.
+test('the China import market update: the share table inside its data, every source linked with its date, HMV reading apart', async () => {
+  const slug = 'china-import-market-2026';
+  await render({ slug, locale: 'zh-CN' });
+  const data = container.querySelector('section#market-data');
+  const table = data.querySelector('figure table');
+  assert.deepEqual([...table.querySelectorAll('tbody th')].map(th => th.textContent), ['越南', '泰国', '柬埔寨']);
+  assert.equal(table.querySelector('tbody tr td').textContent, '17.80%');
+  assert.deepEqual([...data.querySelectorAll('ol a')].map(a => a.getAttribute('href')), Object.values(chinaChipImports.sources).map(s => s.url));
+  // The UN report states no day: its date shows the month.
+  assert.deepEqual([...data.querySelectorAll('ol time')].map(t => t.textContent), ['2026年11月11日', '2026年4月', '2026年8月18日']);
+  assert.equal(container.querySelectorAll('section#market-data table').length, 1);
+  assert.ok(container.querySelector('section#buyers').textContent.includes('带皮木薯干片'));
+  assert.equal(container.querySelector('#guide'), null);
+});
+
+// A dated market update: external data with its original sources, apart from HMV's reading. Fixture of the template.
 const MARKET = {
   kind: 'market',
   source: 'zh_market_test',

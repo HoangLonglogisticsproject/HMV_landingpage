@@ -1,5 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import { chinaChipImports } from '../../src/data/cassavaChinaMarket.js';
 import { ZH_CASSAVA_GUIDES } from '../../src/i18n/routes.js';
 import { abs, head, tags } from './html.js';
 
@@ -22,7 +23,7 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
   const h = head(html);
   expect(h.lang).toBe('zh-CN');
   expect(h.title).toBe('越南木薯干片供应商与工厂批量采购方案 | HMV Global');
-  expect(h.description).toBe('HMV Global 面向饲料厂、淀粉加工厂和生物乙醇企业提供越南木薯干片批量供应与采购协调，按目的地、月度采购量和质量要求统筹货源、取样、集货、单证及交付，并提供中文商务沟通。');
+  expect(h.description).toBe('HMV Global 面向饲料厂、淀粉加工厂和生物乙醇企业供应带皮、自然日晒的越南木薯干片，按目的地、月度采购量和质量要求统筹货源、取样、集货、单证及交付，并提供中文商务沟通。');
   expect(html.match(/<h1\b/g)).toHaveLength(1);
   expect(h.h1).toBe('由 HMV Global 管理的木薯干片批量供应方案');
   expect(h.canonical).toBe(abs(PATH));
@@ -30,8 +31,12 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
   const body = text(html);
   for (const copy of [
     'HMV GLOBAL · 工业原料批量供应管理',
-    'HMV Global 面向饲料厂、淀粉加工厂和生物乙醇生产企业提供可执行的木薯干片批量供应方案，同时服务进口商及大宗批发采购。',
-    '工业原料供应', '月度批量供应', '按买方要求协调质量', '区域供应网络',
+    'HMV Global 面向工业采购客户供应带皮木薯干片，产品采用带皮切片、自然日晒干燥的方式，不采用机械烘干。',
+    '依托越南及柬埔寨的区域货源网络，并结合集货与物流协调能力，HMV 根据客户的质量要求、采购数量和交付地点沟通相应的供应方案。',
+    '带皮切片 · 自然日晒', 'HMV 供应的木薯干片具体是什么产品？', '它是木薯块根切片，不是木薯皮废料',
+    '木薯干片供应格局变化与采购新机遇', '2026年木薯干片市场观察', '为工业采购增加货源选择', '43.39%', '924,460吨', '2026年前三季度',
+    '仅统计木薯干片（HS 07141020），为国家层面贸易统计，并非 HMV 数据。', '查看市场分析', '提交木薯干片采购需求',
+    '月度批量供应', '按买方要求协调质量', '区域供应网络',
     'HMV GLOBAL 供应网络能力', 'HMV 供应网络能力参考', '50,000 吨/月', '10,000 吨/月', '150 集装箱/月', '250 集装箱/月',
     '过境出口组织能力', '砂和二氧化硅（Sand & silica）',
     '并非对每一位买方的供货承诺', '并非对单一买方的供货承诺',
@@ -49,12 +54,11 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
     'HMV 是否支持大批量月度采购？', '可以根据买方规格协调供应吗？', '越南与柬埔寨货源如何选择？',
     '获取木薯干片采购方案', 'HMV Trade Desk 目前为英文界面',
   ]) expect(body, copy).toContain(copy);
-  // Factory buyers lead; importers and wholesalers follow.
-  expect(body.indexOf('饲料厂')).toBeLessThan(body.indexOf('进口商'));
-  // The regional statement (Vietnam and Cambodia) is below the buyer section, not in the hero.
+  // The hero states the confirmed product and the Vietnam and Cambodia network; the supply-network section follows the buyer value.
   const hero = html.slice(html.indexOf('id="overview"'), html.indexOf('aria-label="本页目录"'));
   expect(hero).toContain('由 HMV Global 管理的木薯干片批量供应方案');
-  expect(hero).not.toContain('覆盖越南及柬埔寨');
+  expect(hero).toContain('带皮切片、自然日晒干燥的方式，不采用机械烘干');
+  expect(hero).toContain('依托越南及柬埔寨的区域货源网络');
   expect(body.indexOf('出口与交付执行')).toBeLessThan(body.indexOf('覆盖越南及柬埔寨'));
   // No specification limits beyond the sample results.
   expect(body).not.toMatch(/[≤≥]/);
@@ -63,13 +67,13 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
 test('server HTML: the sections in page order, each a labelled section with one h2; the strip and FAQ answers in it', async ({ request }) => {
   const html = await get(request);
   const sections = tags(html, 'section');
-  expect(sections.map(s => s.id)).toEqual(['overview', 'applications', 'why-hmv', 'supply-evidence', 'quality', 'capability', 'workflow', 'faq', 'guides', 'commercial-support', 'rfq']);
+  expect(sections.map(s => s.id)).toEqual(['overview', 'applications', 'why-hmv', 'supply-evidence', 'quality', 'capability', 'market', 'workflow', 'faq', 'guides', 'commercial-support', 'rfq']);
   for (const s of sections) expect(html, s.id).toMatch(new RegExp(`<h[12] id="${s['aria-labelledby']}"`));
   // The strip below the hero: real links to each section, in page order.
   const strip = html.slice(html.indexOf('aria-label="本页目录"'), html.indexOf('id="applications"'));
   expect([...strip.matchAll(/href="#([\w-]+)"/g)].map(m => m[1])).toEqual(['overview', 'applications', 'supply-evidence', 'quality', 'capability', 'workflow', 'faq']);
   // Closed disclosure widgets whose answers are server-rendered, crawlable text.
-  expect(html.match(/<details\b/g)).toHaveLength(6);
+  expect(html.match(/<details\b/g)).toHaveLength(7);
   expect(html).not.toMatch(/<details[^>]*\bopen\b/);
   expect(text(html)).toContain('本页所示 71.1% 为一份 Intertek 送检样品的结果，并非固定批次规格');
   // No FAQ structured data: FAQ rich results are limited to government and health sites, so it would add markup only.
@@ -116,12 +120,15 @@ test('header: the real HMV logo, the section links, and this page in English, Vi
 
 // Its /zh-cn links: this page, and its guides (data/cassavaChinaGuides.js).
 const ZH_URLS = [PATH, ...ZH_CASSAVA_GUIDES.map(slug => `${PATH}/${slug}`)];
+// The one external link: the market module's original source, opened in a new window.
+const MOIT_SOURCE = chinaChipImports.sources.moit.url;
 test('every link works: section anchors exist on the page, every other link answers 200; no other /zh-cn URL', async ({ request }) => {
   const html = await get(request);
   const hrefs = [...new Set(tags(html, 'a').map(a => a.href))];
   expect(hrefs.length).toBeGreaterThan(5);
   for (const href of hrefs) {
     if (href.startsWith('#')) expect(html, href).toContain(`id="${href.slice(1)}"`);
+    else if (href === MOIT_SOURCE) continue;
     else {
       expect(href, href).toMatch(/^\/(?!\/)/);
       if (href.startsWith('/zh-cn')) expect(ZH_URLS).toContain(href);
