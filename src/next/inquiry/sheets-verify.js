@@ -79,11 +79,14 @@ export async function verifySheets({ targets, ...auth }) {
     add(kind, 'the same key with another inquiry is a conflict', changed.error?.conflict === true, changed.error?.message ?? 'accepted');
     add(kind, 'the conflicting inquiry adds no row', (await count(target, key)) === 1);
 
-    // Two server instances delivering one key at the same moment (separate adapters share nothing but the sheet).
+    // Two server instances delivering one key at the same moment (separate adapters share nothing but the sheet): strict
+    // uniqueness is not guaranteed, so one or two rows are acceptable, but both deliveries must succeed, nothing may be
+    // deleted, and every row must still hold its data (a duplicate is kept for reconciliation, never cleared).
     const raced = randomUUID();
     const settled = await Promise.allSettled([1, 2].map(() => sheetsAdapter({ targets, ...auth }).deliver(testRecord(kind), { idempotencyKey: raced })));
     add(kind, 'two simultaneous deliveries both succeed', settled.every(s => s.status === 'fulfilled'), settled.find(s => s.status === 'rejected')?.reason?.message);
-    add(kind, 'two simultaneous deliveries leave one row', (await count(target, raced)) === 1, `${await count(target, raced)} rows`);
+    const racedRows = await readStored({ target, key: raced, ...auth });
+    add(kind, 'two simultaneous deliveries keep every row intact (a duplicate is kept, not deleted)', racedRows.length >= 1 && racedRows.length <= 2 && racedRows.every(r => r.values.company === FORMULA && r.values.reference), `${racedRows.length} row(s)`);
 
     if (other) add(kind, 'the other destination received nothing', (await count(other, key)) + (await count(other, raced)) === 0);
   }

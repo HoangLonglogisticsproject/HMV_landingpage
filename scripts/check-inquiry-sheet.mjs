@@ -11,11 +11,37 @@
 //                 the Reference, the leading-zero phone and formula-like text as text, the retry, a reused key with
 //                 another payload, two simultaneous deliveries, and that the other sheet received nothing. Use TEST
 //                 COPIES of the sheets, never the live ones. Exit 1 on any failed check.
-//   --duplicates  Lists idempotency keys that occur in more than one row (read only; keys and row numbers only).
+//   --duplicates  Lists idempotency keys that occur in more than one row (read only; keys and row numbers only). Nothing is
+//                 deleted: see the reconciliation procedure in docs/inbound/TRADE_DESK_DELIVERY.md.
+//   --telegram-chats  Lists the channels the bot has seen (id and title) so the chat ids can be read: needs TELEGRAM_BOT_TOKEN
+//                 only. Add the bot as an administrator to each private channel and post one message in it first.
+//   --telegram-test   Sends one TEST message (no lead data) to TELEGRAM_LEADS_CHAT_ID and TELEGRAM_CONSOL_CHAT_ID.
 import { findDuplicates, inspectHeader, privateKeyFrom, sheetTarget } from '../src/next/inquiry/sheets.js';
 import { verifySheets } from '../src/next/inquiry/sheets-verify.js';
+import { seenChannels, sendTestMessage } from '../src/next/inquiry/telegram.js';
 
 const env = process.env;
+if (process.argv.includes('--telegram-chats') || process.argv.includes('--telegram-test')) {
+  try {
+    if (!env.TELEGRAM_BOT_TOKEN) throw new Error('Set TELEGRAM_BOT_TOKEN');
+    if (process.argv.includes('--telegram-chats')) {
+      const channels = await seenChannels(env.TELEGRAM_BOT_TOKEN);
+      console.log(channels.length ? channels.map(c => `${c.id}  ${c.title}`).join(String.fromCharCode(10)) : 'No channel seen yet: add the bot as an administrator to the channel and post a message in it, then run this again.');
+    } else {
+      for (const [name, chat] of [['leads', env.TELEGRAM_LEADS_CHAT_ID], ['consol', env.TELEGRAM_CONSOL_CHAT_ID]]) {
+        if (!chat) { console.log(`FAIL  ${name} no chat id set`); process.exitCode = 1; continue; }
+        await sendTestMessage(env.TELEGRAM_BOT_TOKEN, chat, `TEST (${name} channel): HMV lead notifications check, no lead. Ignore.`).then(
+          () => console.log(`PASS  ${name} test message sent: confirm it arrived in the right channel`),
+          error => { console.log(`FAIL  ${name} ${error.message}`); process.exitCode = 1; },
+        );
+      }
+    }
+  } catch (error) {
+    console.error(`Check failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
 const targets = {
   leads: sheetTarget(env.GOOGLE_SHEETS_LEADS_ID, env.GOOGLE_SHEETS_LEADS_TAB),
   consol: sheetTarget(env.GOOGLE_SHEETS_CONSOL_ID, env.GOOGLE_SHEETS_CONSOL_TAB),
@@ -38,7 +64,7 @@ try {
     for (const [kind, target] of configured) {
       const duplicates = await findDuplicates({ target, ...auth });
       console.log(`${kind}: ${duplicates.length ? '' : 'no duplicate keys'}`);
-      for (const { key, rows } of duplicates) console.log(`  ${key}  rows ${rows.join(', ')}  (keep the first, delete the rest after comparing them)`);
+      for (const { key, rows } of duplicates) console.log(`  ${key}  rows ${rows.join(', ')}  (row numbers move when the sheet is sorted: find the rows by this key; nothing was deleted)`);
       failed ||= duplicates.length > 0;
     }
   } else {

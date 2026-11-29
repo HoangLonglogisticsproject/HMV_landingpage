@@ -1,5 +1,6 @@
 import { createHash, createHmac } from 'node:crypto';
 import { privateKeyFrom, sheetTarget, sheetsAdapter } from './sheets';
+import { telegramFromEnv } from './telegram';
 
 // Delivery adapters: where an accepted inquiry goes. One interface, `deliver(record, inquiry)` (the labelled record and
 // the validated inquiry it came from), resolving when the destination has accepted it and throwing otherwise. An
@@ -142,7 +143,7 @@ export function failoverAdapter(primary, secondary) {
   };
 }
 
-/** The Google Sheets adapter of the environment, or null: service account (email, PEM key) and a lead sheet are all required. */
+/** The Google Sheets adapter of the environment (with the Telegram notification of the new leads, when configured), or null: service account (email, PEM key) and a lead sheet are all required. */
 function sheetsFromEnv(env, timeoutMs) {
   const privateKey = privateKeyFrom(env.GOOGLE_SHEETS_PRIVATE_KEY ?? '');
   const leads = sheetTarget(env.GOOGLE_SHEETS_LEADS_ID, env.GOOGLE_SHEETS_LEADS_TAB);
@@ -151,6 +152,7 @@ function sheetsFromEnv(env, timeoutMs) {
     email: env.GOOGLE_SHEETS_CLIENT_EMAIL,
     privateKey,
     timeoutMs,
+    notify: telegramFromEnv(env) ?? undefined,
     targets: { leads, consol: sheetTarget(env.GOOGLE_SHEETS_CONSOL_ID, env.GOOGLE_SHEETS_CONSOL_TAB) },
   });
 }

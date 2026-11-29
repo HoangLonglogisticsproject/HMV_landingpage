@@ -63,7 +63,7 @@ service account can edit. Per delivery: read the header row, check it, look the 
 
 A header the adapter knows (matched ignoring case, spaces and punctuation) is filled; any other column (`Status`,
 `Owner`, notes of the sales team, ...) is left blank and never touched. Existing rows, column order and data are not
-changed: the adapter only appends rows (and, in the race below, clears its own duplicate row).
+changed: the adapter only appends rows .
 
 Known headers: `Received At`, `Reference`, `Language`, `Service`, `Product`, `Origin`, `Destination`, `Volume`,
 `Application`, `Transport`, `Requirements`, `Cargo`, `Frequency`, `Company`, `Contact Name`, `Business Email`,
@@ -95,25 +95,40 @@ below first and send the `missing_required` / `left_blank` output, and the mappi
 - **Persistence is the read-back.** After the append the key column is read again: the row must be there, or the
   delivery fails (and is flagged as possibly stored). Google's answer alone is not accepted.
 
-### The limit that remains: simultaneous deliveries of one key
+### The limit that remains: strict uniqueness is not guaranteed
 
 Google Sheets has no unique constraint and no conditional append, and the app has no lock shared by its server
-instances. Two instances handling **the same key at the same instant** (a double submit that lands on two instances)
-can both pass the first check. They are reconciled afterwards, with no coordination: each re-reads the key column, the
-**lowest row owns the key**, the later delivery clears its own row and answers with the owner's reference. So:
+instances (and none is added: no Redis, no paid locking service, no extra database for this volume). So two deliveries
+of **one key at the same instant** (a double submit that lands on two instances) can both pass the first check and both
+append. **Strict cross-instance uniqueness is not guaranteed.** What the adapter does instead:
 
-- Normally the sheet ends with exactly one row for the key, and both buyers' answers carry the same reference.
-- For a moment (milliseconds to a second or two) both rows exist, and a sheet notification rule ("any changes are
-  made") can email for both; a cleared row stays as an empty row between leads.
-- If the later delivery dies between its append and its clear, or the clear fails, **a duplicate remains**. It is
-  logged (`duplicate row N of "<tab>" left in the sheet ... reconcile by Idempotency Key`, no lead data) and found by
-  `node --env-file=<file> scripts/check-inquiry-sheet.mjs --duplicates`, which lists keys and row numbers; keep the
-  first row, compare and delete the others. A conditional-formatting rule `=COUNTIF(S:S,S2)>1` (with S replaced by the Idempotency Key
-  column's letter) on each sheet marks them visually.
+- It **detects** it: after every append the key column is read back; when the key is in more than one row, the delivery
+  logs `the key is in N rows of "<tab>": reconcile by Idempotency Key (nothing was deleted)` (key and tab only, no lead
+  data), and both buyers are answered with the reference stored in the **first** row holding the key.
+- It **rejects a conflict where it sees one**: the same key with a different payload (compared with the first row's
+  `Raw Payload`) is a 409, whether the other row was there before the request or appeared during it. Both rows stay.
+- It **never deletes or clears anything.** Row numbers change whenever Sales sorts, filters, inserts or moves rows, so
+  an automatic cleanup by row number could erase a legitimate lead; a duplicate kept for reconciliation costs a minute,
+  a lead deleted by mistake cannot be recovered. A duplicate row is therefore a normal, harmless-to-data outcome.
+- A normal retry (a lost response, a second click once the first has been stored) is **not** affected: it finds the key
+  and appends nothing.
 
-This is a convergent guarantee, not a strict one. A strict one needs a shared lock (for example Google Apps Script
-`LockService` on the sheet, or a store the site does not have): **owner acceptance of this limit is requested** (see the
-PR); until then the CodeRabbit thread stays open.
+**Reconciling duplicates (non-destructive):**
+
+1. `node --env-file=<file> scripts/check-inquiry-sheet.mjs --duplicates` lists each key that occurs in more than one row
+   (the key and the row numbers *now*, no lead data). Or mark them in the sheet: conditional formatting on the
+   Idempotency Key column with the custom formula `=COUNTIF(S:S,S2)>1` (replace S with that column's letter).
+2. Find the rows **by the key** (Data → filter, or Ctrl+F), never by remembered row numbers.
+3. Compare them. Rows of one inquiry have the same `Raw Payload` apart from `Reference` and `Received At`. Keep the one
+   the buyer was shown (the first row's `Reference`).
+4. Mark the others instead of deleting: put `DUPLICATE of <Reference>` in the Status (or Notes) column. Delete a marked
+   row only later, after a person has checked it, and only if your process allows deleting leads.
+5. Two rows with the same key but a different payload are two inquiries (one got the 409): keep both, contact the buyer
+   if in doubt.
+
+**Owner acceptance is required** for this residual risk (the review thread on `sheets.js` about the check-then-append
+race stays open on purpose; it is mitigated by detection and reconciliation, not fixed). A strict guarantee needs a lock
+the site does not have (for example Google Apps Script `LockService` in front of the sheet, or a database).
 
 ### Failures, recovery and what is not promised
 
@@ -138,13 +153,67 @@ verified, and **a lapsed or expired n8n is not a recovery path**; keep `INQUIRY_
 actually operational (rollback = set `INQUIRY_DELIVERY=webhook` and redeploy). Time budget: the browser waits 15 s for
 `/api/inquiry`; `sheets` alone allows 10 s, and in `sheets+webhook` each attempt gets 6 s (12 s together).
 
-### Sales notification
+### Telegram notifications (new leads)
 
-The app sends no email (no email service is configured for the site). The notification is the sheet's own rule:
-*Tools → Notification rules → "Any changes are made" → "Email - right away"*, per sales address, on **each** sheet
-(it also fires for edits by the sales team: choose "Email - daily digest" if that is noisy). It is not an operational
-notification until it has been verified: after the real test inquiry, confirm that every sales address received the
-email and when, and record it. The adapter does not send or check it.
+`Next.js API → Google Sheets CRM → Telegram`. `src/next/inquiry/telegram.js`, the Bot API called directly (no n8n, no
+other platform). Two **private channels**: *HMV Agricultural Leads* (Trade Desk and Quick RFQ inquiries) and *HMV
+Logistics Leads* (Vietnam–Cambodia route assessments), each with the bot as an administrator.
+
+| Variable (server-side) | Value |
+| --- | --- |
+| `TELEGRAM_NOTIFICATIONS_ENABLED` | `true` to send; anything else (or unset) sends nothing |
+| `TELEGRAM_BOT_TOKEN` | The BotFather token (`123456789:AA...`) |
+| `TELEGRAM_LEADS_CHAT_ID` | Numeric id of the agricultural channel (`-100...`) |
+| `TELEGRAM_CONSOL_CHAT_ID` | Numeric id of the logistics channel (without it route assessments are stored but not announced) |
+
+A message, plain text (no parse mode, so nothing in it is read as markup), built from the **stored** record:
+
+```
+New agricultural lead HMV-2026-7KQ4XM
+Product: Dried cassava chips
+Company: Example Co
+Destination: Singapore
+Volume: 500 MT / month
+Locale: vi
+Page: /vi/san-pham/san-lat-kho
+UTM source: li
+Referrer: https://www.google.com
+CRM: https://docs.google.com/spreadsheets/d/<sheet id>/edit
+```
+
+A logistics lead says `Service:` for the product and adds `CTA:`. The reference is the stored one. Attribution lines
+appear only when there is a value; a referrer is shown as its origin only. **No email address, phone number, contact
+name, notes or other inquiry detail is sent**: they stay in the CRM, behind the link (the sheet's own sharing decides
+who can open it). Company and destination come from the buyer: line breaks and control characters become spaces and each
+value is cut at 120 characters.
+
+**When it is sent.** Once, after the row is confirmed by the read-back, and only for a newly written row. Never for a
+retry of a stored key, a conflict, or a delivery that failed. It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
+at most, so 13 s together), makes **one attempt and never retries** (an ambiguous answer, such as a timeout after Telegram
+accepted the message, would otherwise send it twice). **A Telegram failure never changes the inquiry**: the lead stays
+stored, the buyer sees success, nothing is written again; it is logged as
+`Telegram notification for <reference> not sent (<status or error name>)`, never with the token or lead data.
+
+**Not exactly-once, not durable.** There is no queue or outbox, so:
+
+- *Missed*: Telegram down or slow, a wrong chat id, the bot removed from a channel, or the function ending after the
+  row was stored. The lead is in the CRM and was not announced; nothing replays it. Watch the logs for `not sent`
+  (a Vercel log alert), and check the sheet for leads without a message (Sales also sees them there, and the sheet's own
+  notification rule is an independent second channel).
+- *Duplicate*: both rows of a simultaneous double submit (above) are new writes, so each announces its row (same reference).
+  A message Telegram accepted but whose answer was lost is logged as not sent and **not** repeated.
+- A lead that went to the n8n webhook (`sheets+webhook`, Sheets certainly failed) is **not** announced here.
+
+Missing, disabled or malformed configuration sends nothing and never breaks delivery: `TELEGRAM_NOTIFICATIONS_ENABLED=true`
+with a missing or malformed token or leads chat id logs one warning at start (no values) and sends nothing; a missing
+Consol chat id means only route assessments are not announced.
+
+### Sales email notification
+
+Independent of Telegram: the sheet's own rule, *Tools → Notification rules → "Any changes are made" → "Email - right
+away"*, per sales address, on **each** sheet (it also fires for the sales team's own edits; choose "Email - daily digest"
+if that is noisy). The app sends no email. It is not an operational notification until verified: after the real test
+inquiry, confirm that every sales address received it and when, and record it.
 
 ### Credentials and access
 
@@ -156,6 +225,7 @@ Server-side variables only, never `NEXT_PUBLIC_*`, never in the repository:
 | `GOOGLE_SHEETS_PRIVATE_KEY` | Its `private_key` (PEM; Vercel keeps it with a literal `\n` for line breaks, which is accepted) |
 | `GOOGLE_SHEETS_LEADS_ID` / `_TAB` | Id (from the sheet's URL) and tab name of `HMV Inbound Leads` |
 | `GOOGLE_SHEETS_CONSOL_ID` / `_TAB` | The same for `HMV - Consol VN Cambodia Leads` (without it route assessments are refused) |
+| `TELEGRAM_*` | See *Telegram notifications*; the bot token is as confidential as the Google key |
 
 The service account is dedicated to this site, has **no Google Cloud roles at all** (it needs none to use the Sheets API
 on sheets shared with it: do not grant it Editor or any project role), and has access to exactly the two spreadsheets,
@@ -163,6 +233,8 @@ as Editor on each. A leaked key can then read and edit those two sheets and noth
 and deleting the old one.
 
 ### Owner setup, step by step
+
+**A. Google Cloud and the sheets**
 
 1. **Google Cloud project.** console.cloud.google.com → project picker → *New project* → name `hmv-lead-delivery` (the
    Google account that owns the sheets, or the company's organisation).
@@ -172,16 +244,35 @@ and deleting the old one.
    Create new key → JSON*. Keep the downloaded file **outside the repository** (e.g. `D:\HMV_global\private-briefs\`),
    never in email or chat. If the organisation blocks key creation (policy `iam.disableServiceAccountKeyCreation`),
    an organisation admin must allow it for this project.
-4. **Share the two spreadsheets.** Open `HMV Inbound Leads` → *Share* → add the service account's `client_email`
-   (looks like `hmv-sheets-writer@hmv-lead-delivery.iam.gserviceaccount.com`) as **Editor**, untick *Notify people*.
-   Repeat for `HMV - Consol VN Cambodia Leads`. Also make **test copies** of both (*File → Make a copy*) and share
-   those with it too.
-5. **Headers.** In each sheet's first row (starting in A1), add any missing required header from the table above, to the
-   right of the existing columns. Add the `Idempotency Key` and `Raw Payload` columns if they do not exist (n8n kept its
-   deduplication in its own table). Do not reorder or delete existing columns.
-6. **Local environment file** outside the repository, e.g. `D:\HMV_global\private-briefs\sheets-test.env`, with the **test
-   copies**' ids and tab names, and the key from the JSON file (the `private_key` value with its line breaks written as
-   `\n`):
+4. **Share the sheets.** Open `HMV Inbound Leads` → *Share* → add the service account's `client_email` (looks like
+   `hmv-sheets-writer@hmv-lead-delivery.iam.gserviceaccount.com`) as **Editor**, untick *Notify people*. Repeat for
+   `HMV - Consol VN Cambodia Leads`. Existing sharing stays as it is: Sales keeps its access and the sheets stay
+   restricted (not "anyone with the link"; the Telegram link only opens for people who already have access). Then make
+   **test copies** of both (*File → Make a copy*) and share those with the service account too.
+5. **Headers.** In each sheet's first row (starting in A1), add any missing required header from the table above, to
+   the right of the existing columns. Add `Idempotency Key` and `Raw Payload` if they do not exist (n8n kept its
+   deduplication in its own table). Do not reorder or delete existing columns, and keep the sales-management columns.
+
+**B. Telegram**
+
+6. **The bot.** In Telegram open **@BotFather** → `/newbot` → a name (`HMV Lead Alerts`) and a username ending in `bot`.
+   BotFather replies with the **token**: treat it as a password (not in chat, email or the repository). Optional:
+   `/setprivacy` is irrelevant for channels; `/setjoingroups` → *Disable* so nobody adds the bot elsewhere.
+7. **Two private channels.** *New channel* → **HMV Agricultural Leads**, type **Private**; and **HMV Logistics Leads**,
+   Private. In each: *Administrators → Add administrator* → your bot, with only *Post messages* enabled. Add the sales
+   people who should see leads as subscribers (invite link or by contact); no one else.
+8. **The channel ids, without exposing the token.** Put only the token in the local env file (step 9), post one message
+   in each channel (for example "hello"), then run
+   `node --env-file=D:\HMV_global\private-briefs\sheets-test.env scripts/check-inquiry-sheet.mjs --telegram-chats`.
+   It prints each channel the bot has seen as `-100...  <title>`: those numbers are the chat ids. (Do not open the
+   `getUpdates` URL in a browser or paste it anywhere: the token is in the address.) If it lists nothing, the bot is
+   not an administrator of the channel yet or nothing was posted since.
+
+**C. Local environment file and checks**
+
+9. **Local environment file** outside the repository, e.g. `D:\HMV_global\private-briefs\sheets-test.env`, with the **test
+   copies**' ids and tab names (a sheet id is the part of its URL between `/d/` and `/edit`), the key from the JSON file
+   (the `private_key` value with its line breaks written as `\n`) and the Telegram values:
    ```
    GOOGLE_SHEETS_CLIENT_EMAIL=hmv-sheets-writer@hmv-lead-delivery.iam.gserviceaccount.com
    GOOGLE_SHEETS_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
@@ -189,28 +280,45 @@ and deleting the old one.
    GOOGLE_SHEETS_LEADS_TAB=<tab name>
    GOOGLE_SHEETS_CONSOL_ID=<id of the Consol TEST copy>
    GOOGLE_SHEETS_CONSOL_TAB=<tab name>
+   TELEGRAM_NOTIFICATIONS_ENABLED=true
+   TELEGRAM_BOT_TOKEN=<token from BotFather>
+   TELEGRAM_LEADS_CHAT_ID=<-100... of HMV Agricultural Leads>
+   TELEGRAM_CONSOL_CHAT_ID=<-100... of HMV Logistics Leads>
    ```
-7. **Verify against the sheets.** From the repository folder:
-   1. `node --env-file=D:\HMV_global\private-briefs\sheets-test.env scripts/check-inquiry-sheet.mjs`: reads the headers
-      (read only). Fix every `missing_required`; send the output to adjust the mapping if a column has another name.
-   2. `... scripts/check-inquiry-sheet.mjs --send-test`: writes labelled TEST inquiries to both test copies and reads
-      back what each stored. **Every line must say PASS** (row stored once; Reference matches; phone with its leading
-      zero is text; `=1+1` stays text; retry returns the stored reference and adds no row; same key with another payload
-      is a conflict; two simultaneous deliveries leave one row; the other sheet received nothing). Delete the TEST rows.
-   3. `... scripts/check-inquiry-sheet.mjs --duplicates`: no duplicate keys.
-8. **Vercel** (Project → Settings → Environment Variables, **Sensitive**). On **Preview**: the six `GOOGLE_SHEETS_*`
-   variables with the **test copies**' ids and tabs, and `INQUIRY_DELIVERY=sheets`; redeploy the preview and submit a
-   Trade Desk inquiry and a route assessment from it: both rows must land in the test copies. On **Production**: add
-   the six variables with the **live** sheets' ids and tabs (`GOOGLE_SHEETS_PRIVATE_KEY` with its `\n`), and leave
-   `INQUIRY_DELIVERY` as it is until step 9.
-9. **Production.** Set `INQUIRY_DELIVERY=sheets+webhook` (n8n still operational) or `sheets` (n8n gone) on Production and
-   **redeploy** (a variable change reaches new deployments only). Submit one inquiry from the live site with an address
-   you own (a Trade Desk inquiry; and a route assessment): check the row, the `Reference` the page showed, the phone
-   and the attribution columns, and that **every sales address got the notification email**. Delete the test rows.
-   Then, once n8n is not needed, set `INQUIRY_DELIVERY=sheets`, **redeploy**, and repeat the live test. Keep an eye on
-   the logs for `not delivered`. Rate limiting (below) still applies: each valid request is a sheet row.
+10. **Check the headers of the real sheets.** From the repository folder:
+    `node --env-file=D:\HMV_global\private-briefs\sheets-test.env scripts/check-inquiry-sheet.mjs` (read only). Fix every
+    `missing_required`. Then run the same command with the env file pointing at the **live** sheets' ids (a second file)
+    and check the headers there too: the adapter writes to the sheets' own column names, so this is the proof that the
+    existing sheets are compatible. Send the output (`left_blank` and `missing_required`, no lead data) if a column has
+    another name, and the mapping is adjusted.
+11. **Verify against the test sheets.** `... scripts/check-inquiry-sheet.mjs --send-test` writes labelled TEST inquiries
+    to both test copies and reads back what each stored. **Every line must say PASS** (row stored once; Reference
+    matches; phone with its leading zero is text; `=1+1` stays text; retry returns the stored reference and adds no row;
+    the same key with another payload is a conflict; two simultaneous deliveries both succeed with every row intact;
+    the other sheet received nothing). Then `... --duplicates` (read only) and `... --telegram-test`: one TEST message
+    must arrive in **each** channel, the right one. Delete the TEST rows.
 
-Rollback: set `INQUIRY_DELIVERY=webhook` and redeploy, only while the n8n webhook is operational.
+**D. Vercel and cutover**
+
+12. **Preview.** Project → Settings → Environment Variables, **Sensitive**, environment **Preview** only: the `GOOGLE_SHEETS_*`
+    and `TELEGRAM_*` variables with the **test copies**' ids and the channel ids, and `INQUIRY_DELIVERY=sheets`.
+    Redeploy the preview, submit from it a Trade Desk inquiry, a Quick RFQ (the home page strip) and a route assessment:
+    each row must land in the right test copy (the agricultural ones in the Inbound Leads copy, the assessment in the
+    Consol copy), with the `Reference` the page showed, the phone's leading zero, and the attribution columns; one
+    message per lead in the right channel; a retry (the same submission again from the failed-state button, or a
+    double click) adds no row and no message.
+13. **Production variables.** Environment **Production**: the same variables with the **live** sheets' ids and tabs and the
+    channel ids. Leave `INQUIRY_DELIVERY` unchanged for now.
+14. **Production cutover.** If n8n has expired, set `INQUIRY_DELIVERY=sheets` (**not** `sheets+webhook`: an expired n8n is not
+    a fallback). While n8n still works you may use `sheets+webhook` first. **Redeploy** (a variable change reaches new
+    deployments only). Submit one inquiry from the live site with an address you own, for each of the three forms: check
+    the live sheet's row, the reference, the phone, the attribution, the Telegram message and that every sales address
+    got the sheet's email notification. Mark the test rows (do not delete other rows). Keep an eye on the logs for
+    `not delivered`, `not sent`, and `reconcile by Idempotency Key`. Rate limiting (below) still applies: each valid
+    request is a sheet row and a message.
+
+Rollback: set `INQUIRY_DELIVERY=webhook` and redeploy, only while the n8n webhook is operational. Turn the messages off
+with `TELEGRAM_NOTIFICATIONS_ENABLED=false` and a redeploy; leads are unaffected.
 
 ## Production: the n8n webhook
 

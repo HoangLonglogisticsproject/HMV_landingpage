@@ -127,10 +127,18 @@ function sheetClient(getToken, fetchImpl, timeoutMs, { id, tab }) {
       method: 'POST',
       body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
     }),
-    clear: (n, width) => call(`/values/${encodeURIComponent(range(tab, `A${n}:${columnLetter(width - 1)}${n}`))}:clear`, 'Sheets clear', { method: 'POST', body: '{}' }),
   };
 }
 
+/** The object a Raw Payload cell holds, or null when it is empty, not text or not JSON. */
+const parsed = cell => {
+  try {
+    const value = typeof cell === 'string' ? JSON.parse(cell) : null;
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+};
 const flagged = (error, possiblyDelivered, extra = {}) => Object.assign(error, { possiblyDelivered, ...extra });
 /** An inquiry's content: its record without what each attempt draws anew (reference, time, consent time). */
 const content = record => JSON.stringify(Object.fromEntries(Object.entries(record).filter(([k]) => !['reference', 'createdAt', 'consent'].includes(k))));
@@ -141,17 +149,22 @@ const content = record => JSON.stringify(Object.fromEntries(Object.entries(recor
  * "=..." is text, never a formula.
  *
  * Idempotency, kept in the sheet itself (no other store): an inquiry whose key is already in the Idempotency Key column
- * appends nothing and answers with the reference stored in that row, so the buyer is shown the reference the sales team
- * has. The same key with other content is a conflict (`error.conflict`, compared with the row's Raw Payload). After an
- * append the key column is read back: the row must be there, and when another delivery of the same key appended too (two
- * server instances at once), the lowest row owns the key and the later delivery clears its own row and answers with the
- * owner's reference. No lock is involved, so the sheet may briefly hold both rows (and a "changes made" notification
- * fires for both); a delivery that dies between its append and its clear leaves a duplicate, found by `findDuplicates`.
+ * appends nothing and answers with the reference stored in the first row holding it, so the buyer is shown the reference
+ * the sales team has. The same key with other content (compared with that row's Raw Payload) is a conflict
+ * (`error.conflict`). After an append the key column is read back: the row must be there (persistence is the read-back,
+ * not Google's answer). Strict uniqueness across server instances is NOT guaranteed: Sheets has no unique constraint
+ * and there is no shared lock, so two deliveries of one key at the same instant can both append. That is detected (the
+ * read-back sees two rows: logged by key, answered with the first row's reference, a different payload is a conflict)
+ * and never "repaired" by deleting or clearing anything: row numbers change when sales sorts or inserts, and a kept
+ * duplicate is reconciled by hand by key (`findDuplicates`), a wrongly cleared lead cannot be.
  *
- * Errors carry `possiblyDelivered` when the inquiry may be in the sheet (an unanswered or unconfirmed write, a stored
- * row that needs repair, a conflict): nothing else may deliver it then (failoverAdapter).
+ * Errors carry `possiblyDelivered` when the inquiry may be in the sheet (an unanswered or unconfirmed write, a key that
+ * is stored, and any failure after the key was seen): nothing else may deliver it then (failoverAdapter).
+ *
+ * `notify(record, { target })` runs once, after a new row is confirmed, never for a retry of a stored key; it must not
+ * throw, and a failure never changes the outcome (telegram.js).
  */
-export function sheetsAdapter({ email, privateKey, targets, fetchImpl = fetch, timeoutMs = 10_000, now = Date.now }) {
+export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = fetch, timeoutMs = 10_000, now = Date.now }) {
   const token = tokenSource({ email, privateKey, fetchImpl, now });
   return {
     name: 'sheets',
@@ -172,37 +185,49 @@ export function sheetsAdapter({ email, privateKey, targets, fetchImpl = fetch, t
         const [keys, references] = await sheet.columns(keyAt, refAt);
         return { rows: keys.flatMap((k, i) => (k === key ? [i + 2] : [])), references };
       };
-      /** The lead is stored in `found.rows[0]`: the buyer is shown the reference the sales team has. */
-      const stored = found => {
-        const reference = found.references[found.rows[0] - 2];
-        if (!REFERENCE.test(reference)) throw flagged(new Error(`row ${found.rows[0]} of "${target.tab}" holds the key but no valid Reference: repair it`), true);
-        return { reference };
+      /** The key is stored: from here on any failure is flagged, so no other destination may take the inquiry. */
+      const existing = async found => {
+        try {
+          const original = await sheet.cell(rawAt, found.rows[0]);
+          // A payload that cannot be read or parsed (edited, empty) cannot be compared: the key is taken as the same inquiry.
+          const stored = parsed(original);
+          if (stored && content(stored) !== content(record)) {
+            throw flagged(new Error(`the key is already stored (${found.rows.length} row${found.rows.length > 1 ? 's' : ''}) for another inquiry`), true, { conflict: true });
+          }
+          return reference(found);
+        } catch (error) {
+          throw error.possiblyDelivered ? error : flagged(error, true);
+        }
+      };
+      /** The reference in the first row holding the key: the one the sales team has. */
+      const reference = found => {
+        const value = found.references[found.rows[0] - 2];
+        if (!REFERENCE.test(value)) throw flagged(new Error(`the first row of "${target.tab}" holding the key has no valid Reference: repair it`), true);
+        return { reference: value };
       };
 
       const before = await lookup();
-      if (before.rows.length) {
-        const original = await sheet.cell(rawAt, before.rows[0]);
-        // A payload that cannot be read (edited or empty) cannot be compared: the key is taken as the same inquiry.
-        if (typeof original === 'string' && original.startsWith('{') && content(JSON.parse(original)) !== content(record)) {
-          throw flagged(new Error(`the key is already stored (row ${before.rows[0]}) for another inquiry`), true, { conflict: true });
-        }
-        return stored(before);
-      }
+      if (before.rows.length) return existing(before);
 
       const row = names.map(name => COLUMNS.get(name)?.value(record, key) ?? '');
       // A lost or unanswered write (no response, a 5xx) may have been stored; a refused one (4xx) was not.
       const written = await sheet.append(row).catch(error => { throw flagged(error, !error.status || error.status >= 500); });
-      const mine = Number(written.updates?.updatedRange?.match(/!\D+(\d+)(?::|$)/)?.[1]);
-      if (written.updates?.updatedRows !== 1 || !mine) throw flagged(new Error('Sheets did not confirm the row'), true);
+      if (written.updates?.updatedRows !== 1) throw flagged(new Error('Sheets did not confirm the row'), true);
 
-      // Persistence is the read-back, not the append's answer; and the race check.
+      // Persistence is the read-back; and the check for a simultaneous delivery of the same key.
       const after = await lookup().catch(error => { throw flagged(error, true); });
-      if (!after.rows.includes(mine)) throw flagged(new Error(`row ${mine} of "${target.tab}" is not in the sheet after it was confirmed`), true);
-      if (after.rows[0] === mine) return undefined;
-      await sheet.clear(mine, header.length).catch(error => {
-        console.error(`inquiry ${key}: duplicate row ${mine} of "${target.tab}" left in the sheet (${error.message}): reconcile by Idempotency Key`);
-      });
-      return stored(after);
+      if (!after.rows.length) throw flagged(new Error(`the row Sheets confirmed is not in "${target.tab}"`), true);
+      let receipt;
+      if (after.rows.length > 1) {
+        console.error(`inquiry ${key}: the key is in ${after.rows.length} rows of "${target.tab}": reconcile by Idempotency Key (nothing was deleted)`);
+        receipt = await existing(after);
+      }
+      try {
+        await notify?.(record, { target });
+      } catch {
+        // The lead is stored: a notification problem never changes the outcome (the notifier logs its own failures).
+      }
+      return receipt;
     },
   };
 }

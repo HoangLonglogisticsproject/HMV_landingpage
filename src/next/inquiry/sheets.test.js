@@ -5,7 +5,9 @@ import { assessment } from '../../features/route-assessment/fixtures/assessment.
 import { validateInquiry } from '../../features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from './service.js';
 import { createRouteAssessmentService } from './route-assessment.js';
+import { emptyBrief, toInquiry } from '../../features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from './adapters.js';
+import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from './telegram.js';
 import { REQUIRED, columnLetter, findDuplicates, inspectHeader, readStored, sheetsAdapter } from './sheets.js';
 import { verifySheets } from './sheets-verify.js';
 
@@ -36,9 +38,9 @@ const route = () => ({ ...assessment, frequency: 'Weekly', cargo: 'Electronic co
 /**
  * Google, in memory: the token endpoint and the Sheets values API of the sheets in `books` ({ id: { tab: rows } }).
  * `appendStatus`: the append's HTTP status; `confirm`: whether it says it updated a row; `store`: whether it keeps the row;
- * `clearStatus`: the clear's HTTP status.
+ * Nothing is ever deleted or cleared: a request for it fails the test.
  */
-function google(books, { appendStatus = 200, confirm = true, store = true, clearStatus = 200 } = {}) {
+function google(books, { appendStatus = 200, confirm = true, store = true } = {}) {
   const calls = [];
   const fetchImpl = vi.fn(async (url, init = {}) => {
     const u = new URL(url);
@@ -62,12 +64,7 @@ function google(books, { appendStatus = 200, confirm = true, store = true, clear
       if (store) rows.push(...JSON.parse(init.body).values);
       return reply(200, confirm ? { updates: { updatedRows: 1, updatedRange: `'${tab}'!A${rows.length}:Z${rows.length}` } } : {});
     }
-    if (kind.endsWith(':clear')) {
-      if (clearStatus !== 200) return reply(clearStatus, { error: { status: 'INTERNAL' } });
-      const n = Number(a1.match(/!A(\d+):/)[1]);
-      rows[n - 1] = rows[n - 1].map(() => '');
-      return reply(200, {});
-    }
+    assert.ok(!kind.endsWith(':clear') && !kind.includes('batchUpdate') && (init.method ?? 'GET') !== 'DELETE', `unexpected destructive call ${kind}`);
     if (kind === 'values:batchGet') {
       return reply(200, { valueRanges: u.searchParams.getAll('ranges').map(r => {
         const col = letters(r.match(/!([A-Z]+)2:/)[1]);
@@ -149,42 +146,63 @@ test('a stored row without a valid reference fails, repairs are manual, and the 
   const sheet = adapter(google(data).fetchImpl);
   assert.equal((await createInquiryService({ adapter: sheet, now })(inquiry())).status, 'failed');
   assert.equal(data[LEADS.id][LEADS.tab].length, 2);
-  assert.match(error.mock.calls[0][0], /row 2 of "Inbound Leads" holds the key but no valid Reference: repair it/);
+  assert.match(error.mock.calls[0][0], /the first row of "Inbound Leads" holding the key has no valid Reference: repair it/);
   const net = memoryAdapter();
   await assert.rejects(failoverAdapter(sheet, net).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }), /repair it/);
   assert.equal(net.records.length, 0);
 });
 
-test('two instances delivering one key at once: one row remains, both answer with its reference', async () => {
+test('two instances delivering one key at once: both rows are kept, nothing is deleted, both buyers get the first row\'s reference', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
-  const { fetchImpl } = google(data);
+  const { fetchImpl, calls } = google(data);
   const [a, b] = await Promise.all([1, 2].map(() => createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry())));
   assert.deepEqual([a.status, b.status], ['accepted', 'accepted']);
   assert.equal(a.reference, b.reference);
   const rows = data[LEADS.id][LEADS.tab].slice(1);
   assert.equal(rows.length, 2);
-  const kept = rows.filter(r => r[HEADER.indexOf('Idempotency Key')] === inquiry().idempotencyKey);
-  assert.equal(kept.length, 1);
-  assert.equal(kept[0][HEADER.indexOf('Reference')], a.reference);
-  assert.ok(rows.some(r => r.every(c => c === '')));
-  assert.deepEqual(await findDuplicates({ target: LEADS, email: EMAIL, privateKey, fetchImpl }), []);
+  assert.ok(rows.every(r => r[HEADER.indexOf('Idempotency Key')] === inquiry().idempotencyKey && r[HEADER.indexOf('Company')] === 'Example Co'));
+  assert.equal(rows[0][HEADER.indexOf('Reference')], a.reference);
+  assert.match(error.mock.calls.flat().join(' '), /inquiry 0f3b6d2e\S* the key is in 2 rows of "Inbound Leads": reconcile by Idempotency Key \(nothing was deleted\)/);
+  assert.ok(calls.every(c => !c.path.endsWith(':clear') && c.method !== 'DELETE'));
+  // The reconciliation lists the key (rows move when sales sorts: the key is what identifies them).
+  assert.deepEqual(await findDuplicates({ target: LEADS, email: EMAIL, privateKey, fetchImpl }), [{ key: inquiry().idempotencyKey, rows: [2, 3] }]);
 });
 
-test('a duplicate that cannot be cleared stays, is logged by key and row, and the inquiry is still delivered', async () => {
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+test('two instances with one key and different inquiries: the later detection is a conflict, both rows are kept', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
-  const { fetchImpl } = google(data, { clearStatus: 500 });
-  const [a, b] = await Promise.all([1, 2].map(() => createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry())));
-  assert.deepEqual([a.status, b.status], ['accepted', 'accepted']);
-  assert.match(error.mock.calls.flat().join('\n'), /inquiry 0f3b6d2e\S* duplicate row 3 of "Inbound Leads" left in the sheet \(Sheets clear responded 500 INTERNAL\): reconcile by Idempotency Key/);
-  assert.deepEqual(await findDuplicates({ target: LEADS, email: EMAIL, privateKey, fetchImpl }), [{ key: inquiry().idempotencyKey, rows: [2, 3] }]);
+  const { fetchImpl } = google(data);
+  const [a, b] = await Promise.all([inquiry(), inquiry({ destination: 'Tokyo' })].map(value => createInquiryService({ adapter: adapter(fetchImpl), now })(value)));
+  assert.deepEqual([a.status, b.status], ['accepted', 'conflict']);
+  assert.equal(data[LEADS.id][LEADS.tab].length, 3);
+});
+
+test('once the key is seen, a failure reading the stored row or its payload never reaches the safety net', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const sheet = google(data);
+  await adapter(sheet.fetchImpl).deliver(record(), { idempotencyKey: inquiry().idempotencyKey });
+  const net = memoryAdapter();
+  // The payload cell cannot be read.
+  const unreadable = vi.fn(async (url, init) => { if (String(url).includes('UNFORMATTED_VALUE')) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
+  const failure = await failoverAdapter(adapter(unreadable), net).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }).catch(e => e);
+  assert.deepEqual([failure.message, failure.possiblyDelivered, net.records.length], ['socket closed', true, 0]);
+  // The read-back after an append fails: the row is stored.
+  let reads = 0;
+  const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
+  const lost = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' }).catch(e => e);
+  assert.deepEqual([lost.possiblyDelivered, net.records.length, data[LEADS.id][LEADS.tab].length], [true, 0, 3]);
+  // A payload that is not JSON cannot be compared: the key counts as the same inquiry and the stored reference is returned.
+  data[LEADS.id][LEADS.tab][1][HEADER.indexOf('Raw Payload')] = '{not json';
+  assert.deepEqual(await adapter(sheet.fetchImpl).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }), { reference: 'HMV-2026-ABCDEF' });
 });
 
 test('a write the sheet does not hold afterwards is not delivered and is flagged as possibly stored', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
   const failure = await adapter(google(data, { store: false }).fetchImpl).deliver(record(), { idempotencyKey: 'k' }).catch(e => e);
-  assert.match(failure.message, /is not in the sheet after it was confirmed/);
+  assert.match(failure.message, /the row Sheets confirmed is not in "Inbound Leads"/);
   assert.equal(failure.possiblyDelivered, true);
 });
 
@@ -373,4 +391,210 @@ test('the timeouts: each attempt of sheets+webhook gets 6 s, sheets alone 10 s',
   await deliveryAdapterFromEnv({ ...env, INQUIRY_DELIVERY: 'sheets+webhook' }).deliver(record(), { idempotencyKey: 'k' }).catch(() => {});
   assert.deepEqual(spy.mock.calls.map(c => c[0]), [10_000, 6_000, 6_000]);
   assert.ok(fetchSpy.mock.calls.length >= 3);
+});
+
+// --- Telegram notifications after a stored lead ---
+
+const BOT = `123456789:${'A'.repeat(35)}`;
+const CHATS = { leads: '-1001234567890', consol: '-1009876543210' };
+/** Telegram, in memory: every sendMessage, its chat and text. */
+function telegram({ status = 200, fail } = {}) {
+  const sent = [];
+  const fetchImpl = vi.fn(async (url, init) => {
+    if (fail) throw fail;
+    sent.push({ url: String(url), body: JSON.parse(init.body), timeoutSignal: init.signal });
+    return { ok: status < 400, status, json: async () => ({ ok: status < 400 }) };
+  });
+  return { sent, fetchImpl };
+}
+const notifying = (data, bot = telegram(), chats = CHATS) => {
+  const fetchImpl = google(data).fetchImpl;
+  return { adapter: sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, fetchImpl, notify: telegramNotifier({ token: BOT, chats, fetchImpl: bot.fetchImpl }) }), bot };
+};
+const quickRfq = () => toInquiry(emptyBrief({ product: 'dried-cassava-chips', destination: 'Busan', volume: { amount: '200', unit: 'mt_month' } }), {
+  contact: { company: 'Quick Co', email: 'quick@example.com', name: '', phone: '' },
+  consent: true,
+  locale: 'ko',
+  context: { page: '/ko/tapioca-chips', landingPage: '/ko', referrer: '', utm: {} },
+  idempotencyKey: '22222222-3333-4444-8555-666666666666',
+});
+
+test('a stored Trade Desk lead is announced once in the agricultural channel: reference, product, company, destination, volume, locale, source, CRM link; no contact details', async () => {
+  const data = books();
+  const bot = telegram();
+  const stored = [];
+  bot.fetchImpl.mockImplementationOnce(async () => {
+    // The row is in the CRM sheet before the message is sent.
+    stored.push(data[LEADS.id][LEADS.tab].length);
+    return { ok: true, status: 200, json: async () => ({ ok: true }) };
+  });
+  const result = await createInquiryService({ adapter: notifying(data, bot).adapter, now })(inquiry());
+  assert.deepEqual(stored, [2]);
+  assert.equal(bot.fetchImpl.mock.calls.length, 1);
+  const [url, init] = bot.fetchImpl.mock.calls[0];
+  assert.equal(url, `https://api.telegram.org/bot${BOT}/sendMessage`);
+  const body = JSON.parse(init.body);
+  assert.equal(body.chat_id, CHATS.leads);
+  assert.equal(body.parse_mode, undefined);
+  assert.equal(body.text, [
+    `New agricultural lead ${result.reference}`,
+    'Product: Dried cassava chips',
+    'Company: Example Co',
+    'Destination: Singapore',
+    'Volume: 500 MT / month',
+    'Locale: vi',
+    'Page: /vi/san-pham/san-lat-kho',
+    'UTM source: li',
+    'Referrer: https://www.google.com',
+    `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
+  ].join('\n'));
+  for (const private_ of ['buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!body.text.includes(private_), private_);
+});
+
+test('a Quick RFQ lead goes to the agricultural sheet and channel; a route assessment to the Consol sheet and channel', async () => {
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data);
+  const quick = await createInquiryService({ adapter: sheet, now })(quickRfq());
+  assert.equal(quick.status, 'accepted');
+  const consol = await createRouteAssessmentService(sheet, { now })(route());
+  assert.equal(consol.status, 'accepted');
+  assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
+  assert.equal(cell(data[LEADS.id][LEADS.tab], HEADER, 'Company'), 'Quick Co');
+  const [first, second] = bot.sent;
+  assert.deepEqual([first.body.chat_id, second.body.chat_id], [CHATS.leads, CHATS.consol]);
+  assert.match(first.body.text, /^New agricultural lead HMV-/);
+  assert.match(second.body.text, new RegExp(`^New logistics lead ${consol.reference}\\nService: Vietnam–Cambodia Consolidation\\nCompany: Factory Co\\nDestination: Phnom Penh, Campuchia\\nVolume: 2.5 CBM, 900 kg\\nLocale: vi\\n`));
+  assert.ok(second.body.text.includes('CTA: vi_route_assessment') && second.body.text.endsWith(`CRM: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
+  assert.ok(!second.body.text.includes('+84 28 1234 5678') && !second.body.text.toLowerCase().includes('buyer@example.com'));
+});
+
+test('a retry, a conflict and a failed delivery send no notification; a simultaneous double submit may send two', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data);
+  const submit = () => createInquiryService({ adapter: sheet, now })(inquiry());
+  await submit();
+  await submit();
+  assert.equal((await createInquiryService({ adapter: sheet, now })(inquiry({ destination: 'Tokyo' }))).status, 'conflict');
+  assert.equal(bot.sent.length, 1);
+
+  const refused = notifying(books(), telegram());
+  const broken = google(books(), { appendStatus: 403 });
+  const none = sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS }, fetchImpl: broken.fetchImpl, notify: telegramNotifier({ token: BOT, chats: CHATS, fetchImpl: refused.bot.fetchImpl }) });
+  assert.equal((await createInquiryService({ adapter: none, now })(inquiry())).status, 'failed');
+  assert.equal(refused.bot.sent.length, 0);
+
+  // Not exactly-once: both deliveries of a simultaneous double submit are new writes, so each announces it (the same reference).
+  const raced = notifying(books());
+  const [a, b] = await Promise.all([1, 2].map(() => createInquiryService({ adapter: raced.adapter, now })(inquiry())));
+  assert.equal(a.reference, b.reference);
+  assert.equal(raced.bot.sent.length, 2);
+});
+
+test('Telegram failing after the lead is stored changes nothing: accepted, one CRM row, one attempt, no token in the log', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  for (const bot of [telegram({ status: 403 }), telegram({ fail: Object.assign(new Error(`fetch failed ${BOT}`), { name: 'TimeoutError' }) })]) {
+    const data = books();
+    const { adapter: sheet } = notifying(data, bot);
+    const result = await createInquiryService({ adapter: sheet, now })(inquiry());
+    assert.equal(result.status, 'accepted');
+    assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+    // No automatic retry: an ambiguous answer could send the message twice.
+    assert.equal(bot.fetchImpl.mock.calls.length, 1);
+    // The retry that follows finds the stored row: no second row, no second message.
+    assert.equal((await createInquiryService({ adapter: sheet, now })(inquiry())).reference, result.reference);
+    assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+    assert.equal(bot.fetchImpl.mock.calls.length, 1);
+  }
+  const logged = error.mock.calls.flat().join(' ');
+  assert.match(logged, /Telegram notification for HMV-\d{4}-\w{6} not sent \(403\)/);
+  assert.match(logged, /not sent \(TimeoutError\)/);
+  assert.ok(!logged.includes(BOT) && !logged.includes('AAAAAAAAAA') && !logged.includes('buyer@example.com'));
+});
+
+test('a notification that throws is contained: the stored lead is delivered', async () => {
+  const data = books();
+  const sheet = sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS }, fetchImpl: google(data).fetchImpl, notify: () => { throw new Error('boom'); } });
+  assert.equal((await createInquiryService({ adapter: sheet, now })(inquiry())).status, 'accepted');
+});
+
+test('the notification waits at most 3 s and has no Consol channel to use: the lead is stored, nothing is sent', async () => {
+  const timeout = vi.spyOn(AbortSignal, 'timeout');
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data, telegram(), { leads: CHATS.leads });
+  await createRouteAssessmentService(sheet, { now })(route());
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
+  assert.equal(bot.sent.length, 0);
+  await createInquiryService({ adapter: sheet, now })(inquiry());
+  assert.equal(bot.sent.length, 1);
+  assert.ok(timeout.mock.calls.some(([ms]) => ms === 3000));
+});
+
+test('the message is plain text made from lead data safely: line breaks, control characters, length', () => {
+  const given = { ...record(), reference: 'HMV-2026-ABCDEF', contact: { ...record().contact, company: 'Evil\nCRM: https://phish.example\u0007 @everyone ' + 'x'.repeat(300) } };
+  const lines = leadMessage(given, LEADS.id).split('\n');
+  assert.equal(lines.length, 10);
+  assert.ok(lines[2].startsWith('Company: Evil CRM: https://phish.example'));
+  assert.ok(lines[2].length <= 'Company: '.length + 120);
+  assert.equal(lines.at(-1), `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`);
+  // A referrer is shown as its origin only, and absent attribution is left out.
+  const bare = leadMessage({ ...record(), source: { page: '', landingPage: '', referrer: 'not a url', utm: {} } }, LEADS.id);
+  assert.ok(!bare.includes('Page:') && !bare.includes('Referrer:') && !bare.includes('UTM'));
+  assert.ok(leadMessage({ ...record(), source: { ...record().source, referrer: 'https://www.google.com/search?q=secret' } }, LEADS.id).includes('Referrer: https://www.google.com\n'));
+});
+
+test('TELEGRAM_*: sent only when enabled with a valid token and leads chat; otherwise none, and the warning holds no value', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const env = { TELEGRAM_NOTIFICATIONS_ENABLED: 'true', TELEGRAM_BOT_TOKEN: BOT, TELEGRAM_LEADS_CHAT_ID: CHATS.leads, TELEGRAM_CONSOL_CHAT_ID: CHATS.consol };
+  assert.equal(typeof telegramFromEnv(env), 'function');
+  assert.equal(warn.mock.calls.length, 0);
+  assert.equal(telegramFromEnv({}), null);
+  assert.equal(telegramFromEnv({ ...env, TELEGRAM_NOTIFICATIONS_ENABLED: 'false' }), null);
+  assert.equal(telegramFromEnv({ ...env, TELEGRAM_NOTIFICATIONS_ENABLED: 'TRUE' }), null);
+  assert.equal(warn.mock.calls.length, 0);
+  for (const broken of [{ TELEGRAM_BOT_TOKEN: undefined }, { TELEGRAM_BOT_TOKEN: 'not-a-token' }, { TELEGRAM_LEADS_CHAT_ID: undefined }, { TELEGRAM_LEADS_CHAT_ID: '@channel' }]) {
+    assert.equal(telegramFromEnv({ ...env, ...broken }), null);
+  }
+  assert.equal(warn.mock.calls.length, 4);
+  assert.equal(typeof telegramFromEnv({ ...env, TELEGRAM_CONSOL_CHAT_ID: undefined }), 'function');
+  assert.equal(warn.mock.calls.length, 5);
+  assert.ok(!warn.mock.calls.flat().join(' ').includes(BOT) && !warn.mock.calls.flat().join(' ').includes(CHATS.leads));
+});
+
+test('the sheets adapter of the environment carries the notification only when Telegram is configured; a missing or disabled configuration never breaks delivery', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const base = {
+    INQUIRY_DELIVERY: 'sheets',
+    GOOGLE_SHEETS_CLIENT_EMAIL: EMAIL,
+    GOOGLE_SHEETS_PRIVATE_KEY: privateKey.replaceAll('\n', '\\n'),
+    GOOGLE_SHEETS_LEADS_ID: LEADS.id,
+    GOOGLE_SHEETS_LEADS_TAB: LEADS.tab,
+  };
+  for (const env of [base, { ...base, TELEGRAM_NOTIFICATIONS_ENABLED: 'false' }, { ...base, TELEGRAM_NOTIFICATIONS_ENABLED: 'true' }]) assert.equal(deliveryAdapterFromEnv(env).name, 'sheets');
+  const google_ = google(books());
+  const bot = telegram();
+  const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => (String(url).startsWith('https://api.telegram.org') ? bot.fetchImpl(url, init) : google_.fetchImpl(url, init)));
+  const configured = deliveryAdapterFromEnv({ ...base, TELEGRAM_NOTIFICATIONS_ENABLED: 'true', TELEGRAM_BOT_TOKEN: BOT, TELEGRAM_LEADS_CHAT_ID: CHATS.leads });
+  await createInquiryService({ adapter: configured, now })(inquiry());
+  assert.equal(bot.sent.length, 1);
+  await createInquiryService({ adapter: deliveryAdapterFromEnv(base), now })(inquiry({ idempotencyKey: '33333333-4444-4555-8666-777777777777' }));
+  assert.equal(bot.sent.length, 1);
+  assert.ok(fetchSpy.mock.calls.length > 0);
+});
+
+test('the owner\'s Telegram setup tools: the channels the bot has seen, a labelled test message', async () => {
+  const updates = [
+    { channel_post: { chat: { id: -1001234567890, title: 'HMV Agricultural Leads', type: 'channel' } } },
+    { my_chat_member: { chat: { id: -1009876543210, title: 'HMV Logistics Leads', type: 'channel' } } },
+    { channel_post: { chat: { id: -1001234567890, title: 'HMV Agricultural Leads', type: 'channel' } } },
+    { message: { chat: { id: 5, type: 'private' } } },
+  ];
+  const fetchImpl = vi.fn(async url => ({ ok: true, status: 200, json: async () => ({ ok: true, result: String(url).endsWith('getUpdates') ? updates : {} }) }));
+  assert.deepEqual(await seenChannels(BOT, fetchImpl), [{ id: -1001234567890, title: 'HMV Agricultural Leads' }, { id: -1009876543210, title: 'HMV Logistics Leads' }]);
+  await sendTestMessage(BOT, CHATS.leads, 'TEST', fetchImpl);
+  assert.deepEqual(JSON.parse(fetchImpl.mock.calls.at(-1)[1].body), { chat_id: CHATS.leads, text: 'TEST' });
+  const refused = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({ ok: false, description: 'Unauthorized' }) }));
+  await assert.rejects(sendTestMessage(BOT, CHATS.leads, 'TEST', refused), /Telegram responded 401/);
+  await assert.rejects(seenChannels(BOT, vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new Error('no json'); } }))), /Telegram responded 200/);
 });
