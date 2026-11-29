@@ -64,7 +64,7 @@ const range = (tab, cells) => `'${tab.replaceAll("'", "''")}'!${cells}`;
 async function checked(res, what) {
   if (res.ok) return res.json();
   const reply = await res.json().catch(() => ({}));
-  throw new Error(`${what} responded ${res.status} ${reply.error?.status ?? reply.error ?? ''}`.trim());
+  throw Object.assign(new Error(`${what} responded ${res.status} ${reply.error?.status ?? reply.error ?? ''}`.trim()), { status: res.status });
 }
 
 /** An OAuth access token for the service account (signed JWT, RS256), reused until a minute before it expires. */
@@ -106,20 +106,27 @@ export function sheetsAdapter({ email, privateKey, targets, fetchImpl = fetch, t
       const names = header.map(normalise);
       const [keyAt, refAt] = [KEY, REF].map(name => names.indexOf(name));
       if (keyAt < 0 || refAt < 0) throw new Error(`sheet "${target.tab}" needs the headers "Reference" and "Idempotency Key"`);
+      // Rows are appended below the table that A1 belongs to: a header that starts further right would put the row in A1.
+      if (!names[0]) throw new Error(`sheet "${target.tab}" needs a header in cell A1`);
 
       const columns = [keyAt, refAt].map(at => `ranges=${encodeURIComponent(range(target.tab, `${columnLetter(at)}2:${columnLetter(at)}`))}`);
       const found = await call(`/values:batchGet?majorDimension=COLUMNS&${columns.join('&')}`, 'Sheets duplicate check');
       const [keys = [], references = []] = found.valueRanges.map(v => v.values?.[0] ?? []);
       const seen = keys.indexOf(inquiry.idempotencyKey);
-      if (seen >= 0) return REFERENCE.test(references[seen]) ? { reference: references[seen] } : undefined;
+      if (seen >= 0) {
+        // The lead is stored; the buyer must be shown the reference the sales team has, so a row without one needs repair.
+        if (!REFERENCE.test(references[seen])) throw new Error(`the stored row ${seen + 2} of "${target.tab}" has no valid Reference: repair it`);
+        return { reference: references[seen] };
+      }
 
       const row = names.map(name => COLUMNS.get(name)?.value(record, inquiry.idempotencyKey) ?? '');
       const query = 'valueInputOption=RAW&insertDataOption=INSERT_ROWS';
       const written = await call(`/values/${encodeURIComponent(range(target.tab, 'A1'))}:append?${query}`, 'Sheets append', {
         method: 'POST',
         body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
-      });
-      if (written.updates?.updatedRows !== 1) throw new Error('Sheets did not confirm the row');
+        // A lost or unanswered write (no response, a 5xx) may have been stored: nothing else may deliver this inquiry.
+      }).catch(error => { throw Object.assign(error, { possiblyDelivered: !error.status || error.status >= 500 }); });
+      if (written.updates?.updatedRows !== 1) throw Object.assign(new Error('Sheets did not confirm the row'), { possiblyDelivered: true });
     },
   };
 }
@@ -134,7 +141,7 @@ export async function inspectHeader({ email, privateKey, id, tab, fetchImpl = fe
   return {
     filled: header.filter(h => COLUMNS.has(normalise(h))),
     left_blank: header.filter(h => !COLUMNS.has(normalise(h))),
-    missing_required: ['Reference', 'Idempotency Key'].filter(h => !names.includes(normalise(h))),
+    missing_required: [...(names[0] ? [] : ['a header in cell A1']), ...['Reference', 'Idempotency Key'].filter(h => !names.includes(normalise(h)))],
     not_in_sheet: [...COLUMNS.values()].map(c => c.header).filter(h => !names.includes(normalise(h))),
   };
 }

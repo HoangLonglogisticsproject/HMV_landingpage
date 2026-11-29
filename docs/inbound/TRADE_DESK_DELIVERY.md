@@ -80,7 +80,11 @@ adapter).
   it they are refused (502, or the webhook with `sheets+webhook`), never written to the commodity sheet.
 - **Failure and recovery.** A failed write is logged with the idempotency key and Google's status only. The buyer keeps
   the answers, can retry (same key, no duplicate even if Google had stored the first attempt) and has the email draft.
-  With `sheets+webhook`, the n8n webhook takes the inquiry when the sheet write fails, so nothing depends on one path.
+  With `sheets+webhook`, the n8n webhook takes the inquiry when the sheet write *certainly* did not happen (no token,
+  header or duplicate check, a refused write). When the write may have been stored (no answer, a timeout, a 5xx, no
+  confirmation), the webhook is **not** used: n8n deduplicates in its own table and cannot see the sheet's keys, so the
+  buyer sees a failure and the retry finds the row. A row with a key but no valid `Reference` also fails (repair it by
+  hand). A header must exist in cell A1 (rows are appended below that table).
 - **New-lead email.** The app sends no email (no email service is configured for this site). Use the sheet's own
   notification: *Tools → Notification rules → "Any changes are made" → "Email - right away"* for each sales address.
 
@@ -97,8 +101,9 @@ are missing (at least `Reference` and `Idempotency Key`). (4) With the variables
 `node --env-file=<file> scripts/check-inquiry-sheet.mjs` (reads the header and reports the mapping), then on a **copy**
 of the sheet with `--send-test` (writes one row labelled TEST twice and confirms the retry added none). (5) Vercel →
 Project → Settings → Environment Variables: add the `GOOGLE_SHEETS_*` variables and set `INQUIRY_DELIVERY=sheets+webhook`;
-redeploy. (6) Submit one real test inquiry on the site and see the row. (7) Only then, once n8n is not needed, set
-`INQUIRY_DELIVERY=sheets`. Rate limiting (below) still applies: each valid request is a sheet row.
+redeploy (a variable change reaches new deployments only). (6) Submit one real test inquiry on the site and see the row.
+(7) Only then, once n8n is not needed, set `INQUIRY_DELIVERY=sheets`, **redeploy again** and repeat (6): the deployed
+mode is sheets-only only after that deployment. Retire n8n after that. Rate limiting (below) still applies: each valid request is a sheet row.
 
 ## Production: the n8n webhook
 

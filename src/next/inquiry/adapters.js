@@ -118,7 +118,7 @@ const isCmsUrl = url => {
   }
 };
 
-/** `secondary` takes the inquiry only when `primary` fails: a delivery path kept as the safety net while another is proven. */
+/** `secondary` takes the inquiry only when `primary` fails without having possibly stored it (`error.possiblyDelivered`): a delivery path kept as the safety net while another is proven. */
 export function failoverAdapter(primary, secondary) {
   return {
     name: primary.name,
@@ -126,6 +126,9 @@ export function failoverAdapter(primary, secondary) {
       try {
         return await primary.deliver(record, inquiry);
       } catch (error) {
+        // An unanswered write may have been stored: a second delivery elsewhere could be a second lead. The buyer's retry
+        // (same key) reaches the primary again, which finds the row.
+        if (error?.possiblyDelivered) throw error;
         // The idempotency key and the cause only: never contact details.
         console.error(`inquiry ${inquiry.idempotencyKey}: ${primary.name} failed (${error instanceof Error ? error.message : error}), trying ${secondary.name}`);
         return secondary.deliver(record, inquiry);

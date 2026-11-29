@@ -2,7 +2,8 @@ import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../features/route-assessment/fixtures/assessment.js';
-import { createInquiryService } from './service.js';
+import { validateInquiry } from '../../features/trade-desk/validation.js';
+import { createInquiryService, toRecord } from './service.js';
 import { createRouteAssessmentService } from './route-assessment.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from './adapters.js';
 import { columnLetter, inspectHeader, sheetsAdapter } from './sheets.js';
@@ -110,13 +111,33 @@ test('a retry of the same inquiry appends nothing and answers with the reference
   assert.equal(data[LEADS.id][LEADS.tab].length, 3);
 });
 
-test('a stored row without a valid reference still counts as delivered, with the service\'s own reference', async () => {
+test('a stored row without a valid reference is not answered with an invented one: it fails until the row is repaired', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
   data[LEADS.id][LEADS.tab].push(HEADER.map(h => (h === 'Idempotency Key' ? inquiry().idempotencyKey : '')));
-  const { fetchImpl } = google(data);
-  const result = await createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry());
-  assert.equal(result.status, 'accepted');
+  const result = await createInquiryService({ adapter: adapter(google(data).fetchImpl), now })(inquiry());
+  assert.equal(result.status, 'failed');
   assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+  assert.match(error.mock.calls[0][0], /stored row 2 of "Inbound Leads" has no valid Reference: repair it/);
+});
+
+test('a header that does not start in A1 is refused before anything is written', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  data[LEADS.id][LEADS.tab] = [['', ...HEADER]];
+  assert.equal((await createInquiryService({ adapter: adapter(google(data).fetchImpl), now })(inquiry())).status, 'failed');
+  assert.equal(data[LEADS.id][LEADS.tab].length, 1);
+});
+
+test('a write that may have been stored is flagged; one that was certainly refused is not', async () => {
+  const record = toRecord(validateInquiry(inquiry()).value, { reference: 'HMV-2026-ABCDEF', createdAt: '2026-11-29T08:00:00.000Z' });
+  const outcome = async options => adapter(google(books(), options).fetchImpl).deliver(record, { idempotencyKey: 'k' }).catch(e => e);
+  assert.equal((await outcome({ confirm: false })).possiblyDelivered, true);
+  assert.equal((await outcome({ appendStatus: 503 })).possiblyDelivered, true);
+  assert.equal((await outcome({ appendStatus: 403 })).possiblyDelivered, false);
+  const sheet = google(books());
+  const lost = vi.fn(async (url, init) => { if (String(url).includes(':append')) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
+  assert.equal((await adapter(lost).deliver(record, { idempotencyKey: 'k' }).catch(e => e)).possiblyDelivered, true);
 });
 
 test('a route assessment goes to the Consol sheet, never the commodity sheet; without one it is refused', async () => {
@@ -179,6 +200,9 @@ test('the setup check reports what the sheet fills, leaves blank and lacks', asy
   const bare = books();
   bare[LEADS.id][LEADS.tab] = [['Name']];
   assert.deepEqual((await inspectHeader({ email: EMAIL, privateKey, ...LEADS, fetchImpl: google(bare).fetchImpl })).missing_required, ['Reference', 'Idempotency Key']);
+  const shifted = books();
+  shifted[LEADS.id][LEADS.tab] = [['', ...HEADER]];
+  assert.deepEqual((await inspectHeader({ email: EMAIL, privateKey, ...LEADS, fetchImpl: google(shifted).fetchImpl })).missing_required, ['a header in cell A1']);
   const empty = books();
   delete empty[LEADS.id][LEADS.tab];
   assert.deepEqual((await inspectHeader({ email: EMAIL, privateKey, ...LEADS, fetchImpl: google(empty).fetchImpl })).filled, []);
@@ -198,6 +222,11 @@ test('failover: the secondary gets the inquiry only when the primary fails, and 
   assert.equal(both.name, 'memory');
   assert.match(error.mock.calls[0][0], /inquiry k2: memory failed \(sheet down\), trying memory/);
   assert.doesNotMatch(error.mock.calls[0][0], /buyer@example\.com/);
+  // An unanswered write may be stored: no second delivery.
+  primary.deliver = async () => { throw Object.assign(new Error('timed out'), { possiblyDelivered: true }); };
+  await assert.rejects(both.deliver(record, { idempotencyKey: 'k4' }), /timed out/);
+  assert.equal(secondary.records.length, 1);
+  primary.deliver = async () => { throw new Error('sheet down'); };
   secondary.deliver = async () => { throw new Error('webhook down'); };
   await assert.rejects(both.deliver(record, { idempotencyKey: 'k3' }), /webhook down/);
 });
