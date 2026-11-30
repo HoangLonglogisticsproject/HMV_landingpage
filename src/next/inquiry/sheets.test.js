@@ -8,7 +8,7 @@ import { createRouteAssessmentService } from './route-assessment.js';
 import { emptyBrief, toInquiry } from '../../features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from './adapters.js';
 import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from './telegram.js';
-import { REQUIRED, columnLetter, findDuplicates, inspectHeader, readStored, sheetsAdapter } from './sheets.js';
+import { REQUIRED, columnLetter, findDuplicates, inspectHeader, privateKeyFrom, readStored, sheetsAdapter } from './sheets.js';
 import { verifySheets } from './sheets-verify.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
@@ -314,7 +314,7 @@ test('the real-sheet verification passes on a sheet that behaves, and names what
   const passed = await run(books());
   assert.deepEqual(passed.filter(c => !c.ok), []);
   assert.deepEqual([...new Set(passed.map(c => c.sheet))], ['leads', 'consol']);
-  assert.ok(passed.length >= 28);
+  assert.equal(passed.length, 32);
 
   const lacking = books();
   lacking[LEADS.id][LEADS.tab] = [HEADER.filter(h => h !== 'UTM Campaign')];
@@ -620,4 +620,34 @@ test('the owner\'s Telegram setup tools: the channels the bot has seen, a labell
   const refused = vi.fn(async () => ({ ok: false, status: 401, json: async () => ({ ok: false, description: 'Unauthorized' }) }));
   await assert.rejects(sendTestMessage(BOT, CHATS.leads, 'TEST', refused), /Telegram responded 401/);
   await assert.rejects(seenChannels(BOT, vi.fn(async () => ({ ok: true, status: 200, json: async () => { throw new Error('no json'); } }))), /Telegram responded 200/);
+});
+
+test('the verification runs its requests one after the other, never more than the two simultaneous deliveries at once, and in the same order of checks', async () => {
+  const sheet = google(books());
+  let active = 0;
+  let peak = 0;
+  const watched = vi.fn(async (url, init) => {
+    active += 1;
+    peak = Math.max(peak, active);
+    try {
+      return await sheet.fetchImpl(url, init);
+    } finally {
+      active -= 1;
+    }
+  });
+  const checks = await verifySheets({ targets: { leads: LEADS, consol: CONSOL }, email: EMAIL, privateKey, fetchImpl: watched });
+  assert.ok(peak <= 2, `${peak} requests at once`);
+  const names = suite => checks.filter(c => c.sheet === suite).map(c => c.check);
+  assert.equal(names('leads').length, 16);
+  assert.deepEqual(names('leads'), names('consol'));
+  assert.deepEqual(names('leads').slice(0, 3), ['required headers', 'delivery', 'the row was stored, once']);
+  assert.equal(names('leads').at(-1), 'the other destination received nothing');
+  // The agricultural suite finishes before the logistics suite starts.
+  assert.deepEqual([...new Set(checks.map(c => c.sheet))], ['leads', 'consol']);
+  assert.ok(checks.findLastIndex(c => c.sheet === 'leads') < checks.findIndex(c => c.sheet === 'consol'));
+});
+
+test('the private key: real line breaks and the escaped "\n" Vercel stores both become the same PEM', () => {
+  assert.equal(privateKeyFrom(privateKey), privateKey);
+  assert.equal(privateKeyFrom(privateKey.replaceAll('\n', String.raw`\n`)), privateKey);
 });

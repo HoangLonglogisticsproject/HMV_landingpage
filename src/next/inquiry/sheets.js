@@ -76,7 +76,7 @@ export function missingHeaders(header, kind) {
 }
 
 /** Column letters of a zero-based index: 0 → A, 26 → AA. */
-export const columnLetter = index => (index >= 26 ? columnLetter(Math.floor(index / 26) - 1) : '') + String.fromCharCode(65 + (index % 26));
+export const columnLetter = index => (index >= 26 ? columnLetter(Math.floor(index / 26) - 1) : '') + String.fromCodePoint(65 + (index % 26));
 
 /** A1 reference to a range of a tab; a quote in the tab name is doubled. */
 const range = (tab, cells) => `'${tab.replaceAll("'", "''")}'!${cells}`;
@@ -117,7 +117,11 @@ function sheetClient(getToken, fetchImpl, timeoutMs, { id, tab }) {
     header: async () => (await values('1:1', 'Sheets header read')).values?.[0] ?? [],
     /** The rows under the header of the given columns, one array per column (trailing blanks are not returned). */
     columns: async (...at) => {
-      const ranges = at.map(i => `ranges=${encodeURIComponent(range(tab, `${columnLetter(i)}2:${columnLetter(i)}`))}`).join('&');
+      const ranges = at.map(i => {
+        const column = columnLetter(i);
+        const cells = encodeURIComponent(range(tab, `${column}2:${column}`));
+        return `ranges=${cells}`;
+      }).join('&');
       return (await call(`/values:batchGet?majorDimension=COLUMNS&${ranges}`, 'Sheets read')).valueRanges.map(v => v.values?.[0] ?? []);
     },
     /** A row as stored (typed: a number is a number, text is text). */
@@ -247,12 +251,12 @@ const authFor = ({ email, privateKey, fetchImpl = fetch, now = Date.now, timeout
 export async function inspectHeader({ target, kind, ...auth }) {
   const { getToken, fetchImpl, timeoutMs } = authFor(auth);
   const header = await sheetClient(getToken, fetchImpl, timeoutMs, target).header();
-  const names = header.map(normalise);
+  const names = new Set(header.map(normalise));
   return {
     filled: header.filter(h => COLUMNS.has(normalise(h))),
     left_blank: header.filter(h => !COLUMNS.has(normalise(h))),
     missing_required: missingHeaders(header, kind),
-    not_in_sheet: [...COLUMNS.values()].map(c => c.header).filter(h => !names.includes(normalise(h))),
+    not_in_sheet: [...COLUMNS.values()].map(c => c.header).filter(h => !names.has(normalise(h))),
   };
 }
 
@@ -281,7 +285,7 @@ export async function findDuplicates({ target, ...auth }) {
 }
 
 /** The service account's credentials from the environment: the key as Vercel stores it, with `\n` for line breaks. */
-export const privateKeyFrom = value => value.replaceAll('\\n', '\n');
+export const privateKeyFrom = value => value.replaceAll(String.raw`\n`, '\n');
 
 /** A sheet target from its id and tab variables, or undefined when either is missing or the id is not a sheet id. */
 export const sheetTarget = (id, tab) => (SHEET_ID.test(id ?? '') && tab ? { id, tab } : undefined);
