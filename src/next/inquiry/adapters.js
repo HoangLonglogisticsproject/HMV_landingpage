@@ -1,4 +1,6 @@
 import { createHash, createHmac } from 'node:crypto';
+import { privateKeyFrom, sheetTarget, sheetsAdapter } from './sheets';
+import { telegramFromEnv } from './telegram';
 
 // Delivery adapters: where an accepted inquiry goes. One interface, `deliver(record, inquiry)` (the labelled record and
 // the validated inquiry it came from), resolving when the destination has accepted it and throwing otherwise. An
@@ -117,11 +119,51 @@ const isCmsUrl = url => {
   }
 };
 
+// The browser waits 15 s for /api/inquiry (src/next/inquiry-client.js). Sheets alone may take 10 s; with the webhook as the
+// second attempt each gets 6 s, so both together (12 s) end before the browser gives up.
+const SHEETS_TIMEOUT_MS = 10_000;
+const FAILOVER_TIMEOUT_MS = 6_000;
+
+/** `secondary` takes the inquiry only when `primary` fails without having possibly stored it (`error.possiblyDelivered`): a delivery path kept as the safety net while another is proven. */
+export function failoverAdapter(primary, secondary) {
+  return {
+    name: primary.name,
+    async deliver(record, inquiry) {
+      try {
+        return await primary.deliver(record, inquiry);
+      } catch (error) {
+        // An unanswered write may have been stored: a second delivery elsewhere could be a second lead. The buyer's retry
+        // (same key) reaches the primary again, which finds the row.
+        if (error?.possiblyDelivered) throw error;
+        // The idempotency key and the cause only: never contact details.
+        console.error(`inquiry ${inquiry.idempotencyKey}: ${primary.name} failed (${error instanceof Error ? error.message : error}), trying ${secondary.name}`);
+        return secondary.deliver(record, inquiry);
+      }
+    },
+  };
+}
+
+/** The Google Sheets adapter of the environment (with the Telegram notification of the new leads, when configured), or null: service account (email, PEM key) and a lead sheet are all required. */
+function sheetsFromEnv(env, timeoutMs) {
+  const privateKey = privateKeyFrom(env.GOOGLE_SHEETS_PRIVATE_KEY ?? '');
+  const leads = sheetTarget(env.GOOGLE_SHEETS_LEADS_ID, env.GOOGLE_SHEETS_LEADS_TAB);
+  if (!(env.GOOGLE_SHEETS_CLIENT_EMAIL ?? '').includes('@') || !privateKey.includes('PRIVATE KEY') || !leads) return null;
+  return sheetsAdapter({
+    email: env.GOOGLE_SHEETS_CLIENT_EMAIL,
+    privateKey,
+    timeoutMs,
+    notify: telegramFromEnv(env) ?? undefined,
+    targets: { leads, consol: sheetTarget(env.GOOGLE_SHEETS_CONSOL_ID, env.GOOGLE_SHEETS_CONSOL_TAB) },
+  });
+}
+
 /**
  * The adapter configured by environment, or null when none is (the API then answers 503 and no inquiry is lost
  * silently). INQUIRY_DELIVERY=cms with CMS_INQUIRY_URL (https; plain http only to this machine, for local testing)
  * and a CMS_INQUIRY_SECRET of 32+ characters; INQUIRY_DELIVERY=webhook with an https INQUIRY_WEBHOOK_URL (and
- * INQUIRY_WEBHOOK_SECRET to sign); INQUIRY_DELIVERY=log outside production keeps inquiries in memory and logs only
+ * INQUIRY_WEBHOOK_SECRET to sign); INQUIRY_DELIVERY=sheets with the GOOGLE_SHEETS_* service account and sheet variables
+ * (docs/inbound/TRADE_DESK_DELIVERY.md), or sheets+webhook, which sends through the webhook only when the sheet fails;
+ * INQUIRY_DELIVERY=log outside production keeps inquiries in memory and logs only
  * their reference. Server-side variables only: none of them may be NEXT_PUBLIC_*.
  * @param {Record<string, string | undefined>} env
  */
@@ -133,6 +175,13 @@ export function deliveryAdapterFromEnv(env) {
   }
   if (env.INQUIRY_DELIVERY === 'webhook' && (env.INQUIRY_WEBHOOK_URL ?? '').startsWith('https://')) {
     return webhookAdapter({ url: env.INQUIRY_WEBHOOK_URL, secret: env.INQUIRY_WEBHOOK_SECRET });
+  }
+  if (env.INQUIRY_DELIVERY === 'sheets') return sheetsFromEnv(env, SHEETS_TIMEOUT_MS);
+  if (env.INQUIRY_DELIVERY === 'sheets+webhook') {
+    const sheets = sheetsFromEnv(env, FAILOVER_TIMEOUT_MS);
+    return sheets && (env.INQUIRY_WEBHOOK_URL ?? '').startsWith('https://')
+      ? failoverAdapter(sheets, webhookAdapter({ url: env.INQUIRY_WEBHOOK_URL, secret: env.INQUIRY_WEBHOOK_SECRET, timeoutMs: FAILOVER_TIMEOUT_MS }))
+      : null;
   }
   if (env.INQUIRY_DELIVERY === 'log' && env.NODE_ENV !== 'production') {
     const memory = memoryAdapter();

@@ -3,7 +3,7 @@
 // names no privacy mailbox until HMV confirms one: requests go through the Contact page. Business/legal review
 // before launch.
 
-export const PRIVACY_UPDATED = '2026-11-12';
+export const PRIVACY_UPDATED = '2026-11-29';
 
 export const privacyCopy = {
   en: {
@@ -22,7 +22,9 @@ export const privacyCopy = {
         'We do not sell your details and do not use them for unrelated marketing.',
       ]],
       ['Where it goes', [
-        'Inquiries are stored in HMV’s internal sales system and the commercial team is notified by email. Hosting and email providers process this data on HMV’s behalf.',
+        'Inquiries are stored in HMV’s sales records: a Google Sheets spreadsheet with restricted access, open only to HMV’s commercial team and the service account that writes to it.',
+        'When an inquiry is stored, HMV’s commercial team is notified in a private Telegram channel. The notification holds the inquiry reference, the product or service, your company name, the destination, the volume, the language and the page the inquiry came from (with campaign tags if there were any). Your email address, phone number, name and notes are not sent to Telegram.',
+        'Google (the spreadsheet), Telegram (the notification) and the website’s hosting provider process this data on HMV’s behalf, and may do so on servers outside Vietnam.',
         'Site usage events (for example, that the Trade Desk was opened or an inquiry was sent) never include your contact details or the content of your inquiry.',
         'If you choose to continue on WhatsApp, Zalo or email after sending, that conversation is subject to that service’s own terms.',
       ]],
@@ -46,7 +48,9 @@ export const privacyCopy = {
         'Chúng tôi không bán thông tin của bạn và không dùng cho tiếp thị không liên quan.',
       ]],
       ['Thông tin được lưu ở đâu', [
-        'Yêu cầu được lưu trong hệ thống bán hàng nội bộ của HMV và bộ phận kinh doanh nhận thông báo qua email. Các nhà cung cấp dịch vụ lưu trữ và email xử lý dữ liệu này thay mặt HMV.',
+        'Yêu cầu được lưu trong hồ sơ bán hàng của HMV: một bảng tính Google Sheets có giới hạn quyền truy cập, chỉ bộ phận kinh doanh của HMV và tài khoản dịch vụ ghi dữ liệu mới mở được.',
+        'Khi một yêu cầu được lưu, bộ phận kinh doanh của HMV nhận thông báo trong một kênh Telegram riêng tư. Thông báo gồm mã yêu cầu, sản phẩm hoặc dịch vụ, tên công ty của bạn, điểm đến, khối lượng, ngôn ngữ và trang bạn gửi yêu cầu (kèm thẻ chiến dịch nếu có). Địa chỉ email, số điện thoại, họ tên và ghi chú của bạn không được gửi lên Telegram.',
+        'Google (bảng tính), Telegram (thông báo) và nhà cung cấp lưu trữ trang web xử lý dữ liệu này thay mặt HMV, và có thể xử lý trên máy chủ ngoài Việt Nam.',
         'Dữ liệu sử dụng trang (ví dụ: Trade Desk được mở hoặc một yêu cầu đã được gửi) không bao giờ bao gồm thông tin liên hệ hay nội dung yêu cầu của bạn.',
         'Nếu bạn chọn trao đổi tiếp qua WhatsApp, Zalo hoặc email sau khi gửi, cuộc trao đổi đó tuân theo điều khoản của dịch vụ tương ứng.',
       ]],
