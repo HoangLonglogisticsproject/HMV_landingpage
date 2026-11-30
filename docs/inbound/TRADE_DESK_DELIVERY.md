@@ -143,6 +143,13 @@ of the sheet, or a database).
 | The write gets no answer, a timeout, a 5xx, or is not confirmed or not found on read-back | 502, as above | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
 | A stored row needs repair (no valid `Reference`), or the key is used for another inquiry | 502 / 409 | Left as it is; fix the row by hand |
 
+**Google's quota.** The Sheets API allows 60 reads per minute per user; a delivery makes three reads and one write
+(a retry of a stored key, three reads), so a burst of more than about 15 new inquiries in a minute is answered by
+Google with 429. That delivery is **not** stored (a 429 is a refusal, flagged as certainly not written) and the buyer
+sees the failure state and retries. Normal volume is far below this; if it ever is not, ask Google to raise the quota
+(Google Cloud → IAM & Admin → Quotas) before adding anything else. The verification script spaces its calls (1.1 s) to
+stay under it.
+
 **There is no durable lead queue.** While Google (or the service account's access) is down, a buyer who closes the
 page without retrying or emailing is lost: the server keeps nothing but a log line with the idempotency key. Zero loss
 is not promised. What exists: nothing is reported as sent unless the row was read back; the buyer keeps their answers

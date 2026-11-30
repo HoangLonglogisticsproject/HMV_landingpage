@@ -9,8 +9,10 @@
 //                 an essential header is missing.
 //   --send-test   Writes clearly labelled TEST inquiries to BOTH sheets and reads back what each sheet stored: the row,
 //                 the Reference, the leading-zero phone and formula-like text as text, the retry, a reused key with
-//                 another payload, two simultaneous deliveries, and that the other sheet received nothing. Use TEST
-//                 COPIES of the sheets, never the live ones. Exit 1 on any failed check.
+//                 another payload, two simultaneous deliveries, and that the other sheet received nothing. It writes TEST rows
+//                 (company "=1+1", destination "TEST - ignore") and, on purpose, one duplicate pair per sheet for the race
+//                 check: run it on sheets where that is acceptable (test copies, or live sheets whose rows may be
+//                 marked or deleted afterwards). Exit 1 on any failed check.
 //   --duplicates  Lists idempotency keys that occur in more than one row (read only; keys and row numbers only). Nothing is
 //                 deleted: see the reconciliation procedure in docs/inbound/TRADE_DESK_DELIVERY.md.
 //   --telegram-chats  Lists the channels the bot has seen (id and title) so the chat ids can be read: needs TELEGRAM_BOT_TOKEN
@@ -51,15 +53,25 @@ if (!env.GOOGLE_SHEETS_CLIENT_EMAIL || !env.GOOGLE_SHEETS_PRIVATE_KEY || !target
   process.exit(1);
 }
 const auth = { email: env.GOOGLE_SHEETS_CLIENT_EMAIL, privateKey: privateKeyFrom(env.GOOGLE_SHEETS_PRIVATE_KEY) };
+
+// Google's quota is 60 reads a minute per user: the verification makes many calls in a row, so they are spaced (one per
+// 1.1 s, in order) and each delivery gets a longer deadline than in production.
+let last = Promise.resolve();
+const spaced = (url, init) => {
+  const turn = last.then(() => new Promise(resolve => setTimeout(resolve, 1100)));
+  last = turn;
+  return turn.then(() => fetch(url, init));
+};
+const verification = { ...auth, fetchImpl: spaced, timeoutMs: 60_000 };
 const configured = Object.entries(targets).filter(([, target]) => target);
 let failed = false;
 try {
   if (process.argv.includes('--send-test')) {
-    for (const { sheet, check, ok, detail } of await verifySheets({ targets, ...auth })) {
+    for (const { sheet, check, ok, detail } of await verifySheets({ targets, ...verification })) {
       console.log(`${ok ? 'PASS' : 'FAIL'}  ${sheet.padEnd(6)} ${check}${!ok && detail ? ` (${detail})` : ''}`);
       failed ||= !ok;
     }
-    console.log(failed ? '\nNot verified: fix the failed checks (the TEST rows written are labelled and can be deleted).' : '\nVerified on these sheets. Delete the TEST rows from the copies.');
+    console.log(failed ? '\nNot verified: fix the failed checks (the TEST rows written are labelled).' : '\nVerified on these sheets. The TEST rows are labelled (company "=1+1", destination "TEST - ignore"): mark or delete them.');
   } else if (process.argv.includes('--duplicates')) {
     for (const [kind, target] of configured) {
       const duplicates = await findDuplicates({ target, ...auth });
