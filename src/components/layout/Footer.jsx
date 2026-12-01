@@ -1,16 +1,17 @@
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { Link } from '@/lib/navigation';
-import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
-import { copy, address } from '@/data/hmv';
+import { ArrowUpRight, Building2, MapPin } from 'lucide-react';
+import { copy } from '@/data/hmv';
+import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/companyFacts';
 import { regulationCopy } from '@/data/regulations';
+// The map shows the operating office, never the registered address.
 const mapSrc =
   'https://www.google.com/maps?q=' +
-  encodeURIComponent(
-    '240 Nguyen Dinh Chinh, Phu Nhuan, Ho Chi Minh City, Vietnam',
-  ) +
+  encodeURIComponent(companyFacts.operatingOffice.mapQuery) +
   '&z=15&output=embed';
 export function Footer({ lang }) {
   const t = copy[lang];
+  const { legalName, taxId, operatingOffice, registeredAddress, managementContact } = companyFacts;
   const links = [
     ['logistics', 'Logistics'],
     [
@@ -37,15 +38,30 @@ export function Footer({ lang }) {
             <p>{t.footerLine}</p>
           </div>
           <div>
-            <h3>{lang === 'vi' ? 'Trụ sở chính' : 'Headquarters'}</h3>
-            <p className="pf-row">
-              <MapPin size={16} />
-              {address}
+            <h3>{corporateLabels.title[lang]}</h3>
+            <p className="pf-legal">
+              <strong>{legalName[lang]}</strong>
+              <br />
+              {corporateLabels.taxId[lang]}: {taxId}
             </p>
-            <a className="pf-row" href="mailto:vannguyen@hmvglobal.com">
-              <Mail size={16} />
-              vannguyen@hmvglobal.com
-            </a>
+            <p className="pf-row">
+              <MapPin size={16} aria-hidden="true" />
+              <span>
+                <strong>{corporateLabels.operatingOffice[lang]}:</strong> {operatingOffice.address[lang]}
+              </span>
+            </p>
+            <p className="pf-row">
+              <Building2 size={16} aria-hidden="true" />
+              <span>
+                <strong>{corporateLabels.registeredAddress[lang]}:</strong> {registeredAddress.address[lang]}
+              </span>
+            </p>
+            <p className="pf-management">
+              <strong>{managementContact.label[lang]}:</strong>{' '}
+              <a href={`mailto:${managementContact.email}`}>{managementContact.email}</a>
+              {' · '}
+              <a href={managementPhoneHref}>{managementContact.phone}</a>
+            </p>
           </div>
           <nav aria-label={lang === 'vi' ? 'Liên kết nhanh' : 'Quick links'}>
             <h3>{lang === 'vi' ? 'Liên kết nhanh' : 'Quick links'}</h3>
@@ -60,8 +76,8 @@ export function Footer({ lang }) {
             <iframe
               title={
                 lang === 'vi'
-                  ? 'Bản đồ trụ sở HMV Global'
-                  : 'HMV Global headquarters map'
+                  ? 'Bản đồ văn phòng giao dịch HMV Global'
+                  : 'HMV Global operating office map'
               }
               src={mapSrc}
               loading="lazy"
@@ -71,7 +87,7 @@ export function Footer({ lang }) {
         </div>
         <div className="footer-bottom">
           <span>
-            © {new Date().getFullYear()} {t.rights}
+            © {new Date().getFullYear()} {legalName[lang]}. {t.rights}
           </span>
           <span>VIETNAM → THE WORLD</span>
         </div>

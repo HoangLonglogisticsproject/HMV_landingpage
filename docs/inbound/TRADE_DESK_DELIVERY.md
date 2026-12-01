@@ -517,6 +517,17 @@ Production delivery stays on the webhook until every item below is in place:
    refuses route assessments (503) and they must stay on the webhook path, so switching to `cms` would stop
    Vietnam–Cambodia leads.
 
+## General logistics inquiries (Contact page)
+
+The Contact page's Logistics Solutions lane posts to `POST /api/logistics-inquiry` (`app/api/logistics-inquiry/route.ts`): the
+same HTTP handling, validation primitives, idempotency, delivery adapter and Telegram notifier as the route assessment, with
+the server's own service `{ id: "general-logistics-inquiry", name: "General Logistics Inquiry" }` (a request naming another
+service, including the consolidation's, is refused with a 400 on `service`; `/api/route-assessment` refuses this one). No origin or
+destination country is assumed. In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
+column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
+`Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
+and the logistics Telegram channel. Tests: `src/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
+
 ## Route assessments (Vietnam–Cambodia consolidation)
 
 The form of `/logistics/vietnam-cambodia-consolidation` posts to `POST /api/route-assessment` (same origin, same JSON

@@ -100,6 +100,11 @@ const COPY = {
     'The request could not be sent. Your answers are kept here: try again, or prepare an email instead.',
     'Chưa gửi được yêu cầu. Thông tin của anh/chị vẫn được giữ tại đây: hãy thử lại, hoặc soạn email thay thế.',
   ),
+  // Without a commercial mailbox configured (inquiries/inquiry.js hasEmailDraft) there is no email to offer.
+  failedRetry: t(
+    'Your inquiry could not be sent. Your information has been retained. Please try again.',
+    'Chưa gửi được yêu cầu. Thông tin anh/chị nhập vẫn được giữ. Vui lòng thử lại.',
+  ),
   retry: t('Try again', 'Thử lại'),
   mailto: t('Prepare an email instead', 'Soạn email thay thế'),
   sentTitle: {

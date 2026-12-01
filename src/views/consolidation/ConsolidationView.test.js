@@ -5,13 +5,13 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '@/test/TestRouter';
 import { vnCambodiaConsolidation } from '@/data/vnCambodiaConsolidation';
-import { createInquiryMailto } from '@/features/inquiries/inquiry';
+import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
 import { sendInquiry } from '@/lib/inquiry';
 import { ConsolidationView } from './ConsolidationView.jsx';
-import { ENDPOINT } from './RouteAssessmentForm.jsx';
+import { ENDPOINT } from '@/features/route-assessment/forms.js';
 
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
-vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft') }));
+vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft'), hasEmailDraft: vi.fn(() => true) }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.setConfig({ testTimeout: 20_000 });
@@ -127,6 +127,18 @@ test('failed: the answers kept, a retry with the same key, the email draft; a 40
     company: 'Factory Co', name: '', email: 'ops@factory.example', product: 'Vietnam–Cambodia Consolidation', destination: 'Phnom Penh', volume: '2 CBM',
     requirements: [['Origin', 'Binh Duong'], ['Cargo', 'Cartons of parts'], ['Expected frequency', ''], ['WhatsApp / phone', '+84 90 123 4567']], message: '',
   });
+});
+
+test('without a commercial mailbox configured: the failure keeps the answers and offers the retry only', async () => {
+  hasEmailDraft.mockReturnValue(false);
+  sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
+  await render('en');
+  await fill();
+  await submit();
+  const alert = $('[role="alert"]');
+  assert.deepEqual([...alert.querySelectorAll('button')].map(b => b.textContent), [vnCambodiaConsolidation.en.form.failed.retry]);
+  assert.equal($('[name="origin"]').value, 'Binh Duong');
+  hasEmailDraft.mockReturnValue(true);
 });
 
 test("the server's field errors are shown at their fields, the first focused once the form is enabled again", async () => {

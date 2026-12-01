@@ -1,7 +1,7 @@
 // The Vietnam–Cambodia consolidation page (/logistics/vietnam-cambodia-consolidation): B2B less-than-truckload cargo
 // between Vietnam and Cambodia, for manufacturers, exporters, importers, traders and distributors whose recurring
 // shipments do not fill a dedicated truck. Rendered by views/consolidation/ConsolidationView.jsx; its form by
-// RouteAssessmentForm.jsx. /logistics stays the logistics capability hub and links here.
+// features/route-assessment/RouteAssessmentForm.jsx. /logistics stays the logistics capability hub and links here.
 // Operational wording is HMV's consolidator workflow and nothing more: receive, check and count, classify, consolidate,
 // pack, label and palletize where applicable, stage by trip, hand cargo and documents over to the border and partner
 // execution, follow status, confirm delivery. Not asserted: an HMV warehouse or CFS at the border, a departure

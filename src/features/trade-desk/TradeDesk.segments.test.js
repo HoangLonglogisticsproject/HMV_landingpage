@@ -19,7 +19,7 @@ import { openTradeDesk } from './open.js';
 //  7. language, close and reopen, and a failed send with its retry change neither the segment nor the page nor the key;
 //  8. nothing is added to the inquiry: the segment is read from its page.
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
-vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft') }));
+vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft'), hasEmailDraft: vi.fn(() => true) }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const EXPORT = '/products/passion-fruit';

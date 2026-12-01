@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, Check, Mail, RotateCcw } from 'lucide-react';
-import { createInquiryMailto } from '@/features/inquiries/inquiry';
-import { LIMITS, SERVICE, SHIPMENT, validateRouteAssessment } from '@/features/route-assessment/validation';
+import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
+import { FORMS } from '@/features/route-assessment/forms';
+import { LIMITS, SHIPMENT } from '@/features/route-assessment/validation';
 import { inquiryFingerprint } from '@/features/trade-desk/fingerprint';
 import { visitContext } from '@/features/trade-desk/visit';
 import { track } from '@/lib/analytics';
@@ -10,11 +11,11 @@ import { sendInquiry } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-// The route assessment form of the Vietnam–Cambodia consolidation page: POST /api/route-assessment through the inquiry
-// port (`@/lib/inquiry`), with the Trade Desk's discipline: the server's validation checked here first, one idempotency
+// The shipment form, in two configurations (FORMS): the route assessment of the Vietnam–Cambodia consolidation page
+// (POST /api/route-assessment) and the general logistics inquiry of the Contact page (POST /api/logistics-inquiry). Through the
+// inquiry port (`@/lib/inquiry`), with the Trade Desk's discipline: the server's validation checked here first, one idempotency
 // key per exact content (an exact retry reuses it), "sent" and its reference only after a 201, otherwise the answers
-// kept with a retry and an email draft. The commodity Trade Desk is untouched.
-export const ENDPOINT = '/api/route-assessment';
+// kept with a retry, and an email draft only where a commercial mailbox is configured. The commodity Trade Desk is untouched.
 const CONTACT = ['company', 'name', 'email', 'phone'];
 const REQUIRED = new Set(['origin', 'destination', 'cargo', 'volume', 'company', 'email']);
 const MULTILINE = new Set(['cargo', 'notes']);
@@ -61,8 +62,9 @@ function Field({ uid, field, copy, value, error, onChange }) {
   );
 }
 
-/** @param {{ lang: 'en' | 'vi', copy: any, source: string }} props `copy`: the page copy's `form`; `source`: the analytics source */
-export function RouteAssessmentForm({ lang, copy, source }) {
+/** @param {{ lang: 'en' | 'vi', copy: any, source: string, kind?: keyof typeof FORMS }} props `copy`: the page copy's `form`; `source`: the call to action's slug; `kind`: the form's configuration */
+export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation' }) {
+  const { service, endpoint, validate, route, trackSource } = FORMS[kind];
   const uid = useId();
   const form = useRef(null);
   // The last submission: its content fingerprint and idempotency key.
@@ -86,7 +88,7 @@ export function RouteAssessmentForm({ lang, copy, source }) {
   /** The request as it would be sent now: an exact retry keeps the key, any change takes a new one. */
   const prepare = () => {
     const { company, name, email, phone, ...shipment } = values;
-    const draft = { locale: lang, service: SERVICE.id, source, ...shipment, contact: { company, email, name, phone }, consent: { contact: consent }, context: visitContext(), website };
+    const draft = { locale: lang, service: service.id, source, ...shipment, contact: { company, email, name, phone }, consent: { contact: consent }, context: visitContext(), website };
     const fingerprint = inquiryFingerprint(draft);
     const key = submission.current?.fingerprint === fingerprint ? submission.current.key : newKey();
     submission.current = { fingerprint, key };
@@ -109,7 +111,7 @@ export function RouteAssessmentForm({ lang, copy, source }) {
     event.preventDefault();
     if (status === 'sending') return;
     const request = prepare();
-    const check = validateRouteAssessment(request);
+    const check = validate(request);
     if (!check.ok) {
       if (!showErrors(check.errors)) setStatus('failed');
       return;
@@ -117,9 +119,9 @@ export function RouteAssessmentForm({ lang, copy, source }) {
     setErrors([]);
     setStatus('sending');
     try {
-      const response = await sendInquiry(request, { url: ENDPOINT });
+      const response = await sendInquiry(request, { url: endpoint });
       if (response.status === 201 && typeof response.body.reference === 'string') {
-        track('generate_lead', { product: SERVICE.id, locale: lang, route: 'route_assessment' });
+        track('generate_lead', { product: service.id, locale: lang, route, ...(trackSource && { source }) });
         setReference(response.body.reference);
         setStatus('sent');
         return;
@@ -142,7 +144,8 @@ export function RouteAssessmentForm({ lang, copy, source }) {
     const { company, name, email, phone, origin, destination, cargo, volume, frequency, notes } = values;
     // The helper leaves out empty values.
     const requirements = [['Origin', origin], ['Cargo', cargo], ['Expected frequency', frequency], ['WhatsApp / phone', phone]];
-    window.location.assign(createInquiryMailto({ company, name, email, product: SERVICE.name, destination, volume, requirements, message: notes }));
+    const draft = createInquiryMailto({ company, name, email, product: service.name, destination, volume, requirements, message: notes });
+    if (draft) window.location.assign(draft);
   };
 
   const restart = () => {
@@ -219,10 +222,12 @@ export function RouteAssessmentForm({ lang, copy, source }) {
               <RotateCcw className="size-4" aria-hidden="true" />
               {copy.failed.retry}
             </button>
-            <button type="button" onClick={mailto} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
-              <Mail className="size-4" aria-hidden="true" />
-              {copy.failed.email}
-            </button>
+            {hasEmailDraft() && (
+              <button type="button" onClick={mailto} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
+                <Mail className="size-4" aria-hidden="true" />
+                {copy.failed.email}
+              </button>
+            )}
           </div>
         </div>
       )}

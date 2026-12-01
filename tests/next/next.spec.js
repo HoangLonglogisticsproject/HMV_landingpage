@@ -51,8 +51,8 @@ const COPY = [
   { path: '/vi', h1: 'Bám rễ từ đất lành.Vươn tầm ra thế giới.', title: 'Nguồn hàng nông sản Việt Nam & chuỗi cung ứng cho khách hàng B2B | HMV Global' },
   { path: '/about', h1: 'About HMV', title: 'About HMV | HMV Global' },
   { path: '/vi/about', h1: 'Về HMV', title: 'Về HMV | HMV Global' },
-  { path: '/contact', h1: 'Partner with us', title: 'Partner with us | HMV Global' },
-  { path: '/vi/contact', h1: 'Kết nối hợp tác', title: 'Kết nối hợp tác | HMV Global' },
+  { path: '/contact', h1: 'Your next trade starts here.', title: 'Contact – Agricultural Trading & Logistics Inquiries | HMV Global' },
+  { path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', title: 'Liên hệ – Thu mua nông sản và Logistics | HMV Global' },
   { path: '/vi/supply-chain', h1: 'Chuỗi cung ứng', title: 'Thực thi chuỗi cung ứng nông sản từ Việt Nam | HMV Global' },
   { path: '/vi/san-pham/hat-dieu', h1: 'Hạt điều', title: 'Hạt điều Việt Nam cho nhu cầu thu mua B2B | HMV Global' },
   { path: '/products/nuts', h1: 'Cashew nuts', title: 'Vietnam Cashew Nuts Sourcing for Wholesale Buyers | HMV Global' },
@@ -288,7 +288,7 @@ test('robots.txt allows crawling and points to the sitemap', async ({ request })
 test('home pages carry Organization and WebSite structured data with confirmed facts only', async ({ request }) => {
   for (const path of ['/', '/vi']) {
     const [org, site] = head(await (await request.get(path)).text()).jsonLd['@graph'];
-    expect(Object.keys(org).sort(), path).toEqual(['@id', '@type', 'alternateName', 'logo', 'name', 'url']);
+    expect(Object.keys(org).sort(), path).toEqual(['@id', '@type', 'address', 'alternateName', 'legalName', 'location', 'logo', 'name', 'taxID', 'url']);
     expect(site, path).toMatchObject({ '@type': 'WebSite', url: 'https://www.hmv-global.com', publisher: { '@id': org['@id'] } });
   }
 });

@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   Award,
   Maximize2,
-  Mail,
   ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -443,7 +442,7 @@ function LogisticsCta({ vi }) {
             </h3>
             <p>
               {vi
-                ? 'Đội ngũ chuyên viên chứng chỉ IMDG/IATA và điều vận đường bộ của HMV Global sẵn sàng phản hồi giải pháp vận hành tối ưu trong vòng 2 giờ.'
+                ? 'Đội ngũ chuyên viên chứng chỉ IMDG/IATA và điều vận đường bộ của HMV Global sẵn sàng trao đổi giải pháp vận hành phù hợp.'
                 : 'HMV Global’s certified IMDG/IATA dangerous goods specialists and cross-border transport dispatchers are on standby.'}
             </p>
           </div>
@@ -455,12 +454,6 @@ function LogisticsCta({ vi }) {
                   : 'Discuss Operational Requirements'}
                 <ArrowUpRight size={17} style={{ marginLeft: 6 }} />
               </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <a href="mailto:vannguyen@hmvglobal.com">
-                <Mail size={16} style={{ marginRight: 6 }} />
-                vannguyen@hmvglobal.com
-              </a>
             </Button>
           </div>
         </div>

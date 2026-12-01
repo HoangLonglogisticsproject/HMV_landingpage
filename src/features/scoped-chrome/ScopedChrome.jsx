@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { address } from '@/data/hmv';
+import { companyFacts } from '@/data/companyFacts';
 
 // The chrome of the pages outside SiteShell: the page-scoped cassava pages (views/products/CassavaScoped) and the
 // Korean market page (views/tapioca-market). The site navigation and footer link to pages in English and Vietnamese
@@ -42,7 +42,7 @@ export function ScopedFooter({ addressLabel }) {
       <div className="content-width">
         <p className="pf-row">
           <MapPin size={16} />
-          {addressLabel} · {address}
+          {addressLabel} · {companyFacts.operatingOffice.address.en}
         </p>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} HMV Global</span>

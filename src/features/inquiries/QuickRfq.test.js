@@ -5,7 +5,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sendInquiry } from '@/lib/inquiry';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open';
-import { createInquiryMailto } from './inquiry';
+import { createInquiryMailto, hasEmailDraft } from './inquiry';
 import { QuickRfq } from './QuickRfq.jsx';
 import { HomeQuickRfq } from './HomeQuickRfq.jsx';
 import { FOCUS_QUICK_RFQ, focusQuickRfq } from './focus.js';
@@ -14,7 +14,7 @@ import { quickRfqCopy } from './quickRfqCopy.js';
 // The inquiry port is the only I/O: each test decides what the API answers.
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
 // The email draft fallback: recorded, and a hash link so jsdom does not try to navigate.
-vi.mock('./inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft') }));
+vi.mock('./inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft'), hasEmailDraft: vi.fn(() => true) }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const ACCEPTED = { status: 201, body: { reference: 'HMV-2026-ABC123' } };
@@ -314,6 +314,22 @@ test('failed delivery: the details stay, nothing is claimed, "Try again" is the 
   }]]);
   assert.deepEqual(assign.mock.calls, [['#email-draft']]);
   vi.unstubAllGlobals();
+});
+
+test('without a commercial mailbox configured: the failure offers the retry only, never an email draft', async () => {
+  hasEmailDraft.mockReturnValue(false);
+  sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
+  await render();
+  await toContact();
+  await fillContact();
+  await send();
+  const alert = container.querySelector('[role="alert"]');
+  assert.equal(alert.querySelector('p').textContent, 'Your inquiry could not be sent. Your information has been retained. Please try again.');
+  assert.doesNotMatch(container.textContent, /by email/);
+  assert.ok(button('Try again'));
+  assert.equal(createInquiryMailto.mock.calls.length, 0);
+  assert.equal(field('contact.company').value, 'Example Foods B.V.');
+  hasEmailDraft.mockReturnValue(true);
 });
 
 test('the email draft keeps the optional name, phone and notes the buyer gave', async () => {

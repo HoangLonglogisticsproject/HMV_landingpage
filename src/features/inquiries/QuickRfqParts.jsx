@@ -162,8 +162,8 @@ export function ContactStep({ c, lang, id, error, values, summary, more, status,
       </div>
       {status === 'failed' && (
         <div id={id('failed')} tabIndex={-1} role="alert" className={`grid justify-items-start gap-1 rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-sm text-ink outline-none ${wide}`}>
-          <p>{c.failed}</p>
-          <button type="button" className={TEXT_BUTTON} onClick={onMailto}>{c.mailto}</button>
+          <p>{onMailto ? c.failed : c.failedRetry}</p>
+          {onMailto && <button type="button" className={TEXT_BUTTON} onClick={onMailto}>{c.mailto}</button>}
         </div>
       )}
       <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${wide}`}>

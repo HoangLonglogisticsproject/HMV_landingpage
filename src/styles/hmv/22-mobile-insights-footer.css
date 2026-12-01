@@ -267,6 +267,33 @@
 }
 
 .premium-footer nav a:hover,
+.pf-row>svg {
+  flex: none;
+  margin-top: 3px
+}
+
+.pf-legal {
+  margin-bottom: 14px;
+  line-height: 1.5
+}
+
+.pf-row strong,
+.pf-legal strong {
+  font-weight: 600;
+  color: var(--ink)
+}
+
+.premium-footer .pf-management {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted-foreground)
+}
+
+.premium-footer .pf-management a {
+  font-size: 12px
+}
+
 .pf-row:hover {
   color: var(--ocean-blue)
 }

@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { followUpChannels } from './channels.js';
+import { commercialEmail, followUpChannels } from './channels.js';
 
 const all = { whatsapp: '+84 909 000 000', zalo: 'https://zalo.me/0909000000', email: 'sales@hmv.example' };
 const sent = { reference: 'HMV-2026-7KQ4XM', subject: 'Dried Cassava Chips' };
@@ -43,4 +43,13 @@ test('email: a mailbox with URL-reserved characters is refused; subject and body
   assert.equal(new URLSearchParams(url.search).get('subject'), 'HMV-2026-7KQ4XM — Spices & herbs #1?');
   assert.equal(new URLSearchParams(url.search).get('body'), 'Hello HMV, I submitted inquiry HMV-2026-7KQ4XM regarding Spices & herbs #1?.');
   assert.equal(url.hash, '');
+});
+
+test('a placeholder or retired-domain mailbox is no channel; a plain mailbox is', () => {
+  for (const email of ['sales@example.com', 'sales@mail.example.org', 'sales@hmv.invalid', 'sales@localhost', 'sales@hmvglobal.com', 'SALES@HMVGLOBAL.COM']) {
+    assert.equal(commercialEmail(email), '', email);
+    assert.deepEqual(followUpChannels({ email }, { lang: 'en', ...sent }), [], email);
+  }
+  assert.equal(commercialEmail(' sales@hmv-global.com '), 'sales@hmv-global.com');
+  assert.equal(commercialEmail(undefined), '');
 });

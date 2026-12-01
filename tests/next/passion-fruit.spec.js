@@ -162,7 +162,7 @@ test('export: the Quick RFQ is the one form, fixed to passion fruit; its inquiry
   expect(Object.keys(posted[0]).sort()).toEqual(['application', 'consent', 'contact', 'context', 'destination', 'idempotencyKey', 'locale', 'notes', 'product', 'requirements', 'transport', 'volume', 'website']);
 });
 
-test('export: a refused inquiry says so and offers the email draft; nothing claims it was sent', async ({ page }) => {
+test('export: a refused inquiry says so and offers the retry (no email draft without a configured commercial mailbox); nothing claims it was sent', async ({ page }) => {
   await page.route('**/api/inquiry', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' }));
   await page.goto('/products/passion-fruit', { waitUntil: 'networkidle' });
   const form = page.locator('section#rfq form');
@@ -173,8 +173,9 @@ test('export: a refused inquiry says so and offers the email draft; nothing clai
   await form.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
   await form.getByLabel('HMV may contact me about this inquiry.').check();
   await form.getByRole('button', { name: 'Send Request' }).click();
-  await expect(form.getByRole('alert')).toContainText('We could not send your request');
-  await expect(form.getByRole('button', { name: 'Send by email instead' })).toBeVisible();
+  await expect(form.getByRole('alert')).toContainText('Your inquiry could not be sent. Your information has been retained. Please try again.');
+  await expect(form.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(form.getByRole('button', { name: 'Send by email instead' })).toHaveCount(0);
   await expect(page.locator('section#rfq')).not.toContainText(/request received/i);
 });
 

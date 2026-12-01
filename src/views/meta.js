@@ -3,6 +3,7 @@
 // DetailLayout also use them as their visible heading and lead; Supply Chain, Trade Solutions and product pages
 // keep their nav label or product name as the heading, since their titles target buyer search intent.
 import { baseUrl, copy } from '@/data/hmv';
+import { companyFacts } from '@/data/companyFacts';
 import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passionFruitPages';
 import { productPages } from '@/data/productPages';
 import { privacyCopy } from '@/data/privacy';
@@ -31,7 +32,18 @@ export const aboutMeta = (lang, state) =>
       }
     : { title: copy[lang].about, description: '' };
 
-export const contactMeta = lang => ({ title: copy[lang].contact, description: copy[lang].contactText });
+// The brand is appended once by pageMetadata (one ' | HMV Global' suffix, decision D-06), so the title carries the page's own words.
+const CONTACT = {
+  en: {
+    title: 'Contact – Agricultural Trading & Logistics Inquiries',
+    description: 'Contact HMV Global: send an agricultural sourcing inquiry or a logistics shipment inquiry and our commercial team will review it with you.',
+  },
+  vi: {
+    title: 'Liên hệ – Thu mua nông sản và Logistics',
+    description: 'Liên hệ HMV Global: gửi yêu cầu thu mua nông sản hoặc yêu cầu vận chuyển logistics, đội ngũ thương mại sẽ xem xét và trao đổi cùng bạn.',
+  },
+};
+export const contactMeta = lang => CONTACT[lang];
 const SUPPLY_CHAIN = {
   en: {
     title: 'Agricultural Supply Chain Execution from Vietnam',
@@ -122,16 +134,26 @@ export const articleMeta = (lang, { status, article }) =>
     ? { title: article.metaTitle, description: article.description }
     : { title: articleCopy[lang].status[status]?.[0] || 'EcoNews', description: '' };
 
-// Structured data holds only facts outside the D-12 review (fact register: SEO spec §8). No people or titles, phone
-// numbers, emails, postal address, certifications, facilities or testimonials until HMV confirms them; the visible
-// pages are corrected first, and this follows them.
+// Structured data holds only the owner-approved facts of the register (data/companyFacts.js): the legal name, the brand,
+// the website, the tax ID and the two addresses (the registered one as `address`, the operating office as `location`). No
+// people or titles, no phone number or mailbox (the management contact is not a sales ContactPoint), no certifications,
+// ratings, social profiles, facilities or testimonials. An Article's publisher is the core of it (no addresses repeated).
+const { legalName, brand, taxId, operatingOffice, registeredAddress } = companyFacts;
 const ORGANIZATION = {
   '@type': 'Organization',
   '@id': `${baseUrl}/#organization`,
-  name: 'HMV Global Co., LTD',
-  alternateName: 'HMV Global',
+  name: legalName.en,
+  alternateName: brand,
   url: baseUrl,
   logo: `${baseUrl}/favicon.png`,
+};
+const postal = address => ({ '@type': 'PostalAddress', ...address });
+const ORGANIZATION_FACTS = {
+  ...ORGANIZATION,
+  legalName: legalName.en,
+  taxID: taxId,
+  address: postal(registeredAddress.structured),
+  location: { '@type': 'Place', name: 'Operating office', address: postal(operatingOffice.structured) },
 };
 
 /** JSON-LD as a string that is safe inside <script>. */
@@ -141,7 +163,7 @@ const jsonLd = data => JSON.stringify({ '@context': 'https://schema.org', ...dat
 export const siteJsonLd = () =>
   jsonLd({
     '@graph': [
-      ORGANIZATION,
+      ORGANIZATION_FACTS,
       { '@type': 'WebSite', '@id': `${baseUrl}/#website`, name: 'HMV Global', url: baseUrl, inLanguage: ['en', 'vi'], publisher: { '@id': ORGANIZATION['@id'] } },
     ],
   });

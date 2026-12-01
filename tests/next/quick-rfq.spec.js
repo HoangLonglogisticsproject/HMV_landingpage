@@ -102,7 +102,7 @@ test('accepted: one inquiry through /api/inquiry with the visit, the reference o
   await expect(form(page).getByLabel('Product', { exact: true })).toHaveValue('');
 });
 
-test('failed delivery: nothing is claimed, the details stay, the retry reuses the key and the email draft is only a fallback', async ({ page }) => {
+test('failed delivery: nothing is claimed, the details stay, the retry reuses the key and no email draft is offered without a commercial mailbox', async ({ page }) => {
   const keys = [];
   let accept = false;
   await page.route('**/api/inquiry', async route => {
@@ -115,11 +115,11 @@ test('failed delivery: nothing is claimed, the details stay, the retry reuses th
   await expect(rfq(page).getByRole('button', { name: 'Send by email instead' })).toHaveCount(0);
   await form(page).getByRole('button', { name: 'Send Request' }).click();
 
-  await expect(form(page).getByRole('alert')).toContainText('We could not send your request');
+  await expect(form(page).getByRole('alert')).toContainText('Your inquiry could not be sent. Your information has been retained. Please try again.');
   await expect(form(page).getByRole('alert')).toBeFocused();
   await expect(rfq(page)).not.toContainText(/Request received|HMV-2026/);
   await expect(form(page).getByLabel('Company', { exact: true })).toHaveValue('Example Foods B.V.');
-  await expect(form(page).getByRole('button', { name: 'Send by email instead' })).toBeVisible();
+  await expect(form(page).getByRole('button', { name: 'Send by email instead' })).toHaveCount(0);
   expect((await dataLayer(page)).map(e => e.event)).not.toContain('generate_lead');
 
   accept = true;

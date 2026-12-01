@@ -4,7 +4,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../features/route-assessment/fixtures/assessment.js';
 import { validateInquiry } from '../../features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from './service.js';
-import { createRouteAssessmentService } from './route-assessment.js';
+import { createGeneralLogisticsService, createRouteAssessmentService } from './route-assessment.js';
 import { emptyBrief, toInquiry } from '../../features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from './adapters.js';
 import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from './telegram.js';
@@ -449,6 +449,38 @@ test('a stored Trade Desk lead is announced once in the agricultural channel: re
     `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
   ].join('\n'));
   for (const private_ of ['buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!body.text.includes(private_), private_);
+});
+
+const generalLogistics = () => ({ ...route(), service: 'general-logistics-inquiry', source: 'contact_logistics', destination: 'Rotterdam, Netherlands', idempotencyKey: '5a5a5a5a-1111-4222-8333-444444444444' });
+
+test('a general logistics inquiry: the logistics sheet with its own Service, the logistics channel, nothing in the agricultural sheet', async () => {
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data);
+  const result = await createGeneralLogisticsService(sheet, { now })(generalLogistics());
+  assert.equal(result.status, 'accepted');
+  assert.equal(data[LEADS.id][LEADS.tab].length, 1);
+  const rows = data[CONSOL.id][CONSOL.tab];
+  assert.equal(rows.length, 2);
+  const columns = { Service: 'General Logistics Inquiry', Reference: result.reference, Destination: 'Rotterdam, Netherlands', Cargo: 'Electronic components', Company: 'Factory Co', 'CTA Source': 'contact_logistics' };
+  for (const [name, value] of Object.entries(columns)) assert.equal(cell(rows, CONSOL_HEADER, name), value, name);
+  assert.equal(JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload')).service.id, 'general-logistics-inquiry');
+  assert.equal(bot.sent.length, 1);
+  assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
+  assert.match(bot.sent[0].body.text, new RegExp(`^New logistics lead ${result.reference}\\nService: General Logistics Inquiry\\nCompany: Factory Co\\nDestination: Rotterdam, Netherlands\\n`));
+  // A retry of the same inquiry adds no row and no second notification; a route assessment keeps its own service name.
+  assert.deepEqual(await createGeneralLogisticsService(sheet, { now })(generalLogistics()), result);
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
+  assert.equal(bot.sent.length, 1);
+  assert.equal((await createRouteAssessmentService(sheet, { now })(route())).status, 'accepted');
+  assert.equal(cell(data[CONSOL.id][CONSOL.tab], CONSOL_HEADER, 'Service', 2), 'Vietnam–Cambodia Consolidation');
+});
+
+test('a general logistics inquiry whose Telegram notification fails is still stored and accepted', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const { adapter: sheet } = notifying(data, telegram({ status: 500 }));
+  assert.equal((await createGeneralLogisticsService(sheet, { now })(generalLogistics())).status, 'accepted');
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
 });
 
 test('a Quick RFQ lead goes to the agricultural sheet and channel; a route assessment to the Consol sheet and channel', async () => {
