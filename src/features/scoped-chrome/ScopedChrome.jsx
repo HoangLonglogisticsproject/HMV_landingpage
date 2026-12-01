@@ -35,7 +35,7 @@ export function ScopedHeader({ nav, languages, children }) {
   );
 }
 
-/** The headquarters address, after `addressLabel` (본사, 总部), and the copyright line. */
+/** The operating office address (the register's), after `addressLabel` (办公地址, 업무 사무소), and the copyright line. */
 export function ScopedFooter({ addressLabel }) {
   return (
     <footer className="site-footer premium-footer scoped-footer">

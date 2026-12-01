@@ -45,10 +45,13 @@ test('no script calls itself, directly or through another script, and every npm 
   for (const name of Object.keys(scripts)) assert.ok(!reaches(name).has(name), `${name} reaches itself`);
 });
 
-test('the end-to-end commands build Next.js and run the Next.js Playwright configurations, all of which exist', () => {
-  assert.match(scripts['test:e2e'], /^npm run build && playwright test -c playwright\.next\.config\.js$/);
+test('the end-to-end commands build Next.js (without the commercial channels) and run the Next.js Playwright configurations, all of which exist', () => {
+  assert.match(scripts['test:e2e'], /^node scripts\/build-for-e2e\.mjs && playwright test -c playwright\.next\.config\.js$/);
   assert.match(scripts['test:e2e:cms'], /playwright\.next-cms\.config\.js.*playwright\.next-cms-stale\.config\.js/);
-  assert.match(scripts['test:visual'], /^npm run build && playwright test -c playwright\.next-visual\.config\.js$/);
+  assert.match(scripts['test:visual'], /^node scripts\/build-for-e2e\.mjs && playwright test -c playwright\.next-visual\.config\.js$/);
+  // Only the test builds clear the channels: the production build is the plain `next build`.
+  assert.equal(scripts.build, 'next build');
+  assert.ok(existsSync(path.join(root, 'scripts/build-for-e2e.mjs')));
   for (const file of ['playwright.config.js', 'playwright.base.js', 'playwright.next.config.js', 'playwright.next-cms.config.js', 'playwright.next-cms-stale.config.js', 'playwright.next-visual.config.js'])
     assert.ok(existsSync(path.join(root, file)), file);
   // The default configuration is the Next.js suite, so `npx playwright test` needs no flag.

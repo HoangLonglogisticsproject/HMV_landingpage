@@ -168,3 +168,38 @@ test('general logistics endpoint: 201 with a reference, 400 with its fields, 409
   const wrong = await existing.POST(assessmentPost({ ...request, idempotencyKey: 'another-key-0003' }));
   assert.deepEqual([wrong.status, await wrong.json()], [400, { error: 'invalid', fields: ['service'] }]);
 });
+
+test('general logistics endpoint: webhook, sheets+webhook and cms answer 503 and call nothing; /api/inquiry and /api/route-assessment keep those modes', async () => {
+  const { assessment } = await import('../../features/route-assessment/fixtures/assessment.js');
+  const logistics = { ...assessment, service: 'general-logistics-inquiry', destination: 'Rotterdam, Netherlands' };
+  const sheetsEnv = {
+    GOOGLE_SHEETS_CLIENT_EMAIL: 'hmv-leads@hmv-test.iam.gserviceaccount.com',
+    GOOGLE_SHEETS_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n',
+    GOOGLE_SHEETS_LEADS_ID: 'a'.repeat(44),
+    GOOGLE_SHEETS_LEADS_TAB: 'Leads',
+    GOOGLE_SHEETS_CONSOL_ID: 'b'.repeat(44),
+    GOOGLE_SHEETS_CONSOL_TAB: 'Leads',
+  };
+  const modes = {
+    webhook: { INQUIRY_DELIVERY: 'webhook', INQUIRY_WEBHOOK_URL: 'https://n8n.example/webhook/x' },
+    'sheets+webhook': { INQUIRY_DELIVERY: 'sheets+webhook', INQUIRY_WEBHOOK_URL: 'https://n8n.example/webhook/x', ...sheetsEnv },
+    cms: { INQUIRY_DELIVERY: 'cms', CMS_INQUIRY_URL: 'https://cms.example/api/v1/integrations/trade-inquiries', CMS_INQUIRY_SECRET: 'x'.repeat(32) },
+  };
+  for (const [mode, env] of Object.entries(modes)) {
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ reference: 'HMV-2026-7KQ4XM' }) }));
+    vi.stubGlobal('fetch', fetchImpl);
+    const blocked = await (await logisticsRoute(env)).POST(logisticsPost(logistics));
+    assert.deepEqual([mode, blocked.status, await blocked.json()], [mode, 503, { error: 'unavailable' }]);
+    assert.equal(fetchImpl.mock.calls.length, 0, `${mode}: nothing is sent to the webhook, the CMS or Google`);
+    // Invalid input is still a 400, before any delivery question.
+    assert.equal((await (await logisticsRoute(env)).POST(logisticsPost({ ...logistics, cargo: '' }))).status, 400);
+    vi.unstubAllEnvs();
+  }
+  // The webhook still takes a route assessment and a commodity inquiry: those endpoints are unchanged.
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200 })));
+  const webhook = modes.webhook;
+  assert.equal((await (await assessmentRoute(webhook)).POST(assessmentPost(assessment))).status, 201);
+  vi.unstubAllEnvs();
+  assert.equal((await (await route(webhook)).POST(post(inquiry))).status, 201);
+  vi.unstubAllGlobals();
+});

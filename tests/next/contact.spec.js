@@ -182,3 +182,19 @@ test('the footer states the corporate facts and maps the operating office; the l
   await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0);
   await expect(page.locator('main a[href="/contact?service=logistics"]').first()).toBeVisible();
 });
+
+// No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates, then refuses; it takes
+// the logistics service only, never the consolidation's.
+test('the real general logistics endpoint: 400 for an invalid or mismatched request, 503 for a valid one without delivery', async ({ request }) => {
+  const valid = {
+    idempotencyKey: '3b1f6a9e-7c2d-4e85-9a40-1d2c3b4a5f60', locale: 'en', service: 'general-logistics-inquiry', source: 'contact_logistics',
+    origin: 'Binh Duong, Vietnam', destination: 'Rotterdam, Netherlands', cargo: 'Cartons', volume: '3 CBM',
+    contact: { company: 'Example Co', email: 'ops@example.com' }, consent: { contact: true },
+  };
+  const bad = await request.post('/api/logistics-inquiry', { data: { service: 'general-logistics-inquiry' } });
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).fields).toEqual(expect.arrayContaining(['origin', 'contact.email', 'consent.contact']));
+  const mismatched = await request.post('/api/logistics-inquiry', { data: { ...valid, service: 'vietnam-cambodia-consolidation' } });
+  expect([mismatched.status(), (await mismatched.json()).fields]).toEqual([400, ['service']]);
+  expect((await request.post('/api/logistics-inquiry', { data: valid })).status()).toBe(503);
+});

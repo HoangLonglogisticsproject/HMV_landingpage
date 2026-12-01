@@ -10,9 +10,9 @@
     "lint": "eslint . && node scripts/check-boundaries.js && node scripts/check-css-entry.js && node scripts/check-protected-assets.js",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:e2e": "npm run build && playwright test -c playwright.next.config.js",
+    "test:e2e": "node scripts/build-for-e2e.mjs && playwright test -c playwright.next.config.js",
     "test:e2e:cms": "playwright test -c playwright.next-cms.config.js && playwright test -c playwright.next-cms-stale.config.js",
-    "test:visual": "npm run build && playwright test -c playwright.next-visual.config.js",
+    "test:visual": "node scripts/build-for-e2e.mjs && playwright test -c playwright.next-visual.config.js",
     "hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {

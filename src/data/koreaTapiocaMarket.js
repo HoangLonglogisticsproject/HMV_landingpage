@@ -169,7 +169,7 @@ export const koreaTapiocaMarket = {
     primary: { label: '타피오카 칩 공급 페이지 보기', href: '/ko/tapioca-chips' },
     secondary: { label: '실제 공급 근거 보기', href: '/ko/tapioca-chips#supply-evidence' },
   },
-  footer: { address: '본사' },
+  footer: { address: '업무 사무소' },
   // `label`: how the page names the source (KRX 공시 is the filing company's own disclosure, not a government source).
   sources: {
     'krx-changhae-2026q1': {

@@ -1,4 +1,5 @@
 import { GENERAL_LOGISTICS, SERVICE, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation';
+import { deliveryAdapterFromEnv } from './adapters';
 import { createInquiryService } from './service';
 
 // Shipment inquiries of two services: the Vietnam–Cambodia consolidation route assessment behind POST /api/route-assessment
@@ -48,6 +49,18 @@ const generalLogisticsRecord = shipmentRecord(GENERAL_LOGISTICS);
  */
 const shipmentService = (validate, record) => (adapter, options = {}) =>
   createInquiryService({ ...options, adapter: adapter?.name === 'cms' ? null : adapter, validate, record });
+
+/**
+ * The delivery modes (INQUIRY_DELIVERY) that may carry a general logistics inquiry: the direct Google Sheets delivery, and the
+ * local `log` mode (which deliveryAdapterFromEnv refuses in production). The webhook of the retired n8n workflow routes by
+ * `service.id` and would send this service to the agricultural pipeline, and the CMS takes commodity inquiries only: with
+ * any other mode the endpoint has no adapter and answers 503 (fail closed), never an incorrect CRM. The mode is read from the
+ * configuration, not from the adapter's name: `sheets+webhook` builds a failover adapter that is also named `sheets`.
+ */
+const LOGISTICS_MODES = new Set(['sheets', 'log']);
+
+/** The adapter of the general logistics endpoint for `env`, or null (503) when its delivery mode may not carry it. */
+export const logisticsAdapterFromEnv = env => (LOGISTICS_MODES.has(env.INQUIRY_DELIVERY) ? deliveryAdapterFromEnv(env) : null);
 
 export const createRouteAssessmentService = shipmentService(validateRouteAssessment, routeAssessmentRecord);
 export const createGeneralLogisticsService = shipmentService(validateGeneralLogistics, generalLogisticsRecord);

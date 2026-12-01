@@ -13,10 +13,6 @@ if (/(^|\.)hmv-global\.com$/i.test(new URL(baseURL).hostname)) {
   throw new Error(`Preview tests must not run against production (${baseURL}).`);
 }
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
-// The local build is made without commercial channels (NEXT_PUBLIC_* is inlined at build time): the specs expect no email draft and
-// no follow-up links. A shell that exports one would change what they assert, so it is refused rather than silently tested.
-const CHANNELS = ['NEXT_PUBLIC_HMV_SALES_EMAIL', 'NEXT_PUBLIC_HMV_WHATSAPP', 'NEXT_PUBLIC_HMV_ZALO_URL'].filter(name => process.env[name]);
-if (!target && CHANNELS.length) throw new Error(`Unset ${CHANNELS.join(', ')} before the local E2E build: the specs expect a site without commercial channels.`);
 
 // Specs scoped by file name (playwright.base.js), and *.local-build.spec.js reads this machine's .next build or
 // `next start` headers, so it is not collected against a hosted preview.
