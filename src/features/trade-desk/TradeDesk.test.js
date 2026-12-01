@@ -13,7 +13,7 @@ import { openTradeDesk } from './open.js';
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
 // The email draft fallback: recorded, and a hash link so jsdom does not try to navigate.
 vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft'), hasEmailDraft: vi.fn(() => true) }));
-const CHANNELS = { whatsapp: '+84 909 000 000', zalo: 'https://zalo.me/0909000000', email: 'sales@hmv.example' };
+const CHANNELS = { whatsapp: '+84 909 000 000', zalo: 'https://zalo.me/0909000000', email: 'sales@hmv-sales.com' };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root, container;

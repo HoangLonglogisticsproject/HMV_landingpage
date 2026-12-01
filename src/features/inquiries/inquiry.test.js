@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 test('no commercial mailbox configured: no draft is offered and no mailto: URL exists, the management mailbox is no fallback', () => {
-  for (const value of [undefined, '', '  ', 'not-an-email', 'sales@example.com', 'sales@hmvglobal.com', 'x@localhost', 'a?bcc=b@c.de@hmv-sales.com']) {
+  for (const value of [undefined, '', '  ', 'not-an-email', 'sales@example.com', 'sales@hmv.example', 'sales@hmv.test', 'sales@hmvglobal.com', 'x@localhost', 'a?bcc=b@c.de@hmv-sales.com']) {
     contactChannels.email = value;
     assert.equal(hasEmailDraft(), false, String(value));
     assert.equal(createInquiryMailto(buyer), null, String(value));

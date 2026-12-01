@@ -8,8 +8,9 @@ const ZALO = /^https:\/\/(oa\.)?zalo\.me\/[\w./-]+$/;
 // A plain mailbox only: characters with a meaning in a URL (# ? & % / …) are refused, not escaped into a link that
 // might address another mailbox.
 const EMAIL = /^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
-// Placeholder domains (RFC 2606) and the unapproved mailboxes of the old hmvglobal.com domain are never a commercial channel.
-const PLACEHOLDER = /@(?:[\w-]+\.)*(?:example\.(?:com|org|net)|[\w-]+\.invalid|localhost|hmvglobal\.com)$/i;
+// Placeholder domains and reserved suffixes (RFC 2606: example, test, invalid, localhost) and the unapproved mailboxes of the old
+// hmvglobal.com domain are never a commercial channel.
+const PLACEHOLDER = /@(?:[\w-]+\.)*(?:example(?:\.(?:com|org|net))?|test|invalid|localhost|hmvglobal\.com)$/i;
 
 /** The mailbox when it is a well-formed, non-placeholder address (the commercial mailbox the owner configured), else ''. */
 export const commercialEmail = value => {

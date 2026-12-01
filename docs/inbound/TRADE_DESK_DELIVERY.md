@@ -523,7 +523,7 @@ The Contact page's Logistics Solutions lane posts to `POST /api/logistics-inquir
 same HTTP handling, validation primitives, idempotency, delivery adapter and Telegram notifier as the route assessment, with
 the server's own service `{ id: "general-logistics-inquiry", name: "General Logistics Inquiry" }` (a request naming another
 service, including the consolidation's, is refused with a 400 on `service`; `/api/route-assessment` refuses this one). No origin or
-destination country is assumed. In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
+destination country is assumed. **With `INQUIRY_DELIVERY=sheets` (the production mode) nothing else is needed. With the transitional `webhook` or `sheets+webhook` mode, n8n's switch (`service.id === "vietnam-cambodia-consolidation"`) would send a `general-logistics-inquiry` record to the agricultural branch: change the rule to "the record has a `service`" (it is the logistics pipeline's mark, as in `sheets.js`) before using a webhook for it.** In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
 column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `src/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.

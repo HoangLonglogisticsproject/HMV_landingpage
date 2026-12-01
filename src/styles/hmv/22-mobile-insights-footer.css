@@ -267,6 +267,10 @@
 }
 
 .premium-footer nav a:hover,
+.pf-row:hover {
+  color: var(--ocean-blue)
+}
+
 .pf-row>svg {
   flex: none;
   margin-top: 3px
@@ -292,10 +296,6 @@
 
 .premium-footer .pf-management a {
   font-size: 12px
-}
-
-.pf-row:hover {
-  color: var(--ocean-blue)
 }
 
 .pf-map iframe {
