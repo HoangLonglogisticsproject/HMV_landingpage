@@ -415,33 +415,24 @@ function LogisticsComplianceCard({ vi }) {
           <Truck size={14} />
           <span>
             {vi
-              ? 'NĂNG LỰC LOGISTICS & VẬN TẢI QUỐC TẾ'
-              : 'SPECIALIZED LOGISTICS & GLOBAL FREIGHT'}
+              ? 'LOGISTICS · HẢI QUAN · THƯƠNG MẠI QUỐC TẾ'
+              : 'LOGISTICS · CUSTOMS · INTERNATIONAL TRADE'}
           </span>
         </div>
         <h3>
           {vi
-            ? 'Logistics Chuyên Biệt: Hàng Nguy Hiểm, Vận Tải Xuyên Biên Giới & Mạng Lưới Đại Lý Toàn Cầu'
-            : 'Specialized Logistics: Dangerous Goods, Cross-Border Corridors & Global Agency Network'}
+            ? 'Logistics hỗ trợ chuỗi cung ứng và thương mại quốc tế'
+            : 'Logistics that supports the supply chain and international trade'}
         </h3>
         <p>
           {vi
-            ? 'Trong quá trình thực thi chuỗi cung ứng, HMV Global phối hợp toàn diện các khâu vận hành: chuyên môn sâu về hàng hóa chất & hàng nguy hiểm (DG Air/Sea, Special Cargoes, General Cargoes), hành lang vận tải xuyên biên giới Việt Nam – Campuchia, xử lý đại lý nội địa và kết nối toàn cầu qua mạng lưới JC Trans.'
-            : 'Within its supply-chain execution, HMV Global coordinates mission-critical operational steps: deep expertise in Dangerous Goods & Chemicals (DG Air/Sea, Special Cargoes, General Cargoes), cross-border Vietnam – Cambodia corridors, local agency handling and verified JC Trans global network coverage.'}
+            ? 'HMV Global kết hợp chuyên môn hải quan, điều phối giao nhận tại cảng và kinh nghiệm thương mại để hỗ trợ chuỗi cung ứng nông sản và các lô hàng xuyên biên giới. Nhu cầu, trách nhiệm và phương án giao nhận được đánh giá theo từng yêu cầu.'
+            : 'HMV Global combines customs knowledge, port coordination and commercial experience to support agricultural supply chains and cross-border shipments. Requirements, responsibilities and delivery options are assessed for each inquiry.'}
         </p>
         <div className="compliance-trust-tags">
-          <span>
-            {vi
-              ? 'Hàng nguy hiểm DG Air & Sea'
-              : 'Dangerous Goods — Air & Sea'}
-          </span>
-          <span>
-            {vi
-              ? 'Xuyên biên giới VN – Campuchia'
-              : 'Cross-Border VN – Cambodia'}
-          </span>
-          <span>{vi ? 'Đại lý nội địa' : 'Local Agency'}</span>
-          <span>{vi ? 'Mạng lưới JC Trans' : 'JC Trans Network'}</span>
+          <span>{vi ? 'Hải quan & chứng từ' : 'Customs & documentation'}</span>
+          <span>{vi ? 'Điều phối tại cảng' : 'Port coordination'}</span>
+          <span>{vi ? 'Ghép hàng VN – Campuchia' : 'VN – Cambodia consolidation'}</span>
         </div>
       </div>
       <div className="compliance-card-action">
@@ -454,8 +445,8 @@ function LogisticsComplianceCard({ vi }) {
           <Link to="/logistics">
             <span>
               {vi
-                ? 'Xem năng lực vận hành'
-                : 'Explore operational capabilities'}
+                ? 'Xem trang Logistics'
+                : 'Explore logistics'}
             </span>
             <ArrowUpRight size={18} />
           </Link>

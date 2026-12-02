@@ -15,18 +15,16 @@ const TARGETS = [
 const KEYS = [...PAGES, ...PRODUCT_PATHS, ...articles.map(a => `/blog/${a.slug.en}`)];
 const LIGHTBOXES = [
   { path: '/activities', triggers: '.activity-grid .activity-photo', img: '.photo-dialog img', close: 'Escape' },
-  { path: '/logistics', triggers: '.dg-img-thumb, .cb-img-card', img: '.pack-lightbox img', close: '.pack-lightbox-close' },
   // Renders the image at its intrinsic size (no size rule on .lightbox-content), so only the aspect ratio applies.
   { path: '/packaging-logistics', triggers: '.pack-card-media, .stage-media', img: '.pack-lightbox img', close: '.lightbox-close', intrinsic: true },
 ];
 // Served at the full resolution of the photograph HMV supplied (checked against the originals in commit f10daaa),
 // which is smaller than their largest painted size × DPR: a sharper version needs a larger original, not an export.
 // Each is listed, with its sizes, in docs/architecture/IMAGE_ASSET_DEBT.md; remove it from both when it is replaced.
-const ORIGINAL_LIMITED = new Set(['car.webp', 'cassava-bulk-stock.webp', 'cassava-container-loading.webp', 'container1.webp', 'crossborder1.webp',
-  'crossborder2.webp', 'crossborder3.webp', 'crossborder4.webp', 'crossborder5.webp', 'crossborder6.webp',
+const ORIGINAL_LIMITED = new Set(['car.webp', 'cassava-bulk-stock.webp', 'cassava-container-loading.webp', 'container1.webp',
   'dried-cassava-chips.webp', 'dried-cassava-chips-detail.webp', 'factory-visit.webp', 'farm-team.webp',
   'forest-team.webp', 'fruitFarm.webp', 'fruitWeighing.webp', 'grower-visit.webp', 'material-discussion.webp',
-  'mijack.webp', 'mijack2.webp', 'mijack3.webp', 'passion-fruit-cut.webp', 'tapioca-starch-reference.webp',
+  'passion-fruit-cut.webp', 'tapioca-starch-reference.webp',
   'team-gathering.webp', 'vietnam-bananas.webp', 'visitfactory.webp',
   // The golden passion fruit images (src/assets/passion-fruit/production/, derived by scripts/passion-fruit-images.mjs): the sources
   // are 1086 to 1448 px wide edited images and 960 to 1280 px photographs, the crops smaller still.

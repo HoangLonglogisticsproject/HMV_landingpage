@@ -122,7 +122,7 @@ const content = {
       item(['Cargo and documents', 'What the cargo is and which documents its customs procedures need.'], ['Hàng hóa và chứng từ', 'Loại hàng và các chứng từ mà thủ tục hải quan của lô hàng cần.']),
       item(['Trip planning', 'How the shipment fits the planned consolidated trips.'], ['Kế hoạch chuyến', 'Lô hàng được xếp vào các chuyến ghép đã lên kế hoạch như thế nào.']),
     ],
-    hub: t("HMV's border gates and wider logistics capabilities", 'Các cửa khẩu và năng lực logistics của HMV'),
+    hub: t('More about HMV logistics', 'Tìm hiểu thêm về logistics của HMV'),
   },
   info: {
     title: t('Information HMV needs to assess a shipment', 'Thông tin HMV cần để đánh giá lô hàng'),

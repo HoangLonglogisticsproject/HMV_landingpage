@@ -29,15 +29,19 @@ function inline(text) {
   return nodes;
 }
 
+// A list item: `[bold lead, text]` or plain text.
+const listItem = b => ({ type: 'listItem', content: [{ type: 'paragraph', content: Array.isArray(b) ? [{ type: 'text', text: b[0], marks: [{ type: 'bold' }] }, ...inline(` ${b[1]}`)] : inline(b) }] });
+const LISTS = { ul: 'bulletList', ol: 'orderedList' };
+
 function toNode([tag, c]) {
   // The China cassava chips share table (features/cassava-market/MarketShares): a marker the article views replace, never CMS content.
   if (tag === 'market') return { type: 'marketShares' };
   if (tag === 'h2' || tag === 'h3') return { type: 'heading', attrs: { level: Number(tag[1]) }, content: [{ type: 'text', text: c }] };
-  if (tag === 'ul') return { type: 'bulletList', content: c.map(([b, t]) => ({ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: b, marks: [{ type: 'bold' }] }, ...inline(` ${t}`)] }] })) };
+  if (LISTS[tag]) return { type: LISTS[tag], content: c.map(listItem) };
   return { type: 'paragraph', content: inline(c) };
 }
 
-/** Bundled copy blocks (['p' | 'h2', text], ['ul', [[bold, text]]] or ['market']) as a Tiptap document for RichText. */
+/** Bundled copy blocks (['p' | 'h2', text], ['ul' | 'ol', [[bold, text] | text]] or ['market']) as a Tiptap document for RichText. */
 export const toDoc = blocks => ({ type: 'doc', content: blocks.map(toNode) });
 
 function staticView(a, lang) {
@@ -58,8 +62,10 @@ function staticView(a, lang) {
     product: a.product,
     // The analytics source of the article's HMV Trade Desk call to action, where it has one (ArticleView).
     tradeDesk: a.tradeDesk?.[lang],
-    // The button's own label where the article has one (the market update), else the article page's shared one.
-    tradeDeskLabel: a.ctaButton?.[lang],
+    // The button's own label where the article has one (the market update, the logistics guides), else the article page's shared one.
+    ctaLabel: a.ctaButton?.[lang],
+    // The logistics articles' call to action is the Contact page's logistics lane, not the Trade Desk (ArticleView).
+    lane: a.lane,
   };
 }
 

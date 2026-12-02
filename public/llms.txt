@@ -17,7 +17,13 @@ Pages are bilingual, each language at its own URL. English: the paths below, pro
 - [Contact and commercial inquiries](https://www.hmv-global.com/contact)
 
 ## Public business areas
-Agricultural trading and sourcing coordination for wholesale buyers. Logistics and supply-chain solutions, including a Vietnam–Cambodia consolidation service for business cargo. Logistics supports the trade.
+Agricultural trading and sourcing coordination for wholesale buyers. Logistics and supply-chain solutions, including customs knowledge, port coordination and a Vietnam–Cambodia consolidation service for business cargo; scope, responsibilities and delivery options are assessed for each inquiry. Logistics supports the trade.
+
+## Trade and Logistics Intelligence
+General educational guides for importers and buyers, written by HMV Global as the organization. They are not offers, quotations or legal advice, and their worked examples use hypothetical figures. The Vietnamese version of each is linked from its English page.
+- [Cargo arrived at port but cannot be collected: what importers should check](https://www.hmv-global.com/blog/cargo-arrived-at-port-not-released) (Vietnamese: [/vi/tin-tuc/hang-ve-cang-chua-lay-duoc](https://www.hmv-global.com/vi/tin-tuc/hang-ve-cang-chua-lay-duoc))
+- [Demurrage, detention and storage charges](https://www.hmv-global.com/blog/demurrage-detention-storage-charges) (Vietnamese: [/vi/tin-tuc/phi-dem-det-storage](https://www.hmv-global.com/vi/tin-tuc/phi-dem-det-storage))
+- [FOB vs CIF in B2B trade](https://www.hmv-global.com/blog/fob-vs-cif-buyer-guide) (Vietnamese: [/vi/tin-tuc/fob-va-cif-khac-nhau-the-nao](https://www.hmv-global.com/vi/tin-tuc/fob-va-cif-khac-nhau-the-nao))
 
 ## Agricultural portfolio
 Fresh whole passion fruit (specifications defined with each buyer), dried cassava chips, Cavendish bananas, white and red flesh dragon fruit, pepper, cinnamon, star anise, cashew nuts and tapioca starch. Dried cassava chips and tapioca starch are separate products.

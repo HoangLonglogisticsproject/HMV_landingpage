@@ -78,7 +78,7 @@ export const about = {
         },
         {
           title: 'Rigorous Compliance & Origin',
-          text: 'Decades of customs expertise ensuring zero-defect clearance, accurate rules of origin and full sanitary compliance.',
+          text: 'Decades of customs expertise to support compliant clearance and reduce avoidable risks, with accurate rules of origin and sanitary compliance.',
         },
         {
           title: 'Clean & Certified Agriculture',
@@ -86,7 +86,7 @@ export const about = {
         },
         {
           title: 'Global Multimodal Reach',
-          text: 'Certified IATA & IMDG dangerous goods and cross-border trucking connecting Southeast Asia and overseas hubs.',
+          text: 'Customs knowledge, port coordination and cross-border logistics support for shipments between Southeast Asia and overseas markets.',
         },
       ],
     },
@@ -228,7 +228,7 @@ export const about = {
         },
         {
           title: 'Chuẩn Hóa Pháp Lý & Xuất Xứ',
-          text: 'Hàng chục năm kinh nghiệm hải quan đảm bảo thông quan chuẩn mực, rõ ràng nguồn gốc xuất xứ và quy chuẩn.',
+          text: 'Hàng chục năm kinh nghiệm hải quan để hỗ trợ thông quan tuân thủ và giảm thiểu rủi ro có thể tránh, cùng yêu cầu rõ ràng về xuất xứ và quy chuẩn.',
         },
         {
           title: 'Nông Nghiệp Sạch Đạt Chuẩn',
@@ -236,7 +236,7 @@ export const about = {
         },
         {
           title: 'Mạng Lưới Vận Tải Toàn Cầu',
-          text: 'Năng lực vận tải hàng không IATA, đường biển IMDG và xuyên biên giới kết nối các trung tâm thương mại lớn.',
+          text: 'Chuyên môn hải quan, điều phối giao nhận tại cảng và hỗ trợ logistics xuyên biên giới cho các lô hàng giữa Đông Nam Á và thị trường quốc tế.',
         },
       ],
     },
