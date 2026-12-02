@@ -83,11 +83,11 @@ test('EcoNews and the Logistics hub link the guides by their own language\'s slu
 });
 
 test('the homepage still leads with its agricultural articles', async ({ request }) => {
-  for (const home of ['/', '/vi']) {
+  for (const [home, lang] of [['/', 'en'], ['/vi', 'vi']]) {
     const html = await (await request.get(home)).text();
     const articleHrefs = tags(html, 'a').map(a => a.href).filter(href => /^\/(vi\/)?(blog|tin-tuc)\//.test(href ?? ''));
     expect(articleHrefs).toHaveLength(3);
-    for (const g of GUIDES) expect(articleHrefs).not.toContain(g.en.path);
+    for (const g of GUIDES) expect(articleHrefs).not.toContain(g[lang].path);
   }
 });
 

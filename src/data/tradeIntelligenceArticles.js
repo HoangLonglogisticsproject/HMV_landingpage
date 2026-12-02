@@ -16,32 +16,38 @@ const VN_LOGISTICS_FEES = 'https://csdl.logistics.gov.vn/dich-vu-logistics/kho-b
 const ICC_QA = 'https://library.iccwbo.org/clp/clp-incoterms-qa-2020.htm?AGENT=ICC_HQ';
 const ICC_RULES = 'https://library.iccwbo.org/clp/clp-incoterms.htm?AGENT=ICC_FIN';
 
+// Vietnamese bodies are written with these helpers (the same blocks as the English ones' tuples: bundled.js `toDoc`).
+const para = text => ['p', text];
+const heading = text => ['h2', text];
+const bullets = items => ['ul', items];
+const steps = items => ['ol', items];
+
 const releaseVi = [
-  ['p', 'Hàng đã cập cảng không đồng nghĩa với việc doanh nghiệp có thể điều xe đến lấy ngay. Việc nhận hàng phụ thuộc nhiều điều kiện: tình trạng dỡ hàng, chứng từ, thủ tục hải quan, lệnh giao hàng và yêu cầu tại cảng. Nếu chỉ theo dõi ngày tàu đến mà không theo dõi các điều kiện nhận hàng, doanh nghiệp dễ phát sinh phí và bỏ lỡ kế hoạch nhập kho.'],
-  ['h2', 'Phân biệt ba trạng thái của lô hàng'],
-  ['ul', [
+  para('Hàng đã cập cảng không đồng nghĩa với việc doanh nghiệp có thể điều xe đến lấy ngay. Việc nhận hàng phụ thuộc nhiều điều kiện: tình trạng dỡ hàng, chứng từ, thủ tục hải quan, lệnh giao hàng và yêu cầu tại cảng. Nếu chỉ theo dõi ngày tàu đến mà không theo dõi các điều kiện nhận hàng, doanh nghiệp dễ phát sinh phí và bỏ lỡ kế hoạch nhập kho.'),
+  heading('Phân biệt ba trạng thái của lô hàng'),
+  bullets([
     ['Hàng đã đến:', 'tàu đã đến điểm đích theo thông tin vận tải. Container có thể vẫn đang chờ dỡ hoặc cập nhật tình trạng giao nhận.'],
     ['Đã thông quan:', 'thủ tục hải quan của lô hàng đã đạt trạng thái tương ứng với quy định áp dụng. Điều này không mặc nhiên có nghĩa mọi điều kiện giao nhận của hãng tàu và cảng đã hoàn tất.'],
     ['Đủ điều kiện nhận hàng:', 'các yêu cầu của những bên liên quan đã được đáp ứng để hàng có thể bàn giao hợp pháp. Doanh nghiệp cần xác nhận trạng thái cụ thể trước khi điều xe.'],
-  ]],
-  ['h2', 'Checklist để xác định điểm nghẽn'],
-  ['ol', [
+  ]),
+  heading('Checklist để xác định điểm nghẽn'),
+  steps([
     'Xác nhận trạng thái hàng với hãng vận tải hoặc đại lý: hàng đã sẵn sàng giao hay chưa, các điều kiện giao nhận còn thiếu là gì.',
     'Đối chiếu bộ chứng từ với thông tin thực tế của lô hàng. Nếu có sai lệch, liên hệ bên có trách nhiệm để chỉnh sửa hoặc bổ sung theo quy định.',
     'Kiểm tra tình trạng hồ sơ hải quan, nghĩa vụ thuế và yêu cầu kiểm tra chuyên ngành nếu có. Không tự suy đoán rằng mọi lô hàng đều có cùng điều kiện.',
     'Xác nhận các yêu cầu về lệnh giao hàng, phí phải thanh toán và điều kiện tại điểm nhận. Chỉ thực hiện việc lấy hàng khi có đầy đủ xác nhận cần thiết.',
     'Thống nhất thời gian nhận hàng với bộ phận vận tải và kho. Theo dõi thời gian miễn phí và các chi phí có thể phát sinh trong khi chờ.',
-  ]],
-  ['h2', 'Ai chịu trách nhiệm ở từng giai đoạn?'],
-  ['p', 'Hãng vận tải hoặc đại lý xác nhận các điều kiện bàn giao theo hợp đồng vận tải. Cơ quan hải quan và các cơ quan chuyên ngành có thẩm quyền quyết định việc xử lý theo quy định. Cảng hoặc kho thực hiện giao nhận theo điều kiện áp dụng tại địa điểm. Bộ phận xuất nhập khẩu của doanh nghiệp cần tổng hợp thông tin, phân công trách nhiệm và xác nhận các mốc với những bên liên quan.'],
-  ['p', 'Một đầu mối điều phối giúp các bên cùng nhìn thấy tình trạng của lô hàng. Điều này không thay thế thẩm quyền kiểm tra, cấp phép hoặc quyết định thông quan của cơ quan quản lý.'],
-  ['h2', 'Quản lý chi phí và kế hoạch thu mua'],
-  ['p', `Khi thời gian giao nhận thay đổi, hãy cập nhật kế hoạch kho, nhu cầu sản xuất và các chi phí dự kiến. Phí lưu container, lưu bãi và phí chờ cần được đọc theo báo giá hoặc điều khoản thực tế. Xem thêm [phân biệt DEM, DET và Storage](${CHARGES.vi}).`],
-  ['p', `Đối với các doanh nghiệp mua nông sản định kỳ, việc thống nhất trách nhiệm giao hàng và điểm bàn giao từ lúc đàm phán hợp đồng cũng giúp giảm bất đồng về chi phí. Tham khảo [FOB và CIF trong thương mại B2B](${FOB_CIF.vi}).`],
-  ['h2', 'Trao đổi với HMV Global'],
-  ['p', 'HMV Global kết hợp chuyên môn hải quan, điều phối logistics và kinh nghiệm thương mại. Doanh nghiệp có thể gửi yêu cầu tổng quan về lô hàng để đội ngũ thương mại đánh giá phạm vi hỗ trợ phù hợp. Phương án, thời gian và chi phí được xác nhận riêng theo yêu cầu thực tế và quy định áp dụng. Không có cam kết bỏ qua kiểm tra hoặc bảo đảm thông quan.'],
-  ['h2', 'Nguồn tham khảo'],
-  ['p', `[Cổng Thông tin thương mại Việt Nam](${TRADE_PORTAL}); [Maersk — thông tin nhập khẩu tại Việt Nam](${MAERSK_VN}). Nội dung mang tính hướng dẫn tổng quan; các điều kiện cụ thể phụ thuộc lô hàng, hợp đồng và quy định hiện hành.`],
+  ]),
+  heading('Ai chịu trách nhiệm ở từng giai đoạn?'),
+  para('Hãng vận tải hoặc đại lý xác nhận các điều kiện bàn giao theo hợp đồng vận tải. Cơ quan hải quan và các cơ quan chuyên ngành có thẩm quyền quyết định việc xử lý theo quy định. Cảng hoặc kho thực hiện giao nhận theo điều kiện áp dụng tại địa điểm. Bộ phận xuất nhập khẩu của doanh nghiệp cần tổng hợp thông tin, phân công trách nhiệm và xác nhận các mốc với những bên liên quan.'),
+  para('Một đầu mối điều phối giúp các bên cùng nhìn thấy tình trạng của lô hàng. Điều này không thay thế thẩm quyền kiểm tra, cấp phép hoặc quyết định thông quan của cơ quan quản lý.'),
+  heading('Quản lý chi phí và kế hoạch thu mua'),
+  para(`Khi thời gian giao nhận thay đổi, hãy cập nhật kế hoạch kho, nhu cầu sản xuất và các chi phí dự kiến. Phí lưu container, lưu bãi và phí chờ cần được đọc theo báo giá hoặc điều khoản thực tế. Xem thêm [phân biệt DEM, DET và Storage](${CHARGES.vi}).`),
+  para(`Đối với các doanh nghiệp mua nông sản định kỳ, việc thống nhất trách nhiệm giao hàng và điểm bàn giao từ lúc đàm phán hợp đồng cũng giúp giảm bất đồng về chi phí. Tham khảo [FOB và CIF trong thương mại B2B](${FOB_CIF.vi}).`),
+  heading('Trao đổi với HMV Global'),
+  para('HMV Global kết hợp chuyên môn hải quan, điều phối logistics và kinh nghiệm thương mại. Doanh nghiệp có thể gửi yêu cầu tổng quan về lô hàng để đội ngũ thương mại đánh giá phạm vi hỗ trợ phù hợp. Phương án, thời gian và chi phí được xác nhận riêng theo yêu cầu thực tế và quy định áp dụng. Không có cam kết bỏ qua kiểm tra hoặc bảo đảm thông quan.'),
+  heading('Nguồn tham khảo'),
+  para(`[Cổng Thông tin thương mại Việt Nam](${TRADE_PORTAL}); [Maersk — thông tin nhập khẩu tại Việt Nam](${MAERSK_VN}). Nội dung mang tính hướng dẫn tổng quan; các điều kiện cụ thể phụ thuộc lô hàng, hợp đồng và quy định hiện hành.`),
 ];
 const releaseEn = [
   ['p', "A vessel's arrival does not mean its cargo is ready for collection. Importers may still need confirmation of cargo availability, transport documentation, customs status, carrier release and terminal requirements. Dispatching a truck based on an arrival date alone can disrupt warehouse planning and create avoidable charges."],
@@ -72,32 +78,32 @@ const releaseEn = [
 ];
 
 const chargesVi = [
-  ['p', 'Cước vận chuyển quốc tế không phải khoản chi duy nhất khi nhập hàng bằng container. Nếu việc lấy hàng hoặc trả vỏ không diễn ra trong khoảng thời gian đã thỏa thuận, doanh nghiệp có thể phát sinh DEM, DET hoặc Storage. Hiểu cách tính từng khoản giúp bộ phận mua hàng dự trù ngân sách và so sánh báo giá chính xác hơn.'],
-  ['h2', 'DEM, DET và Storage khác nhau thế nào?'],
-  ['ul', [
+  para('Cước vận chuyển quốc tế không phải khoản chi duy nhất khi nhập hàng bằng container. Nếu việc lấy hàng hoặc trả vỏ không diễn ra trong khoảng thời gian đã thỏa thuận, doanh nghiệp có thể phát sinh DEM, DET hoặc Storage. Hiểu cách tính từng khoản giúp bộ phận mua hàng dự trù ngân sách và so sánh báo giá chính xác hơn.'),
+  heading('DEM, DET và Storage khác nhau thế nào?'),
+  bullets([
     ['DEM — Demurrage:', 'thường là khoản phí liên quan đến container của hãng vận tải còn nằm trong cảng hoặc terminal quá thời gian miễn phí áp dụng.'],
     ['DET — Detention:', 'thường liên quan đến việc giữ container của hãng vận tải bên ngoài cảng hoặc terminal quá thời gian đã thỏa thuận.'],
     ['Storage — Phí lưu bãi:', 'liên quan đến việc chiếm dụng không gian lưu giữ tại cảng, terminal hoặc kho. Khoản phí này có thể được thu riêng hoặc được gộp trong biểu phí khác, tùy điều khoản.'],
-  ]],
-  ['p', 'Không áp dụng một mốc tính phí chung cho mọi hãng tàu, mọi cảng và mọi loại container. Một số biểu phí kết hợp DEM và DET; một số áp dụng riêng. Khoản lưu bãi có thể đã bao gồm trong giá tính phí của hãng vận tải.'],
-  ['h2', 'Free time cần được đọc thế nào?'],
-  ['p', 'Free time là khoảng thời gian được miễn một khoản phí nhất định theo thỏa thuận. Cần kiểm tra ngày bắt đầu, cách đếm ngày, ngày cuối miễn phí, loại container, đơn vị tính tiền, mức phí theo từng bậc và khoản nào đã bao gồm trong báo giá.'],
-  ['p', 'Không mặc định rằng ngày cuối tuần luôn được miễn phí hoặc rằng DEM, DET và Storage sử dụng cùng một số ngày miễn phí.'],
-  ['h2', 'Ví dụ chi phí hoàn toàn giả định'],
-  ['p', 'Giả sử một container có 5 ngày DEM miễn phí, thực tế sử dụng 7 ngày, mức phí giả định 40 USD/ngày cho hai ngày vượt. Khoản DEM là 2 × 40 = 80 USD. Nếu biểu phí DET riêng có 3 ngày miễn phí, container được giữ ngoài cảng 4 ngày và phí vượt là 30 USD/ngày, DET là 1 × 30 = 30 USD.'],
-  ['p', 'Tổng hai khoản trong ví dụ là 110 USD. Nếu phí Storage riêng được áp dụng, cần cộng theo điều khoản thực tế; nếu Storage đã nằm trong DEM thì không cộng trùng. Ví dụ chỉ minh họa phép tính đơn giản. Đây không phải báo giá HMV, biểu phí của hãng tàu hoặc mức phí thực tế. Biểu phí theo bậc, thời điểm và loại container có thể khiến kết quả khác đáng kể.'],
-  ['h2', 'Năm câu hỏi trước khi duyệt báo giá'],
-  ['ul', [
+  ]),
+  para('Không áp dụng một mốc tính phí chung cho mọi hãng tàu, mọi cảng và mọi loại container. Một số biểu phí kết hợp DEM và DET; một số áp dụng riêng. Khoản lưu bãi có thể đã bao gồm trong giá tính phí của hãng vận tải.'),
+  heading('Free time cần được đọc thế nào?'),
+  para('Free time là khoảng thời gian được miễn một khoản phí nhất định theo thỏa thuận. Cần kiểm tra ngày bắt đầu, cách đếm ngày, ngày cuối miễn phí, loại container, đơn vị tính tiền, mức phí theo từng bậc và khoản nào đã bao gồm trong báo giá.'),
+  para('Không mặc định rằng ngày cuối tuần luôn được miễn phí hoặc rằng DEM, DET và Storage sử dụng cùng một số ngày miễn phí.'),
+  heading('Ví dụ chi phí hoàn toàn giả định'),
+  para('Giả sử một container có 5 ngày DEM miễn phí, thực tế sử dụng 7 ngày, mức phí giả định 40 USD/ngày cho hai ngày vượt. Khoản DEM là 2 × 40 = 80 USD. Nếu biểu phí DET riêng có 3 ngày miễn phí, container được giữ ngoài cảng 4 ngày và phí vượt là 30 USD/ngày, DET là 1 × 30 = 30 USD.'),
+  para('Tổng hai khoản trong ví dụ là 110 USD. Nếu phí Storage riêng được áp dụng, cần cộng theo điều khoản thực tế; nếu Storage đã nằm trong DEM thì không cộng trùng. Ví dụ chỉ minh họa phép tính đơn giản. Đây không phải báo giá HMV, biểu phí của hãng tàu hoặc mức phí thực tế. Biểu phí theo bậc, thời điểm và loại container có thể khiến kết quả khác đáng kể.'),
+  heading('Năm câu hỏi trước khi duyệt báo giá'),
+  bullets([
     'Free time được áp dụng cho khoản phí nào và từ thời điểm nào?',
     'Phí được tính riêng hay kết hợp? Storage đã bao gồm chưa?',
     'Ai có trách nhiệm theo dõi các mốc nhận hàng và trả container?',
     'Nếu lịch nhận hàng thay đổi, bộ phận nào xác nhận thông tin với nhà vận tải và kho?',
     'Báo giá nào còn thiếu chi phí tại điểm đến, thuế hoặc phí phát sinh có điều kiện?',
-  ]],
-  ['h2', 'Liên kết chi phí với đàm phán thương mại'],
-  ['p', `Khi so sánh hai báo giá nông sản hoặc nguyên liệu công nghiệp, hãy đối chiếu cùng điểm đến và cùng phạm vi trách nhiệm. Một điều kiện giao hàng có cước ban đầu thấp chưa chắc tạo ra tổng chi phí thấp hơn. Đọc [hướng dẫn FOB và CIF](${FOB_CIF.vi}) để hiểu cách phân chia chi phí và rủi ro. Nếu hàng đã về nhưng chưa nhận được, xem [checklist điều kiện nhận hàng tại cảng](${RELEASE.vi}).`],
-  ['h2', 'Nguồn tham khảo'],
-  ['p', `[Maersk — Vietnam imports, Demurrage and Detention](${MAERSK_VN}); [Cơ sở dữ liệu Logistics — Phân biệt các loại phí lưu container](${VN_LOGISTICS_FEES}). Hãy đối chiếu báo giá và biểu phí áp dụng cho lô hàng thực tế trước khi tính chi phí.`],
+  ]),
+  heading('Liên kết chi phí với đàm phán thương mại'),
+  para(`Khi so sánh hai báo giá nông sản hoặc nguyên liệu công nghiệp, hãy đối chiếu cùng điểm đến và cùng phạm vi trách nhiệm. Một điều kiện giao hàng có cước ban đầu thấp chưa chắc tạo ra tổng chi phí thấp hơn. Đọc [hướng dẫn FOB và CIF](${FOB_CIF.vi}) để hiểu cách phân chia chi phí và rủi ro. Nếu hàng đã về nhưng chưa nhận được, xem [checklist điều kiện nhận hàng tại cảng](${RELEASE.vi}).`),
+  heading('Nguồn tham khảo'),
+  para(`[Maersk — Vietnam imports, Demurrage and Detention](${MAERSK_VN}); [Cơ sở dữ liệu Logistics — Phân biệt các loại phí lưu container](${VN_LOGISTICS_FEES}). Hãy đối chiếu báo giá và biểu phí áp dụng cho lô hàng thực tế trước khi tính chi phí.`),
 ];
 const chargesEn = [
   ['p', "Ocean freight is only one part of a containerized import's cost. If collection or container return falls outside the applicable free-time arrangement, demurrage, detention or storage may increase the final logistics cost. Understanding how each charge works makes quotation comparisons more meaningful."],
@@ -128,31 +134,31 @@ const chargesEn = [
 ];
 
 const fobCifVi = [
-  ['p', 'Khi mua nguyên liệu từ nhà cung cấp quốc tế, người mua thường nhận báo giá theo các điều kiện giao hàng khác nhau. So sánh riêng đơn giá FOB với đơn giá CIF dễ dẫn đến quyết định sai vì hai báo giá có thể bao gồm những khoản chi phí khác nhau. Điều quan trọng là quy về cùng phạm vi giao dịch và hiểu thời điểm chuyển giao rủi ro.'],
-  ['h2', 'FOB và CIF theo Incoterms® 2020'],
-  ['ul', [
+  para('Khi mua nguyên liệu từ nhà cung cấp quốc tế, người mua thường nhận báo giá theo các điều kiện giao hàng khác nhau. So sánh riêng đơn giá FOB với đơn giá CIF dễ dẫn đến quyết định sai vì hai báo giá có thể bao gồm những khoản chi phí khác nhau. Điều quan trọng là quy về cùng phạm vi giao dịch và hiểu thời điểm chuyển giao rủi ro.'),
+  heading('FOB và CIF theo Incoterms® 2020'),
+  bullets([
     ['FOB — Free on Board:', 'người bán giao hàng lên tàu tại cảng xếp hàng được nêu trong hợp đồng. Rủi ro chuyển sang người mua khi hàng đã ở trên tàu. Theo điều kiện này, người mua thông thường thu xếp chặng vận tải chính.'],
     ['CIF — Cost, Insurance and Freight:', 'người bán thu xếp và thanh toán cước vận tải đến cảng đích được nêu, đồng thời thu xếp bảo hiểm theo yêu cầu của điều kiện CIF. Tuy nhiên, rủi ro cũng chuyển sang người mua khi hàng đã ở trên tàu tại cảng xếp, không phải khi hàng tới cảng đích.'],
-  ]],
-  ['p', 'Điểm cần nhớ: bên thanh toán cước vận chuyển không nhất thiết là bên chịu rủi ro suốt hành trình. CIF cũng không mặc nhiên bao gồm mọi khoản chi phí tại nơi đến.'],
-  ['h2', 'Cần thống nhất cả điểm bàn giao và phạm vi chi phí'],
-  ['p', 'FOB và CIF là hai điều kiện dành cho vận tải đường biển hoặc đường thủy nội địa. Với hàng giao cho người vận tải tại terminal trước khi xếp tàu, hoặc vận tải đa phương thức, nên xem xét các điều kiện phù hợp như FCA hoặc CIP tùy cách giao hàng, bảo hiểm và phân chia trách nhiệm. Không áp dụng FOB hay CIF một cách máy móc chỉ vì báo giá sử dụng các chữ viết tắt đó.'],
-  ['p', 'Khi đàm phán, ghi cụ thể địa điểm hoặc cảng được nêu và phiên bản Incoterms. Điều khoản thanh toán, quyền sở hữu, quy cách chất lượng, chứng từ và xử lý vi phạm hợp đồng vẫn cần được thống nhất riêng.'],
-  ['h2', 'Ví dụ so sánh hai báo giá giả định'],
-  ['p', 'Giả sử có hai báo giá cho cùng một lô hàng, cùng chất lượng, số lượng và thời điểm giao. Báo giá FOB là 18.000 USD. Chi phí cước do người mua thu xếp giả định là 2.000 USD và bảo hiểm tương đương là 200 USD. Tổng tạm tính đến cùng phạm vi vận tải và bảo hiểm là 20.200 USD.'],
-  ['p', 'Báo giá CIF giả định là 20.400 USD. Chênh lệch ở phạm vi đang so sánh là 200 USD, nhưng chưa thể kết luận phương án nào tốt hơn nếu chưa kiểm tra mức bảo hiểm, chi phí tại cảng đích, thuế, thời gian giao hàng và các trách nhiệm ngoài báo giá. Các con số này chỉ phục vụ minh họa, không phải giá nông sản hoặc giá dịch vụ HMV.'],
-  ['h2', 'Checklist khi đàm phán hợp đồng nông sản B2B'],
-  ['ul', [
+  ]),
+  para('Điểm cần nhớ: bên thanh toán cước vận chuyển không nhất thiết là bên chịu rủi ro suốt hành trình. CIF cũng không mặc nhiên bao gồm mọi khoản chi phí tại nơi đến.'),
+  heading('Cần thống nhất cả điểm bàn giao và phạm vi chi phí'),
+  para('FOB và CIF là hai điều kiện dành cho vận tải đường biển hoặc đường thủy nội địa. Với hàng giao cho người vận tải tại terminal trước khi xếp tàu, hoặc vận tải đa phương thức, nên xem xét các điều kiện phù hợp như FCA hoặc CIP tùy cách giao hàng, bảo hiểm và phân chia trách nhiệm. Không áp dụng FOB hay CIF một cách máy móc chỉ vì báo giá sử dụng các chữ viết tắt đó.'),
+  para('Khi đàm phán, ghi cụ thể địa điểm hoặc cảng được nêu và phiên bản Incoterms. Điều khoản thanh toán, quyền sở hữu, quy cách chất lượng, chứng từ và xử lý vi phạm hợp đồng vẫn cần được thống nhất riêng.'),
+  heading('Ví dụ so sánh hai báo giá giả định'),
+  para('Giả sử có hai báo giá cho cùng một lô hàng, cùng chất lượng, số lượng và thời điểm giao. Báo giá FOB là 18.000 USD. Chi phí cước do người mua thu xếp giả định là 2.000 USD và bảo hiểm tương đương là 200 USD. Tổng tạm tính đến cùng phạm vi vận tải và bảo hiểm là 20.200 USD.'),
+  para('Báo giá CIF giả định là 20.400 USD. Chênh lệch ở phạm vi đang so sánh là 200 USD, nhưng chưa thể kết luận phương án nào tốt hơn nếu chưa kiểm tra mức bảo hiểm, chi phí tại cảng đích, thuế, thời gian giao hàng và các trách nhiệm ngoài báo giá. Các con số này chỉ phục vụ minh họa, không phải giá nông sản hoặc giá dịch vụ HMV.'),
+  heading('Checklist khi đàm phán hợp đồng nông sản B2B'),
+  bullets([
     'Xác định đúng sản phẩm, quy cách, dung sai và phương pháp kiểm tra chất lượng.',
     'Thống nhất sản lượng, lịch giao và nơi giao nhận.',
     'Ghi rõ điều kiện Incoterms, địa điểm được nêu và trách nhiệm thu xếp vận tải.',
     'Kiểm tra phạm vi bảo hiểm, hồ sơ và các chi phí có điều kiện.',
     'Thống nhất phương thức thanh toán và cách xử lý trường hợp lô hàng không đáp ứng điều khoản hợp đồng.',
-  ]],
-  ['p', `HMV Global tiếp nhận yêu cầu thu mua dựa trên sản phẩm, thị trường đích và sản lượng trước khi trao đổi đề xuất thương mại. Người mua có thể tìm hiểu [sắn lát khô](${CASSAVA.vi}), [chanh dây](${PASSION.vi}) hoặc gửi yêu cầu qua Trade Desk. Thông số, nguồn cung, giá và điều kiện giao hàng được xác nhận theo từng giao dịch.`],
-  ['p', `Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá.`],
-  ['h2', 'Nguồn tham khảo'],
-  ['p', `[ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — các quy tắc Incoterms](${ICC_RULES}). Bài viết giải thích tổng quan, không thay thế bộ quy tắc chính thức hoặc hợp đồng mua bán của doanh nghiệp.`],
+  ]),
+  para(`HMV Global tiếp nhận yêu cầu thu mua dựa trên sản phẩm, thị trường đích và sản lượng trước khi trao đổi đề xuất thương mại. Người mua có thể tìm hiểu [sắn lát khô](${CASSAVA.vi}), [chanh dây](${PASSION.vi}) hoặc gửi yêu cầu qua Trade Desk. Thông số, nguồn cung, giá và điều kiện giao hàng được xác nhận theo từng giao dịch.`),
+  para(`Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá.`),
+  heading('Nguồn tham khảo'),
+  para(`[ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — các quy tắc Incoterms](${ICC_RULES}). Bài viết giải thích tổng quan, không thay thế bộ quy tắc chính thức hoặc hợp đồng mua bán của doanh nghiệp.`),
 ];
 const fobCifEn = [
   ['p', 'International suppliers may quote the same type of goods under different delivery terms. Comparing a FOB unit price directly with a CIF price can be misleading because the quotations include different obligations and costs. A meaningful procurement comparison puts both offers on a consistent basis and distinguishes cost allocation from the transfer of risk.'],
