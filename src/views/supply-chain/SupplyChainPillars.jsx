@@ -273,7 +273,7 @@ function WindEnergyPillar({ vi }) {
 
             <div className="pillar-wind-actions">
               <Button asChild variant="brand" size="lg">
-                <Link to="/contact?product=Wind%20Energy">
+                <Link to="/contact?service=logistics">
                   {vi
                     ? 'Trao đổi về Dự án Điện gió'
                     : 'Discuss Wind Projects'}

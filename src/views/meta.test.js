@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { articleJsonLd, homeMeta, logisticsMeta, productMeta, siteJsonLd, supplyChainMeta, tradeSolutionsMeta } from './meta.js';
+import { articleJsonLd, contactMeta, homeMeta, logisticsMeta, productMeta, siteJsonLd, supplyChainMeta, tradeSolutionsMeta } from './meta.js';
 import { bundledArticle, bundledArticleIndex } from '../features/articles/bundled.js';
 import { copy, products } from '../data/hmv.js';
 
@@ -63,17 +63,32 @@ test('HMV Global is the only entity on the logistics pages', () => {
   }
 });
 
-// Facts under D-12 review (audit §9) that are on the site today and must not reach structured data before HMV confirms
-// them: people and titles (C-02), contact channels (C-05), the email domain (C-04).
-const UNVERIFIED = ['Ho Quang Minh', 'Hieu Truong', 'Van Nguyen', 'Chairman', 'Managing Director', 'General Manager',
-  '@hmvglobal.com', '909 123 456', '902 468 910', 'HMV Logistics', 'certif', 'Floor 5'];
+// What must not reach structured data: people and titles, contact channels of any kind (the management contact is not a
+// sales ContactPoint), the retired email domain and numbers, certifications and the old address form.
+const UNVERIFIED = ['Ho Quang Minh', 'Hieu Truong', 'Van Nguyen', 'Chairman', 'Managing Director', 'General Manager', 'minhho', '@hmv', '@hmvglobal.com',
+  '389 335 577', '389335577', '909 123 456', '902 468 910', 'HMV Logistics', 'certif', 'Floor 5', 'ContactPoint', 'telephone', 'email', 'sameAs', 'aggregateRating', 'review'];
 
-test('site structured data: Organization and WebSite with confirmed facts only', () => {
+test('site structured data: Organization and WebSite with the approved facts of the register only', () => {
   const json = siteJsonLd();
   const [org, site] = JSON.parse(json)['@graph'];
-  assert.deepEqual(Object.keys(org).sort(), ['@id', '@type', 'alternateName', 'logo', 'name', 'url']);
+  assert.deepEqual(Object.keys(org).sort(), ['@id', '@type', 'address', 'alternateName', 'legalName', 'location', 'logo', 'name', 'taxID', 'url']);
+  assert.equal(org['@id'], 'https://www.hmv-global.com/#organization');
+  assert.deepEqual([org.name, org.legalName, org.alternateName, org.taxID, org.url], ['HMV GLOBAL CO., LTD', 'HMV GLOBAL CO., LTD', 'HMV Global', '0319744412', 'https://www.hmv-global.com']);
+  assert.deepEqual(org.address, { '@type': 'PostalAddress', streetAddress: '15A/17 Le Thanh Ton Street', addressLocality: 'Sai Gon Ward, Ho Chi Minh City', addressCountry: 'VN' });
+  assert.deepEqual(org.location.address, { '@type': 'PostalAddress', streetAddress: '5th Floor, MDA Building, 240 Nguyen Dinh Chinh Street', addressLocality: 'Phu Nhuan Ward, Ho Chi Minh City', addressCountry: 'VN' });
   assert.deepEqual(site.publisher, { '@id': org['@id'] });
   for (const claim of UNVERIFIED) assert.ok(!json.includes(claim), claim);
+});
+
+test('contact metadata: the commercial inquiry title and description in both languages, the brand left to the suffix', () => {
+  assert.equal(contactMeta('en').title, 'Contact – Agricultural Trading & Logistics Inquiries');
+  assert.equal(contactMeta('vi').title, 'Liên hệ – Thu mua nông sản và Logistics');
+  for (const lang of ['en', 'vi']) {
+    const { title, description } = contactMeta(lang);
+    assert.ok(!title.includes('HMV Global'));
+    assert.ok(description.length <= 160 && description.includes('HMV Global'), description);
+    assert.doesNotMatch(description, /\d+ ?(hours|giờ)|guarantee/i);
+  }
 });
 
 test('article structured data: absolute image; no </script>', () => {

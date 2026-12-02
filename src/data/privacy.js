@@ -1,9 +1,12 @@
 // Privacy notice for inquiries (/privacy, /vi/privacy). Describes what the site actually collects and where it goes
 // (src/features/trade-desk, src/next/inquiry). It claims no legal certification or regime-specific compliance and
 // names no privacy mailbox until HMV confirms one: requests go through the Contact page. Business/legal review
-// before launch.
+// before launch. The company's identity is the corporate fact register's (data/companyFacts.js).
+import { companyFacts } from './companyFacts';
 
-export const PRIVACY_UPDATED = '2026-11-29';
+const { legalName, taxId, operatingOffice, registeredAddress } = companyFacts;
+
+export const PRIVACY_UPDATED = '2026-12-01';
 
 export const privacyCopy = {
   en: {
@@ -11,7 +14,7 @@ export const privacyCopy = {
     intro: 'What HMV Global does with the details you send through the HMV Trade Desk and the inquiry forms on this site.',
     updated: 'Last updated',
     sections: [
-      ['Who we are', ['HMV Global Co., LTD, Floor 5, 240 Nguyen Dinh Chinh St., Phu Nhuan Ward, Ho Chi Minh City, Vietnam.']],
+      ['Who we are', [`${legalName.en} (HMV Global), tax ID ${taxId}. Operating office: ${operatingOffice.address.en}. Registered address: ${registeredAddress.address.en}.`]],
       ['What we collect', [
         'When you send an inquiry: your company name and work email; your name and phone number if you give them; the trade requirement you describe (product or goods, origin, destination, volume, specifications and notes); and the time you agreed to be contacted.',
         'With it, to understand where the inquiry came from: the page you sent it from, the website that referred you (its domain only, never the full address) and campaign tags (utm_source, utm_medium, utm_campaign) if the link you followed had them.',
@@ -37,7 +40,7 @@ export const privacyCopy = {
     intro: 'HMV Global sử dụng thông tin bạn gửi qua HMV Trade Desk và các biểu mẫu yêu cầu trên trang web này như thế nào.',
     updated: 'Cập nhật lần cuối',
     sections: [
-      ['Chúng tôi là ai', ['Công ty HMV Global Co., LTD, Tầng 5, 240 Nguyễn Đình Chính, Phường Phú Nhuận, TP. Hồ Chí Minh, Việt Nam.']],
+      ['Chúng tôi là ai', [`${legalName.vi} (HMV Global), mã số thuế ${taxId}. Văn phòng giao dịch: ${operatingOffice.address.vi}. Địa chỉ đăng ký: ${registeredAddress.address.vi}.`]],
       ['Thông tin chúng tôi thu thập', [
         'Khi bạn gửi yêu cầu: tên công ty và email công việc; họ tên và số điện thoại nếu bạn cung cấp; yêu cầu giao thương bạn mô tả (sản phẩm hoặc hàng hóa, xuất xứ, điểm đến, khối lượng, quy cách và ghi chú); và thời điểm bạn đồng ý để được liên hệ.',
         'Kèm theo đó, để biết yêu cầu đến từ đâu: trang bạn gửi yêu cầu, trang web đã dẫn bạn đến (chỉ tên miền, không bao giờ là địa chỉ đầy đủ) và thẻ chiến dịch (utm_source, utm_medium, utm_campaign) nếu đường dẫn bạn mở có các thẻ này.',

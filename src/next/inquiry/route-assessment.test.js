@@ -4,7 +4,7 @@ import { assessment } from '../../features/route-assessment/fixtures/assessment.
 import { validateRouteAssessment } from '../../features/route-assessment/validation.js';
 import { validateInquiry } from '../../features/trade-desk/validation.js';
 import { memoryAdapter, webhookAdapter } from './adapters.js';
-import { createRouteAssessmentService, routeAssessmentRecord } from './route-assessment.js';
+import { createGeneralLogisticsService, createRouteAssessmentService, routeAssessmentRecord } from './route-assessment.js';
 import { toRecord } from './service.js';
 
 const meta = { reference: 'HMV-2026-7KQ4XM', createdAt: '2026-11-21T08:00:00.000Z' };
@@ -73,4 +73,37 @@ test('through the webhook: the record as signed JSON with the request idempotenc
   const body = JSON.parse(init.body);
   assert.deepEqual([body.reference, body.product.name, body.source.cta, body.source.page], [meta.reference, 'Vietnam–Cambodia Consolidation', 'vi_route_assessment', '/vi/logistics/vietnam-cambodia-consolidation']);
   assert.equal(body.contact.email, 'buyer@example.com');
+});
+
+const generalRequest = { ...assessment, service: 'general-logistics-inquiry', source: 'contact_logistics', destination: 'Rotterdam, Netherlands', idempotencyKey: '0f1e2d3c-4b5a-4968-8776-5a4b3c2d1e0f' };
+
+test('general logistics: the record names the server-controlled service and keeps the Trade Desk record shape; the route assessment keeps its own', async () => {
+  const adapter = memoryAdapter();
+  const submit = createGeneralLogisticsService(adapter, fixed);
+  assert.deepEqual(await submit(generalRequest), { status: 'accepted', reference: meta.reference });
+  const [record] = adapter.records;
+  assert.deepEqual(record.service, { id: 'general-logistics-inquiry', name: 'General Logistics Inquiry' });
+  assert.deepEqual(record.product, record.service);
+  assert.equal(record.destination, 'Rotterdam, Netherlands');
+  assert.equal(record.source.cta, 'contact_logistics');
+  assert.equal(routeAssessmentRecord(validateRouteAssessment(assessment).value, meta).service.name, 'Vietnam–Cambodia Consolidation');
+});
+
+test('general logistics: a route assessment request is refused by this service and the reverse; nothing is delivered', async () => {
+  const adapter = memoryAdapter();
+  assert.deepEqual(await createGeneralLogisticsService(adapter, fixed)(assessment), { status: 'invalid', errors: ['service'] });
+  assert.deepEqual(await createRouteAssessmentService(adapter, fixed)(generalRequest), { status: 'invalid', errors: ['service'] });
+  assert.equal(adapter.records.length, 0);
+});
+
+test('general logistics: one delivery for a double submit, a conflict for the same key with other content, and no CMS delivery', async () => {
+  const adapter = memoryAdapter();
+  const submit = createGeneralLogisticsService(adapter, fixed);
+  const [first, again] = await Promise.all([submit(generalRequest), submit(generalRequest)]);
+  assert.deepEqual(again, first);
+  assert.equal(adapter.records.length, 1);
+  assert.deepEqual(await submit({ ...generalRequest, cargo: 'changed' }), { status: 'conflict' });
+  const deliver = vi.fn();
+  assert.deepEqual(await createGeneralLogisticsService({ name: 'cms', deliver })(generalRequest), { status: 'unavailable' });
+  assert.equal(deliver.mock.calls.length, 0);
 });

@@ -14,7 +14,7 @@ import { productMeta } from '../meta.js';
 import { ProductView } from './ProductView.jsx';
 
 // The draft URL is a same-page hash: jsdom cannot open a mailto: link.
-vi.mock('../../features/inquiries/inquiry.js', () => ({ createInquiryMailto: vi.fn(() => '#draft') }));
+vi.mock('../../features/inquiries/inquiry.js', () => ({ createInquiryMailto: vi.fn(() => '#draft'), hasEmailDraft: vi.fn(() => true) }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.setConfig({ testTimeout: 20_000 });

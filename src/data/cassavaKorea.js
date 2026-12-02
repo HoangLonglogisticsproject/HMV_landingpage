@@ -206,5 +206,5 @@ export const cassavaKorea = {
     cta: 'HMV에 원료 구매 요구사항 전달',
     note: 'HMV Trade Desk는 현재 영어로 제공됩니다. 전분, 수분, 포장 등 세부 기술 요건은 HMV의 후속 협의에서 확인합니다.',
   },
-  footer: { address: '본사' },
+  footer: { address: '업무 사무소' },
 };

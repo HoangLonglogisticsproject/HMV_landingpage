@@ -8,7 +8,7 @@ import { LIMITS, contactErrors, isAmount, validateInquiry } from '@/features/tra
 import { isAccepted, withKey } from '@/features/trade-desk/submission';
 import { openTradeDesk } from '@/features/trade-desk/open';
 import { visitContext } from '@/features/trade-desk/visit';
-import { createInquiryMailto } from './inquiry';
+import { createInquiryMailto, hasEmailDraft } from './inquiry';
 import { FOCUS_QUICK_RFQ } from './focus';
 import { quickRfqCopy } from './quickRfqCopy';
 import { ContactStep, Guidance, RequirementStep, SentState, Steps } from './QuickRfqParts';
@@ -64,7 +64,9 @@ function placeOf(step, status, locked) {
 }
 
 /**
- * @param {{ lang: 'en' | 'vi', product?: string, segment?: string, source?: string, intro?: import('react').ReactNode, guidance?: boolean | 'started', strip?: boolean }} props
+ * @param {{ lang: 'en' | 'vi', product?: string, initialProduct?: string, segment?: string, source?: string, copy?: Record<string, string>, intro?: import('react').ReactNode, guidance?: boolean | 'started', strip?: boolean }} props
+ * `initialProduct`: a product id the select starts on (the Contact page's `?product=`), which the buyer may change; `product`
+ * fixes it instead. `copy`: wording that replaces the form's own (the Contact page's call to action and received text).
  * `segment`: the buyer segment of the page (golden passion fruit's), which chooses the units offered and the one the volume
  * starts with, and is handed to the Trade Desk it opens. `source`: where the form is, for analytics and the Trade Desk it opens. `intro`: the page's own heading, shown at the
  * top of the first step (not of the second, nor of the received state). `guidance`: the "Need guidance?" row below the
@@ -73,14 +75,14 @@ function placeOf(step, status, locked) {
  * row says "I started and now need help", not a second copy of the same call to action). `strip`: a compact horizontal
  * layout of the same elements for a wide page (a band under the hero); one column on a phone.
  */
-export function QuickRfq({ lang, product, segment, source = 'quick_rfq', intro, guidance = true, strip = false }) {
-  const c = quickRfqCopy[lang];
+export function QuickRfq({ lang, product, initialProduct, segment, source = 'quick_rfq', copy, intro, guidance = true, strip = false }) {
+  const c = { ...quickRfqCopy[lang], ...copy };
   const uid = useId().replaceAll(':', '');
   const id = key => `${uid}-${key}`;
   const fixed = productById(product);
   const locked = fixed?.id;
   const [step, setStep] = useState('requirement');
-  const [values, setValues] = useState(BLANK);
+  const [values, setValues] = useState(() => ({ ...BLANK, product: productById(initialProduct)?.id ?? '' }));
   const [more, setMore] = useState(false);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
   const [status, setStatus] = useState('idle'); // idle | sending | failed | accepted
@@ -240,7 +242,8 @@ export function QuickRfq({ lang, product, segment, source = 'quick_rfq', intro, 
   const mailto = () => {
     const en = summarize(brief, 'en');
     const { company, name, email, phone } = contact;
-    window.location.assign(createInquiryMailto({ company, name, email, product: en.product, destination: en.destination, volume: en.volume, requirements: [['WhatsApp / phone', phone]], message: brief.notes }));
+    const draft = createInquiryMailto({ company, name, email, product: en.product, destination: en.destination, volume: en.volume, requirements: [['WhatsApp / phone', phone]], message: brief.notes });
+    if (draft) window.location.assign(draft);
   };
 
   // The assisted lane, with what the buyer has already told HMV so the desk does not ask it again.
@@ -301,7 +304,7 @@ export function QuickRfq({ lang, product, segment, source = 'quick_rfq', intro, 
                 onChange={change}
                 onToggleMore={() => setMore(m => !m)}
                 onEdit={edit}
-                onMailto={mailto}
+                onMailto={hasEmailDraft() ? mailto : undefined}
               />
             )}
           </Steps>

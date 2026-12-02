@@ -128,7 +128,7 @@ for (const [lang, p] of Object.entries(PAGES)) {
 }
 
 // No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates, then refuses.
-test('the real endpoint without delivery: 400 for an invalid request, 503 for a valid one; the form keeps the answers and offers email', async ({ page, request }) => {
+test('the real endpoint without delivery: 400 for an invalid request, 503 for a valid one; the form keeps the answers and, with no commercial mailbox configured, offers the retry only', async ({ page, request }) => {
   const bad = await request.post('/api/route-assessment', { data: { service: 'vietnam-cambodia-consolidation' } });
   expect(bad.status()).toBe(400);
   expect((await bad.json()).fields).toEqual(expect.arrayContaining(['origin', 'contact.email', 'consent.contact']));
@@ -139,7 +139,8 @@ test('the real endpoint without delivery: 400 for an invalid request, 503 for a 
   expect((await response).status()).toBe(503);
   const alert = form.getByRole('alert');
   await expect(alert).toContainText('The request could not be sent. Your answers are kept.');
-  await expect(alert.getByRole('button', { name: 'Prepare an email instead' })).toBeVisible();
+  await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(alert.getByRole('button', { name: 'Prepare an email instead' })).toHaveCount(0);
   await expect(form.getByLabel(PAGES.en.labels.origin)).toHaveValue('Binh Duong, Vietnam');
 });
 

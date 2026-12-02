@@ -4,7 +4,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../features/route-assessment/fixtures/assessment.js';
 import { validateInquiry } from '../../features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from './service.js';
-import { createRouteAssessmentService } from './route-assessment.js';
+import { createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from './route-assessment.js';
 import { emptyBrief, toInquiry } from '../../features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from './adapters.js';
 import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from './telegram.js';
@@ -356,6 +356,33 @@ test('failover: the secondary gets the inquiry only when the primary certainly d
   await assert.rejects(both.deliver(given, { idempotencyKey: 'k3' }), /webhook down/);
 });
 
+test('the general logistics endpoint is decided by the configured mode: sheets only; sheets+webhook (a failover also named sheets), webhook and cms have none', () => {
+  const sheets = {
+    INQUIRY_DELIVERY: 'sheets',
+    GOOGLE_SHEETS_CLIENT_EMAIL: EMAIL,
+    GOOGLE_SHEETS_PRIVATE_KEY: privateKey.replaceAll('\n', '\\n'),
+    GOOGLE_SHEETS_LEADS_ID: LEADS.id,
+    GOOGLE_SHEETS_LEADS_TAB: LEADS.tab,
+    GOOGLE_SHEETS_CONSOL_ID: CONSOL.id,
+    GOOGLE_SHEETS_CONSOL_TAB: CONSOL.tab,
+    INQUIRY_WEBHOOK_URL: 'https://n8n.example/webhook/x',
+    CMS_INQUIRY_URL: 'https://cms.example/api/v1/integrations/trade-inquiries',
+    CMS_INQUIRY_SECRET: 'x'.repeat(32),
+  };
+  assert.equal(logisticsAdapterFromEnv(sheets).name, 'sheets');
+  // The failover adapter reports the name of its primary: the mode, not the name, decides.
+  assert.equal(deliveryAdapterFromEnv({ ...sheets, INQUIRY_DELIVERY: 'sheets+webhook' }).name, 'sheets');
+  for (const INQUIRY_DELIVERY of ['sheets+webhook', 'webhook', 'cms', '', undefined, 'Sheets', ' sheets', 'unknown']) {
+    assert.equal(logisticsAdapterFromEnv({ ...sheets, INQUIRY_DELIVERY }), null, String(INQUIRY_DELIVERY));
+  }
+  // Sheets mode with incomplete variables is still no adapter; the other endpoints keep every mode.
+  assert.equal(logisticsAdapterFromEnv({ ...sheets, GOOGLE_SHEETS_LEADS_TAB: '' }), null);
+  for (const INQUIRY_DELIVERY of ['sheets+webhook', 'webhook', 'cms']) assert.ok(deliveryAdapterFromEnv({ ...sheets, INQUIRY_DELIVERY }), INQUIRY_DELIVERY);
+  // The local log mode is allowed outside production only.
+  assert.equal(logisticsAdapterFromEnv({ INQUIRY_DELIVERY: 'log', NODE_ENV: 'test' }).name, 'log');
+  assert.equal(logisticsAdapterFromEnv({ INQUIRY_DELIVERY: 'log', NODE_ENV: 'production' }), null);
+});
+
 test('INQUIRY_DELIVERY=sheets and sheets+webhook: complete variables or no adapter; sheets then webhook fit the browser\'s 15 s', () => {
   const env = {
     INQUIRY_DELIVERY: 'sheets',
@@ -449,6 +476,38 @@ test('a stored Trade Desk lead is announced once in the agricultural channel: re
     `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
   ].join('\n'));
   for (const private_ of ['buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!body.text.includes(private_), private_);
+});
+
+const generalLogistics = () => ({ ...route(), service: 'general-logistics-inquiry', source: 'contact_logistics', destination: 'Rotterdam, Netherlands', idempotencyKey: '5a5a5a5a-1111-4222-8333-444444444444' });
+
+test('a general logistics inquiry: the logistics sheet with its own Service, the logistics channel, nothing in the agricultural sheet', async () => {
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data);
+  const result = await createGeneralLogisticsService(sheet, { now })(generalLogistics());
+  assert.equal(result.status, 'accepted');
+  assert.equal(data[LEADS.id][LEADS.tab].length, 1);
+  const rows = data[CONSOL.id][CONSOL.tab];
+  assert.equal(rows.length, 2);
+  const columns = { Service: 'General Logistics Inquiry', Reference: result.reference, Destination: 'Rotterdam, Netherlands', Cargo: 'Electronic components', Company: 'Factory Co', 'CTA Source': 'contact_logistics' };
+  for (const [name, value] of Object.entries(columns)) assert.equal(cell(rows, CONSOL_HEADER, name), value, name);
+  assert.equal(JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload')).service.id, 'general-logistics-inquiry');
+  assert.equal(bot.sent.length, 1);
+  assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
+  assert.match(bot.sent[0].body.text, new RegExp(`^New logistics lead ${result.reference}\\nService: General Logistics Inquiry\\nCompany: Factory Co\\nDestination: Rotterdam, Netherlands\\n`));
+  // A retry of the same inquiry adds no row and no second notification; a route assessment keeps its own service name.
+  assert.deepEqual(await createGeneralLogisticsService(sheet, { now })(generalLogistics()), result);
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
+  assert.equal(bot.sent.length, 1);
+  assert.equal((await createRouteAssessmentService(sheet, { now })(route())).status, 'accepted');
+  assert.equal(cell(data[CONSOL.id][CONSOL.tab], CONSOL_HEADER, 'Service', 2), 'Vietnam–Cambodia Consolidation');
+});
+
+test('a general logistics inquiry whose Telegram notification fails is still stored and accepted', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const { adapter: sheet } = notifying(data, telegram({ status: 500 }));
+  assert.equal((await createGeneralLogisticsService(sheet, { now })(generalLogistics())).status, 'accepted');
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
 });
 
 test('a Quick RFQ lead goes to the agricultural sheet and channel; a route assessment to the Consol sheet and channel', async () => {

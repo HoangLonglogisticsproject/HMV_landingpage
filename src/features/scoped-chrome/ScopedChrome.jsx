@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { address } from '@/data/hmv';
+import { companyFacts } from '@/data/companyFacts';
 
 // The chrome of the pages outside SiteShell: the page-scoped cassava pages (views/products/CassavaScoped) and the
 // Korean market page (views/tapioca-market). The site navigation and footer link to pages in English and Vietnamese
@@ -35,14 +35,14 @@ export function ScopedHeader({ nav, languages, children }) {
   );
 }
 
-/** The headquarters address, after `addressLabel` (본사, 总部), and the copyright line. */
+/** The operating office address (the register's), after `addressLabel` (办公地址, 업무 사무소), and the copyright line. */
 export function ScopedFooter({ addressLabel }) {
   return (
     <footer className="site-footer premium-footer scoped-footer">
       <div className="content-width">
         <p className="pf-row">
           <MapPin size={16} />
-          {addressLabel} · {address}
+          {addressLabel} · {companyFacts.operatingOffice.address.en}
         </p>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} HMV Global</span>

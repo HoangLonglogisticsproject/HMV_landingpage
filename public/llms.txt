@@ -1,7 +1,7 @@
-# HMV Global Co., LTD
+# HMV GLOBAL CO., LTD
 > Integrated agricultural supply chain and global trading coordination. Connecting the world.
 
-HMV connects agricultural sourcing, processing coordination, buyer quality requirements and international trade. Logistics supports the trade. The target buyer markets are Europe and the United States. Target markets are not proof of existing customers or deliveries.
+HMV Global (legal name HMV GLOBAL CO., LTD; Vietnamese legal name CÔNG TY TNHH HMV GLOBAL) connects agricultural sourcing, processing coordination, buyer quality requirements and international trade, and supports them with logistics and supply-chain solutions. The target buyer markets are Europe and the United States. Target markets are not proof of existing customers or deliveries.
 
 ## Public pages
 Pages are bilingual, each language at its own URL. English: the paths below, products at `/products/...`, articles at `/blog/...`. Vietnamese: the same pages under `/vi` (for example `/vi/about`), products at `/vi/san-pham/...`, articles at `/vi/tin-tuc/...`.
@@ -10,21 +10,34 @@ Pages are bilingual, each language at its own URL. English: the paths below, pro
 - [Supply-chain approach](https://www.hmv-global.com/supply-chain)
 - [Trade solutions and agricultural portfolio](https://www.hmv-global.com/trade-solutions)
 - [Logistics hub](https://www.hmv-global.com/logistics)
+- [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation)
 - [Packaging and logistics](https://www.hmv-global.com/packaging-logistics)
 - [Activities and supplied photographs](https://www.hmv-global.com/activities)
 - [EcoNews articles](https://www.hmv-global.com/insights)
-- [Business inquiries](https://www.hmv-global.com/contact)
+- [Contact and commercial inquiries](https://www.hmv-global.com/contact)
+
+## Public business areas
+Agricultural trading and sourcing coordination for wholesale buyers. Logistics and supply-chain solutions, including a Vietnam–Cambodia consolidation service for business cargo. Logistics supports the trade.
 
 ## Agricultural portfolio
 Fresh whole passion fruit (specifications defined with each buyer), dried cassava chips, Cavendish bananas, white and red flesh dragon fruit, pepper, cinnamon, star anise, cashew nuts and tapioca starch. Dried cassava chips and tapioca starch are separate products.
 
-## Verified contact information
-HMV Global Co., LTD. Floor 5, 240 Nguyen Dinh Chinh St., Phu Nhuan Ward, Ho Chi Minh City, Vietnam.
-General Manager: Ms. Van Nguyen, vannguyen@hmvglobal.com.
-Chairman: Mr. Ho Quang Minh, minhho@hmvglobal.com.
-Managing Director: Mr. Hieu Truong, hieutruong@hmvglobal.com.
+## How to send an inquiry
+Commercial inquiries are sent through the website's forms, not by email. Each accepted inquiry receives a reference number that is shown on the page after the website has received it, and is then reviewed by HMV's commercial team.
+- Agricultural sourcing: the [Contact page](https://www.hmv-global.com/contact) (Agricultural Sourcing), the Quick RFQ on the home page and on product pages, or the HMV Trade Desk, an assisted inquiry that helps a buyer define the sourcing requirement.
+- Logistics: the [Contact page](https://www.hmv-global.com/contact) (Logistics Solutions) for a general shipment inquiry, or the [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation) page for a route assessment between Vietnam and Cambodia.
+- Vietnamese: [/vi/contact](https://www.hmv-global.com/vi/contact).
+The website promises no response time, price or acceptance of any cargo: scope, availability and terms are confirmed by HMV for each inquiry and, for shipments, subject to applicable regulations and service availability.
+
+## Company information
+- Legal name: HMV GLOBAL CO., LTD (Vietnamese: CÔNG TY TNHH HMV GLOBAL). Brand: HMV Global. Tax ID: 0319744412.
+- Official website: https://www.hmv-global.com
+- Operating office: 5th Floor, MDA Building, 240 Nguyen Dinh Chinh Street, Phu Nhuan Ward, Ho Chi Minh City, Vietnam.
+- Registered address: 15A/17 Le Thanh Ton Street, Sai Gon Ward, Ho Chi Minh City, Vietnam.
+- Management contact: minhho@hmv-global.com, +84 389 335 577. This is a corporate contact for verification of the company, not a sales channel: commercial inquiries go through the forms above.
+Neither address is described here as a warehouse or a logistics facility.
 
 ## Important factual boundaries
 Photographs were supplied by HMV. Factory photos do not establish HMV ownership, agricultural processing, hygiene certification or production capacity. Outdoor photos do not establish farm ownership or sourcing traceability. No supermarket customers, shipment routes, certifications, prices or facility ownership are asserted. The dried cassava chips page shows the results of one identified Intertek analysed sample (report AGRIVIETNAM2026-1700, 05 Oct 2026); they apply to that sample only and are not fixed specifications for every shipment. Its capacity figures describe HMV Global network capability, not guaranteed output for every buyer. Supply-chain stages describe a proposed coordination approach, not live tracking or verified performance. Final lot specifications, origin, partners, availability, Incoterms, delivery and other commercial terms are confirmed for each proposal and contract.
 The vision and mission statements are draft editorial proposals based on HMV's supplied positioning, pending company approval.
-The inquiry form prepares an email draft; it does not independently deliver or store inquiries.
+This file describes the website for readers and tools; it does not guarantee visibility or citation by any search or AI system.

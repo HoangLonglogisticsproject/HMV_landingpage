@@ -111,13 +111,11 @@ test('final call to action: the Quick RFQ again and the Trade Desk, no second fo
   assert.deepEqual(deskEvents, [{ source: 'home_final_assisted' }]);
 });
 
-test('final call to action: the leadership’s addresses are a quiet disclosure, closed by default', async () => {
+test('final call to action: no mailbox, name or title is offered, only the two lanes', async () => {
   await render(FinalCta, 'vi');
   assert.equal(container.querySelector('h2').textContent, 'Sẵn sàng trao đổi nhu cầu thu mua của bạn?');
-  const direct = container.querySelector('details');
-  assert.equal(direct.open, false);
-  assert.equal(direct.querySelector('summary').textContent, 'Muốn liên hệ trực tiếp với HMV?');
-  assert.equal(direct.querySelectorAll('a[href^="mailto:"]').length, 3);
+  assert.equal(container.querySelector('details'), null);
+  assert.equal(container.querySelectorAll('a[href^="mailto:"], a[href^="tel:"]').length, 0);
   assert.ok(container.querySelector('section[data-final-cta]'));
 });
 

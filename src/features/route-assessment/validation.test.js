@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { assessment } from './fixtures/assessment.js';
-import { LIMITS, SERVICE, validateRouteAssessment } from './validation.js';
+import { GENERAL_LOGISTICS, LIMITS, SERVICE, validateGeneralLogistics, validateRouteAssessment } from './validation.js';
 
 test('a complete request: trimmed, the email lower-cased, the visit context reduced to paths and an origin', () => {
   const result = validateRouteAssessment({ ...assessment, unknown: 'dropped' });
@@ -40,4 +40,30 @@ test('the source keeps a plain slug only; the locale is en unless vi; a filled h
   assert.equal(validateRouteAssessment({ ...assessment, source: 'Free text <script>' }).value.source, '');
   assert.equal(validateRouteAssessment({ ...assessment, locale: 'fr' }).value.locale, 'en');
   assert.equal(validateRouteAssessment({ ...assessment, website: 'http://spam.example' }).spam, true);
+});
+
+const general = { ...assessment, service: GENERAL_LOGISTICS.id, source: 'contact_logistics', origin: 'Bình Dương, Việt Nam', destination: 'Rotterdam, Netherlands' };
+
+test('general logistics: a destination in any country is valid and the value names the server-controlled service', () => {
+  const result = validateGeneralLogistics(general);
+  assert.equal(result.ok, true);
+  assert.deepEqual([result.value.service, result.value.destination, result.value.source], ['general-logistics-inquiry', 'Rotterdam, Netherlands', 'contact_logistics']);
+  assert.equal(GENERAL_LOGISTICS.name, 'General Logistics Inquiry');
+});
+
+test('general logistics: missing shipment information, a bad contact and a missing consent are each refused', () => {
+  assert.deepEqual(validateGeneralLogistics({ ...general, origin: '', cargo: ' ', volume: '' }).errors, ['origin', 'cargo', 'volume']);
+  assert.deepEqual(validateGeneralLogistics({ ...general, contact: { company: 'Co', email: 'nope' } }).errors, ['contact.email']);
+  assert.deepEqual(validateGeneralLogistics({ ...general, consent: { contact: false } }).errors, ['consent.contact']);
+  assert.deepEqual(validateGeneralLogistics({ ...general, idempotencyKey: 'x' }).errors, ['idempotencyKey']);
+});
+
+test('each endpoint refuses the other service, an unknown one and a label it did not issue', () => {
+  assert.deepEqual(validateGeneralLogistics({ ...general, service: SERVICE.id }).errors, ['service']);
+  assert.deepEqual(validateRouteAssessment({ ...general }).errors, ['service']);
+  for (const service of ['dried-cassava-chips', 'General Logistics Inquiry', '', undefined, 7]) {
+    assert.deepEqual(validateGeneralLogistics({ ...general, service }).errors, ['service'], String(service));
+  }
+  // A service name sent by the buyer is dropped: the record's name is the server's.
+  assert.equal('serviceName' in validateGeneralLogistics({ ...general, serviceName: 'Anything' }).value, false);
 });

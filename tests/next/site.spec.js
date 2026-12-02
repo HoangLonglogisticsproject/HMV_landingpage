@@ -9,17 +9,16 @@ import { test, expect } from '@playwright/test';
  * trade-desk.spec.js, quick-rfq.spec.js, home-journey.spec.js).
  */
 
-for (const [lang, path, noteWord] of [['en', '/contact', /draft/], ['vi', '/vi/contact', /bản nháp|email/i]]) {
-  test(`${lang} contact page: the inquiry form has its fields, and its copy says a draft is prepared, never that it was sent`, async ({ page }) => {
+for (const [lang, path] of [['en', '/contact'], ['vi', '/vi/contact']]) {
+  test(`${lang} contact page: both inquiry forms have their fields, and nothing claims an inquiry was received before one was sent`, async ({ page }) => {
     await page.goto(path);
-    const form = page.locator('form.inquiry-form');
-    await expect(form).toBeVisible();
-    for (const field of ['input[name="name"]', 'input[name="email"]', 'input[name="company"]', 'select[name="product"]', 'textarea[name="message"]'])
-      await expect(form.locator(field)).toBeAttached();
+    const agriculture = page.locator('form.rfq-form');
+    await expect(agriculture).toBeVisible();
+    for (const field of ['select[id$="-product"]', 'input[id$="-destination"]', 'input[id$="-volume.amount"]']) await expect(agriculture.locator(field)).toBeAttached();
+    const logistics = page.locator('section[hidden] form');
+    for (const field of ['origin', 'destination', 'cargo', 'volume', 'company', 'email']) await expect(logistics.locator(`[name="${field}"]`)).toBeAttached();
     const text = (await page.locator('body').innerText()).toLowerCase();
-    expect(text).toMatch(noteWord);
-    expect(text).not.toMatch(/your (request|message|inquiry|email) (has been|was|is) sent/);
-    expect(text).not.toMatch(/(successfully|thank you).{0,40}sent/);
+    expect(text).not.toMatch(/(has been|was|is) (received|sent)|đã tiếp nhận|đã gửi/);
   });
 }
 
@@ -60,7 +59,7 @@ test('a hash deep link reaches its section: /supply-chain#commodities', async ({
 // loaded (below the fold included: the images are made eager first).
 const SMOKE = [
   ['/', /rooted in the land|connecting the world/i], ['/about', /about hmv/i], ['/supply-chain', /supply chain/i],
-  ['/trade-solutions', /trade solutions/i], ['/contact', /partner with us/i], ['/products/passion-fruit', /passion fruit/i],
+  ['/trade-solutions', /trade solutions/i], ['/contact', /your next trade starts here/i], ['/products/passion-fruit', /passion fruit/i],
   ['/insights', /econews/i], ['/logistics', /specialized operational capabilities/i],
 ];
 const harmless = text => /favicon\.ico|Download the React DevTools/.test(text);

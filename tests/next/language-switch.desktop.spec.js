@@ -23,12 +23,13 @@ test.describe('language switch', () => {
   test('contact keeps the product and UTM parameters across the switch', async ({ page }) => {
     await page.goto('/contact?product=Passion%20fruit&utm_source=li&lang=vi');
     await expect(page).toHaveURL(/\/vi\/contact\?product=Passion\+fruit&utm_source=li$/);
-    const select = page.locator('form.inquiry-form select[name="product"]');
-    await expect(select).toHaveValue('Passion fruit');
+    // The historical English label resolves to the controlled product id.
+    const select = page.locator('form.rfq-form select[id$="-product"]');
+    await expect(select).toHaveValue('passion-fruit');
     await switchTo(page, 'English');
     await expect(page).toHaveURL(/\/contact\?product=Passion\+fruit&utm_source=li$/);
-    await expect(page.locator('h1').first()).toHaveText('Partner with us');
-    await expect(select).toHaveValue('Passion fruit');
+    await expect(page.locator('h1').first()).toHaveText('Your next trade starts here.');
+    await expect(select).toHaveValue('passion-fruit');
   });
 
   test('a product page switches to its pair: dried cassava chips ↔ sắn lát khô', async ({ page }) => {

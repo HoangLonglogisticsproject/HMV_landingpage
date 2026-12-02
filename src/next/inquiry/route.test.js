@@ -137,3 +137,69 @@ test('route assessment: 201 with a delivery adapter, 400 with its fields, 503 wi
   const cms = await assessmentRoute({ INQUIRY_DELIVERY: 'cms', CMS_INQUIRY_URL: 'https://cms.example/api/v1/integrations/trade-inquiries', CMS_INQUIRY_SECRET: 'x'.repeat(32) });
   assert.equal((await cms.POST(assessmentPost(assessment))).status, 503);
 });
+
+// POST /api/logistics-inquiry: the same HTTP handling, the general logistics service.
+async function logisticsRoute(env = {}) {
+  vi.resetModules();
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  return import('../../../app/api/logistics-inquiry/route.ts');
+}
+const logisticsPost = body => new Request('http://localhost/api/logistics-inquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+test('general logistics endpoint: 201 with a reference, 400 with its fields, 409, and the route assessment contract refused', async () => {
+  const { assessment } = await import('../../features/route-assessment/fixtures/assessment.js');
+  const request = { ...assessment, service: 'general-logistics-inquiry', destination: 'Rotterdam, Netherlands' };
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  const { POST } = await logisticsRoute({ INQUIRY_DELIVERY: 'log', NODE_ENV: 'test' });
+  const res = await POST(logisticsPost(request));
+  assert.equal(res.status, 201);
+  assert.match((await res.json()).reference, /^HMV-\d{4}-[A-Z0-9]{6}$/);
+  const invalid = await POST(logisticsPost({ ...request, cargo: '', idempotencyKey: 'another-key-0001' }));
+  assert.deepEqual([invalid.status, await invalid.json()], [400, { error: 'invalid', fields: ['cargo'] }]);
+  const conflict = await POST(logisticsPost({ ...request, notes: 'changed' }));
+  assert.deepEqual([conflict.status, await conflict.json()], [409, { error: 'conflict' }]);
+  const mismatched = await POST(logisticsPost({ ...assessment, idempotencyKey: 'another-key-0002' }));
+  assert.deepEqual([mismatched.status, await mismatched.json()], [400, { error: 'invalid', fields: ['service'] }]);
+  vi.unstubAllEnvs();
+  assert.equal((await (await logisticsRoute({ INQUIRY_DELIVERY: '' })).POST(logisticsPost(request))).status, 503);
+  // The existing endpoint does not take the new service.
+  vi.unstubAllEnvs();
+  const existing = await assessmentRoute({ INQUIRY_DELIVERY: 'log', NODE_ENV: 'test' });
+  const wrong = await existing.POST(assessmentPost({ ...request, idempotencyKey: 'another-key-0003' }));
+  assert.deepEqual([wrong.status, await wrong.json()], [400, { error: 'invalid', fields: ['service'] }]);
+});
+
+test('general logistics endpoint: webhook, sheets+webhook and cms answer 503 and call nothing; /api/inquiry and /api/route-assessment keep those modes', async () => {
+  const { assessment } = await import('../../features/route-assessment/fixtures/assessment.js');
+  const logistics = { ...assessment, service: 'general-logistics-inquiry', destination: 'Rotterdam, Netherlands' };
+  const sheetsEnv = {
+    GOOGLE_SHEETS_CLIENT_EMAIL: 'hmv-leads@hmv-test.iam.gserviceaccount.com',
+    GOOGLE_SHEETS_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n',
+    GOOGLE_SHEETS_LEADS_ID: 'a'.repeat(44),
+    GOOGLE_SHEETS_LEADS_TAB: 'Leads',
+    GOOGLE_SHEETS_CONSOL_ID: 'b'.repeat(44),
+    GOOGLE_SHEETS_CONSOL_TAB: 'Leads',
+  };
+  const modes = {
+    webhook: { INQUIRY_DELIVERY: 'webhook', INQUIRY_WEBHOOK_URL: 'https://n8n.example/webhook/x' },
+    'sheets+webhook': { INQUIRY_DELIVERY: 'sheets+webhook', INQUIRY_WEBHOOK_URL: 'https://n8n.example/webhook/x', ...sheetsEnv },
+    cms: { INQUIRY_DELIVERY: 'cms', CMS_INQUIRY_URL: 'https://cms.example/api/v1/integrations/trade-inquiries', CMS_INQUIRY_SECRET: 'x'.repeat(32) },
+  };
+  for (const [mode, env] of Object.entries(modes)) {
+    const fetchImpl = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ reference: 'HMV-2026-7KQ4XM' }) }));
+    vi.stubGlobal('fetch', fetchImpl);
+    const blocked = await (await logisticsRoute(env)).POST(logisticsPost(logistics));
+    assert.deepEqual([mode, blocked.status, await blocked.json()], [mode, 503, { error: 'unavailable' }]);
+    assert.equal(fetchImpl.mock.calls.length, 0, `${mode}: nothing is sent to the webhook, the CMS or Google`);
+    // Invalid input is still a 400, before any delivery question.
+    assert.equal((await (await logisticsRoute(env)).POST(logisticsPost({ ...logistics, cargo: '' }))).status, 400);
+    vi.unstubAllEnvs();
+  }
+  // The webhook still takes a route assessment and a commodity inquiry: those endpoints are unchanged.
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200 })));
+  const webhook = modes.webhook;
+  assert.equal((await (await assessmentRoute(webhook)).POST(assessmentPost(assessment))).status, 201);
+  vi.unstubAllEnvs();
+  assert.equal((await (await route(webhook)).POST(post(inquiry))).status, 201);
+  vi.unstubAllGlobals();
+});

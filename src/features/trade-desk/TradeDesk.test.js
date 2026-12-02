@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { contactChannels, sendInquiry } from '@/lib/inquiry';
-import { createInquiryMailto } from '@/features/inquiries/inquiry';
+import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
 import { TradeDeskHost } from './TradeDeskHost.jsx';
 import { openTradeDesk } from './open.js';
 
@@ -12,8 +12,8 @@ import { openTradeDesk } from './open.js';
 // contactChannels: what NEXT_PUBLIC_HMV_* configure on the site; a test may clear them.
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
 // The email draft fallback: recorded, and a hash link so jsdom does not try to navigate.
-vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft') }));
-const CHANNELS = { whatsapp: '+84 909 000 000', zalo: 'https://zalo.me/0909000000', email: 'sales@hmv.example' };
+vi.mock('@/features/inquiries/inquiry', () => ({ createInquiryMailto: vi.fn(() => '#email-draft'), hasEmailDraft: vi.fn(() => true) }));
+const CHANNELS = { whatsapp: '+84 909 000 000', zalo: 'https://zalo.me/0909000000', email: 'sales@hmv-sales.com' };
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root, container;
@@ -536,6 +536,19 @@ test('a request that times out restores the controls and offers the retry and th
   assert.equal(button('Try again').disabled, false);
   assert.equal(field('contact.company').value, 'Example Foods B.V.');
   assert.ok(button('Prepare an email instead'));
+});
+
+test('without a commercial mailbox configured: the failure offers the retry only, answers kept, no email draft', async () => {
+  hasEmailDraft.mockReturnValue(false);
+  sendInquiry.mockRejectedValueOnce(new DOMException('The operation was aborted.', 'AbortError'));
+  await render();
+  await toContact();
+  await send();
+  assert.equal(dialog().querySelector('.desk-failed').textContent, 'Your inquiry could not be sent. Your information has been retained. Please try again.');
+  assert.ok(button('Try again'));
+  assert.equal(field('contact.company').value, 'Example Foods B.V.');
+  assert.equal([...dialog().querySelectorAll('button')].some(b => b.textContent === 'Prepare an email instead'), false);
+  hasEmailDraft.mockReturnValue(true);
 });
 
 test('an exact retry keeps the idempotency key; an edited contact gets a new one', async () => {

@@ -9,7 +9,7 @@ import { segmentOfPage } from '@/i18n/routes';
 import { productById, recognizeProduct, segmentOf, unitsFor } from './rules';
 import { track } from '@/lib/analytics';
 import { contactChannels, sendInquiry } from '@/lib/inquiry';
-import { createInquiryMailto } from '@/features/inquiries/inquiry';
+import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
 import { emptyBrief, fieldId, routeOf, stageOf, summarize, toInquiry } from './brief';
 import { contactErrors, validateInquiry } from './validation';
 import { isAccepted, withKey } from './submission';
@@ -296,7 +296,8 @@ export function TradeDesk({ lang: siteLang, request }) {
   // The fallback when the API cannot take the inquiry: the same requirement as an email draft.
   const mailto = () => {
     const en = summarize(brief, 'en');
-    window.location.assign(createInquiryMailto({ ...contact, product: en.product, destination: en.destination, volume: en.volume, message: brief.notes }));
+    const draft = createInquiryMailto({ ...contact, product: en.product, destination: en.destination, volume: en.volume, message: brief.notes });
+    if (draft) window.location.assign(draft);
   };
 
   // A field with an error that the buyer corrects loses it at once, checked by the send's rules; an untouched or still
@@ -384,7 +385,7 @@ export function TradeDesk({ lang: siteLang, request }) {
                       status={status}
                       errorFor={errorFor}
                       onSubmit={send}
-                      onMailto={mailto}
+                      onMailto={hasEmailDraft() ? mailto : undefined}
                     />
                   )}
                 </fieldset>

@@ -42,6 +42,11 @@ const COPY = {
     'We could not send your request. Your details are kept here: try again, or send it by email instead.',
     'Chưa gửi được yêu cầu. Thông tin của bạn vẫn được giữ tại đây: hãy thử lại, hoặc gửi bằng email thay thế.',
   ],
+  // Without a commercial mailbox configured there is no email to offer (inquiry.js hasEmailDraft).
+  failedRetry: [
+    'Your inquiry could not be sent. Your information has been retained. Please try again.',
+    'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ. Vui lòng thử lại.',
+  ],
   retry: ['Try again', 'Thử lại'],
   mailto: ['Send by email instead', 'Gửi bằng email thay thế'],
 

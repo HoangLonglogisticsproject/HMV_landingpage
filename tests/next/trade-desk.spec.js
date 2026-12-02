@@ -190,7 +190,7 @@ test('language: an English sentence on the Vietnamese site continues in English;
   await expect(desk(page)).toHaveAttribute('lang', 'vi');
 });
 
-test('inquiry not delivered: error with the email fallback, answers kept, no lead counted', async ({ page }) => {
+test('inquiry not delivered: error with the retry (no email draft without a commercial mailbox), answers kept, no lead counted', async ({ page }) => {
   await page.route('**/api/inquiry', route => route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"failed"}' }));
   await page.goto('/products/passion-fruit');
   await page.getByRole('button', { name: 'Ask HMV Trade Desk' }).click();
@@ -200,7 +200,7 @@ test('inquiry not delivered: error with the email fallback, answers kept, no lea
   await fillContact(page);
   await desk(page).getByRole('button', { name: 'Send Request' }).click();
   await expect(desk(page).getByRole('alert')).toContainText('could not be sent');
-  await expect(desk(page).getByRole('button', { name: 'Prepare an email instead' })).toBeVisible();
+  await expect(desk(page).getByRole('button', { name: 'Prepare an email instead' })).toHaveCount(0);
   await expect(desk(page).getByLabel('Company')).toHaveValue('Example Foods B.V.');
   await expect(thread(page)).toContainText('Rotterdam, Netherlands');
   expect((await dataLayer(page)).some(e => e.event === 'generate_lead')).toBe(false);

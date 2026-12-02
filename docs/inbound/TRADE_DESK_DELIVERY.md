@@ -496,11 +496,12 @@ review before launch.
 
 ## Rate limiting
 
-**Edge rate limiting on both POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
+**Edge rate limiting on all three POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
 caller can send valid requests with fresh idempotency keys, and each one is a write at the destination (a sheet row
 today; a CMS write and a notification email with the CMS). Keep a Vercel Firewall (WAF) rate-limit rule per client IP
-(for example a few requests per minute, then deny or challenge) covering `POST /api/inquiry` **and**
-`POST /api/route-assessment`, and verify it on a preview. The site has no in-memory limiter by design: serverless
+(for example a few requests per minute, then deny or challenge) covering `POST /api/inquiry`,
+`POST /api/route-assessment` **and** `POST /api/logistics-inquiry`, and verify it on a preview. The firewall rule is the owner's
+Vercel setting: the code does not create or change it. The site has no in-memory limiter by design: serverless
 instances do not share memory, so one would not limit anything.
 
 ## Before switching delivery to the CMS
@@ -516,6 +517,17 @@ Production delivery stays on the webhook until every item below is in place:
    to it; a valid assessment is verified to reach the CMS and return 201. Until both are in place the CMS adapter
    refuses route assessments (503) and they must stay on the webhook path, so switching to `cms` would stop
    Vietnam–Cambodia leads.
+
+## General logistics inquiries (Contact page)
+
+The Contact page's Logistics Solutions lane posts to `POST /api/logistics-inquiry` (`app/api/logistics-inquiry/route.ts`): the
+same HTTP handling, validation primitives, idempotency, delivery adapter and Telegram notifier as the route assessment, with
+the server's own service `{ id: "general-logistics-inquiry", name: "General Logistics Inquiry" }` (a request naming another
+service, including the consolidation's, is refused with a 400 on `service`; `/api/route-assessment` refuses this one). No origin or
+destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets` (production) and, outside production, the local `log` mode carry this endpoint (`logisticsAdapterFromEnv`, `src/next/inquiry/route-assessment.js`). `webhook`, `sheets+webhook` and `cms` — or any other or missing value — answer 503 and nothing is sent anywhere (fail closed): the retired n8n workflow routes by `service.id === "vietnam-cambodia-consolidation"` and would put a `general-logistics-inquiry` record into the agricultural pipeline, and the CMS contract takes commodity inquiries only. The decision reads the configured mode, not the adapter's name, because the `sheets+webhook` failover adapter is also named `sheets`. `/api/inquiry` and `/api/route-assessment` keep every mode. n8n is neither reconnected nor modified.** In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
+column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
+`Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
+and the logistics Telegram channel. Tests: `src/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 
 ## Route assessments (Vietnam–Cambodia consolidation)
 

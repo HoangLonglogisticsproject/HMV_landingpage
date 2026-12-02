@@ -17,7 +17,7 @@ import {
 import { vnCambodiaConsolidation } from '@/data/vnCambodiaConsolidation';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { RouteAssessmentForm } from './RouteAssessmentForm';
+import { RouteAssessmentForm } from '@/features/route-assessment/RouteAssessmentForm';
 import styles from './Consolidation.module.css';
 
 // The Vietnam–Cambodia consolidation page body (data/vnCambodiaConsolidation.js), shared by both builds, in the site's

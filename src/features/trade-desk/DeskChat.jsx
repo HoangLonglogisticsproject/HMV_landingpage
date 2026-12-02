@@ -267,8 +267,8 @@ export function ContactForm({ uid, lang, t, route, contact, onContactChange, con
       <FieldError uid={uid} name="consent.contact" error={errorFor('consent.contact')} />
       {status === 'failed' && (
         <div className="desk-failed" role="alert">
-          <p>{t.failed}</p>
-          <button type="button" className="text-link" onClick={onMailto}>{t.mailto}</button>
+          <p>{onMailto ? t.failed : t.failedRetry}</p>
+          {onMailto && <button type="button" className="text-link" onClick={onMailto}>{t.mailto}</button>}
         </div>
       )}
       <Button type="submit" size="lg" className="day-cta desk-submit" disabled={sending} aria-busy={sending}>

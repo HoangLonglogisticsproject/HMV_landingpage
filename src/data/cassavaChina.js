@@ -215,5 +215,5 @@ export const cassavaChina = {
       .filter(([, guide]) => guide.kind === 'guide')
       .map(([slug, guide]) => ({ href: `/zh-cn/cassava-chips/${slug}`, title: guide.h1, text: guide.seo.description })),
   },
-  footer: { address: '总部' },
+  footer: { address: '办公地址' },
 };

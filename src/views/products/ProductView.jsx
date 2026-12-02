@@ -111,7 +111,7 @@ export function ProductView({ lang, product, segment, published }) {
               <p className="commercial-note">{t.specNote}</p>
               <p className="commercial-note">{photoCopy[lang].organic}</p>
               <Button asChild size="lg" variant="brand">
-                <Link to={`/contact?product=${encodeURIComponent(product.en)}`}>
+                <Link to={`/contact?product=${encodeURIComponent(product.id)}`}>
                   {t.ask}
                   <ArrowUpRight />
                 </Link>
