@@ -7,6 +7,13 @@ import { logisticsHub } from './logisticsServices.js';
 import { localizePath } from '../i18n/routes.js';
 import { bundledArticle, bundledArticleIndex } from '../features/articles/bundled.js';
 
+// The references the guides may cite: each opened over normal HTTPS and read for the claim it supports (PR #48 report).
+const SOURCES = new Set([
+  'https://vntr.moit.gov.vn/procedures/detail/3', 'https://vntr.moit.gov.vn/vi/procedures/detail/3',
+  'https://www.maersk.com/local-information/asia-pacific/vietnam/import', 'https://www.maersk.com/it-it/local-information/latin-america/guatemala/import',
+  'https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/',
+  'https://library.iccwbo.org/clp/clp-incoterms-qa-2020.htm?AGENT=ICC_HQ', 'https://library.iccwbo.org/clp/clp-incoterms.htm?AGENT=ICC_FIN',
+]);
 const SLUGS = {
   'port-release-guide': ['cargo-arrived-at-port-not-released', 'hang-ve-cang-chua-lay-duoc'],
   'dem-det-storage-guide': ['demurrage-detention-storage-charges', 'phi-dem-det-storage'],
@@ -59,18 +66,20 @@ test('views: no cover (the text layout), the organization as author, and the cal
   }
   const [release, charges, fobCif] = tradeIntelligenceArticles.map(a => bundledArticle(a.slug.en, 'en'));
   for (const v of [release, charges]) assert.deepEqual([v.lane, v.tradeDesk, v.ctaLabel], ['logistics', undefined, 'Request Shipment Assessment']);
-  assert.deepEqual([fobCif.lane, fobCif.tradeDesk, fobCif.ctaLabel], [undefined, 'en_fob_cif_guide', 'Open HMV Trade Desk']);
-  assert.equal(bundledArticle(tradeIntelligenceArticles[2].slug.vi, 'vi').tradeDesk, 'vi_fob_cif_guide');
+  // FOB/CIF: the Contact page's default agricultural lane, never the Trade Desk (whose open conversation could be product-locked).
+  assert.deepEqual([fobCif.lane, fobCif.tradeDesk, fobCif.ctaLabel], ['agriculture', undefined, 'Discuss Your Sourcing Requirements']);
+  const fobCifVi = bundledArticle(tradeIntelligenceArticles[2].slug.vi, 'vi');
+  assert.deepEqual([fobCifVi.lane, fobCifVi.tradeDesk, fobCifVi.ctaLabel], ['agriculture', undefined, 'Trao đổi nhu cầu thu mua']);
   // The existing articles keep their call to action: no lane.
   assert.ok(articles.slice(0, -3).every(a => a.lane === undefined));
 });
 
 test('body links: every internal link is a real localized page, every external one an https reference', () => {
-  const pages = new Set([...articles.flatMap(a => [`/blog/${a.slug.en}`, `/vi/tin-tuc/${a.slug.vi}`]), '/products/dried-cassava-chips', '/products/passion-fruit', '/vi/san-pham/san-lat-kho', '/vi/san-pham/chanh-day']);
+  const pages = new Set([...articles.flatMap(a => [`/blog/${a.slug.en}`, `/vi/tin-tuc/${a.slug.vi}`]), '/products/dried-cassava-chips', '/products/passion-fruit', '/vi/san-pham/san-lat-kho', '/vi/san-pham/chanh-day', '/contact', '/vi/contact']);
   for (const a of tradeIntelligenceArticles) {
     for (const lang of ['en', 'vi']) {
       for (const href of links(a.body[lang])) {
-        if (href.startsWith('https://')) assert.match(href, /^https:\/\/(vietnamtradeportal\.gov\.vn|www\.maersk\.com|csdl\.logistics\.gov\.vn|library\.iccwbo\.org)\//, href);
+        if (href.startsWith('https://')) assert.ok(SOURCES.has(href), href);
         else assert.ok(pages.has(href) && href.startsWith(lang === 'vi' ? '/vi/' : '/') && (lang === 'vi' || !href.startsWith('/vi')), `${a.id} ${lang}: ${href}`);
       }
       assert.ok(links(a.body[lang]).some(h => h.startsWith('https://')), `${a.id} ${lang}: visible sources`);
@@ -105,4 +114,19 @@ test('llms.txt lists the three guides at their canonical URLs, and no URL it nam
   }
   assert.match(llms, /Integrated agricultural supply chain and global trading coordination/);
   assert.doesNotMatch(llms, /dangerous|JC Trans|guarantee clearance/i);
+});
+
+test('sources: the customs reference is the language version of the national repository; carrier references are labelled as carrier-specific', () => {
+  const [release, charges, fobCif] = tradeIntelligenceArticles;
+  assert.deepEqual(links(release.body.en).filter(h => h.includes('vntr')), ['https://vntr.moit.gov.vn/procedures/detail/3']);
+  assert.deepEqual(links(release.body.vi).filter(h => h.includes('vntr')), ['https://vntr.moit.gov.vn/vi/procedures/detail/3']);
+  assert.match(JSON.stringify(release.body.en), /not Vietnamese law and do not apply to other carriers/);
+  assert.match(JSON.stringify(release.body.vi), /không phải quy định pháp luật Việt Nam và không áp dụng cho hãng tàu khác/);
+  for (const lang of ['en', 'vi']) {
+    assert.ok(links(charges.body[lang]).some(h => h.includes('maersk.com/local-information/asia-pacific/vietnam')), `charges ${lang}`);
+    assert.ok(links(fobCif.body[lang]).some(h => h.startsWith('https://iccwbo.org/')), `fob/cif ${lang}`);
+    // The Guatemala page is only an example of another structure, never a Vietnam tariff.
+    assert.match(JSON.stringify(charges.body[lang]), lang === 'en' ? /not a Vietnam tariff/ : /không phải biểu phí tại Việt Nam/);
+  }
+  for (const a of tradeIntelligenceArticles) assert.doesNotMatch(JSON.stringify(a.body), /vietnamtradeportal|csdl\.logistics/, a.id);
 });

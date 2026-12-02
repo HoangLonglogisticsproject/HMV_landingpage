@@ -3,15 +3,21 @@ import { Button } from '@/components/ui/button';
 import { MarketBody } from '@/features/cassava-market/MarketShares';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
+import { own } from '@/lib/own';
 import { BackButton } from './BackButton';
 import { articleCopy } from './copy';
 import Image from '@/lib/image';
 
-// The closing call to action. A logistics guide opens the Contact page's logistics lane (`lane` is a bundled constant, never
-// a URL from content); an article with a Trade Desk source opens the desk with its product; others keep the quotation form.
+// The Contact page lanes an article's closing call to action can open, by the bundled article's `lane`: a controlled table,
+// never a URL from content. `/contact` opens its default lane, Agricultural Sourcing.
+const LANES = { logistics: '/contact?service=logistics', agriculture: '/contact' };
+
+// The closing call to action. A guide with a lane opens that lane of the Contact page; an article with a Trade Desk source
+// opens the desk with its product; others keep the quotation form.
 function ArticleAction({ a, t }) {
-  if (a.lane === 'logistics') {
-    return <Button asChild size="lg" className="day-cta"><Link to="/contact?service=logistics">{a.ctaLabel ?? t.shipment}<ArrowUpRight size={18} /></Link></Button>;
+  const lane = own(LANES, a.lane);
+  if (lane) {
+    return <Button asChild size="lg" className="day-cta"><Link to={lane}>{a.ctaLabel ?? t.shipment}<ArrowUpRight size={18} /></Link></Button>;
   }
   if (a.tradeDesk) {
     return <TradeDeskButton size="lg" className="day-cta" product={a.product} source={a.tradeDesk}>{a.ctaLabel ?? t.tradeDesk}<ArrowUpRight size={18} /></TradeDeskButton>;

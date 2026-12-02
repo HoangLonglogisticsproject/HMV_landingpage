@@ -64,7 +64,7 @@ function staticView(a, lang) {
     tradeDesk: a.tradeDesk?.[lang],
     // The button's own label where the article has one (the market update, the logistics guides), else the article page's shared one.
     ctaLabel: a.ctaButton?.[lang],
-    // The logistics articles' call to action is the Contact page's logistics lane, not the Trade Desk (ArticleView).
+    // The guides' call to action is a lane of the Contact page (logistics or agriculture), not the Trade Desk (ArticleView).
     lane: a.lane,
   };
 }

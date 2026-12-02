@@ -10,9 +10,10 @@ const FOB_CIF = { en: '/blog/fob-vs-cif-buyer-guide', vi: '/vi/tin-tuc/fob-va-ci
 const CASSAVA = { en: '/products/dried-cassava-chips', vi: '/vi/san-pham/san-lat-kho' };
 const PASSION = { en: '/products/passion-fruit', vi: '/vi/san-pham/chanh-day' };
 
-const TRADE_PORTAL = 'https://vietnamtradeportal.gov.vn/index.php?id=795&page=103&r=site%2Fdisplay';
+const VNTR = { en: 'https://vntr.moit.gov.vn/procedures/detail/3', vi: 'https://vntr.moit.gov.vn/vi/procedures/detail/3' };
 const MAERSK_VN = 'https://www.maersk.com/local-information/asia-pacific/vietnam/import';
-const VN_LOGISTICS_FEES = 'https://csdl.logistics.gov.vn/dich-vu-logistics/kho-bai/phan-biet-cac-loai-phi-luu-container';
+const MAERSK_GT = 'https://www.maersk.com/it-it/local-information/latin-america/guatemala/import';
+const ICC_OVERVIEW = 'https://iccwbo.org/business-solutions/incoterms-rules/incoterms-2020/';
 const ICC_QA = 'https://library.iccwbo.org/clp/clp-incoterms-qa-2020.htm?AGENT=ICC_HQ';
 const ICC_RULES = 'https://library.iccwbo.org/clp/clp-incoterms.htm?AGENT=ICC_FIN';
 
@@ -47,7 +48,7 @@ const releaseVi = [
   heading('Trao đổi với HMV Global'),
   para('HMV Global kết hợp chuyên môn hải quan, điều phối logistics và kinh nghiệm thương mại. Doanh nghiệp có thể gửi yêu cầu tổng quan về lô hàng để đội ngũ thương mại đánh giá phạm vi hỗ trợ phù hợp. Phương án, thời gian và chi phí được xác nhận riêng theo yêu cầu thực tế và quy định áp dụng. Không có cam kết bỏ qua kiểm tra hoặc bảo đảm thông quan.'),
   heading('Nguồn tham khảo'),
-  para(`[Cổng Thông tin thương mại Việt Nam](${TRADE_PORTAL}); [Maersk — thông tin nhập khẩu tại Việt Nam](${MAERSK_VN}). Nội dung mang tính hướng dẫn tổng quan; các điều kiện cụ thể phụ thuộc lô hàng, hợp đồng và quy định hiện hành.`),
+  para(`Quy định hải quan: [Vietnam National Trade Repository (VNTR), Bộ Công Thương — thủ tục và hồ sơ hải quan đối với hàng hóa nhập khẩu](${VNTR.vi}). Điều kiện của một hãng tàu: [Maersk — thông tin nhập khẩu tại Việt Nam](${MAERSK_VN}) nêu điều kiện phát lệnh giao hàng điện tử, thanh toán và free time của riêng Maersk; đó không phải quy định pháp luật Việt Nam và không áp dụng cho hãng tàu khác. Điều kiện nhận hàng tại cảng hoặc kho do từng địa điểm quy định. Nội dung mang tính hướng dẫn tổng quan; các điều kiện cụ thể phụ thuộc lô hàng, hợp đồng và quy định hiện hành.`),
 ];
 const releaseEn = [
   ['p', "A vessel's arrival does not mean its cargo is ready for collection. Importers may still need confirmation of cargo availability, transport documentation, customs status, carrier release and terminal requirements. Dispatching a truck based on an arrival date alone can disrupt warehouse planning and create avoidable charges."],
@@ -74,7 +75,7 @@ const releaseEn = [
   ['h2', 'Discuss your requirements with HMV Global'],
   ['p', 'HMV Global combines customs knowledge, logistics coordination and commercial experience. Businesses can submit a general shipment inquiry for an assessment of the appropriate support. Scope, timing and costs are confirmed against the individual requirements and applicable regulations. HMV does not promise exemption from checks or guaranteed customs clearance.'],
   ['h2', 'References'],
-  ['p', `[Vietnam Trade Information Portal](${TRADE_PORTAL}); [Maersk — Vietnam imports](${MAERSK_VN}). This is general educational guidance, not a determination of the requirements for a particular shipment.`],
+  ['p', `Customs requirements: [Vietnam National Trade Repository (VNTR), Ministry of Industry and Trade — customs documents for imported goods](${VNTR.en}). One carrier's conditions: [Maersk — Vietnam imports](${MAERSK_VN}) sets out Maersk's own electronic delivery order, payment and free-time conditions; they are not Vietnamese law and do not apply to other carriers. Collection arrangements at a port terminal or warehouse are set by that location. This is general educational guidance, not a determination of the requirements for a particular shipment.`],
 ];
 
 const chargesVi = [
@@ -103,7 +104,7 @@ const chargesVi = [
   heading('Liên kết chi phí với đàm phán thương mại'),
   para(`Khi so sánh hai báo giá nông sản hoặc nguyên liệu công nghiệp, hãy đối chiếu cùng điểm đến và cùng phạm vi trách nhiệm. Một điều kiện giao hàng có cước ban đầu thấp chưa chắc tạo ra tổng chi phí thấp hơn. Đọc [hướng dẫn FOB và CIF](${FOB_CIF.vi}) để hiểu cách phân chia chi phí và rủi ro. Nếu hàng đã về nhưng chưa nhận được, xem [checklist điều kiện nhận hàng tại cảng](${RELEASE.vi}).`),
   heading('Nguồn tham khảo'),
-  para(`[Maersk — Vietnam imports, Demurrage and Detention](${MAERSK_VN}); [Cơ sở dữ liệu Logistics — Phân biệt các loại phí lưu container](${VN_LOGISTICS_FEES}). Hãy đối chiếu báo giá và biểu phí áp dụng cho lô hàng thực tế trước khi tính chi phí.`),
+  para(`[Maersk — Vietnam imports, Demurrage and Detention](${MAERSK_VN}): định nghĩa và free time do Maersk công bố cho hàng nhập khẩu vào Việt Nam, trong đó khoản demurrage của Maersk đã bao gồm chi phí lưu bãi tại terminal. [Maersk — Guatemala import](${MAERSK_GT}): ví dụ ở một thị trường khác, nơi lưu bãi, demurrage và detention được gộp trong một mức free time tiêu chuẩn; đây chỉ minh họa rằng cách tính phí khác nhau, không phải biểu phí tại Việt Nam. Hãy đối chiếu báo giá và biểu phí áp dụng cho lô hàng thực tế trước khi tính chi phí.`),
 ];
 const chargesEn = [
   ['p', "Ocean freight is only one part of a containerized import's cost. If collection or container return falls outside the applicable free-time arrangement, demurrage, detention or storage may increase the final logistics cost. Understanding how each charge works makes quotation comparisons more meaningful."],
@@ -130,7 +131,7 @@ const chargesEn = [
   ['h2', 'Connect logistics cost to the purchase negotiation'],
   ['p', `Compare agricultural or industrial procurement offers using the same destination and responsibility scope. A lower initial freight quote does not necessarily mean a lower total cost. See [FOB versus CIF for B2B buyers](${FOB_CIF.en}) for the difference between cost allocation and risk transfer. For an arrived consignment awaiting collection, refer to the [port collection readiness checklist](${RELEASE.en}).`],
   ['h2', 'References'],
-  ['p', `[Maersk — Vietnam imports, Demurrage and Detention](${MAERSK_VN}); [Vietnam Logistics database — container charges](${VN_LOGISTICS_FEES}). Always use the applicable quotation and tariff for a real shipment.`],
+  ['p', `[Maersk — Vietnam imports, Demurrage and Detention](${MAERSK_VN}): the definitions and free time Maersk publishes for imports into Vietnam, where its demurrage charge includes terminal storage costs. [Maersk — Guatemala import](${MAERSK_GT}): an example from another market where storage, demurrage and detention share one standard free time; it only illustrates that charging structures differ and is not a Vietnam tariff. Always use the applicable quotation and tariff for a real shipment.`],
 ];
 
 const fobCifVi = [
@@ -155,10 +156,10 @@ const fobCifVi = [
     'Kiểm tra phạm vi bảo hiểm, hồ sơ và các chi phí có điều kiện.',
     'Thống nhất phương thức thanh toán và cách xử lý trường hợp lô hàng không đáp ứng điều khoản hợp đồng.',
   ]),
-  para(`HMV Global tiếp nhận yêu cầu thu mua dựa trên sản phẩm, thị trường đích và sản lượng trước khi trao đổi đề xuất thương mại. Người mua có thể tìm hiểu [sắn lát khô](${CASSAVA.vi}), [chanh dây](${PASSION.vi}) hoặc gửi yêu cầu qua Trade Desk. Thông số, nguồn cung, giá và điều kiện giao hàng được xác nhận theo từng giao dịch.`),
+  para(`HMV Global tiếp nhận yêu cầu thu mua dựa trên sản phẩm, thị trường đích và sản lượng trước khi trao đổi đề xuất thương mại. Người mua có thể tìm hiểu [sắn lát khô](${CASSAVA.vi}), [chanh dây](${PASSION.vi}) hoặc gửi yêu cầu thu mua qua [trang Liên hệ](/vi/contact). Thông số, nguồn cung, giá và điều kiện giao hàng được xác nhận theo từng giao dịch.`),
   para(`Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá.`),
   heading('Nguồn tham khảo'),
-  para(`[ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — các quy tắc Incoterms](${ICC_RULES}). Bài viết giải thích tổng quan, không thay thế bộ quy tắc chính thức hoặc hợp đồng mua bán của doanh nghiệp.`),
+  para(`[ICC — Incoterms® 2020: tổng quan](${ICC_OVERVIEW}); [ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — các quy tắc Incoterms](${ICC_RULES}). Bài viết giải thích tổng quan bằng lời của HMV, không thay thế bộ quy tắc chính thức hoặc hợp đồng mua bán của doanh nghiệp.`),
 ];
 const fobCifEn = [
   ['p', 'International suppliers may quote the same type of goods under different delivery terms. Comparing a FOB unit price directly with a CIF price can be misleading because the quotations include different obligations and costs. A meaningful procurement comparison puts both offers on a consistent basis and distinguishes cost allocation from the transfer of risk.'],
@@ -182,18 +183,18 @@ const fobCifEn = [
     'Review insurance scope, required documentation and conditional charges.',
     'Agree payment arrangements and contractual treatment of non-conforming lots.',
   ]],
-  ['p', `HMV Global starts with the buyer's product, destination and volume requirements before discussing a supply proposal. Explore [dried cassava chips](${CASSAVA.en}), [passion fruit](${PASSION.en}), or submit a sourcing inquiry through HMV Trade Desk. Specifications, availability, price and delivery commitments are confirmed for the individual transaction.`],
+  ['p', `HMV Global starts with the buyer's product, destination and volume requirements before discussing a supply proposal. Explore [dried cassava chips](${CASSAVA.en}), [passion fruit](${PASSION.en}), or send a sourcing inquiry through the [HMV Contact page](/contact). Specifications, availability, price and delivery commitments are confirmed for the individual transaction.`],
   ['p', `For possible charges outside the initial quotation, read the guide to [demurrage, detention and storage](${CHARGES.en}).`],
   ['h2', 'References'],
-  ['p', `[ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — Incoterms rules](${ICC_RULES}). This educational summary is not a substitute for the official rules or the parties' sales contract.`],
+  ['p', `[ICC — Incoterms® 2020 overview](${ICC_OVERVIEW}); [ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — Incoterms rules](${ICC_RULES}). This educational summary, in HMV's own words, is not a substitute for the official rules or the parties' sales contract.`],
 ];
 
 const DATE = { vi: 'Tháng 12, 2026', en: 'December 2026' };
 const LOGISTICS_BUTTON = { vi: 'Gửi yêu cầu đánh giá vận chuyển', en: 'Request Shipment Assessment' };
 const LOGISTICS_CATEGORY = { vi: 'Kiến thức Logistics', en: 'Logistics Intelligence' };
 
-// `lane: 'logistics'` makes the closing call to action the Contact page's logistics lane (views/article/ArticleView.jsx);
-// `tradeDesk` opens the HMV Trade Desk with that analytics source and no locked product. No cover: the text layout.
+// `lane` makes the closing call to action a lane of the Contact page: 'logistics' (the general logistics inquiry) or
+// 'agriculture' (Agricultural Sourcing, the default lane); see views/article/ArticleView.jsx. No cover: the text layout.
 export const tradeIntelligenceArticles = [
   {
     id: 'port-release-guide', slug: { vi: 'hang-ve-cang-chua-lay-duoc', en: 'cargo-arrived-at-port-not-released' }, iso: '2026-12-02',
@@ -219,7 +220,7 @@ export const tradeIntelligenceArticles = [
     title: { vi: 'FOB và CIF khác nhau thế nào? Cách so sánh báo giá trong thương mại B2B', en: 'FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers' },
     description: { vi: 'Phân biệt FOB và CIF theo Incoterms 2020, trách nhiệm cước và bảo hiểm, thời điểm chuyển giao rủi ro và cách so sánh báo giá B2B.', en: 'Learn how FOB and CIF allocate freight, insurance and risk under Incoterms 2020. Compare offers on a consistent basis before negotiating.' },
     cta: { vi: 'Thống nhất nhu cầu thu mua nông sản trước khi đàm phán điều kiện giao hàng.', en: 'Define your agricultural sourcing requirements before negotiating delivery terms.' },
-    tradeDesk: { vi: 'vi_fob_cif_guide', en: 'en_fob_cif_guide' }, ctaButton: { vi: 'Mở HMV Trade Desk', en: 'Open HMV Trade Desk' },
+    lane: 'agriculture', ctaButton: { vi: 'Trao đổi nhu cầu thu mua', en: 'Discuss Your Sourcing Requirements' },
     body: { vi: fobCifVi, en: fobCifEn },
   },
 ];

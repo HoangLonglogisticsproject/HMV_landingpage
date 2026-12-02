@@ -85,18 +85,31 @@ test('logistics guides: the CTA is the localized logistics lane of the Contact p
 });
 
 // The FOB/CIF guide: the Trade Desk with the guide's own source and no locked product, in both languages.
-test('FOB/CIF guide: the CTA opens the Trade Desk with its source and no product', async () => {
-  for (const [lang, slug, source, label] of [['en', 'fob-vs-cif-buyer-guide', 'en_fob_cif_guide', 'Open HMV Trade Desk'], ['vi', 'fob-va-cif-khac-nhau-the-nao', 'vi_fob_cif_guide', 'Mở HMV Trade Desk']]) {
+test('FOB/CIF guide: the CTA is the Contact page (Agricultural Sourcing by default), in the reader’s language, and opens no Trade Desk', async () => {
+  for (const [lang, slug, href, label] of [['en', 'fob-vs-cif-buyer-guide', '/contact', 'Discuss Your Sourcing Requirements'], ['vi', 'fob-va-cif-khac-nhau-the-nao', '/vi/contact', 'Trao đổi nhu cầu thu mua']]) {
     await renderArticle(slug, lang);
-    const button = container.querySelector('.article-cta button');
-    assert.equal(button.textContent, label, slug);
-    assert.equal(container.querySelector('.article-cta a.day-cta'), null, slug);
+    const cta = container.querySelector('.article-cta a.day-cta');
+    // No `service` and no `product`: the Contact page's default lane, whatever Trade Desk conversation was opened before.
+    assert.equal(cta.getAttribute('href'), href, slug);
+    assert.equal(cta.textContent, label, slug);
+    assert.equal(container.querySelector('.article-cta button'), null, `${slug}: no Trade Desk`);
     const opened = [];
     const onOpen = e => opened.push(e.detail);
     window.addEventListener(OPEN_TRADE_DESK, onOpen);
-    await act(() => button.click());
+    await act(() => cta.click());
     window.removeEventListener(OPEN_TRADE_DESK, onOpen);
-    assert.deepEqual(opened, [{ source }], slug);
+    assert.deepEqual(opened, [], slug);
+  }
+});
+
+// The lane is a key of a controlled table: an unknown or inherited name yields no link from content, and the article keeps
+// its default call to action.
+test('an article lane outside the table falls back to the default call to action', async () => {
+  const article = { ...bundledArticle('exporting-passion-fruit-eu', 'en'), product: undefined };
+  for (const lane of ['constructor', '__proto__', 'https://example.com', undefined]) {
+    await act(() => root.render(h(TestRouter, null, h(ArticleView, { lang: 'en', state: { status: 'ready', article: { ...article, lane } } }))));
+    const hrefs = [...container.querySelectorAll('.article-cta a')].map(a => a.getAttribute('href'));
+    assert.deepEqual(hrefs, ['/#initiate-trade'], String(lane));
   }
 });
 
@@ -106,7 +119,7 @@ test('a guide renders its checklist, references and localized internal links', a
   await renderArticle('cargo-arrived-at-port-not-released');
   assert.equal(container.querySelectorAll('.article-body ol > li').length, 5);
   assert.ok(container.querySelector('.article-body a[href="/blog/demurrage-detention-storage-charges"]'));
-  assert.ok(container.querySelector('.article-body a[href^="https://vietnamtradeportal.gov.vn/"]'));
+  assert.ok(container.querySelector('.article-body a[href="https://vntr.moit.gov.vn/procedures/detail/3"]'));
   await renderArticle('hang-ve-cang-chua-lay-duoc', 'vi');
   assert.equal(container.querySelectorAll('.article-body ol > li').length, 5);
   assert.ok(container.querySelector('.article-body a[href="/vi/tin-tuc/phi-dem-det-storage"]'));
