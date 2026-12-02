@@ -132,7 +132,7 @@ Identical in both languages; the language switch keeps them (✓ browser test `/
 | `/`, `/vi` | `#value-journey`, `#featured-products`, `#initiate-trade` |
 | `/supply-chain` | `#commodities`, `#wind-energy`, `#logistics-capacity`, `#supply`, `#demand`, `#origin`, `#quality`, `#processing`, `#trade`, `#market` |
 | `/trade-solutions` | `#products` |
-| `/logistics` | `#dangerous-goods`, `#dg-air-sea`, `#special-cargoes`, `#general-cargoes`, `#factory-tour`, `#cross-border`, `#local-agency`, `#oversea-agency` |
+| `/logistics` | `#capabilities`, `#cross-border`, `#trade-intelligence`. Retired with the refined hub (PR #48): `#dangerous-goods`, `#dg-air-sea`, `#special-cargoes`, `#general-cargoes`, `#factory-tour`, `#local-agency`, `#oversea-agency` (the page loads at its top) |
 
 ## 3. Language-switch links (not redirects)
 

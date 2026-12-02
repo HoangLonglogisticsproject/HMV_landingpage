@@ -2,6 +2,7 @@
 import { ChevronDown } from 'lucide-react';
 import { Link } from '@/lib/navigation';
 import { products } from '@/data/hmv';
+import { logisticsHub } from '@/data/logisticsServices';
 
 const WIND = [
   { en: 'Onshore & Offshore Wind Projects', vi: 'Dự án điện gió trên bờ & ngoài khơi' },
@@ -9,52 +10,36 @@ const WIND = [
   { en: 'Green Transition & Net Zero Goals', vi: 'Chuyển đổi xanh & Tiêu chuẩn CBAM' },
 ];
 
-// The four logistics services, each a group of links into its section of /logistics.
+// The logistics groups, each a set of links into /logistics (the hub's sections) or the pages the hub points to. The labels
+// follow the hub's copy (data/logisticsServices.js): they name no cargo category, network, fleet, route coverage or timing.
 const LOGISTICS = [
   {
-    key: 'dg',
-    to: '/logistics#dangerous-goods',
-    title: 'Specializing for Dangerous goods handling',
-    toggle: 'Toggle Dangerous Goods menu',
+    key: 'caps',
+    to: '/logistics#capabilities',
+    title: { en: 'Customs & port coordination', vi: 'Hải quan & điều phối tại cảng' },
+    toggle: 'Toggle Customs and Port Coordination menu',
     links: [
-      { to: '/logistics#dg-air-sea', en: 'Dangerous Goods by Air & Sea', vi: 'Dangerous Goods by Air & Sea' },
-      { to: '/logistics#special-cargoes', en: 'Special cargoes handling', vi: 'Special cargoes handling' },
-      { to: '/logistics#general-cargoes', en: 'General Cargoes Handling', vi: 'General Cargoes Handling' },
-      { to: '/logistics#factory-tour', en: 'Factory Tour', vi: 'Factory Tour' },
+      { to: '/logistics#capabilities', en: 'Customs & documentation', vi: 'Hải quan & chứng từ' },
+      { to: '/logistics#capabilities', en: 'Port & inland coordination', vi: 'Điều phối tại cảng & nội địa' },
+      { to: '/logistics#capabilities', en: 'Trade cost planning', vi: 'Hoạch định chi phí thương mại' },
     ],
   },
   {
     key: 'cb',
     to: '/logistics#cross-border',
-    title: 'Crossed border Vietnam - Cambodia',
+    title: { en: 'Vietnam–Cambodia consolidation', vi: 'Ghép hàng Việt Nam – Campuchia' },
     toggle: 'Toggle Cross Border menu',
     links: [
-      { to: '/logistics#cross-border', en: 'Cross-border container drayage', vi: 'Vận tải container liên vận (VN ⇄ KH)' },
-      { to: '/logistics#cross-border', en: 'Dual customs clearance (Moc Bai, Xa Mat, Hoa Lu)', vi: 'Thông quan 2 đầu cửa khẩu (Mộc Bài, Xa Mát, Hoa Lư)' },
-      { to: '/logistics#cross-border', en: 'Express 12-24h transit (HCMC ⇄ Phnom Penh)', vi: 'Vận chuyển nhanh 12-24h (HCM ⇄ Phnom Penh)' },
+      { to: '/logistics/vietnam-cambodia-consolidation', en: 'Consolidation service', vi: 'Dịch vụ ghép hàng' },
+      { to: '/packaging-logistics', en: 'Packaging & logistics', vi: 'Quy cách đóng gói & vận chuyển' },
     ],
   },
   {
-    key: 'local',
-    to: '/logistics#local-agency',
-    title: 'Local agency handling in Vietnam',
-    toggle: 'Toggle Local Agency menu',
-    links: [
-      { to: '/logistics#local-agency', en: 'Inbound consignee desk & D/O release', vi: 'Đại lý hàng đến & Phát hành D/O' },
-      { to: '/logistics#local-agency', en: 'VNACCS electronic customs brokerage', vi: 'Khai thuê hải quan điện tử VNACCS' },
-      { to: '/logistics#local-agency', en: 'Inland drayage for HPH, DAD, SGN, VUT hubs', vi: 'Vận tải nội địa bao phủ cảng HPH, DAD, SGN, VUT' },
-    ],
-  },
-  {
-    key: 'oversea',
-    to: '/logistics#oversea-agency',
-    title: 'Oversea agency networking ( JC Trans Membership )',
-    toggle: 'Toggle Oversea Agency menu',
-    links: [
-      { to: '/logistics#oversea-agency', en: 'JC Trans GCP financial protection fund', vi: 'Bảo chứng tài chính quốc tế (GCP Protection)' },
-      { to: '/logistics#oversea-agency', en: 'Global DDP, DAP & Ex-Works door delivery', vi: 'Dịch vụ DDP, DAP, Ex-Works toàn cầu' },
-      { to: '/logistics#oversea-agency', en: '10,000+ partner forwarders across 160+ countries', vi: 'Mạng lưới 10,000+ đại lý tại 160+ quốc gia' },
-    ],
+    key: 'intel',
+    to: '/logistics#trade-intelligence',
+    title: { en: 'Trade & Logistics Intelligence', vi: 'Kiến thức thương mại & logistics' },
+    toggle: 'Toggle Trade Intelligence menu',
+    links: logisticsHub.intelligence.guides.map(g => ({ to: `/blog/${g.slug}`, ...g.title })), // the guides' titles in both languages
   },
 ];
 
@@ -91,7 +76,7 @@ function NavGroup({ to, title, titleStyle, toggleLabel, chevronSize = 14, listSt
 }
 
 /**
- * The supply chain mega dropdown: commodities, wind energy, logistics and its four services, and the overview.
+ * The supply chain mega dropdown: commodities, wind energy, logistics and its groups, and the overview.
  * Which groups are open is the header's state (`groups`), so they reopen as the visitor left them.
  */
 export function SupplyChainMenu({ lang, close, groups, toggleGroup }) {
@@ -130,7 +115,7 @@ export function SupplyChainMenu({ lang, close, groups, toggleGroup }) {
 
       <NavGroup to="/logistics" title="Logistics" toggleLabel="Toggle Logistics menu" listStyle={{ paddingLeft: '12px' }} {...group('logistics')}>
         {LOGISTICS.map(s => (
-          <NavGroup key={s.key} to={s.to} title={s.title} titleStyle={{ fontSize: '13px' }} toggleLabel={s.toggle} chevronSize={13} {...group(s.key)}>
+          <NavGroup key={s.key} to={s.to} title={s.title[lang]} titleStyle={{ fontSize: '13px' }} toggleLabel={s.toggle} chevronSize={13} {...group(s.key)}>
             {s.links.map(l => (
               <Link key={l.en} to={l.to} onClick={close}>
                 {l[lang]}

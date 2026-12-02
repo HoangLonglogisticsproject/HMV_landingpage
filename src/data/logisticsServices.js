@@ -1,205 +1,65 @@
-import chemical from '@/assets/chemical.webp';
-import chemical2 from '@/assets/chemical2.webp';
-import dangerousGoods from '@/assets/dangerousGoods.webp';
-import dangerousGoods1 from '@/assets/dangerousGoods1.webp';
-import specialcargoes from '@/assets/specialcargoes.webp';
-import generalCargoesHandling from '@/assets/generalCargoesHandling.webp';
-import crossborder1 from '@/assets/crossborder1.webp';
-import crossborder2 from '@/assets/crossborder2.webp';
-import crossborder3 from '@/assets/crossborder3.webp';
-import crossborder4 from '@/assets/crossborder4.webp';
-import crossborder5 from '@/assets/crossborder5.webp';
-import crossborder6 from '@/assets/crossborder6.webp';
-import mijack from '@/assets/mijack.webp';
-import mijack2 from '@/assets/mijack2.webp';
-import mijack3 from '@/assets/mijack3.webp';
+// Copy of the Logistics hub (/logistics, /vi/logistics): the public positioning of logistics as support for HMV Global's
+// agricultural supply chain and international trade. Customs knowledge, port coordination and commercial experience, with
+// scope, responsibilities and delivery options assessed for each inquiry. It states no cargo category, partner, network
+// membership, fleet, certification, route coverage, transit time or guarantee. Built by `t(en, vi)`; the view picks a language.
+const t = (en, vi) => ({ en, vi });
+// A capability: its icon key (views/logistics/LogisticsView.jsx) and both languages' heading and copy.
+const capability = (icon, titleEn, textEn, titleVi, textVi) => ({ icon, title: t(titleEn, titleVi), text: t(textEn, textVi) });
 
-export const logisticsServicesData = {
-  dangerousGoods: {
-    id: 'dangerous-goods',
-    titleVi: 'Chuyên Biệt Xử Lý & Vận Chuyển Hàng Nguy Hiểm (Dangerous Goods)',
-    titleEn: 'Specializing for Dangerous Goods Handling & Chemicals',
-    subtitleVi: 'Tuân thủ nghiêm ngặt quy tắc IMO / IMDG Code, IATA DGR và tiêu chuẩn an toàn hóa chất quốc tế',
-    subtitleEn: 'Strict adherence to IMO/IMDG Code, IATA DGR regulations and global chemical safety protocols',
-    leadVi: 'Trong quá trình thực thi chuỗi cung ứng, HMV Global phối hợp xử lý chuyên biệt hàng hóa chất và hàng nguy hiểm (DG Classes 1-9), kết hợp quy trình đóng gói chứng nhận UN, khai báo MSDS/DGD và điều phối đa phương thức đường biển lẫn đường hàng không an toàn tuyệt đối.',
-    leadEn: 'Within its supply-chain execution, HMV Global coordinates engineered handling for chemical commodities and hazardous materials across DG Classes 1-9, combining UN-certified packaging, MSDS/DGD declaration, and end-to-end multimodal sea and air transport.',
-    subServices: [
-      {
-        id: 'dg-air-sea',
-        slug: 'dg-air-sea',
-        titleVi: 'Hàng Nguy Hiểm Bằng Đường Hàng Không & Đường Biển (Dangerous Goods by Air & Sea)',
-        titleEn: 'Dangerous Goods by Air & Sea',
-        descVi: 'Book tàu container chuyên dụng (DG Reefer / ISO Tank / DG Dry) và tải bay chuyên biệt tuân thủ IATA Dangerous Goods Regulations. Giám sát phân loại UN/Class, tách lô tương thích (Segregation table) và niêm phong an toàn.',
-        descEn: 'Direct booking for DG vessel space (ISO Tank / DG Reefer / DG Dry) and air cargo capacity under strict IATA DGR rules, complete with UN segregation validation and certified sealing.',
-        images: [
-          { src: dangerousGoods, title: 'IATA/IMO Dangerous Goods Container Handling', tag: 'DG Air & Sea' },
-          { src: dangerousGoods1, title: 'DG Cargo Sorting & Drum Palletization', tag: 'IMDG Protocol' },
-          { src: chemical, title: 'Chemical Drum Stowage & Seal Verification', tag: 'Chemical Transit' }
-        ],
-        highlightsVi: [
-          'Khai báo hàng nguy hiểm (IMO Dangerous Goods Declaration - DGD)',
-          'Tư vấn dán nhãn UN, số Class, Hazmat placards chuẩn quốc tế',
-          'Tách lô hóa chất không tương thích theo bảng IMDG Segregation',
-          'Bảo hiểm trách nhiệm hàng hải & ứng phó sự cố hóa chất 24/7'
-        ],
-        highlightsEn: [
-          'IMO Dangerous Goods Declaration (DGD) & Shipper Declaration',
-          'UN-certified hazard labeling, Class diamonds & Hazmat placards',
-          'Strict compatibility segregation according to IMDG code matrices',
-          '24/7 marine liability insurance & chemical incident emergency response'
-        ]
-      },
-      {
-        id: 'special-cargoes',
-        slug: 'special-cargoes',
-        titleVi: 'Xử Lý Hàng Hóa Đặc Biệt (Special Cargoes Handling)',
-        titleEn: 'Special Cargoes Handling',
-        descVi: 'Năng lực xử lý các loại hàng dự án quá khổ quá tải (OOG), thiết bị siêu trường siêu trọng, hàng hóa chất lỏng công nghiệp đựng trong phuy thép/nhựa và thùng IBC Tanks chuyên dụng.',
-        descEn: 'Proven engineering capacity for Out-Of-Gauge (OOG), project breakbulk, liquid industrial chemicals in heavy-gauge drums, and certified IBC bulk containers.',
-        images: [
-          { src: specialcargoes, title: 'Special Cargo Lift & Heavy Rigging Inspection', tag: 'Special Cargo' },
-          { src: chemical2, title: 'Chemical Drums & IBC Tank Loading Line', tag: 'IBC & Drums' }
-        ],
-        highlightsVi: [
-          'Xếp dỡ cơ giới hạng nặng bằng cẩu bến và xe nâng tải trọng lớn',
-          'Chằng buộc lashing & dunnage theo tiêu chuẩn hàng hải quốc tế',
-          'Khảo sát tuyến đường (Route Survey) cho thiết bị quá khổ',
-          'Kiểm tra rò rỉ và áp suất trước khi niêm phong container'
-        ],
-        highlightsEn: [
-          'Heavy-lift crane rigging & industrial forklift operations',
-          'Certified marine lashing, blocking & dunnage calculations',
-          'Engineering route surveys for oversized equipment & turbines',
-          'Pressure & integrity leak checks before container sealing'
-        ]
-      },
-      {
-        id: 'general-cargoes',
-        slug: 'general-cargoes',
-        titleVi: 'Xử Lý Hàng Hóa Tổng Hợp (General Cargoes Handling)',
-        titleEn: 'General Cargoes Handling',
-        descVi: 'Quản lý kho bãi, đóng gói, phân loại và lưu thông hàng bách hóa, nguyên phụ liệu công nghiệp, nông sản xuất khẩu và hàng tiêu dùng nhanh với năng suất cross-docking vượt trội.',
-        descEn: 'Full-spectrum dry warehouse management, carton bundling, pallet wrapping, and high-velocity cross-dock dispatch for industrial materials and export commodities.',
-        images: [
-          { src: generalCargoesHandling, title: 'General Cargo Cross-Dock Warehouse & Pallet Stacking', tag: 'General Cargo' }
-        ],
-        highlightsVi: [
-          'Đóng pallet chuẩn ISPM 15, màng co nhiệt PE chống ẩm',
-          'Quản lý kho WMS mã vạch & kiểm đếm chính xác từng kiện hàng',
-          'Tối ưu hóa khối lượng xếp cont (CBM Optimization) tiết kiệm cước phí',
-          'Giao nhận door-to-door linh hoạt nội địa và quốc tế'
-        ],
-        highlightsEn: [
-          'ISPM 15 palletization with heavy-duty PE stretch film',
-          'WMS barcode scanning & carton-level piece counting',
-          'CBM container stowage optimization reducing freight costs',
-          'Door-to-door delivery coordination across domestic and global legs'
-        ]
-      },
-      {
-        id: 'factory-tour',
-        slug: 'factory-tour',
-        titleVi: 'Khảo Sát Hiện Trường & Nhà Máy (Factory Tour & Site Audit)',
-        titleEn: 'Factory Tour & Site Audit',
-        descVi: 'Tổ chức các chuyến khảo sát thực địa tận nhà máy sản xuất, kho hóa chất và bến bãi cảng biển. Minh bạch quy trình đóng gói, năng lực thiết bị và đảm bảo an toàn lao động.',
-        descEn: 'On-site factory walkthroughs, chemical plant audits, and container yard inspection visits verifying physical packing standards, machinery capacity, and safety compliance.',
-        images: [
-          { src: mijack, title: 'Terminal Gantry Crane & Site Inspection', tag: 'Factory & Port Audit' },
-          { src: mijack2, title: 'Container Yard Logistics Audit', tag: 'Yard Equipment' },
-          { src: mijack3, title: 'Intermodal Transfer & Heavy Equipment Verification', tag: 'Site Tour' }
-        ],
-        highlightsVi: [
-          'Khảo sát trực tiếp điều kiện đóng gói và lưu kho tại nhà xưởng',
-          'Đánh giá rủi ro an toàn và quy trình PCCC đối với kho hóa chất',
-          'Ghi nhận video/hình ảnh thực tế từng lô hàng trước khi xuất xưởng',
-          'Cầu nối tin cậy giữa nhà sản xuất trong nước và khách hàng quốc tế'
-        ],
-        highlightsEn: [
-          'Direct evaluation of factory packing conditions and storage safety',
-          'Fire safety and hazardous risk audits for chemical facilities',
-          'Comprehensive photo & video audit reports prior to dispatch',
-          'Transparent bridge between domestic manufacturers and global buyers'
-        ]
-      }
-    ]
+export const logisticsHub = {
+  eyebrow: t('LOGISTICS · CUSTOMS · INTERNATIONAL TRADE', 'LOGISTICS · HẢI QUAN · THƯƠNG MẠI QUỐC TẾ'),
+  title: t(['Logistics that supports', 'international trade.'], ['Logistics đồng hành cùng', 'thương mại quốc tế.']),
+  lead: t(
+    'HMV Global combines customs knowledge, port coordination and commercial experience to help businesses plan cross-border shipments and agricultural supply chains. Requirements, responsibilities and delivery options are assessed for each inquiry.',
+    'HMV Global kết hợp chuyên môn hải quan, điều phối giao nhận tại cảng và kinh nghiệm thương mại để hỗ trợ doanh nghiệp hoạch định vận chuyển xuyên biên giới và chuỗi cung ứng nông sản. Nhu cầu, trách nhiệm và phương án giao nhận được đánh giá theo từng yêu cầu.',
+  ),
+  cta: t('Request Shipment Assessment', 'Gửi yêu cầu đánh giá vận chuyển'),
+  expertise: {
+    figures: t('30 years customs experience · 25 years international trade · 16 years logistics', '30 năm kinh nghiệm hải quan · 25 năm thương mại quốc tế · 16 năm logistics'),
+    label: t('Experience of the leadership team, not the age of HMV Global.', 'Kinh nghiệm của đội ngũ lãnh đạo, không phải số năm hoạt động của HMV Global.'),
+    link: t('About HMV Global', 'Về HMV Global'),
   },
-  crossBorder: {
-    id: 'cross-border',
-    titleVi: 'Vận Tải Xuyên Biên Giới Việt Nam - Campuchia',
-    titleEn: 'Crossed Border Vietnam - Cambodia Freight & Drayage',
-    subtitleVi: 'Tuyến vận tải đường bộ liên vận kết nối các KCN trọng điểm Việt Nam và Campuchia qua cửa khẩu quốc tế',
-    subtitleEn: 'Cross-border road freight connecting manufacturing zones in Vietnam and Cambodia via international border gates',
-    leadVi: 'Đội xe kéo container chuyên dụng và xe tải liên vận phục vụ tuyến xuyên biên giới Việt Nam - Campuchia (Mộc Bài / Bavet, Xa Mát / Trapeang Phlong, Hoa Lư / Trapeang Sre). Dịch vụ thông quan tại cả 2 đầu biên giới, sang xe nhanh chóng, an toàn và đúng hẹn.',
-    leadEn: 'Dedicated container chassis and cross-border trucking fleet serving the direct Vietnam - Cambodia trade lane (Moc Bai / Bavet, Xa Mat, Hoa Lu). Full customs clearance at both borders, seamless transshipment, bonded drayage, and punctuality.',
-    images: [
-      { src: crossborder1, title: 'Cross-Border Container Trucks at Border Checkpoint', tag: 'Border Gate' },
-      { src: crossborder2, title: 'Fleet Staging & Customs Inspection Lane', tag: 'Customs Lane' },
-      { src: crossborder3, title: 'Border Crossing Drayage Convoy', tag: 'Highway Convoy' },
-      { src: crossborder4, title: 'Cross-Border Truck Terminal Dispatch', tag: 'Terminal Dispatch' },
-      { src: crossborder5, title: 'Inspection & Seal Check at International Border', tag: 'Security Seal' },
-      { src: crossborder6, title: 'Border Gate Crossing Clearance Process', tag: 'Clearance Gate' }
-    ],
-    featuresVi: [
-      'Thông quan 2 đầu cửa khẩu (Hai quan Việt Nam & Hải quan Campuchia)',
-      'Đội xe container biển số liên vận vận hành 24/7 không gián đoạn',
-      'Vận chuyển hàng may mặc, giày da, phụ tùng công nghiệp, hóa chất nông nghiệp',
-      'Thời gian vận chuyển nhanh chỉ 12-24 giờ giữa TP.HCM và Phnom Penh',
-      'Dịch vụ sang xe hạ tải hoặc đi thẳng xe (Direct Trucking) theo nhu cầu',
-      'Định vị GPS theo dõi thời gian thực suốt hành trình'
-    ],
-    featuresEn: [
-      'Dual customs clearance at both checkpoints (Vietnam & Cambodia)',
-      'Cross-border licensed prime-mover fleet operating 24/7 without delays',
-      'Regular carriage for garments, footwear, machinery parts & agricultural inputs',
-      'Express transit of only 12–24 hours between Ho Chi Minh City & Phnom Penh',
-      'Direct drayage or cross-dock transshipment tailored to cargo specifications',
-      'Real-time GPS fleet tracking throughout the cross-border corridor'
-    ]
+  capabilities: [
+    capability('customs', 'Customs & Documentation', 'Support businesses in reviewing shipment documentation, classification questions, origin requirements and the applicable customs process.',
+      'Hải quan & chứng từ', 'Hỗ trợ doanh nghiệp rà soát hồ sơ lô hàng, các vấn đề phân loại, yêu cầu xuất xứ và quy trình hải quan áp dụng.'),
+    capability('port', 'Port & Inland Coordination', 'Coordinate handovers among relevant parties, from port release planning to inland delivery arrangements, subject to the agreed scope.',
+      'Điều phối tại cảng & nội địa', 'Điều phối các điểm bàn giao giữa các bên, từ kế hoạch nhận hàng tại cảng đến phương án giao nhận nội địa theo phạm vi thống nhất.'),
+    capability('cost', 'Trade Cost Planning', 'Discuss freight terms, applicable charges and shipment requirements before commercial commitments are made.',
+      'Hoạch định chi phí thương mại', 'Trao đổi điều kiện giao hàng, các khoản chi phí liên quan và yêu cầu lô hàng trước khi thống nhất cam kết thương mại.'),
+    capability('assessment', 'Complex Shipment Assessment', 'Assess shipments with additional handling or documentation requirements, subject to applicable regulations and service availability.',
+      'Đánh giá yêu cầu vận chuyển phức tạp', 'Đánh giá các lô hàng có yêu cầu bổ sung về chứng từ hoặc điều kiện xử lý, tùy theo quy định và khả năng cung cấp dịch vụ.'),
+  ],
+  corridor: {
+    badge: t('CONSOLIDATION', 'GHÉP HÀNG'),
+    title: t('Vietnam–Cambodia consolidation', 'Ghép hàng Việt Nam – Campuchia'),
+    text: t(
+      'B2B shipments that do not fill a truck? Read how HMV assesses a consolidated route between Vietnam and Cambodia.',
+      'Lô hàng B2B chưa đủ một xe? Xem cách HMV đánh giá tuyến ghép hàng giữa Việt Nam và Campuchia.',
+    ),
+    link: t('Vietnam–Cambodia LTL consolidation', 'Ghép hàng Việt Nam – Campuchia'),
+    packaging: t('Packaging & logistics', 'Quy cách đóng gói & vận chuyển'),
   },
-  localAgency: {
-    id: 'local-agency',
-    titleVi: 'Đại Lý Hãng Tàu & Forwarding Nội Địa Tại Việt Nam',
-    titleEn: 'Local Agency Handling in Vietnam',
-    subtitleVi: 'Năng lực xử lý đại lý bao phủ toàn bộ các cụm cảng Hải Phòng, Đà Nẵng, Quy Nhơn, Cát Lái, Cái Mép',
-    subtitleEn: 'Comprehensive local agency representation across major seaport hubs: Hai Phong, Da Nang, Quy Nhon, Cat Lai, Cai Mep',
-    leadVi: 'Trong quá trình thực thi chuỗi cung ứng tại Việt Nam, HMV Global xử lý trọn gói các khâu đại lý giao nhận cùng các Forwarder và đối tác toàn cầu: từ đại lý cảng, thủ tục hải quan, vận tải nội địa đường bộ, lưu kho bãi CFS/ngoại quan cho đến xử lý chứng từ D/O, House B/L.',
-    leadEn: 'Within its supply-chain execution in Vietnam, HMV Global acts as the reliable local partner for global forwarders and shipping lines: handling terminal discharge, customs brokerage, inland trucking, CFS/bonded warehousing, and D/O / House B/L releases.',
-    capabilitiesVi: [
-      'Xử lý đại lý đến (Inbound Consignee Handling & D/O issuance)',
-      'Khai thuê hải quan điện tử VNACCS cho tất cả các loại hình xuất nhập khẩu',
-      'Vận chuyển nội địa đường bộ (Inland Trucking) từ cảng đến nhà máy khách hàng',
-      'Đại lý lưu cước hãng tàu (Ocean Carrier Booking Agency) giá cạnh tranh',
-      'Xử lý kho bãi, đóng gói lại, dán tem nhãn phụ và phân phối nội địa'
+  intelligence: {
+    badge: t('TRADE & LOGISTICS INTELLIGENCE', 'KIẾN THỨC THƯƠNG MẠI & LOGISTICS'),
+    title: t('Trade & Logistics Intelligence', 'Kiến thức thương mại & logistics'),
+    text: t(
+      'Practical guides for importers and buyers on port release, container charges and delivery terms.',
+      'Hướng dẫn thực tế cho doanh nghiệp nhập khẩu và người mua về điều kiện nhận hàng, phí container và điều kiện giao hàng.',
+    ),
+    // The three guides of data/tradeIntelligenceArticles.js: each one's canonical English key (`/blog/<slug>`), which a link
+    // localizes to the language's own slug, and its title. Written out here because the site menu, a client component,
+    // imports this file and must not carry the guides' bodies; a test keeps both in step.
+    guides: [
+      { id: 'port-release-guide', slug: 'cargo-arrived-at-port-not-released', title: t('Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?', 'Hàng về cảng nhưng chưa lấy được: Doanh nghiệp cần kiểm tra những gì?') },
+      { id: 'dem-det-storage-guide', slug: 'demurrage-detention-storage-charges', title: t('Demurrage, Detention and Storage Charges: What Is the Difference?', 'Phí DEM, DET và Storage là gì? Phân biệt và dự trù chi phí container') },
+      { id: 'fob-cif-buyer-guide', slug: 'fob-vs-cif-buyer-guide', title: t('FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers', 'FOB và CIF khác nhau thế nào? Cách so sánh báo giá trong thương mại B2B') },
     ],
-    capabilitiesEn: [
-      'Inbound destination handling, cargo turnover & prompt D/O release',
-      'VNACCS electronic customs brokerage covering all import/export regimes',
-      'Inland container trucking from deepwater ports to inland industrial parks',
-      'Preferred ocean carrier contract rates for FCL/LCL trade lanes',
-      'Warehouse devanning, repacking, compliance sub-labeling and last-mile delivery'
-    ]
   },
-  overseaAgency: {
-    id: 'oversea-agency',
-    titleVi: 'Mạng Lưới Đại Lý Toàn Cầu (JC Trans Membership)',
-    titleEn: 'Oversea Agency Networking (JC Trans Membership)',
-    subtitleVi: 'Thành viên chính thức mạng lưới giao nhận toàn cầu JC Trans với bảo chứng thanh toán quốc tế GCP',
-    subtitleEn: 'Accredited Member of JC Trans Global Freight Forwarding Network with Global Credit Protection (GCP)',
-    leadVi: 'Với tư cách là thành viên chính thức trong mạng lưới logistics quốc tế JC Trans, HMV Global kết nối chuỗi cung ứng với hơn 10.000+ đại lý giao nhận uy tín tại hơn 160 quốc gia và vùng lãnh thổ. Khách hàng được bảo đảm an toàn tài chính (JC Trans Financial Protection Fund), điều kiện giao hàng DDP/DAP uy tín và cước phí cạnh tranh nhất trên các tuyến Á - Âu - Mỹ.',
-    leadEn: 'As an accredited member of the JC Trans Global Freight Forwarding Network, HMV Global connects its supply-chain execution with over 10,000+ verified partner agencies across 160+ countries. Our clients enjoy JC Trans Financial Credit Protection (GCP), seamless DDP/DAP terms, and volume-tiered ocean/air rates worldwide.',
-    advantagesVi: [
-      'Bảo chứng an toàn tài chính quốc tế (GCP - Global Credit Protection)',
-      'Xử lý trọn gói khâu giao hàng tận nơi DDP, DAP, Ex-works trên toàn thế giới',
-      'Mạng lưới đối tác phủ sóng khắp Bắc Mỹ, Châu Âu, Trung Đông, Châu Á và Châu Phi',
-      'Phối hợp giải quyết nhanh các vấn đề phát sinh tại cảng đích (Destinations clearance & detention/demurrage)',
-      'Đối soát thanh toán quốc tế minh bạch, tỷ giá tối ưu và chứng từ số hóa'
-    ],
-    advantagesEn: [
-      'Global Credit Protection (GCP) ensuring secure multilateral settlement',
-      'End-to-end Ex-works, DDU, DAP & DDP solutions to consignee door worldwide',
-      'Verified agency coverage spanning North America, Europe, Middle East, Asia & Africa',
-      'Immediate resolution desk for destination customs queries, demurrage & detention',
-      'Transparent international remittance, preferential FX rates, and digitized document flow'
-    ]
-  }
+  closing: {
+    title: t('Planning a cross-border shipment?', 'Bạn đang hoạch định một lô hàng xuyên biên giới?'),
+    text: t(
+      'Send a general shipment inquiry. Scope, timing and costs are confirmed against your requirements and applicable regulations.',
+      'Gửi yêu cầu tổng quan về lô hàng. Phạm vi, thời gian và chi phí được xác nhận theo yêu cầu thực tế và quy định áp dụng.',
+    ),
+  },
 };

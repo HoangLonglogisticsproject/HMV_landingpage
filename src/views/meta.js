@@ -77,15 +77,15 @@ const INSIGHTS = {
 export const insightsMeta = lang => ({ title: 'EcoNews', description: INSIGHTS[lang] });
 
 // No brand suffix here: both builds add " | HMV Global" (decision D-06). Logistics is an operational capability
-// inside HMV Global's supply-chain execution, not a standalone service offer.
+// inside HMV Global's supply-chain execution, not a standalone service offer; the page supports agricultural trade.
 const LOGISTICS = {
   en: {
-    title: 'Supply Chain Operations & Dangerous Goods Handling',
-    description: 'Operational capabilities within HMV Global’s supply-chain execution, including dangerous-goods handling, cross-border coordination, local handling and international network connectivity.',
+    title: 'Logistics, Customs & Port Coordination in Vietnam',
+    description: 'Explore HMV Global’s customs and port coordination approach, cross-border logistics and trade intelligence for business shipments and agricultural supply chains.',
   },
   vi: {
-    title: 'Năng lực vận hành chuỗi cung ứng & xử lý hàng nguy hiểm',
-    description: 'Các năng lực vận hành trong quá trình thực thi chuỗi cung ứng của HMV Global, gồm xử lý hàng nguy hiểm, điều phối xuyên biên giới, xử lý tại Việt Nam và kết nối mạng lưới quốc tế.',
+    title: 'Logistics, hải quan và điều phối giao nhận tại cảng',
+    description: 'Tìm hiểu giải pháp điều phối hải quan, giao nhận tại cảng, logistics xuyên biên giới và kiến thức thương mại dành cho doanh nghiệp của HMV Global.',
   },
 };
 export const logisticsMeta = lang => LOGISTICS[lang];

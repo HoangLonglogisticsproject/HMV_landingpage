@@ -163,7 +163,7 @@ test('the commodity Trade Desk is unchanged: it opens on this page, and its endp
 test('/logistics links the page from its cross-border section, once', async ({ request }) => {
   for (const [hub, href] of [['/logistics', PAGES.en.path], ['/vi/logistics', PAGES.vi.path]]) {
     const html = await (await request.get(hub)).text();
-    const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="agency-network"'));
+    const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="trade-intelligence"'));
     expect(tags(section, 'a').filter(a => a.href === href), hub).toHaveLength(1);
     expect(tags(html, 'a').filter(a => a.href === href), hub).toHaveLength(1);
   }

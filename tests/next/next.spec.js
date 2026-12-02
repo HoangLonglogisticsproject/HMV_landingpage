@@ -66,7 +66,8 @@ const COPY = [
   { path: '/vi/san-pham/san-lat-kho', h1: 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối', title: 'Nhà cung cấp sắn lát khô B2B tại Việt Nam | HMV Global' },
   { path: '/vi/tin-tuc/xuat-khau-chanh-day-eu', title: 'Xuất khẩu Chanh dây sang Châu Âu: Tiêu chuẩn GlobalGAP và câu chuyện của HMV Global. | HMV Global' },
   // Decision D-06: one brand suffix, added by the title template.
-  { path: '/logistics', title: 'Supply Chain Operations & Dangerous Goods Handling | HMV Global' },
+  { path: '/logistics', title: 'Logistics, Customs & Port Coordination in Vietnam | HMV Global' },
+  { path: '/vi/logistics', title: 'Logistics, hải quan và điều phối giao nhận tại cảng | HMV Global' },
   { path: '/vi/packaging-logistics', title: 'Quy Cách Đóng Gói & Vận Chuyển Xuất Khẩu | HMV Global' },
 ];
 
@@ -293,7 +294,7 @@ test('home pages carry Organization and WebSite structured data with confirmed f
   }
 });
 
-for (const [path, trigger, close] of [['/logistics', '.dg-img-thumb', '.pack-lightbox-close'], ['/packaging-logistics', '.stage-media', '.lightbox-close']]) {
+for (const [path, trigger, close] of [['/packaging-logistics', '.stage-media', '.lightbox-close']]) {
   test(`${path}: a gallery photo opens from the keyboard, Escape closes it, focus returns`, async ({ page }) => {
     await page.goto(path);
     const thumb = page.locator(trigger).first();
@@ -366,10 +367,10 @@ test('robots: 404s are noindex', async ({ request }) => {
 });
 
 // Client islands on server-rendered pages: the photo preview opens and closes without a page-level client component.
-for (const path of ['/logistics', '/vi/packaging-logistics']) {
+for (const path of ['/vi/packaging-logistics']) {
   test(`photo preview ${path}`, async ({ page }) => {
     await page.goto(path);
-    await page.locator('.dg-img-thumb, .pack-card-media').first().click();
+    await page.locator('.pack-card-media').first().click();
     const preview = page.locator('.pack-lightbox');
     await expect(preview).toBeVisible();
     await preview.click({ position: { x: 5, y: 5 } });

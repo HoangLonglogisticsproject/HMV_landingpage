@@ -12,3 +12,11 @@ test('bundled copy: `[text](path)` becomes a link mark, in paragraphs and list i
   const [item] = toDoc([['ul', [['Bold:', 'see [it](/y).']]]]).content[0].content;
   assert.deepEqual(item.content[0].content, [{ type: 'text', text: 'Bold:', marks: [{ type: 'bold' }] }, { type: 'text', text: ' see ' }, link('it', '/y'), { type: 'text', text: '.' }]);
 });
+
+test('bundled copy: an ordered list, and list items that are plain text or a bold lead and text', () => {
+  const [ol, ul] = toDoc([['ol', ['one [x](/x)', ['Two:', 'text']]], ['ul', ['plain']]]).content;
+  assert.deepEqual([ol.type, ol.content.length, ul.type], ['orderedList', 2, 'bulletList']);
+  assert.deepEqual(ol.content[0].content[0].content, [{ type: 'text', text: 'one ' }, link('x', '/x')]);
+  assert.deepEqual(ol.content[1].content[0].content, [{ type: 'text', text: 'Two:', marks: [{ type: 'bold' }] }, { type: 'text', text: ' text' }]);
+  assert.deepEqual(ul.content[0].content[0].content, [{ type: 'text', text: 'plain' }]);
+});

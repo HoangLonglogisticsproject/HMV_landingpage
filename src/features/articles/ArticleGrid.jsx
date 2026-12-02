@@ -7,7 +7,8 @@ const copy = {
   vi: { more: 'Đọc thêm', loading: 'Đang tải EcoNews…', empty: 'Chưa có bài viết EcoNews nào được xuất bản.', error: 'Không thể tải EcoNews. Vui lòng thử lại sau.' },
 };
 
-// EcoNews cards for a useArticleList() state, shared by the home section and /insights.
+// EcoNews cards for a useArticleList() state, shared by the home section and /insights. An article without a cover shows
+// its category on a plain panel (a CMS article may have none), never an empty box.
 export function ArticleGrid({ state, lang, aboveFold = false }) {
   const t = copy[lang];
   if (state.status === 'loading') {
@@ -26,8 +27,8 @@ export function ArticleGrid({ state, lang, aboveFold = false }) {
     <div className="insight-grid">
       {state.items.map((p, i) => (
         <Link key={p.key} to={`/blog/${p.slug}`} className="insight-card">
-          <figure>
-            {p.image && <Image src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1100px) 46vw, 368px" loading={aboveFold && i === 0 ? 'eager' : 'lazy'} fetchPriority={aboveFold && i === 0 ? 'high' : undefined} decoding="async" />}
+          <figure className={p.image ? undefined : 'insight-cover-text'}>
+            {p.image ? <Image src={p.image.src} alt={p.image.alt} width={p.image.width} height={p.image.height} sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1100px) 46vw, 368px" loading={aboveFold && i === 0 ? 'eager' : 'lazy'} fetchPriority={aboveFold && i === 0 ? 'high' : undefined} decoding="async" /> : <span aria-hidden="true">{p.category}</span>}
           </figure>
           <div className="insight-meta">
             <span>{p.category}</span>

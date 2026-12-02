@@ -60,7 +60,7 @@ test('a hash deep link reaches its section: /supply-chain#commodities', async ({
 const SMOKE = [
   ['/', /rooted in the land|connecting the world/i], ['/about', /about hmv/i], ['/supply-chain', /supply chain/i],
   ['/trade-solutions', /trade solutions/i], ['/contact', /your next trade starts here/i], ['/products/passion-fruit', /passion fruit/i],
-  ['/insights', /econews/i], ['/logistics', /specialized operational capabilities/i],
+  ['/insights', /econews/i], ['/logistics', /logistics that supports international trade/i],
 ];
 const harmless = text => /favicon\.ico|Download the React DevTools/.test(text);
 

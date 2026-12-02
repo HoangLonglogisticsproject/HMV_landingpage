@@ -5,7 +5,7 @@
 | Status | 2026-11-09, branch `feat/nextjs-foundation` (architecture §11). For the content owner: photographs to replace with larger originals. |
 | Related | [Architecture §11](NEXTJS_TARGET_ARCHITECTURE.md#11-images-fonts-and-css) · `tests/next/images.spec.js` (`ORIGINAL_LIMITED`) · `scripts/image-fidelity.mjs` |
 
-These 27 sources (and the thirteen golden passion fruit derivatives below) are the photographs HMV supplied, at their full resolution: the export kept every pixel. They are smaller than the size the site paints them at on a sharp screen, so they look softer there than the layout allows. The fix is a larger original of the same photograph; the code never enlarges an image.
+These 18 sources (and the thirteen golden passion fruit derivatives below) are the photographs HMV supplied, at their full resolution: the export kept every pixel. They are smaller than the size the site paints them at on a sharp screen, so they look softer there than the layout allows. The fix is a larger original of the same photograph; the code never enlarges an image.
 
 How the numbers were measured (Chromium, `next start`, every page and every lightbox, `object-fit` included: a cover crop paints the whole image wider than its box):
 
@@ -20,12 +20,6 @@ How the numbers were measured (Chromium, `next start`, every page and every ligh
 | `cassava-bulk-stock` (products/) | 960×1280 | 623×831 (the cassava pages' supply evidence, 1280 px wide and up) | 1246×1662 | 350×467 (the cassava pages) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `cassava-container-loading` (products/) | 1530×1148 | 1080×810 (/blog/dried-cassava-chips-ethanol-procurement-guide, 1280 px wide) | 2160×1620 | 350×263 (the cassava articles) | 1050×788 | Original source insufficient: desktop DPR 2 |
 | `container1` | 960×1280 | 554×739 (/packaging-logistics, 1280 px wide) | 1109×1478 | 312×416 (/packaging-logistics) | 936×1248 | Original source insufficient: desktop DPR 2 |
-| `crossborder1` | 960×1280 | 608×810 (/logistics lightbox, 1920 px wide) | 1215×1620 | 351×468 (/logistics) | 1053×1404 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `crossborder2` | 1280×1280 | 810×810 (/logistics lightbox, 1920 px wide) | 1620×1620 | 351×351 (/logistics) | 1053×1053 | Original source insufficient: desktop DPR 2 |
-| `crossborder3` | 960×1280 | 608×810 (/logistics lightbox, 1920 px wide) | 1215×1620 | 351×468 (/logistics) | 1053×1404 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `crossborder4` | 960×1280 | 608×810 (/logistics lightbox, 1920 px wide) | 1215×1620 | 351×468 (/logistics) | 1053×1404 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `crossborder5` | 960×1280 | 608×810 (/logistics lightbox, 1920 px wide) | 1215×1620 | 351×468 (/logistics) | 1053×1404 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `crossborder6` | 960×1280 | 608×810 (/logistics lightbox, 1920 px wide) | 1215×1620 | 351×468 (/logistics) | 1053×1404 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `dried-cassava-chips` (products/) | 960×1280 | 373×497 (/, 1920 px wide) | 746×994 | 350×467 (/) | 1050×1400 | Original source insufficient: phone DPR 3 |
 | `dried-cassava-chips-detail` (products/) | 960×720 | 1080×810 (/blog/dried-cassava-chips-quality-procurement-guide, 1280 px wide) | 2160×1620 | 351×263 (the cassava pages) | 1053×789 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `factory-visit` | 960×1280 | 1080×1440 (/blog/optimizing-tropical-logistics, 1280 px wide) | 2160×2880 | 350×467 (/) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
@@ -35,9 +29,6 @@ How the numbers were measured (Chromium, `next start`, every page and every ligh
 | `fruitWeighing` | 960×1280 | 632×842 (/, 1920 px wide) | 1264×1685 | 380×506 (/) | 1140×1520 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `grower-visit` | 960×1280 | 539×719 (/activities lightbox, 1920 px wide) | 1079×1438 | 350×467 (/activities) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `material-discussion` | 900×1600 | 394×700 (/activities lightbox, 1920 px wide) | 788×1401 | 350×622 (/activities) | 1050×1867 | Original source insufficient: phone DPR 3 |
-| `mijack` | 1280×960 | 960×720 (/logistics lightbox, 1920 px wide) | 1920×1440 | 342×257 (/logistics lightbox) | 1026×770 | Original source insufficient: desktop DPR 2 |
-| `mijack2` | 1280×960 | 960×720 (/logistics lightbox, 1920 px wide) | 1920×1440 | 342×257 (/logistics lightbox) | 1026×770 | Original source insufficient: desktop DPR 2 |
-| `mijack3` | 1280×960 | 960×720 (/logistics lightbox, 1920 px wide) | 1920×1440 | 342×257 (/logistics lightbox) | 1026×770 | Original source insufficient: desktop DPR 2 |
 | `passion-fruit-cut` | 960×1280 | 530×707 (/products/passion-fruit, 1280 px wide) | 1060×1414 | 350×467 (/) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `golden-fruit-scene` (passion-fruit/production/) | 1254×1254 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |
 | `golden-fruit-display` (passion-fruit/production/) | 1120×714 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |

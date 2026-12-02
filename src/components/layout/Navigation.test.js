@@ -57,16 +57,21 @@ test('the supply chain menu: each group toggles its links; groups reopen as they
   assert.ok(farming.parentElement.classList.contains('is-active-dropdown'));
   assert.deepEqual(links(farming.closest('.log-text-group').querySelector('.log-text-sublist')), [...products.map(p => p.en), 'All products & specifications']);
 
-  // Logistics holds the four services, each a group of its own.
+  // Logistics holds three groups: its capabilities, the consolidation pointer and the Trade & Logistics Intelligence guides.
   assert.equal(button('Toggle Cross Border menu'), null);
   await click(button('Toggle Logistics menu'));
-  const services = ['Toggle Dangerous Goods menu', 'Toggle Cross Border menu', 'Toggle Local Agency menu', 'Toggle Oversea Agency menu'];
+  const services = ['Toggle Customs and Port Coordination menu', 'Toggle Cross Border menu', 'Toggle Trade Intelligence menu'];
   assert.ok(services.every(label => button(label)?.getAttribute('aria-expanded') === 'false'));
   await click(button('Toggle Cross Border menu'));
   assert.deepEqual(links(button('Toggle Cross Border menu').closest('.log-text-group').querySelector('.log-text-sublist')), [
-    'Cross-border container drayage',
-    'Dual customs clearance (Moc Bai, Xa Mat, Hoa Lu)',
-    'Express 12-24h transit (HCMC ⇄ Phnom Penh)',
+    'Consolidation service',
+    'Packaging & logistics',
+  ]);
+  await click(button('Toggle Trade Intelligence menu'));
+  assert.deepEqual(links(button('Toggle Trade Intelligence menu').closest('.log-text-group').querySelector('.log-text-sublist')), [
+    'Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?',
+    'Demurrage, Detention and Storage Charges: What Is the Difference?',
+    'FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers',
   ]);
 
   // Closing the menu keeps which groups are open; a second toggle collapses one.

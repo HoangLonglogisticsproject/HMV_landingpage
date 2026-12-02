@@ -1,5 +1,6 @@
 // Article copy supplied by HMV; regulatory statements checked against EU sources.
 import { MARKET_ARTICLE } from './cassavaChinaMarket.js';
+import { tradeIntelligenceArticles } from './tradeIntelligenceArticles.js';
 
 const passionVi = [
   ['p', 'Thị trường Châu Âu (EU) luôn được biết đến là một trong những điểm đến khắt khe nhất đối với nông sản nhập khẩu. Tuy nhiên, đây cũng là thị trường mang lại giá trị gia tăng cao nhất cho các mặt hàng nông sản nhiệt đới, đặc biệt là Chanh dây (Passion Fruit).'],
@@ -403,6 +404,8 @@ export const articles = [
       ],
     },
   },
+  // After the agricultural articles: the homepage shows the first ones (LATEST_ARTICLES), so they keep their place.
+  ...tradeIntelligenceArticles,
 ];
 export const findArticle = (slug) => articles.find((a) => a.slug.vi === slug || a.slug.en === slug);
 // Canonical slug: URLs are locale-free, so one slug serves both languages.

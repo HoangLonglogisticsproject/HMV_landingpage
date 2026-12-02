@@ -1,8 +1,11 @@
 'use client';
 import { X } from 'lucide-react';
 import { LightboxPreview, PreviewDialog } from '@/components/common/Lightbox';
-import { OVERLAY } from '@/views/logistics/ImagePreview';
 import Image from '@/lib/image';
+
+// The full-viewport overlay as a native modal dialog; the utilities undo the browser's dialog box so `.pack-lightbox`
+// lays it out as before.
+const OVERLAY = 'pack-lightbox size-full max-h-none max-w-none text-inherit backdrop:bg-transparent';
 
 // The Packaging photo preview: the photo alone, as a modal dialog.
 export function ImagePreview({ lang }) {
