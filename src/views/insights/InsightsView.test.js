@@ -24,10 +24,12 @@ afterEach(async () => {
 });
 const cardHrefs = () => [...container.querySelectorAll('.insight-card')].map(a => a.getAttribute('href'));
 
-test('newestFirst orders by publication date, keeps the order of articles of the same date, and leaves other states alone', () => {
+test('newestFirst orders by publication date, keeps the order of articles of the same date, puts undated CMS articles last, and leaves other states alone', () => {
   const item = (key, iso) => ({ key, date: { iso } });
   const state = { status: 'ready', items: [item('a', '2026-11-01'), item('b', '2026-12-02'), item('c', '2026-12-02'), item('d', '2026-12-03')] };
   assert.deepEqual(newestFirst(state).items.map(i => i.key), ['d', 'b', 'c', 'a']);
+  const undated = { status: 'ready', items: [item('x', undefined), item('a', '2026-11-01'), item('y', undefined), item('d', '2026-12-03')] };
+  assert.deepEqual(newestFirst(undated).items.map(i => i.key), ['d', 'a', 'x', 'y']);
   assert.deepEqual(state.items.map(i => i.key), ['a', 'b', 'c', 'd'], 'the given list is not reordered');
   for (const other of [{ status: 'loading' }, { status: 'error' }]) assert.equal(newestFirst(other), other);
 });

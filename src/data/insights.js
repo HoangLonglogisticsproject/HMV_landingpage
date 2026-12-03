@@ -5,9 +5,10 @@ const t = (en, vi) => ({ en, vi });
 
 export const insightsName = t('HMV Insights', 'Góc nhìn HMV');
 
-/** An article list state newest first (by publication date; articles of the same date keep their order). Only the Insights
- * page orders by date: the home section keeps the bundled order, which leads with the agricultural articles. */
-export const newestFirst = state => (state.status === 'ready' ? { ...state, items: [...state.items].sort((a, b) => b.date.iso.localeCompare(a.date.iso)) } : state);
+/** An article list state newest first (by publication date; articles of the same date keep their order, and a CMS article
+ * without a publication date, `date.iso` undefined, comes last). Only the Insights page orders by date: the home section
+ * keeps the bundled order, which leads with the agricultural articles. */
+export const newestFirst = state => (state.status === 'ready' ? { ...state, items: [...state.items].sort((a, b) => (b.date.iso ?? '').localeCompare(a.date.iso ?? '')) } : state);
 
 /** The pillars in the order of the Insights legend: label and one-line description. */
 export const insightsPillars = {
