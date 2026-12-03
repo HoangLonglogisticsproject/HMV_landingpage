@@ -30,7 +30,8 @@ function Hero({ lang }) {
           </h1>
           <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-ink-muted">{h.lead[lang]}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Button asChild size="lg" variant="brand">
+            {/* The label wraps below about 340 px instead of widening the column (it is 306 px on one line). */}
+            <Button asChild size="lg" variant="brand" className="h-auto min-h-10 shrink py-2 text-center whitespace-normal">
               <Link to={TRADE_LANES.agriculture}>
                 {h.primary[lang]}
                 <ArrowUpRight size={17} />
