@@ -100,6 +100,22 @@ test('article structured data: absolute image; no </script>', () => {
   assert.equal(JSON.parse(json).image, 'https://www.hmv-global.com/media/x.jpg');
 });
 
+test('article dates: dateModified only where the article records one, the publication date kept', () => {
+  const base = { title: 'T', image: null, author: null };
+  // A CMS article, or a bundled one never revised, has no modified date: nothing is invented.
+  assert.deepEqual(Object.keys(JSON.parse(articleJsonLd('en', { ...base, date: { iso: '2026-10-01' } }))).filter(key => key.startsWith('date')), ['datePublished']);
+  const revised = JSON.parse(articleJsonLd('en', { ...base, date: { iso: '2026-12-03', modified: '2026-12-03' } }));
+  assert.deepEqual([revised.datePublished, revised.dateModified], ['2026-12-03', '2026-12-03']);
+  // Through the bundled articles: only the quotation guide, in both languages, and it never replaces the publication date.
+  for (const slugs of bundledArticleIndex()) {
+    for (const [lang, slug] of Object.entries(slugs)) {
+      const { datePublished, dateModified } = JSON.parse(articleJsonLd(lang, bundledArticle(slug, lang)));
+      assert.equal(dateModified, ['comparing-agricultural-supplier-quotations', 'so-sanh-bao-gia-nha-cung-cap-nong-san'].includes(slug) ? '2026-12-03' : undefined, slug);
+      assert.ok(datePublished, slug);
+    }
+  }
+});
+
 test('article author: the CMS name exactly, as a Person with no role, title or affiliation', () => {
   // authorRole is not part of the view (features/articles/api.js); it must not appear even if it were passed.
   const article = { title: 'T', date: { iso: '2026-10-01' }, image: null, author: 'An Nguyen', authorRole: 'Trade analyst' };

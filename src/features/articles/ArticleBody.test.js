@@ -27,6 +27,19 @@ test('each embed stands where its block is, between the text before it and after
   assert.equal(render(doc({ type: 'quotationExample' }, { type: 'quotationExample' })).match(/<table/g).length, 2);
 });
 
+test('the checklist card stands where its block is, in the reader\'s language, and adds no table or extra heading level', () => {
+  for (const [lang, title, button] of [['en', 'Agricultural Supplier Quotation Checklist', 'Download free checklist'], ['vi', 'Checklist so sánh báo giá nhà cung cấp nông sản', 'Tải checklist miễn phí']]) {
+    const html = render(doc(paragraph('Before'), { type: 'resourceDownload' }, paragraph('After')), lang);
+    const at = ['<p>Before</p>', `>${title}</h3>`, `${button}</a>`, '<p>After</p>'].map(text => html.indexOf(text));
+    assert.ok(at.every(i => i >= 0), `${lang}: ${at.join()}`);
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), lang);
+    assert.equal(html.match(/<aside\b/g).length, 1, lang);
+    assert.equal(html.match(/<table/g), null, lang);
+  }
+  // An embed block of Markdown text is the node this view replaces, whatever else the body holds.
+  assert.deepEqual(toDoc(fromMarkdown('Before\n\n::resource-download\n\nAfter')).content.map(node => node.type), ['paragraph', 'resourceDownload', 'paragraph']);
+});
+
 test('an unknown node type is no embed: RichText drops the wrapper and keeps the text', () => {
   assert.equal(render(doc({ type: 'unknownEmbed', content: [paragraph('Kept')] })), '<p>Kept</p>');
 });
@@ -52,8 +65,8 @@ test('the quotation comparison in each language: a caption, semantic headings, t
   }
 });
 
-test('the figures: totals 262 and 260, a 25 gap that reverses to 2, and 257 without the assumed inspection costs', () => {
-  assert.deepEqual(quotationFacts, { gap: 25, totalA: 262, totalB: 260, difference: 2, alternativeA: 257, alternativeDifference: 3 });
+test("the figures: totals 262 and 260, a 25 gap that reverses to 2, 257 without A's assumed inspection costs, and 257 against 259 without either's", () => {
+  assert.deepEqual(quotationFacts, { gap: 25, totalA: 262, totalB: 260, difference: 2, alternativeA: 257, alternativeDifference: 3, inspectionA: 5, inspectionB: 1, alternativeB: 259, alternativeBothDifference: 2 });
   assert.deepEqual(quotationRows.map(row => [row.id, row.a, row.b]), [['price', 230, 255], ['freight', 22, null], ['insurance', 1, 1], ['payment', 4, 3], ['inspection', 5, 1]]);
 });
 

@@ -45,6 +45,8 @@ test('the four canonical URLs resolve, localize to their own slug, and are in th
 test('metadata: a publication date kept, the Commercial Intelligence category and pillar, unique titles and descriptions of at most 160 characters', () => {
   for (const a of commercialIntelligenceArticles) {
     assert.equal(a.iso, '2026-12-03', `${a.id}: the publication date does not change with its picture or its text`);
+    // Revised after publication, but on the same day (PR #49, PR #50): the modified date is that day, not an invented one, and only the revised guide has one.
+    assert.equal(a.modified, a.id === 'supplier-quotation-guide' ? '2026-12-03' : undefined, a.id);
     assert.deepEqual([a.date.en, a.date.vi], ['December 2026', 'Tháng 12, 2026'], a.id);
     assert.deepEqual([a.category.en, a.category.vi, a.pillar], ['Commercial Intelligence', 'Kiến thức thương mại', 'commercial'], a.id);
     for (const lang of ['en', 'vi']) {
@@ -190,14 +192,16 @@ test('the quotation guide: the hypothetical example, its table and its sentences
   assert.match(vi, /Hai phương án dưới đây là giả định\. Đây không phải báo giá của HMV, không phải giá hàng hóa hiện hành hay dự báo/);
   assert.match(en, /same product specification, quantity, shipment window and destination port/);
   assert.match(vi, /cùng quy cách sản phẩm, số lượng, khung thời gian giao hàng và cảng đến/);
-  // The sentences quote the table's own figures: 25 USD apart on the price, 262 and 260 in total, 257 without the inspection costs.
-  assert.deepEqual(quotationFacts, { gap: 25, totalA: 262, totalB: 260, difference: 2, alternativeA: 257, alternativeDifference: 3 });
+  // The sentences quote the table's own figures: 25 USD apart on the price, 262 and 260 in total, then two further readings of the
+  // same table, told apart: A without its own assumed inspection and handling costs (257 against B's unchanged 260), and each
+  // offer without its own (257 against 259).
+  assert.deepEqual(quotationFacts, { gap: 25, totalA: 262, totalB: 260, difference: 2, alternativeA: 257, alternativeDifference: 3, inspectionA: 5, inspectionB: 1, alternativeB: 259, alternativeBothDifference: 2 });
   assert.match(en, /Supplier A is quoting 25 USD per tonne less than Supplier B/);
   assert.match(en, /Offer A totals 262 USD per tonne and Offer B 260: A is 25 USD lower on the unit price but 2 USD higher once the items outside it are added/);
-  assert.match(en, /A totals 257 against B's 260: 3 USD lower\. For a factory that needs steady monthly supply, B may have the advantage/);
+  assert.match(en, /If A does not incur its own 5 USD of them.*A totals 257; B keeps its own 1 USD and stays at 260, so A is 3 USD lower\. If neither offer incurs its own assumed inspection and handling costs, A totals 257 and B 259: A is 2 USD lower\. For a factory that needs steady monthly supply, B may have the advantage/);
   assert.match(vi, /Nhà cung cấp A chào thấp hơn B 25 USD\/tấn/);
   assert.match(vi, /tổng chi phí minh họa của A là 262 USD\/tấn và của B là 260 USD\/tấn: A thấp hơn B 25 USD trên đơn giá nhưng cao hơn B 2 USD\/tấn/);
-  assert.match(vi, /tổng chi phí minh họa của A là 257 USD\/tấn so với 260 USD\/tấn của B, tức A thấp hơn 3 USD\/tấn/);
+  assert.match(vi, /Nếu A không phát sinh khoản 5 USD\/tấn của riêng mình.*tổng chi phí minh họa của A là 257 USD\/tấn; B vẫn giữ khoản 1 USD\/tấn của riêng mình nên vẫn là 260 USD\/tấn, tức A thấp hơn 3 USD\/tấn\. Nếu cả hai phương án đều không phát sinh chi phí kiểm định và xử lý bổ sung giả định của riêng mình, tổng chi phí minh họa của A là 257 USD\/tấn và của B là 259 USD\/tấn, tức A thấp hơn 2 USD\/tấn\./);
   assert.match(en, /This does not mean B is always better/);
   assert.match(vi, /Điều này không có nghĩa B luôn tốt hơn/);
   // The invented probabilities and the quality discount of the source article are gone, and nothing describes a supplier's performance.
@@ -210,6 +214,27 @@ test('the quotation guide: the hypothetical example, its table and its sentences
   // Cassava and passion fruit are examples, not the limits of what HMV does.
   assert.match(en, /serve as examples; the questions apply to many other agricultural products/);
   assert.match(vi, /chỉ là hai ví dụ; các câu hỏi này áp dụng cho nhiều loại nông sản khác/);
+});
+
+// The checklist (PR #50): one download card in each language, after the signs to ask more about and before the closing section
+// on what HMV does, so before the call to action that follows the body. The sentence next to it says what the checklist is not.
+test('the quotation guide: one checklist card per language, between the signs section and the closing section, with an honest introduction', () => {
+  for (const [lang, signs, heading, intro, closing] of [
+    ['en', '## Five signs to ask more questions', '## A checklist for reviewing each quotation', /Excel checklist, with columns for two suppliers' answers and a status for each point\. It is a general reference, not a cost calculator or a supplier scoring tool\./, '## Where HMV Global can help'],
+    ['vi', '## Năm dấu hiệu nên hỏi kỹ hơn', '## Checklist để rà soát từng báo giá', /checklist Excel, có cột ghi câu trả lời của hai nhà cung cấp và trạng thái làm rõ của từng điểm\. Đây là tài liệu tham khảo chung, không phải công cụ tính chi phí hay chấm điểm nhà cung cấp\./, '## HMV Global có thể hỗ trợ ở đâu'],
+  ]) {
+    const text = quotations.body[lang];
+    assert.equal(text.split('\n::resource-download\n').length - 1, 1, lang);
+    const at = [signs, heading, '::resource-download', closing].map(part => text.indexOf(part));
+    assert.deepEqual(at, [...at].sort((a, b) => a - b), `${lang}: order`);
+    assert.ok(at.every(i => i >= 0), lang);
+    const section = text.slice(text.indexOf(heading), text.indexOf(closing));
+    assert.match(section, intro, lang);
+    // A general reference: no promise of an outcome, a price or a saving.
+    assert.doesNotMatch(section, /guarantee|save|saving|best price|giá tốt nhất|tiết kiệm|bảo đảm/i, lang);
+  }
+  // The other guides carry no card.
+  assert.doesNotMatch(body(agreements, 'en') + body(agreements, 'vi'), /::resource-download/);
 });
 
 test('the supply agreement guide: no legal analysis, no historical figures, qualified sourcing flexibility and balanced payment', () => {

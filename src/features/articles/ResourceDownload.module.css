@@ -1,0 +1,20 @@
+/* The checklist card sits inside the article body, whose legacy rules (styles/hmv/30-articles.css, 00-legacy-foundation.css)
+   are unlayered and so outrank every utility on h3 and p (size, weight, margins); the doubled classes outrank them (the same
+   device as `.site-nav.site-nav` in styles/index.css). `* { letter-spacing: 0 }` is unlayered too, so the eyebrow's tracking is
+   set here. Delete these rules with the legacy ones they answer (docs/architecture/CSS_ARCHITECTURE.md). */
+.eyebrow {
+  letter-spacing: 0.1em;
+}
+
+.title.title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.text.text {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}

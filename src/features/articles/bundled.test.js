@@ -38,20 +38,22 @@ test('bundled copy: `**bold**` and `*italic*` anywhere in a paragraph, a link in
 });
 
 test('bundled copy as Markdown text: ### headings, "> " quotes, and a "::name" line as an embed (only the known ones)', () => {
-  assert.deepEqual(fromMarkdown('### Group 1\n\n> *Ask: why?*\n\n::quotation-example\n\n::market\n\n::unknown\n\n::quotation-example\nmore'), [
+  assert.deepEqual(fromMarkdown('### Group 1\n\n> *Ask: why?*\n\n::quotation-example\n\n::market\n\n::resource-download\n\n::unknown\n\n::quotation-example\nmore'), [
     ['h3', 'Group 1'],
     ['quote', '*Ask: why?*'],
     ['quotation-example'],
     ['market'],
+    ['resource-download'],
     ['p', '::unknown'],
     ['p', '::quotation-example more'],
   ]);
-  const doc = toDoc([['h3', 'Group'], ['quote', '*Ask: why?*'], ['quotation-example'], ['market']]);
+  const doc = toDoc([['h3', 'Group'], ['quote', '*Ask: why?*'], ['quotation-example'], ['market'], ['resource-download']]);
   assert.deepEqual(doc.content, [
     { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Group' }] },
     { type: 'blockquote', content: [{ type: 'paragraph', content: [italic('Ask: why?')] }] },
     { type: 'quotationExample' },
     { type: 'marketShares' },
+    { type: 'resourceDownload' },
   ]);
   // A tag every object inherits is no embed.
   assert.deepEqual(toDoc([['constructor', 'text']]).content, [{ type: 'paragraph', content: [{ type: 'text', text: 'text' }] }]);

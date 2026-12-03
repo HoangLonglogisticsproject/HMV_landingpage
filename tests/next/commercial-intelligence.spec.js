@@ -1,5 +1,8 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import { abs, head, tags } from './html.js';
 import { commercialIntelligenceArticles } from '../../src/data/commercialIntelligenceArticles.js';
 
@@ -40,6 +43,9 @@ for (const p of PAGES) {
       // The guide's own picture, an absolute URL on the site.
       image: expect.stringMatching(new RegExp(`^https://www\\.hmv-global\\.com/.*${ARTWORK[p.id].source}`)),
     });
+    // The revised quotation guide records its modification (the day it was published and revised, so the same date as its
+    // publication); the other guide was not revised and has none: no date is invented.
+    expect(h.jsonLd.dateModified).toBe(p.id === 'supplier-quotation-guide' ? '2026-12-03' : undefined);
     // The picture is in the server HTML with the localized alt text.
     expect(tags(html, 'img').some(img => img.alt === p.alt), 'the illustration and its alt text').toBe(true);
     expect(html).not.toContain('FAQPage');
@@ -167,7 +173,8 @@ for (const p of QUOTATION_PAGES) {
   test(`${p.path}: ten points and ten questions, in three groups; no Markdown symbol or embed marker reaches the reader`, async ({ page }) => {
     await page.goto(p.path);
     const body = page.locator('.article-body');
-    await expect(body.locator('h3')).toHaveCount(3);
+    // The three groups of points are the text's h3; the checklist card has its own h3 inside its own region.
+    await expect(body.locator(':scope > h3')).toHaveCount(3);
     await expect(body.locator('blockquote')).toHaveCount(10);
     await expect(body.locator('blockquote em')).toHaveCount(10);
     await expect(body.locator('p > strong:first-child').filter({ hasText: /^\d+\./ })).toHaveCount(10);
@@ -179,3 +186,140 @@ for (const p of QUOTATION_PAGES) {
     for (const gap of gaps) expect(gap).toBeLessThan(24);
   });
 }
+
+// The supplier quotation checklist (PR #50): a free Excel download on the guide, the same file in both languages. The card's
+// words are the owner's, pinned here as they were approved; the workbook is the file the owner inspected (SHA-256), served as it
+// is from this site's own `public/resources/`, with no form, no account and no request to an inquiry or any other API.
+const WORKBOOK = {
+  href: '/resources/hmv-supplier-quotation-checklist.xlsx',
+  fileName: 'hmv-supplier-quotation-checklist.xlsx',
+  type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  sha256: '9caa001c9c0198ada173ea41af854c7cd9e2b8327b20f528785317c886fb1213',
+  bytes: 9294,
+};
+const CARD = {
+  en: {
+    eyebrow: 'HMV INSIGHTS / BUYER RESOURCES',
+    title: 'Agricultural Supplier Quotation Checklist',
+    description: 'Compare supplier quotations beyond price. Review specifications, commercial terms, quality requirements and supply reliability.',
+    button: 'Download free checklist',
+    note: 'Free resource · No registration required',
+  },
+  vi: {
+    eyebrow: 'HMV INSIGHTS / TÀI NGUYÊN CHO NGƯỜI MUA',
+    title: 'Checklist so sánh báo giá nhà cung cấp nông sản',
+    description: 'Đánh giá báo giá không chỉ dựa trên đơn giá, mà còn dựa trên quy cách, chất lượng, điều khoản thương mại và khả năng cung ứng.',
+    button: 'Tải checklist miễn phí',
+    note: 'Tài nguyên miễn phí · Không cần đăng ký',
+  },
+};
+const CARD_SELECTOR = '.article-body > aside[aria-labelledby="resource-title"]';
+const sha256 = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
+const repoWorkbook = fs.readFileSync(path.resolve(import.meta.dirname, '../../public', WORKBOOK.href.slice(1)));
+
+test('the workbook is served as the approved file: 200, the spreadsheet content type, the same bytes, and nothing else in its folder', async ({ request }) => {
+  expect([sha256(repoWorkbook), repoWorkbook.length]).toEqual([WORKBOOK.sha256, WORKBOOK.bytes]);
+  const res = await request.get(WORKBOOK.href, { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toBe(WORKBOOK.type);
+  const body = await res.body();
+  expect([sha256(body), body.length]).toEqual([WORKBOOK.sha256, WORKBOOK.bytes]);
+  expect(body.subarray(0, 4).toString('hex'), 'a zip container').toBe('504b0304');
+  // Only this file is public in its folder: no listing, and no sibling workbook by another name or letter case.
+  for (const url of ['/resources', '/resources/HMV-Supplier-Quotation-Checklist.xlsx', '/resources/hmv-supplier-quotation-checklist.xls', '/resources/other.xlsx']) {
+    const other = await request.get(url, { maxRedirects: 0, failOnStatusCodeError: false });
+    expect(other.status(), url).toBeGreaterThanOrEqual(400);
+    expect(sha256(await other.body()), url).not.toBe(WORKBOOK.sha256);
+  }
+});
+
+for (const p of QUOTATION_PAGES) {
+  const copy = CARD[p.lang];
+  test(`${p.path}: the checklist card, in the owner's words, after the signs section and before the call to action`, async ({ page }) => {
+    await page.goto(p.path);
+    const card = page.locator(CARD_SELECTOR);
+    await expect(card).toHaveCount(1);
+    await expect(card).toBeVisible();
+    expect(await card.evaluate(el => el.innerText.split('\n').map(line => line.trim()).filter(Boolean))).toEqual([copy.eyebrow, copy.title, copy.description, copy.button, copy.note]);
+    await expect(card.getByRole('heading', { level: 3 })).toHaveText(copy.title);
+    const link = card.getByRole('link', { name: copy.button });
+    await expect(link).toHaveCount(1);
+    await expect(link).toHaveAttribute('href', WORKBOOK.href);
+    await expect(link).toHaveAttribute('download', WORKBOOK.fileName);
+    await expect(link).toHaveAttribute('type', WORKBOOK.type);
+    expect(await link.getAttribute('target')).toBeNull();
+    // No form, no field, no script of its own: a plain link.
+    await expect(card.locator('form, input, select, textarea, button, iframe')).toHaveCount(0);
+    // In the editorial text, under its own heading and before the closing section and the call to action.
+    const order = await page.evaluate(selector => {
+      const body = document.querySelector('.article-body');
+      const kids = [...body.children];
+      const h2 = kids.filter(el => el.tagName === 'H2');
+      return { before: kids.indexOf(h2.at(-3)), card: kids.indexOf(body.querySelector(selector)), after: kids.indexOf(h2.at(-2)), cta: kids.indexOf(body.querySelector('.article-cta')), last: kids.length - 1 };
+    }, CARD_SELECTOR);
+    expect(order.before).toBeLessThan(order.card);
+    expect(order.card).toBeLessThan(order.after);
+    expect(order.after).toBeLessThan(order.cta);
+    expect(order.cta).toBe(order.last);
+    // The approved call to action and its Contact lane are untouched.
+    await expect(page.locator('.article-cta').getByRole('link', { name: p.cta })).toHaveAttribute('href', p.lang === 'vi' ? '/vi/contact' : '/contact');
+  });
+
+  test(`${p.path}: the card fits every width from 320 px and its button is a touch target`, async ({ page }) => {
+    for (const width of [320, 375, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(p.path);
+      const card = page.locator(CARD_SELECTOR);
+      await card.scrollIntoViewIfNeeded();
+      const fit = await card.evaluate(el => {
+        const box = el.getBoundingClientRect();
+        const link = el.querySelector('a').getBoundingClientRect();
+        const clipped = [...el.querySelectorAll('*')].filter(child => child.scrollWidth > child.clientWidth + 1 && getComputedStyle(child).display !== 'inline').map(child => child.tagName);
+        return { left: box.left, right: box.right, linkLeft: link.left, linkRight: link.right, linkHeight: link.height, clipped, page: document.documentElement.scrollWidth };
+      });
+      expect(fit.left, `${width}px`).toBeGreaterThanOrEqual(0);
+      expect(fit.right, `${width}px`).toBeLessThanOrEqual(width);
+      expect(fit.linkLeft, `${width}px`).toBeGreaterThanOrEqual(fit.left);
+      expect(fit.linkRight, `${width}px`).toBeLessThanOrEqual(fit.right);
+      expect(fit.linkHeight, `${width}px`).toBeGreaterThanOrEqual(44);
+      expect(fit.clipped, `${width}px: nothing clipped or scrolling inside the card`).toEqual([]);
+      expect(fit.page, `${width}px`).toBeLessThanOrEqual(width);
+    }
+  });
+
+  test(`${p.path}: the link downloads the approved workbook under its own name, without any API request`, async ({ page, baseURL }) => {
+    const apiCalls = [];
+    // This site's own /api/ routes (the inquiries); another origin, such as the footer's map, is not the card's business.
+    page.on('request', request => {
+      const { origin, pathname } = new URL(request.url());
+      if (origin === new URL(baseURL).origin && pathname.startsWith('/api/')) apiCalls.push(pathname);
+    });
+    await page.goto(p.path);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator(CARD_SELECTOR).getByRole('link', { name: copy.button }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe(WORKBOOK.fileName);
+    expect(await download.failure()).toBeNull();
+    const saved = fs.readFileSync(await download.path());
+    expect([sha256(saved), saved.length]).toEqual([WORKBOOK.sha256, WORKBOOK.bytes]);
+    expect(apiCalls).toEqual([]);
+    // The page stayed where it was: a download, not a navigation.
+    expect(new URL(page.url()).pathname).toBe(p.path);
+  });
+}
+
+test('both languages offer the very same file', async ({ page }) => {
+  const hrefs = [];
+  for (const p of QUOTATION_PAGES) {
+    await page.goto(p.path);
+    hrefs.push(await page.locator(`${CARD_SELECTOR} a`).getAttribute('href'));
+  }
+  expect(hrefs).toEqual([WORKBOOK.href, WORKBOOK.href]);
+});
+
+test('no other article page carries the download card', async ({ request }) => {
+  for (const g of GUIDES.filter(guide => guide.id !== 'supplier-quotation-guide')) {
+    for (const path of [g.en.path, g.vi.path]) expect(await (await request.get(path)).text(), path).not.toContain('resource-title');
+  }
+});

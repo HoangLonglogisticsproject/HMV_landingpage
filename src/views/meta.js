@@ -100,7 +100,7 @@ const PACKAGING = {
     description: 'Operational evidence of export packaging standards, ISPM 15 palletization, mechanized forklift cross-docking, and container transport to EU & US ports.',
   },
   vi: {
-    title: 'Quy Cách Đóng Gói & Vận Chuyển Xuất Khẩu',
+    title: 'Quy cách đóng gói và vận chuyển xuất khẩu',
     description: 'Thực tế năng lực đóng gói hàng hóa, bọc màng co pallet ISPM 15, xếp dỡ cơ giới và vận chuyển container đường biển an toàn xuất khẩu sang EU & Mỹ.',
   },
 };
@@ -176,6 +176,8 @@ export const articleJsonLd = (lang, a) =>
     '@type': 'Article',
     headline: a.title,
     datePublished: a.date.iso,
+    // Only where the article records a real modification (data/commercialIntelligenceArticles.js `modified`): never today's date.
+    dateModified: a.date.modified,
     inLanguage: lang,
     image: a.image ? new URL(a.image.src, baseUrl).href : undefined,
     author: a.author ? { '@type': 'Person', name: a.author } : ORGANIZATION,

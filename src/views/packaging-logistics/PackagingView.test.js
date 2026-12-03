@@ -116,8 +116,8 @@ test('a stage: a single checkmark per point, the overlay and the tag inside the 
 
 test('product protection: the paragraph, two calls to action to their own pages, and three capabilities each with an icon, a heading and a paragraph', async () => {
   for (const [lang, features, buttons] of [
-    ['en', ['Temperature Recording', 'Container Trucking to Port', 'Custom OEM & Private Label Packaging'], ['Request Freight & Packaging Quotation', 'Explore Complete Supply Chain']],
-    ['vi', ['Ghi nhận nhiệt độ', 'Vận tải container ra cảng', 'Đóng gói theo yêu cầu'], ['Yêu cầu báo giá và quy cách vận chuyển', 'Xem toàn bộ chuỗi cung ứng']],
+    ['en', ['Temperature Recording', 'Container Trucking to Port', 'Custom Packaging Solutions'], ['Request Freight & Packaging Quotation', 'Explore Complete Supply Chain']],
+    ['vi', ['Ghi nhận nhiệt độ', 'Vận tải container ra cảng', 'Giải pháp đóng gói theo yêu cầu'], ['Yêu cầu báo giá và quy cách vận chuyển', 'Xem toàn bộ chuỗi cung ứng']],
   ]) {
     await render(lang);
     const card = container.querySelector('.pack-assurance-card');
@@ -132,6 +132,8 @@ test('product protection: the paragraph, two calls to action to their own pages,
     for (const a of ctas) assert.match(a.className, /\bmin-h-11\b[\s\S]*\bwhitespace-normal\b/, lang);
     const items = [...card.querySelectorAll('.assurance-feature-box')];
     assert.deepEqual(items.map(li => li.querySelector('h3').textContent), features, lang);
+    // The page offers packaging to the buyer's specification, not an OEM or private-label (branded) programme.
+    assert.doesNotMatch(container.textContent, /OEM|private[- ]label|thương hiệu riêng/i, lang);
     for (const li of items) {
       assert.equal(li.querySelectorAll('svg').length, 1, lang);
       assert.ok(li.querySelector('p').textContent.length > 20, lang);

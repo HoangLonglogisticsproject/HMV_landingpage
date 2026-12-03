@@ -69,10 +69,10 @@ const FEATURES = [
   },
   {
     icon: Layers,
-    titleVi: 'Đóng gói theo yêu cầu',
-    titleEn: 'Custom OEM & Private Label Packaging',
-    textVi: 'Linh hoạt quy cách thùng carton in thương hiệu riêng, đóng túi hút chân không, thùng xốp hoặc phuy 200L.',
-    textEn: 'Flexible buyer-specified private label boxes, vacuum packs, insulated cartons, or aseptic 200L drums.',
+    titleVi: 'Giải pháp đóng gói theo yêu cầu',
+    titleEn: 'Custom Packaging Solutions',
+    textVi: 'Linh hoạt quy cách theo yêu cầu của người mua: thùng carton, túi hút chân không, thùng xốp hoặc phuy 200L.',
+    textEn: 'Flexible buyer-specified formats: cartons, vacuum packs, insulated cartons, or aseptic 200L drums.',
   },
 ];
 

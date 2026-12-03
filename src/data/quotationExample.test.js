@@ -31,4 +31,12 @@ test('the facts are derived from the rows: nothing is typed twice', () => {
   assert.equal(quotationFacts.gap, quotationRows[0].b - quotationRows[0].a);
   assert.equal(quotationFacts.alternativeA, quotationFacts.totalA - quotationRows.find(row => row.id === 'inspection').a);
   assert.equal(quotationFacts.alternativeDifference, quotationFacts.totalB - quotationFacts.alternativeA);
+  // Both without their own assumed inspection and handling costs: 257 against 259, and the two costs are the table's own cells.
+  const inspection = quotationRows.find(row => row.id === 'inspection');
+  assert.deepEqual([quotationFacts.inspectionA, quotationFacts.inspectionB], [inspection.a, inspection.b]);
+  assert.equal(quotationFacts.alternativeB, quotationFacts.totalB - inspection.b);
+  assert.equal(quotationFacts.alternativeBothDifference, quotationFacts.alternativeB - quotationFacts.alternativeA);
+  // The three readings are distinct: B is lower as assumed (by 2), A is lower in each of the other two (by 3 and by 2).
+  assert.deepEqual([quotationFacts.difference, quotationFacts.alternativeDifference, quotationFacts.alternativeBothDifference], [2, 3, 2]);
+  assert.deepEqual([quotationFacts.alternativeA, quotationFacts.alternativeB], [257, 259]);
 });

@@ -188,7 +188,9 @@ test('the revised quotation guide renders its structure and its table, with no r
     const body = container.querySelector('.article-body');
     // The Insights articles' in-text links are Core Blue (30-articles.css); the Chinese and Korean guides keep their colour.
     assert.ok(body.classList.contains('article-body--insights'), slug);
-    assert.equal(body.querySelectorAll('h3').length, groups, slug);
+    // The groups of points are the h3 of the text; the checklist card has its own h3, inside its own region.
+    const own = tag => [...body.children].filter(el => el.tagName === tag);
+    assert.equal(own('H3').length, groups, slug);
     // Ten bold point labels, ten quoted questions in italics (each right after the paragraph it belongs to).
     assert.ok(body.querySelectorAll('p > strong:first-child').length >= 10, slug);
     const questions = [...body.querySelectorAll('blockquote')];
@@ -202,6 +204,22 @@ test('the revised quotation guide renders its structure and its table, with no r
     assert.ok(table.querySelector('caption').textContent.length > 20, slug);
     assert.deepEqual([...table.querySelectorAll('tfoot td')].map(td => td.textContent), ['262', '260'], slug);
     assert.equal(body.querySelectorAll('table').length, 1, slug);
+    // The checklist card: one, a named region with its heading and one download link, under its own section heading (after the
+    // signs, before the closing section) and so before the call to action, which stays the last thing in the article.
+    const ctaBox = body.querySelector('.article-cta');
+    const cards = own('ASIDE').filter(el => el !== ctaBox);
+    assert.equal(cards.length, 1, slug);
+    const [card] = cards;
+    assert.equal(card.querySelector('h3').id, card.getAttribute('aria-labelledby'), slug);
+    const download = card.querySelectorAll('a');
+    assert.equal(download.length, 1, slug);
+    assert.deepEqual([download[0].getAttribute('href'), download[0].hasAttribute('download')], ['/resources/hmv-supplier-quotation-checklist.xlsx', true], slug);
+    // The last h2 is the references; before it: the signs, the checklist section and the closing section on HMV's role.
+    const [signs, checklist, help] = own('H2').slice(-4, -1);
+    const follows = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.ok(follows(table, signs) && follows(signs, checklist) && follows(checklist, card) && follows(card, help) && follows(help, ctaBox), `${slug}: the card's place`);
+    // (A boolean, not the two nodes: a failed comparison of DOM nodes prints both trees.)
+    assert.ok(body.lastElementChild === ctaBox, `${slug}: the call to action is last`);
     // No Markdown symbol, embed marker or HTML escape reaches the reader.
     assert.doesNotMatch(body.textContent, /\*\*|\]\(|^#{2,3} |::[a-z-]+|<\/?[a-z]+>/m, slug);
     const link = container.querySelector('.article-cta a.day-cta');

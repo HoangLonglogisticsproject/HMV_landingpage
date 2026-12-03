@@ -75,9 +75,10 @@ const listItem = b => ({ type: 'listItem', content: [{ type: 'paragraph', conten
 const LISTS = { ul: 'bulletList', ol: 'orderedList' };
 
 // Embeds: a block that stands for a component the article views render (features/articles/ArticleBody) instead of text. By
-// block name, the node type that marks the place: the China cassava chips share table and the hypothetical quotation
-// comparison. Markers for the views, never CMS content (the CMS cannot produce these node types).
-const EMBEDS = { market: 'marketShares', 'quotation-example': 'quotationExample' };
+// block name, the node type that marks the place: the China cassava chips share table, the hypothetical quotation comparison
+// and the download card of the supplier quotation checklist. Markers for the views, never CMS content (the CMS cannot
+// produce these node types).
+const EMBEDS = { market: 'marketShares', 'quotation-example': 'quotationExample', 'resource-download': 'resourceDownload' };
 
 function toNode([tag, c]) {
   if (hasOwn(EMBEDS, tag)) return { type: EMBEDS[tag] };
@@ -90,8 +91,8 @@ function toNode([tag, c]) {
 }
 
 /**
- * Bundled copy blocks (['p' | 'h2' | 'h3' | 'quote', text], ['ul' | 'ol', [[bold, text] | text]] or an embed: ['market'] or
- * ['quotation-example']) as a Tiptap document for RichText.
+ * Bundled copy blocks (['p' | 'h2' | 'h3' | 'quote', text], ['ul' | 'ol', [[bold, text] | text]] or an embed: ['market'],
+ * ['quotation-example'] or ['resource-download']) as a Tiptap document for RichText.
  */
 export const toDoc = blocks => ({ type: 'doc', content: blocks.map(toNode) });
 
@@ -148,7 +149,8 @@ function staticView(a, lang) {
     // The HMV Insights pillar ('logistics' | 'commercial' | 'agricultural'); CMS articles have none.
     pillar: a.pillar,
     author: null,
-    date: { iso: a.iso, label: a.date[lang] },
+    // `modified` (ISO date) only for an article that records one; the publication date is never replaced.
+    date: { iso: a.iso, label: a.date[lang], ...(a.modified && { modified: a.modified }) },
     // `illustration`: an AI-generated editorial illustration, shown whole and captioned as such (ArticleView, ArticleGrid).
     image: image?.src ? { src: image.src, width: image.width, height: image.height, alt: a.alt[lang], position: a.imagePosition, illustration: a.illustration === true } : null,
     // An article without an image may have an editorial cover: an original SVG graphic with a short title (EditorialCover).

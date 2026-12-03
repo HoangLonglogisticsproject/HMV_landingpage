@@ -7,7 +7,8 @@
 // "> " quotes, "1. " and "- " lists whose items may open with a **bold lead**, paragraphs, inline links `[text](path)`,
 // `**bold**` and `*italic*`, and "::name" lines where a component stands), the words of the guide rather than a structure of
 // blocks. The quotation guide (PR #50) has the hypothetical comparison as a table (`::quotation-example`,
-// data/quotationExample.js: the figures in its sentences are read from there, so text and table cannot disagree). `image`
+// data/quotationExample.js: the figures in its sentences are read from there, so text and table cannot disagree) and the
+// download card of its checklist (`::resource-download`, data/resources.js). `image`
 // names the owner's editorial illustration (features/articles/bundled.js IMAGES): AI-generated, shown whole with a caption
 // saying so, not documentary evidence.
 import { MARKET_ARTICLE } from './cassavaChinaMarket.js';
@@ -125,7 +126,7 @@ Offer A's unit price is ${q.gap} USD per tonne lower, but the items outside the 
 
 Under these assumptions, Offer A totals ${q.totalA} USD per tonne and Offer B ${q.totalB}: A is ${q.gap} USD lower on the unit price but ${q.difference} USD higher once the items outside it are added, and that is before counting that A ships only once and has no written claims procedure.
 
-This does not mean B is always better. If A does not incur the assumed additional inspection and handling costs, for instance because you buy once from a supplier you have worked with for years and check the goods yourself on arrival, and every other assumption stays the same, A totals ${q.alternativeA} against B's ${q.totalB}: ${q.alternativeDifference} USD lower. For a factory that needs steady monthly supply, B may have the advantage in delivery schedule and claims procedure. What matters is that both offers are placed on the same table of conditions before you choose.
+This does not mean B is always better. The result depends on the assumed additional inspection and handling costs. If A does not incur its own ${q.inspectionA} USD of them, for instance because you buy once from a supplier you have worked with for years and check the goods yourself on arrival, and every other assumption stays the same, A totals ${q.alternativeA}; B keeps its own ${q.inspectionB} USD and stays at ${q.totalB}, so A is ${q.alternativeDifference} USD lower. If neither offer incurs its own assumed inspection and handling costs, A totals ${q.alternativeA} and B ${q.alternativeB}: A is ${q.alternativeBothDifference} USD lower. For a factory that needs steady monthly supply, B may have the advantage in delivery schedule and claims procedure. What matters is that both offers are placed on the same table of conditions before you choose.
 
 ## Five signs to ask more questions
 
@@ -136,6 +137,12 @@ This does not mean B is always better. If A does not incur the assumed additiona
 - The quotation shows no validity period, or a very short one.
 
 These signs do not show that a supplier is a problem. But each one is a reason to ask more before you commit.
+
+## A checklist for reviewing each quotation
+
+The questions in this guide are collected in an Excel checklist, with columns for two suppliers' answers and a status for each point. It is a general reference, not a cost calculator or a supplier scoring tool.
+
+::resource-download
 
 ## Where HMV Global can help
 
@@ -251,7 +258,7 @@ Hai phương án dưới đây là giả định. Đây không phải báo giá 
 
 Theo các giả định này, tổng chi phí minh họa của A là ${q.totalA} USD/tấn và của B là ${q.totalB} USD/tấn: A thấp hơn B ${q.gap} USD trên đơn giá nhưng cao hơn B ${q.difference} USD/tấn khi cộng các khoản ngoài đơn giá, chưa tính việc A chỉ giao một đợt và không có quy trình khiếu nại bằng văn bản.
 
-Điều này không có nghĩa B luôn tốt hơn. Nếu A không phát sinh khoản chi phí kiểm định và xử lý bổ sung giả định nói trên, chẳng hạn khi bạn mua một lần từ nhà cung cấp đã làm việc nhiều năm và tự kiểm hàng khi nhận, và các giả định khác giữ nguyên, tổng chi phí minh họa của A là ${q.alternativeA} USD/tấn so với ${q.totalB} USD/tấn của B, tức A thấp hơn ${q.alternativeDifference} USD/tấn. Với nhà máy cần nguồn đều hằng tháng, B có thể có lợi thế ở lịch giao và quy trình khiếu nại. Điều quan trọng là cả hai phương án được đặt trên cùng một bảng điều kiện trước khi chọn.
+Điều này không có nghĩa B luôn tốt hơn. Kết quả phụ thuộc vào các khoản chi phí kiểm định và xử lý bổ sung giả định. Nếu A không phát sinh khoản ${q.inspectionA} USD/tấn của riêng mình, chẳng hạn khi bạn mua một lần từ nhà cung cấp đã làm việc nhiều năm và tự kiểm hàng khi nhận, và các giả định khác giữ nguyên, tổng chi phí minh họa của A là ${q.alternativeA} USD/tấn; B vẫn giữ khoản ${q.inspectionB} USD/tấn của riêng mình nên vẫn là ${q.totalB} USD/tấn, tức A thấp hơn ${q.alternativeDifference} USD/tấn. Nếu cả hai phương án đều không phát sinh chi phí kiểm định và xử lý bổ sung giả định của riêng mình, tổng chi phí minh họa của A là ${q.alternativeA} USD/tấn và của B là ${q.alternativeB} USD/tấn, tức A thấp hơn ${q.alternativeBothDifference} USD/tấn. Với nhà máy cần nguồn đều hằng tháng, B có thể có lợi thế ở lịch giao và quy trình khiếu nại. Điều quan trọng là cả hai phương án được đặt trên cùng một bảng điều kiện trước khi chọn.
 
 ## Năm dấu hiệu nên hỏi kỹ hơn
 
@@ -262,6 +269,12 @@ Theo các giả định này, tổng chi phí minh họa của A là ${q.totalA}
 - Báo giá không ghi thời hạn hiệu lực, hoặc hiệu lực rất ngắn.
 
 Các dấu hiệu này không chứng minh nhà cung cấp có vấn đề. Nhưng mỗi dấu hiệu đều là lý do để hỏi thêm trước khi chốt.
+
+## Checklist để rà soát từng báo giá
+
+Các câu hỏi trong bài được tổng hợp thành một checklist Excel, có cột ghi câu trả lời của hai nhà cung cấp và trạng thái làm rõ của từng điểm. Đây là tài liệu tham khảo chung, không phải công cụ tính chi phí hay chấm điểm nhà cung cấp.
+
+::resource-download
 
 ## HMV Global có thể hỗ trợ ở đâu
 
@@ -418,10 +431,13 @@ const CATEGORY = { vi: 'Kiến thức thương mại', en: 'Commercial Intellige
 // description in both languages).
 const GUIDE = { date: DATE, category: CATEGORY, pillar: 'commercial', lane: 'agriculture', illustration: true };
 const artwork = (image, vi, en) => ({ image, alt: { vi, en } });
+// `modified` (optional, an ISO date; the article's structured data `dateModified`): the date of a real revision after publication.
+// The quotation guide was published (PR #49) and revised (PR #50) on 2026-12-03, so the two dates are the same; a guide that
+// was not revised has none.
 
 export const commercialIntelligenceArticles = [
   {
-    ...GUIDE, id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03',
+    ...GUIDE, id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03', modified: '2026-12-03',
     ...artwork('blog-supplier-quotation', 'Ảnh minh họa so sánh báo giá của hai nhà cung cấp với logo HMV Global.', 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.'),
     title: { vi: 'So sánh báo giá nhà cung cấp nông sản: 10 điều cần kiểm tra', en: 'How to Compare Agricultural Supplier Quotations: 10 Points to Check' },
     description: { vi: 'So sánh báo giá nhà cung cấp nông sản qua 10 điểm, từ quy cách, chất lượng, Incoterms đến thanh toán, chứng từ và khả năng cung ứng liên tục.', en: 'Compare agricultural supplier quotations on 10 points, from specification, quality and Incoterms to payment, documents and supply continuity.' },

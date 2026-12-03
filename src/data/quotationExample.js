@@ -35,7 +35,11 @@ const cell = (id, column) => quotationRows.find(row => row.id === id)[column];
 const totalA = sum('a');
 const totalB = sum('b');
 
-/** The figures the guide's sentences quote, all derived from the rows. `alternativeA`: A without the assumed inspection and handling costs. */
+/**
+ * The figures the guide's sentences quote, all derived from the rows. Three readings of the same table: as assumed (`totalA`, `totalB`);
+ * A without its own assumed inspection and handling costs and B unchanged (`alternativeA`, `alternativeDifference`: B minus A); and each
+ * offer without its own (`alternativeA` and `alternativeB`, `alternativeBothDifference`: B minus A).
+ */
 export const quotationFacts = {
   gap: cell('price', 'b') - cell('price', 'a'),
   totalA,
@@ -43,4 +47,8 @@ export const quotationFacts = {
   difference: totalA - totalB,
   alternativeA: totalA - cell('inspection', 'a'),
   alternativeDifference: totalB - (totalA - cell('inspection', 'a')),
+  inspectionA: cell('inspection', 'a'),
+  inspectionB: cell('inspection', 'b'),
+  alternativeB: totalB - cell('inspection', 'b'),
+  alternativeBothDifference: totalB - cell('inspection', 'b') - (totalA - cell('inspection', 'a')),
 };

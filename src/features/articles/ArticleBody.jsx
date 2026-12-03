@@ -1,12 +1,13 @@
 import { MarketShares } from '@/features/cassava-market/MarketShares';
 import { own } from '@/lib/own';
 import { QuotationExample } from './QuotationExample';
+import { ResourceDownload } from './ResourceDownload';
 import { RichText } from './RichText';
 
 // The components a bundled article's body can embed, by the node type that marks their place (features/articles/bundled.js
-// `EMBEDS`): the China cassava chips share table and the hypothetical quotation comparison. CMS content has none of these
-// nodes (the CMS cannot produce them).
-const EMBEDS = { marketShares: MarketShares, quotationExample: QuotationExample };
+// `EMBEDS`): the China cassava chips share table, the hypothetical quotation comparison and the supplier quotation
+// checklist's download card. CMS content has none of these nodes (the CMS cannot produce them).
+const EMBEDS = { marketShares: MarketShares, quotationExample: QuotationExample, resourceDownload: ResourceDownload };
 
 // The body as runs of rich text and embeds, in order; the key is where the part starts in the body.
 function parts(blocks) {
