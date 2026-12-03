@@ -310,7 +310,7 @@ export const productPages = {
       },
       // The China market module after the supply network (data/cassavaChinaMarket.js): national trade statistics, not HMV's.
       market: marketModule,
-      // The buyer guides: the EcoNews articles about this product (data/articles.js).
+      // The buyer guides: the HMV Insights articles about this product (data/articles.js).
       guides: {
         title: t('Buyer guides', 'Hướng dẫn thu mua'),
         text: t('Procurement and quality points to read before an inquiry.', 'Những điểm về thu mua và chất lượng nên đọc trước khi gửi yêu cầu.'),

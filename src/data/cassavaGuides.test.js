@@ -9,7 +9,7 @@ import { cassavaKorea } from './cassavaKorea.js';
 import { cassavaKoreaGuides } from './cassavaKoreaGuides.js';
 import { cassavaDossier } from './productPages.js';
 
-// The dried cassava chips guides: the EN/VI EcoNews articles (data/articles.js), the Chinese guides
+// The dried cassava chips guides: the EN/VI HMV Insights articles (data/articles.js), the Chinese guides
 // (data/cassavaChinaGuides.js) and the Korean guides (data/cassavaKoreaGuides.js). Their claims are the cassava page's,
 // and each one leads back to it.
 const cassavaArticles = articles.filter(a => a.product === 'dried-cassava-chips');

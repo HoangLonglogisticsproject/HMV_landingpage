@@ -42,13 +42,18 @@ test('the hub, in both languages: the brief hero, the expertise strip, four capa
   }
 });
 
-// The three guides are linked, crawlable and in the page's language: each language links its own slug.
-test('the Trade & Logistics Intelligence section links the three guides by their localized slug', async () => {
+// The five guides (three trade intelligence, two commercial intelligence) are linked, crawlable and in the page's
+// language: each language links its own slug.
+test('the Trade & Logistics Intelligence section links the five guides by their localized slug', async () => {
   await render('en');
-  assert.deepEqual([...container.querySelectorAll('#trade-intelligence a')].map(a => a.getAttribute('href')), ['/blog/cargo-arrived-at-port-not-released', '/blog/demurrage-detention-storage-charges', '/blog/fob-vs-cif-buyer-guide']);
+  assert.deepEqual([...container.querySelectorAll('#trade-intelligence a')].map(a => a.getAttribute('href')), [
+    '/blog/cargo-arrived-at-port-not-released', '/blog/demurrage-detention-storage-charges', '/blog/fob-vs-cif-buyer-guide',
+    '/blog/comparing-agricultural-supplier-quotations', '/blog/negotiating-long-term-agricultural-supply-agreements',
+  ]);
   await render('vi');
   assert.deepEqual([...container.querySelectorAll('#trade-intelligence a')].map(a => a.getAttribute('href')), [
     '/vi/tin-tuc/hang-ve-cang-chua-lay-duoc', '/vi/tin-tuc/phi-dem-det-storage', '/vi/tin-tuc/fob-va-cif-khac-nhau-the-nao',
+    '/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san', '/vi/tin-tuc/dam-phan-hop-dong-cung-ung-nong-san-dai-han',
   ]);
 });
 

@@ -58,6 +58,40 @@
   object-fit: cover
 }
 
+/* An editorial illustration (the owner's artwork, whose HMV logo and title sit near its edges) or an editorial cover
+   graphic: shown whole at 4:3, never cropped to the photographs' wide frame, with its caption below, as wide as the text
+   column (the 1448 px artwork then has the pixels a DPR 2 screen needs). The doubled class outranks the phone rule for
+   .article-hero further down. */
+.article-hero.article-hero--artwork {
+  width: min(720px, calc(100% - 40px));
+  aspect-ratio: auto;
+  overflow: visible;
+  border-radius: 0
+}
+
+.article-hero--artwork img,
+.article-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  border-radius: 14px;
+  overflow: hidden
+}
+
+.article-hero--artwork figcaption {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted-foreground)
+}
+
+/* Cards: the illustration fills the 4:3 card frame exactly; the hover zoom would crop its logo and title. */
+.insight-card:hover .insight-artwork img {
+  transform: none
+}
+
 .article-body {
   font-size: 18px;
   line-height: 1.85;

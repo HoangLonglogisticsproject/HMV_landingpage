@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { articles, findArticle } from './articles.js';
 import { tradeIntelligenceArticles } from './tradeIntelligenceArticles.js';
+import { commercialIntelligenceArticles } from './commercialIntelligenceArticles.js';
 import { logisticsHub } from './logisticsServices.js';
 import { localizePath } from '../i18n/routes.js';
 import { bundledArticle, bundledArticleIndex } from '../features/articles/bundled.js';
@@ -25,7 +26,8 @@ const links = body => [...JSON.stringify(body).matchAll(/\]\(([^)]+)\)/g)].map(m
 
 test('exactly three guides, each with the English and Vietnamese slug of the brief, appended after the existing articles', () => {
   assert.deepEqual(tradeIntelligenceArticles.map(a => [a.id, a.slug.en, a.slug.vi]), Object.entries(SLUGS).map(([id, [en, vi]]) => [id, en, vi]));
-  assert.deepEqual(articles.slice(-3).map(a => a.id), tradeIntelligenceArticles.map(a => a.id));
+  // The bundled order: the agricultural articles, these three guides, then the two commercial intelligence guides.
+  assert.deepEqual(articles.slice(-5).map(a => a.id), [...tradeIntelligenceArticles, ...commercialIntelligenceArticles].map(a => a.id));
   assert.equal(new Set(articles.map(a => a.id)).size, articles.length);
   assert.equal(new Set(articles.flatMap(a => [a.slug.en, a.slug.vi])).size, articles.length * 2, 'no slug twice');
   // The homepage shows the first articles (LATEST_ARTICLES): the agricultural ones keep their place.
@@ -55,15 +57,25 @@ test('metadata: the actual publication date, a category, a title and a descripti
   assert.equal(new Set(tradeIntelligenceArticles.flatMap(a => [a.title.en, a.title.vi, a.description.en, a.description.vi])).size, 12, 'titles and descriptions are unique');
 });
 
-test('views: no cover (the text layout), the organization as author, and the call to action of each guide', () => {
+// The covers are the owner's two AI-generated editorial illustrations (4:3), shown whole and captioned as such: the
+// logistics one for the two logistics guides, the FOB/CIF one for that guide only.
+test('views: the editorial illustration of each guide, the organization as author, and the call to action of each guide', () => {
+  const covers = { 'port-release-guide': 'hmv-logistics-intelligence', 'dem-det-storage-guide': 'hmv-logistics-intelligence', 'fob-cif-buyer-guide': 'hmv-fob-cif-trade-intelligence' };
   for (const a of tradeIntelligenceArticles) {
     for (const lang of ['en', 'vi']) {
       const view = bundledArticle(a.slug[lang], lang);
-      assert.equal(view.image, null, `${a.id} ${lang}`);
+      assert.match(view.image.src, new RegExp(covers[a.id]), `${a.id} ${lang}`);
+      assert.deepEqual([view.image.width, view.image.height, view.image.illustration], [1448, 1086, true], `${a.id} ${lang}`);
+      assert.ok(view.image.alt.startsWith(lang === 'en' ? 'Editorial illustration titled' : 'Ảnh minh họa biên tập'), `${a.id} ${lang}`);
+      assert.equal(view.cover, null);
       assert.equal(view.author, null);
       assert.equal(view.product, undefined);
     }
   }
+  assert.deepEqual(tradeIntelligenceArticles.map(a => a.pillar), ['logistics', 'logistics', 'commercial']);
+  // No other article uses either illustration.
+  const artwork = /hmv-(logistics|fob-cif)-(trade-)?intelligence/;
+  for (const a of articles.filter(x => !tradeIntelligenceArticles.includes(x))) assert.doesNotMatch(String(bundledArticle(a.slug.en, 'en').image?.src), artwork, a.id);
   const [release, charges, fobCif] = tradeIntelligenceArticles.map(a => bundledArticle(a.slug.en, 'en'));
   for (const v of [release, charges]) assert.deepEqual([v.lane, v.tradeDesk, v.ctaLabel], ['logistics', undefined, 'Request Shipment Assessment']);
   // FOB/CIF: the Contact page's default agricultural lane, never the Trade Desk (whose open conversation could be product-locked).
@@ -71,7 +83,8 @@ test('views: no cover (the text layout), the organization as author, and the cal
   const fobCifVi = bundledArticle(tradeIntelligenceArticles[2].slug.vi, 'vi');
   assert.deepEqual([fobCifVi.lane, fobCifVi.tradeDesk, fobCifVi.ctaLabel], ['agriculture', undefined, 'Trao đổi nhu cầu thu mua']);
   // The existing articles keep their call to action: no lane.
-  assert.ok(articles.slice(0, -3).every(a => a.lane === undefined));
+  const guides = new Set([...tradeIntelligenceArticles, ...commercialIntelligenceArticles]);
+  assert.ok(articles.filter(a => !guides.has(a)).every(a => a.lane === undefined));
 });
 
 test('body links: every internal link is a real localized page, every external one an https reference', () => {
@@ -103,7 +116,7 @@ test('the worked examples are labelled hypothetical, and the guides promise noth
 });
 
 test('the Logistics hub lists the guides with the titles of the articles', () => {
-  assert.deepEqual(logisticsHub.intelligence.guides.map(g => [g.id, g.slug, g.title]), tradeIntelligenceArticles.map(a => [a.id, a.slug.en, a.title]));
+  assert.deepEqual(logisticsHub.intelligence.guides.map(g => [g.id, g.slug, g.title]), [...tradeIntelligenceArticles, ...commercialIntelligenceArticles].map(a => [a.id, a.slug.en, a.title]));
 });
 
 test('llms.txt lists the three guides at their canonical URLs, and no URL it names is unknown to the site', () => {

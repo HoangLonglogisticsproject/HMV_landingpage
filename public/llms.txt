@@ -13,7 +13,7 @@ Pages are bilingual, each language at its own URL. English: the paths below, pro
 - [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation)
 - [Packaging and logistics](https://www.hmv-global.com/packaging-logistics)
 - [Activities and supplied photographs](https://www.hmv-global.com/activities)
-- [EcoNews articles](https://www.hmv-global.com/insights)
+- [HMV Insights articles](https://www.hmv-global.com/insights)
 - [Contact and commercial inquiries](https://www.hmv-global.com/contact)
 
 ## Public business areas
@@ -24,6 +24,11 @@ General educational guides for importers and buyers, written by HMV Global as th
 - [Cargo arrived at port but cannot be collected: what importers should check](https://www.hmv-global.com/blog/cargo-arrived-at-port-not-released) (Vietnamese: [/vi/tin-tuc/hang-ve-cang-chua-lay-duoc](https://www.hmv-global.com/vi/tin-tuc/hang-ve-cang-chua-lay-duoc))
 - [Demurrage, detention and storage charges](https://www.hmv-global.com/blog/demurrage-detention-storage-charges) (Vietnamese: [/vi/tin-tuc/phi-dem-det-storage](https://www.hmv-global.com/vi/tin-tuc/phi-dem-det-storage))
 - [FOB vs CIF in B2B trade](https://www.hmv-global.com/blog/fob-vs-cif-buyer-guide) (Vietnamese: [/vi/tin-tuc/fob-va-cif-khac-nhau-the-nao](https://www.hmv-global.com/vi/tin-tuc/fob-va-cif-khac-nhau-the-nao))
+
+## Commercial Intelligence
+General educational guides for procurement teams, written by HMV Global as the organization. They are not offers, quotations, legal advice or contract templates, and their worked example is hypothetical.
+- [Why the lowest supplier quotation is not always the best procurement decision](https://www.hmv-global.com/blog/comparing-agricultural-supplier-quotations) (Vietnamese: [/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san](https://www.hmv-global.com/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san))
+- [How to negotiate a long-term agricultural supply agreement](https://www.hmv-global.com/blog/negotiating-long-term-agricultural-supply-agreements) (Vietnamese: [/vi/tin-tuc/dam-phan-hop-dong-cung-ung-nong-san-dai-han](https://www.hmv-global.com/vi/tin-tuc/dam-phan-hop-dong-cung-ung-nong-san-dai-han))
 
 ## Agricultural portfolio
 Fresh whole passion fruit (specifications defined with each buyer), dried cassava chips, Cavendish bananas, white and red flesh dragon fruit, pepper, cinnamon, star anise, cashew nuts and tapioca starch. Dried cassava chips and tapioca starch are separate products.

@@ -7,6 +7,7 @@ import { own } from '@/lib/own';
 import { BackButton } from './BackButton';
 import { articleCopy } from './copy';
 import Image from '@/lib/image';
+import { EditorialCover } from '@/features/articles/EditorialCover';
 
 // The Contact page lanes an article's closing call to action can open, by the bundled article's `lane`: a controlled table,
 // never a URL from content. `/contact` opens its default lane, Agricultural Sourcing.
@@ -23,6 +24,26 @@ function ArticleAction({ a, t }) {
     return <TradeDeskButton size="lg" className="day-cta" product={a.product} source={a.tradeDesk}>{a.ctaLabel ?? t.tradeDesk}<ArrowUpRight size={18} /></TradeDeskButton>;
   }
   return <Button asChild size="lg" className="day-cta"><Link to="/#initiate-trade">{t.quote}<ArrowUpRight size={18} /></Link></Button>;
+}
+
+// The picture above the article. A photograph fills the wide frame; an editorial illustration (the owner's artwork, with
+// the HMV logo and a title in the picture) is shown whole at 4:3 with a caption saying it is not documentary evidence; an
+// article without a picture may have an editorial cover graphic in the same 4:3 frame.
+function ArticleHero({ a, t }) {
+  const sizes = '(max-width: 1120px) calc(100vw - 40px), 1080px';
+  if (a.image?.illustration) {
+    return (
+      <figure className="article-hero article-hero--artwork">
+        <Image src={a.image.src} alt={a.image.alt} width={a.image.width} height={a.image.height} sizes="(max-width: 760px) calc(100vw - 40px), 720px" loading="eager" fetchPriority="high" decoding="async" />
+        <figcaption>{t.illustration}</figcaption>
+      </figure>
+    );
+  }
+  if (a.image) {
+    return <figure className="article-hero"><Image src={a.image.src} alt={a.image.alt} width={a.image.width} height={a.image.height} sizes={sizes} loading="eager" fetchPriority="high" decoding="async" style={a.image.position ? { objectPosition: a.image.position } : undefined} /></figure>;
+  }
+  if (a.cover) return <figure className="article-hero article-hero--artwork"><div className="article-cover"><EditorialCover cover={a.cover} label={a.category} /></div></figure>;
+  return null;
 }
 
 // Article page content inside the site shell, shared by both builds. `state` is an article resolution
@@ -60,7 +81,7 @@ export function ArticleView({ lang, state, readIn }) {
       </div>
       {a && (
         <>
-          {a.image && <figure className="article-hero"><Image src={a.image.src} alt={a.image.alt} width={a.image.width} height={a.image.height} sizes="(max-width: 1120px) calc(100vw - 40px), 1080px" loading="eager" fetchPriority="high" decoding="async" style={a.image.position ? { objectPosition: a.image.position } : undefined} /></figure>}
+          <ArticleHero a={a} t={t} />
           <article className="article-col article-body">
             <MarketBody doc={a.content} lang={lang} />
             <aside className="article-cta glass">

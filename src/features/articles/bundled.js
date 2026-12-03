@@ -1,14 +1,20 @@
-// Bundled EcoNews articles (data/articles.js) in the view shape the CMS client returns (api.js).
+// Bundled HMV Insights articles (data/articles.js) in the view shape the CMS client returns (api.js).
 // Pure, no hooks or transport: used by the Next.js routes (src/next/content.ts, src/next/article.tsx).
 import { photos } from '@/data/hmv';
 import { articles, articleSlug, findArticle } from '@/data/articles';
 import { cassavaEvidence } from '@/data/cassavaEvidence';
+import logisticsArtwork from '@/assets/blog/hmv-logistics-intelligence.webp';
+import fobCifArtwork from '@/assets/blog/hmv-fob-cif-trade-intelligence.webp';
+import { assetSrc } from '@/lib/utils';
 
 const dims = { farm: [1280, 960], factory: [768, 1024], farmTeam: [1308, 1600] };
-// Article photographs by key: the site's (data/hmv.js) and the cassava supply evidence as `cassava-<id>`.
+// Article images by key: the site's photographs (data/hmv.js), the cassava supply evidence as `cassava-<id>`, and the
+// owner's two editorial illustrations (4:3, with the HMV logo and a title in the picture: never cropped, ArticleView).
 const IMAGES = {
   ...Object.fromEntries(Object.entries(dims).map(([key, [width, height]]) => [key, { src: photos[key], width, height }])),
   ...Object.fromEntries(cassavaEvidence.photos.map(p => [`cassava-${p.id}`, p])),
+  'blog-logistics': { src: assetSrc(logisticsArtwork), width: 1448, height: 1086 },
+  'blog-fob-cif': { src: assetSrc(fobCifArtwork), width: 1448, height: 1086 },
 };
 
 // Inline links in bundled copy: `[text](/path)`, a Tiptap link mark, so RichText renders and checks them like CMS links.
@@ -54,9 +60,14 @@ function staticView(a, lang) {
     metaTitle: a.title[lang],
     description: a.description[lang],
     category: a.category[lang],
+    // The HMV Insights pillar ('logistics' | 'commercial' | 'agricultural'); CMS articles have none.
+    pillar: a.pillar,
     author: null,
     date: { iso: a.iso, label: a.date[lang] },
-    image: image?.src ? { src: image.src, width: image.width, height: image.height, alt: a.alt[lang], position: a.imagePosition } : null,
+    // `illustration`: an AI-generated editorial illustration, shown whole and captioned as such (ArticleView, ArticleGrid).
+    image: image?.src ? { src: image.src, width: image.width, height: image.height, alt: a.alt[lang], position: a.imagePosition, illustration: a.illustration === true } : null,
+    // An article without an image may have an editorial cover: an original SVG graphic with a short title (EditorialCover).
+    cover: a.cover ? { kind: a.cover.kind, title: a.cover.title[lang] } : null,
     content: toDoc(a.body[lang]),
     cta: a.cta[lang],
     product: a.product,

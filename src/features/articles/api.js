@@ -1,4 +1,4 @@
-// EcoNews from the CMS public article API (CMS_HMV docs/api/public-content-contract.md): DTO validation, the view
+// HMV Insights (formerly EcoNews) from the CMS public article API (CMS_HMV docs/api/public-content-contract.md): DTO validation, the view
 // shape and slug resolution. No React, no framework: any consumer with a transport can use it.
 // Plain .js with relative imports so `node --test` can load it.
 import { cmsError, isCmsSlug, malformed } from '../../lib/cms.js';
@@ -17,7 +17,7 @@ function dateLabel(iso, lang) {
   return `Tháng ${p.month}, ${p.year}`;
 }
 
-// CMS DTO → the single-locale shape the EcoNews pages render (static articles map to the same shape).
+// CMS DTO → the single-locale shape the HMV Insights pages render (static articles map to the same shape).
 // `alternates`: slug per locale, this one included; list items carry only their own.
 function toView(a, lang) {
   const cover = a.cover && isSafeSrc(a.cover.url) ? a.cover : null;
@@ -64,7 +64,7 @@ const MAX_INDEX_PAGES = 50;
 async function fetchLocaleArticles(get, locale, pageSize) {
   const articles = [];
   for (let page = 1, pages = 1; page <= pages; page++) {
-    // Page 1 without `page`: the same request, and the same data cache entry, as the EcoNews list.
+    // Page 1 without `page`: the same request, and the same data cache entry, as the HMV Insights list.
     const body = await get('/articles', page === 1 ? { locale, pageSize } : { locale, page, pageSize });
     const items = listItems(body);
     if (!Number.isInteger(body.total) || body.total < 0) throw malformed();
