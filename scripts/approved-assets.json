@@ -1,8 +1,9 @@
 {
-  "_note": "Images approved for this public repository, by path and Git blob id. Added only after a person has reviewed the image (supplier names, logos, phone numbers, e-mail and web addresses, QR codes, barcodes, labels, documents, faces, metadata). Checked by scripts/check-protected-assets.js; a preventive control, not a substitute for that review.",
+  "_note": "Images approved for this public repository, by path and Git blob id, and one public document: public/resources/hmv-supplier-quotation-checklist.xlsx, the site's own checklist, authorized by the owner for that path alone (no other workbook can be approved here). Added only after a person has reviewed the file (supplier names, logos, phone numbers, e-mail and web addresses, QR codes, barcodes, labels, documents, faces, metadata; for the workbook also author and company properties, external links, macros, hidden sheets and any real supplier, customer or transaction data). Checked by scripts/check-protected-assets.js; a preventive control, not a substitute for that review.",
   "assets": {
     "public/favicon.png": "6dcbdde6f25dcf84b9b768920bb03bf8bf36d643",
     "public/og-image.jpg": "5c65c729b6a7bd851628344745f2e0746b61aa6a",
+    "public/resources/hmv-supplier-quotation-checklist.xlsx": "7f44b012d88923574ee63748ce06c3ec8885c80f",
     "src/assets/blog/hmv-fob-cif-trade-intelligence.webp": "dd451d1dc9fc1942f2a329a5462fdf5fc5195b11",
     "src/assets/blog/hmv-logistics-intelligence.webp": "f5f622665e198a174a3f736fa48f366ba9c7a0c0",
     "src/assets/blog/hmv-long-term-supply-agreement.webp": "10c3d52d59bece9ea97ad90565665e00a65cb3cf",

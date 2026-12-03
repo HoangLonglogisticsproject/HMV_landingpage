@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { PUBLIC_DOCUMENT } from '../../scripts/check-protected-assets.js';
 
 /**
  * Private media is not served. The originals (src/assets/passion-fruit/private-sources/), the design references
@@ -61,8 +62,21 @@ test('direct requests for private media, documents and downloads are refused, an
   }
 });
 
+/** The Git blob id of a file's content, as the protected-assets guard's manifest records it. */
+const blobId = buffer => crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${buffer.length}\0`), buffer])).digest('hex');
+
 test('the public folder holds no private media, document or unfinished download', () => {
-  const files = fs.readdirSync(path.join(ROOT, 'public'), { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => f.name);
+  const files = fs.readdirSync(path.join(ROOT, 'public'), { recursive: true, withFileTypes: true }).filter(f => f.isFile())
+    .map(f => ({ name: f.name, file: path.relative(ROOT, path.join(f.parentPath, f.name)).split(path.sep).join('/') }));
   expect(files.length).toBeGreaterThan(0);
-  for (const name of files) expect(name, name).not.toMatch(/private|reference|supplier|\.(crdownload|part|download|pdf|docx?|xlsx?|csv|zip|psd|fig)$/i);
+  const approved = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/approved-assets.json'), 'utf8')).assets;
+  for (const { name, file } of files) {
+    // The one exception, authorized by the owner: the site's own checklist, at exactly that path (case included), and only with
+    // the content approved in the manifest. Every other workbook or document, anywhere in public/, still fails.
+    if (file === PUBLIC_DOCUMENT) {
+      expect(blobId(fs.readFileSync(path.join(ROOT, file))), `${file} is not the approved content`).toBe(approved[PUBLIC_DOCUMENT]);
+      continue;
+    }
+    expect(name, name).not.toMatch(/private|reference|supplier|\.(crdownload|part|download|pdf|docx?|xlsx?|csv|zip|psd|fig)$/i);
+  }
 });

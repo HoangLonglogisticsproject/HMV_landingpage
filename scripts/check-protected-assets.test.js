@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { findViolations, readManifest, readTracked } from './check-protected-assets.js';
+import { PUBLIC_DOCUMENT, findViolations, readManifest, readTracked } from './check-protected-assets.js';
 
 const APPROVED = {
   'public/favicon.png': 'a1', 'public/og-image.jpg': 'a2', 'src/assets/favicon.png': 'a3',
@@ -120,8 +120,8 @@ test('a violation names what to do about it; redacted for public logs it shows n
 
 test('the committed manifest covers exactly the tracked images, and is checked against the real index', () => {
   const root = path.resolve(import.meta.dirname, '..');
-  const { files, ids } = readTracked(root);
-  assert.deepEqual(findViolations(files, { manifest: readManifest(root), ids }), []);
+  const { files, ids, modes } = readTracked(root);
+  assert.deepEqual(findViolations(files, { manifest: readManifest(root), ids, modes }), []);
 });
 
 test('against a real Git repository: the index and a commit are both checked, a staged AVIF fails before it is committed', () => {
@@ -222,6 +222,235 @@ test('the pre-push hook checks every commit a push publishes: a file added in on
     assert.throws(() => run(work, 'push', 'origin', 'main:refs/heads/other'));
     run(work, 'checkout', '-q', '-b', 'clean-branch', 'HEAD~2');
     run(work, 'push', '-q', 'origin', 'clean-branch');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}, 60_000);
+
+// ---- The one authorized public document (owner decision, PR #50) -------------------------------------------------------------
+// The site's own checklist, at exactly this path, is the only workbook the repository may hold. The path is pinned here, so
+// widening it is a conscious edit of this test as well as of the guard.
+const RESOURCE = 'public/resources/hmv-supplier-quotation-checklist.xlsx';
+const approvedResource = (extra = {}) => ({ manifest: { ...APPROVED, [RESOURCE]: 'w1' }, ids: { [RESOURCE]: 'w1' }, modes: { [RESOURCE]: '100644' }, ...extra });
+// The approved images are always tracked here too, so the file under test is the only thing that can be a violation.
+const checkResource = (files, options) => findViolations([...files, RESOURCE, ...Object.keys(APPROVED)], options);
+// Every other file under test is approved in the manifest, with its id and a regular mode: nothing but its own name may refuse it.
+const fullyApproved = file => approvedResource({
+  manifest: { ...approvedResource().manifest, [file]: 'x1' }, ids: { [RESOURCE]: 'w1', [file]: 'x1' }, modes: { [RESOURCE]: '100644', [file]: '100644' },
+});
+
+test('the authorized checklist passes at its exact path, with its approved blob id, as a regular file; the path is pinned', () => {
+  assert.equal(PUBLIC_DOCUMENT, RESOURCE);
+  assert.deepEqual(checkResource([], approvedResource()), []);
+  // Beside the approved images, a visual baseline and ordinary files.
+  assert.deepEqual(checkResource([BASELINE, 'public/llms.txt', 'src/data/resources.js'], approvedResource()), []);
+});
+
+test('the checklist without an approval, or with a missing, empty, non-string, inherited, different or unknown blob id, fails: closed', () => {
+  const base = approvedResource();
+  const cases = {
+    'no manifest entry': { ...base, manifest: APPROVED },
+    'an empty approval, even next to an empty id': { ...base, manifest: { ...APPROVED, [RESOURCE]: '' }, ids: { [RESOURCE]: '' } },
+    'a non-string approval': { ...base, manifest: { ...APPROVED, [RESOURCE]: ['w1'] } },
+    'an inherited approval': { ...base, manifest: Object.assign(Object.create({ [RESOURCE]: 'w1' }), APPROVED) },
+    'no content id': { ...base, ids: {} },
+    'another content id': { ...base, ids: { [RESOURCE]: 'w2' } },
+    'no mode': { ...base, modes: {} },
+  };
+  for (const [name, options] of Object.entries(cases)) assert.equal(checkResource([], options).length, 1, name);
+  // The three failures say what to do: approve it, re-approve it, or restore a regular file.
+  assert.match(checkResource([], cases['no manifest entry'])[0], /^public\/resources\/hmv-supplier-quotation-checklist\.xlsx: a public document that is not in the approved-asset manifest/);
+  assert.match(checkResource([], cases['another content id'])[0], /an approved public document whose content changed since its approval, or whose content id is unknown/);
+  // Content that changed is refused until its new blob id is approved in the manifest.
+  assert.deepEqual(checkResource([], { ...base, manifest: { ...APPROVED, [RESOURCE]: 'w2' }, ids: { [RESOURCE]: 'w2' } }), []);
+});
+
+test('the checklist must be a regular file: a symbolic link, an executable file or a submodule in its place fails', () => {
+  for (const mode of ['120000', '100755', '160000', '040000', '', undefined]) {
+    assert.equal(checkResource([], approvedResource({ modes: { [RESOURCE]: mode } })).length, 1, String(mode));
+  }
+  assert.match(checkResource([], approvedResource({ modes: { [RESOURCE]: '120000' } }))[0], /not a regular file \(a symbolic link, an executable or a submodule\)/);
+});
+
+test('every other Excel file fails, in any folder and format, beside the authorized one and with a manifest entry, a matching id and a regular mode', () => {
+  const others = [
+    'public/resources/other.xlsx', 'public/resources/hmv-supplier-quotation-checklist-v2.xlsx', 'public/resources/hmv-supplier-quotation-checklist-copy.xlsx',
+    ...['xls', 'xlsm', 'xlsb', 'xlt', 'xltx', 'xltm', 'xla', 'xlam', 'xlw', 'XLSX', 'Xlsm'].map(ext => `public/resources/hmv-supplier-quotation-checklist.${ext}`),
+    'data/prices.xlsx', 'src/data/customers.XLSX', 'docs/hmv-supplier-quotation-checklist.xlsx', 'public/hmv-supplier-quotation-checklist.xlsx', 'scripts/macro.xlsm',
+  ];
+  for (const file of others) assert.equal(checkResource([file], fullyApproved(file)).length, 1, file);
+  // Without the manifest entry the message is the same: it is a document, not an unapproved image.
+  assert.match(checkResource(['public/resources/other.xlsx'], approvedResource())[0], /^public\/resources\/other\.xlsx: a document, design source or archive/);
+});
+
+test('case variants, nested paths, trailing characters and lookalikes of the authorized name fail, whatever the manifest says', () => {
+  const lookalikes = [
+    'public/resources/HMV-Supplier-Quotation-Checklist.xlsx', 'public/resources/hmv-supplier-quotation-checklist.XLSX', 'public/resources/hmv-supplier-quotation-checklist.Xlsx',
+    'Public/Resources/hmv-supplier-quotation-checklist.xlsx', 'PUBLIC/RESOURCES/hmv-supplier-quotation-checklist.xlsx', 'public/RESOURCES/hmv-supplier-quotation-checklist.xlsx',
+    'public/resources/sub/hmv-supplier-quotation-checklist.xlsx', 'public/resources/a/b/c/hmv-supplier-quotation-checklist.xlsx', 'public/resources/resources/hmv-supplier-quotation-checklist.xlsx',
+    'public/resource/hmv-supplier-quotation-checklist.xlsx', 'resources/hmv-supplier-quotation-checklist.xlsx', 'public/resources/hmv-supplier-quotation-checklist.xlsx.xlsx',
+    'public/resources/hmv_supplier_quotation_checklist.xlsx', 'public/resources/hmv-supplier-quotation-checklist .xlsx', 'public/resources/hmv-supplier-quotation-chеcklist.xlsx',
+    'public/resources/hmv-supplier-quotation-checklist.xlsx ', 'public/resources/hmv-supplier-quotation-checklist.xlsx.', 'public/resources/hmv-supplier-quotation-checklist.xlsx. ',
+    './public/resources/hmv-supplier-quotation-checklist.xlsx', 'public/resources/../resources/hmv-supplier-quotation-checklist.xlsx',
+    String.raw`public\resources\hmv-supplier-quotation-checklist.xlsx`,
+  ];
+  for (const file of lookalikes) {
+    assert.notEqual(file, RESOURCE);
+    assert.equal(checkResource([file], fullyApproved(file)).length, 1, JSON.stringify(file));
+  }
+});
+
+test('a stale approval of the checklist fails: the file is gone, the manifest still lists it', () => {
+  assert.equal(findViolations([...Object.keys(APPROVED)], { manifest: { ...APPROVED, [RESOURCE]: 'w1' } }).length, 1);
+  assert.match(findViolations([...Object.keys(APPROVED)], { manifest: { ...APPROVED, [RESOURCE]: 'w1' } })[0], /in the approved-asset manifest but not tracked \(remove the entry\)/);
+  // And a lookalike approved in the manifest is stale too when it is not tracked.
+  assert.equal(findViolations([...Object.keys(APPROVED)], { manifest: { ...APPROVED, 'public/resources/other.xlsx': 'x' } }).length, 1);
+});
+
+test('private folders, prohibited documents and archives still fail, whatever the manifest and the workbook approval say', () => {
+  const forbidden = [
+    ...['private', 'internal', 'suppliers', 'supplier', 'specs/references', 'src/assets/passion-fruit/private-sources', 'src/assets/Passion-Fruit/Private-Sources'].map(dir => `${dir}/hmv-supplier-quotation-checklist.xlsx`),
+    'private/anything.txt', 'internal/prices.csv', 'suppliers/list.txt',
+    'public/resources/supplier-quotation.pdf', 'public/resources/contract.docx', 'public/resources/customers.csv', 'public/resources/backup.zip', 'public/resources/quotes.tar.gz',
+    'public/resources/price-list.pptx', 'public/resources/mail.eml', 'public/resources/design.psd', 'docs/quotation.pdf', 'media.iso',
+  ];
+  for (const file of forbidden) assert.equal(checkResource([file], fullyApproved(file)).length, 1, file);
+  // No approval admits a private folder: the message says why.
+  assert.match(checkResource(['private/hmv-supplier-quotation-checklist.xlsx'], fullyApproved('private/hmv-supplier-quotation-checklist.xlsx'))[0], /a private folder/);
+});
+
+test('unfinished downloads still fail, beside the checklist and with a manifest entry', () => {
+  for (const file of [`${RESOURCE}.crdownload`, `${RESOURCE}.part`, `${RESOURCE}.download`, `${RESOURCE}.CRDOWNLOAD`, 'public/resources/Unconfirmed 235061.crdownload', 'public/resources/hmv-supplier-quotation-checklist.PART']) {
+    assert.equal(checkResource([file], fullyApproved(file)).length, 1, file);
+    assert.match(checkResource([file], fullyApproved(file))[0], /an unfinished browser download/);
+  }
+});
+
+test('existing approvals stay intact beside the checklist: an image still needs its path and content, a baseline is still a baseline', () => {
+  assert.equal(checkResource(['src/assets/new.webp'], approvedResource()).length, 1);
+  assert.equal(checkResource([], approvedResource({ ids: { [RESOURCE]: 'w1', 'public/favicon.png': 'changed' } })).length, 1);
+  assert.deepEqual(checkResource([BASELINE, 'tests/next-visual/visual.spec.js-snapshots/vi-about-chromium-mobile-linux.png'], approvedResource()), []);
+  assert.equal(checkResource(['tests/next-visual/other-folder/x.png'], approvedResource()).length, 1);
+});
+
+test('CI redaction: no violation about the checklist or any lookalike shows a file name', () => {
+  const secret = 'public/resources/Acme price list.xlsx';
+  for (const [files, options] of [
+    [[RESOURCE], { manifest: {}, redact: true }],
+    [[RESOURCE], { manifest: { [RESOURCE]: 'w1' }, ids: { [RESOURCE]: 'w2' }, modes: { [RESOURCE]: '100644' }, redact: true }],
+    [[RESOURCE], { manifest: { [RESOURCE]: 'w1' }, ids: { [RESOURCE]: 'w1' }, modes: { [RESOURCE]: '120000' }, redact: true }],
+    [[secret], { ...fullyApproved(secret), redact: true }],
+    [['private/Acme.xlsx', 'public/resources/Acme.crdownload'], { redact: true }],
+    [[], { manifest: { [secret]: 'x' }, redact: true }],
+  ]) {
+    const messages = findViolations(files, { manifest: {}, ...options });
+    assert.ok(messages.length >= 1);
+    for (const message of messages) {
+      assert.match(message, /^[^:]*<file [0-9a-f]{8}>\.[a-z]+: /);
+      assert.doesNotMatch(message, /Acme|price list|hmv-supplier-quotation-checklist/i);
+    }
+  }
+});
+
+test('readTracked reports the Git mode of every file, from the index and from a commit', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'protected-modes-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, stdio: 'pipe' }).toString();
+  try {
+    git('init', '-q');
+    writeFileSync(path.join(dir, 'plain.txt'), 'plain');
+    writeFileSync(path.join(dir, 'run.sh'), 'echo');
+    git('add', '-A');
+    git('update-index', '--chmod=+x', 'run.sh');
+    const link = git('hash-object', '-w', '--stdin').trim();
+    assert.match(link, /^[0-9a-f]{40}$/);
+    git('update-index', '--add', '--cacheinfo', `120000,${link},linked.xlsx`);
+    const staged = readTracked(dir);
+    assert.deepEqual(staged.modes, { 'plain.txt': '100644', 'run.sh': '100755', 'linked.xlsx': '120000' });
+    git('commit', '-q', '-m', 'x');
+    assert.deepEqual(readTracked(dir, 'HEAD').modes, staged.modes);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The real CLI, in a real repository, as the pre-commit hook and `npm run lint` run it: the workbook is admitted only as a
+// regular file whose blob id is approved in the manifest of the snapshot checked (the index, or a commit with `--rev`).
+test('through the real script: the checklist passes only with its staged approval, a changed file fails until re-approved, a symbolic link fails, CI hides the name', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  const dir = mkdtempSync(path.join(tmpdir(), 'protected-resource-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, stdio: 'pipe' }).toString();
+  // The script as `npm run lint` and the hooks run it: its exit status and what it printed (`env.CI` set: public logs).
+  const guard = (args = [], env = {}) => {
+    try {
+      return { status: 0, output: execFileSync('node', ['scripts/check-protected-assets.js', ...args], { cwd: dir, stdio: 'pipe', env: { ...process.env, CI: '', ...env } }).toString() };
+    } catch (error) {
+      return { status: error.status, output: `${error.stdout}${error.stderr}` };
+    }
+  };
+  // The manifest on disk: nothing approved, or one entry [path, blob id].
+  const approve = entry => writeFileSync(path.join(dir, 'scripts/approved-assets.json'), JSON.stringify({ assets: entry ? { [entry[0]]: entry[1] } : {} }));
+  const blob = file => git('hash-object', file).trim();
+  try {
+    git('init', '-q');
+    mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+    mkdirSync(path.join(dir, 'public/resources'), { recursive: true });
+    copyFileSync(path.join(root, 'scripts/check-protected-assets.js'), path.join(dir, 'scripts/check-protected-assets.js'));
+    writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
+    approve(null);
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    // 1. Staged without an approval: refused.
+    const file = path.join(dir, RESOURCE);
+    writeFileSync(file, 'workbook v1');
+    git('add', RESOURCE);
+    assert.equal(guard().status, 1);
+    assert.match(guard().output, /a public document that is not in the approved-asset manifest/);
+    // 2. Approved only in the working tree: still refused (the manifest of the index decides).
+    approve([RESOURCE, blob(file)]);
+    assert.equal(guard().status, 1);
+    // 3. Approved in the index: admitted, and the commit and its snapshot are admitted too.
+    git('add', 'scripts/approved-assets.json');
+    assert.equal(guard().status, 0);
+    git('commit', '-q', '-m', 'checklist');
+    assert.equal(guard(['--rev', 'HEAD']).status, 0);
+    // 4. The content changes: refused until the new blob id is approved; the committed snapshot is unaffected.
+    writeFileSync(file, 'workbook v2');
+    git('add', RESOURCE);
+    assert.equal(guard().status, 1);
+    assert.match(guard().output, /whose content changed since its approval/);
+    assert.equal(guard(['--rev', 'HEAD']).status, 0);
+    approve([RESOURCE, blob(file)]);
+    git('add', 'scripts/approved-assets.json');
+    assert.equal(guard().status, 0);
+    // The reviewer's listing names nothing that is already approved.
+    assert.deepEqual(JSON.parse(guard(['--manifest']).output), {});
+    git('commit', '-q', '-m', 'v2');
+    // 5. A symbolic link in its place, even approved by its own blob id: refused.
+    const target = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: dir, input: 'elsewhere.xlsx' }).toString().trim();
+    git('rm', '-q', '-f', '--cached', RESOURCE);
+    git('update-index', '--add', '--cacheinfo', `120000,${target},${RESOURCE}`);
+    approve([RESOURCE, target]);
+    git('add', 'scripts/approved-assets.json');
+    const link = guard();
+    assert.equal(link.status, 1);
+    assert.match(link.output, /not a regular file/);
+    // 6. Another workbook beside it, approved in the manifest: refused as a document.
+    git('rm', '-q', '-f', '--cached', RESOURCE);
+    writeFileSync(file, 'workbook v2');
+    git('add', RESOURCE);
+    writeFileSync(path.join(dir, 'public/resources/other.xlsx'), 'other');
+    git('add', 'public/resources/other.xlsx');
+    writeFileSync(path.join(dir, 'scripts/approved-assets.json'), JSON.stringify({ assets: { [RESOURCE]: blob(file), 'public/resources/other.xlsx': blob(path.join(dir, 'public/resources/other.xlsx')) } }));
+    git('add', 'scripts/approved-assets.json');
+    const other = guard();
+    assert.equal(other.status, 1);
+    assert.match(other.output, /public\/resources\/other\.xlsx: a document, design source or archive/);
+    assert.doesNotMatch(other.output, /hmv-supplier-quotation-checklist\.xlsx:/);
+    // 7. Where CI logs are public, no file name is printed.
+    const ci = guard([], { CI: 'true' });
+    assert.equal(ci.status, 1);
+    assert.match(ci.output, /public\/resources\/<file [0-9a-f]{8}>\.xlsx: a document, design source or archive/);
+    assert.doesNotMatch(ci.output, /other\.xlsx|hmv-supplier-quotation-checklist/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
