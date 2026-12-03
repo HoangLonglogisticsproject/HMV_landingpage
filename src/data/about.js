@@ -10,7 +10,7 @@ export const about = {
       eyebrow: 'STRATEGIC PURPOSE',
       title: 'Vision, Mission & Core Values',
       intro:
-        'Dedicated to connecting certified Vietnamese agro-commodities to the global arena with absolute reliability.',
+        'Dedicated to connecting Vietnamese agricultural products with international buyers through clear requirements and accountable coordination.',
     },
     vision: {
       label: 'Vision',
@@ -53,15 +53,15 @@ export const about = {
     mission: {
       label: 'Mission',
       title: 'End-to-End Supply Chain Execution',
-      text: "To build a supply chain that brings certified Vietnamese agricultural products to global markets through an end-to-end solution — sourcing quality products, controlling standards, completing export procedures and delivering to the customer's door — so our partners work with a single point of contact.",
+      text: "To build a supply chain that brings Vietnamese agricultural products to global markets through an end-to-end solution — sourcing quality products, controlling standards, completing export procedures and delivering to the customer's door — so our partners work with a single point of contact.",
       highlights: [
         {
           title: 'Quality Product Sourcing',
-          text: 'Vetted farms meeting export standards',
+          text: 'Products selected to the quality requirements of each market',
         },
         {
-          title: 'Rigorous Standard Controls',
-          text: 'MRLs pesticide validation & phytosanitary',
+          title: 'Defined Quality Requirements',
+          text: 'Residue and phytosanitary requirements reviewed for each product and lot',
         },
         {
           title: 'Export Clearance & Door Delivery',
@@ -81,8 +81,8 @@ export const about = {
           text: 'Decades of customs expertise to support compliant clearance and reduce avoidable risks, with accurate rules of origin and sanitary compliance.',
         },
         {
-          title: 'Clean & Certified Agriculture',
-          text: 'PhD-level agronomy monitoring pesticide residues, GlobalGAP compliance and export readiness for EU and US markets.',
+          title: 'Agronomy-Led Quality',
+          text: 'PhD-level agronomy guiding quality requirements and grower standards for export markets.',
         },
         {
           title: 'Global Multimodal Reach',
@@ -112,7 +112,7 @@ export const about = {
           name: 'Nguyen Thanh Van',
           role: 'Founder & CEO',
           badge: '30 Years Experience',
-          bio: '30 years in customs — deep knowledge of procedures, tariffs and rules of origin, ensuring compliant clearance with minimal risk.',
+          bio: '30 years in customs — deep knowledge of procedures, tariffs and rules of origin, supporting compliant customs clearance and reducing avoidable risks.',
           specialties: [
             'Customs Clearance',
             'Tariff Classification',
@@ -136,11 +136,11 @@ export const about = {
           name: 'Truong Van Hieu',
           role: 'Co-founder',
           badge: '16 Years Experience',
-          bio: '16 years in logistics and supply chain; certified in IATA, IMDG and pharmaceutical cargo handling.',
+          bio: '16 years of experience in logistics and supply chain management.',
           specialties: [
-            'IATA Certified',
-            'IMDG Dangerous Goods',
-            'Pharma Cargo Handling',
+            'International Logistics',
+            'Supply Chain Coordination',
+            'Logistics Planning',
             'Multimodal Logistics',
           ],
         },
@@ -203,15 +203,15 @@ export const about = {
     mission: {
       label: 'Sứ mệnh',
       title: 'Giải Pháp Trọn Gói End-to-End',
-      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam đạt chuẩn vươn ra thị trường toàn cầu thông qua giải pháp trọn gói end-to-end: tìm kiếm nguồn hàng chất lượng, kiểm soát tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và vận chuyển đến tận cửa khách hàng — để đối tác chỉ cần làm việc với một đầu mối duy nhất (Single Point of Contact).',
+      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu thông qua giải pháp trọn gói end-to-end: tìm kiếm nguồn hàng chất lượng, kiểm soát tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và vận chuyển đến tận cửa khách hàng — để đối tác chỉ cần làm việc với một đầu mối duy nhất (Single Point of Contact).',
       highlights: [
         {
           title: 'Tìm kiếm nguồn hàng chất lượng',
-          text: 'Nông sản chọn lọc đạt chuẩn GlobalGAP',
+          text: 'Nông sản chọn lọc theo yêu cầu chất lượng của thị trường',
         },
         {
-          title: 'Kiểm soát tiêu chuẩn kỹ thuật',
-          text: 'Kiểm nghiệm dư lượng MRLs và chứng thư kiểm dịch',
+          title: 'Yêu cầu chất lượng rõ ràng',
+          text: 'Yêu cầu dư lượng và kiểm dịch được xem xét theo từng sản phẩm và lô hàng',
         },
         {
           title: 'Thủ tục xuất khẩu & giao tận nơi',
@@ -231,8 +231,8 @@ export const about = {
           text: 'Hàng chục năm kinh nghiệm hải quan để hỗ trợ thông quan tuân thủ và giảm thiểu rủi ro có thể tránh, cùng yêu cầu rõ ràng về xuất xứ và quy chuẩn.',
         },
         {
-          title: 'Nông Nghiệp Sạch Đạt Chuẩn',
-          text: 'Được giám sát trực tiếp bởi chuyên gia Tiến sĩ nông nghiệp, kiểm soát dư lượng MRLs và GlobalGAP cho thị trường khó tính.',
+          title: 'Chất lượng dựa trên chuyên môn nông học',
+          text: 'Chuyên môn Tiến sĩ nông nghiệp định hướng yêu cầu chất lượng và tiêu chuẩn canh tác cho thị trường xuất khẩu.',
         },
         {
           title: 'Mạng Lưới Vận Tải Toàn Cầu',
@@ -262,7 +262,7 @@ export const about = {
           name: 'Nguyen Thanh Van',
           role: 'Nhà sáng lập & Giám đốc Điều hành (CEO)',
           badge: '30 Năm Kinh Nghiệm',
-          bio: '30 năm trong ngành hải quan — am hiểu sâu sắc quy trình, biểu thuế và quy tắc xuất xứ hàng hóa, đảm bảo thông quan chuẩn hóa, tối thiểu rủi ro.',
+          bio: '30 năm trong ngành hải quan — am hiểu sâu sắc quy trình, biểu thuế và quy tắc xuất xứ hàng hóa, hỗ trợ thông quan đúng quy định, hạn chế rủi ro.',
           specialties: [
             'Customs Clearance',
             'Tariff Classification',
@@ -286,11 +286,11 @@ export const about = {
           name: 'Truong Van Hieu',
           role: 'Đồng sáng lập (Co-founder)',
           badge: '16 Năm Kinh Nghiệm',
-          bio: '16 năm trong ngành logistics & chuỗi cung ứng; sở hữu chứng chỉ chuyên môn quốc tế IATA, IMDG và điều phối hàng dược phẩm.',
+          bio: '16 năm kinh nghiệm trong lĩnh vực logistics và quản trị chuỗi cung ứng.',
           specialties: [
-            'IATA Certified',
-            'IMDG Dangerous Goods',
-            'Pharma Cargo Handling',
+            'Logistics quốc tế',
+            'Điều phối chuỗi cung ứng',
+            'Hoạch định logistics',
             'Multimodal Logistics',
           ],
         },

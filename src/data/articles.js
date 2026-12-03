@@ -1,6 +1,7 @@
 // Article copy supplied by HMV; regulatory statements checked against EU sources.
 import { MARKET_ARTICLE } from './cassavaChinaMarket.js';
 import { tradeIntelligenceArticles } from './tradeIntelligenceArticles.js';
+import { commercialIntelligenceArticles } from './commercialIntelligenceArticles.js';
 
 const passionVi = [
   ['p', 'Thị trường Châu Âu (EU) luôn được biết đến là một trong những điểm đến khắt khe nhất đối với nông sản nhập khẩu. Tuy nhiên, đây cũng là thị trường mang lại giá trị gia tăng cao nhất cho các mặt hàng nông sản nhiệt đới, đặc biệt là Chanh dây (Passion Fruit).'],
@@ -170,7 +171,7 @@ const importEn = [
   ['h2', 'Documentation depends on the destination rules and the contract'],
   ['p', 'The inspection, quarantine and customs documents a shipment needs depend on the rules in force in the destination market and on the contract. Confirm the list with your import or customs team and with HMV before the first shipment, rather than assuming it from another market. This guide is not legal advice.'],
   ['h2', 'Trial shipment or recurring program'],
-  ['p', 'A trial lot lets a plant check the cargo against its own process before it commits to a program; a quarterly or annual program sets a rhythm of monthly volumes. Say which one you are planning: the sourcing, sampling and consolidation plan differs between the two.'],
+  ['p', 'A trial lot lets a plant check the cargo against its own process before it commits to a program; a quarterly or annual program sets a rhythm of monthly volumes. Say which one you are planning: the sourcing, sampling and consolidation plan differs between the two. Planning a recurring program? See [what to agree in a long-term supply agreement](/blog/negotiating-long-term-agricultural-supply-agreements).'],
   ['h2', 'What to send HMV'],
   ['p', 'Two facts are enough to begin: the destination and the expected monthly volume. HMV structures the sourcing, quality and delivery proposal around them. It also helps to add:'],
   ['ul', [
@@ -200,7 +201,7 @@ const importVi = [
   ['h2', 'Chứng từ phụ thuộc quy định tại điểm đến và hợp đồng'],
   ['p', 'Các chứng từ kiểm tra, kiểm dịch và hải quan mà một chuyến hàng cần phụ thuộc vào quy định đang có hiệu lực tại thị trường điểm đến và vào hợp đồng. Hãy xác nhận danh sách với bộ phận nhập khẩu hoặc khai báo hải quan của bạn và với HMV trước chuyến hàng đầu tiên, thay vì suy ra từ một thị trường khác. Bài viết này không phải tư vấn pháp lý.'],
   ['h2', 'Chuyến hàng thử hay chương trình định kỳ'],
-  ['p', 'Một lô thử giúp nhà máy kiểm tra hàng theo quy trình của mình trước khi cam kết một chương trình; chương trình theo quý hoặc theo năm thiết lập nhịp sản lượng hằng tháng. Hãy nói rõ bạn đang lên kế hoạch loại nào: kế hoạch nguồn hàng, lấy mẫu và gom hàng khác nhau giữa hai loại.'],
+  ['p', 'Một lô thử giúp nhà máy kiểm tra hàng theo quy trình của mình trước khi cam kết một chương trình; chương trình theo quý hoặc theo năm thiết lập nhịp sản lượng hằng tháng. Hãy nói rõ bạn đang lên kế hoạch loại nào: kế hoạch nguồn hàng, lấy mẫu và gom hàng khác nhau giữa hai loại. Bạn đang lên kế hoạch cung ứng định kỳ? Xem [những điều cần thống nhất trong hợp đồng cung ứng dài hạn](/vi/tin-tuc/dam-phan-hop-dong-cung-ung-nong-san-dai-han).'],
   ['h2', 'Thông tin cần gửi cho HMV'],
   ['p', 'Hai thông tin là đủ để bắt đầu: điểm đến và sản lượng dự kiến hằng tháng. HMV xây dựng phương án nguồn hàng, chất lượng và giao hàng xoay quanh hai thông tin này. Bạn cũng có thể bổ sung:'],
   ['ul', [
@@ -300,7 +301,7 @@ const marketVi = [
 export const articles = [
   {
     id: 'cassava-market-2026', slug: MARKET_ARTICLE, iso: '2026-11-29', image: 'cassava-product',
-    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Phân tích thị trường', en: 'Market Intelligence' },
+    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Phân tích thị trường', en: 'Market Intelligence' }, pillar: 'agricultural',
     title: { vi: 'Việt Nam trở thành nguồn cung sắn lát khô lớn nhất của Trung Quốc trong 9 tháng đầu năm 2026', en: 'China’s Dried Cassava Chips Imports: Vietnam Emerges as the Leading Supply Source in January–September 2026' },
     description: { vi: 'Phân tích thị trường sắn lát khô Trung Quốc 9 tháng đầu năm 2026, sự dịch chuyển nguồn cung và hướng đa dạng hóa thu mua cho doanh nghiệp công nghiệp.', en: 'China’s dried cassava chips import shift in January–September 2026 and what it means for industrial procurement, diversified sourcing and delivery planning.' },
     alt: { vi: 'Cận cảnh sắn lát khô', en: 'Close-up of dried cassava chips' },
@@ -311,7 +312,7 @@ export const articles = [
   },
   {
     id: 'cassava-import-guide', slug: { vi: 'huong-dan-nhap-khau-san-lat-kho-tu-viet-nam', en: 'importing-dried-cassava-chips-from-vietnam' }, iso: '2026-11-22', image: 'cassava-stock', imagePosition: 'center 72%',
-    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' },
+    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' }, pillar: 'agricultural',
     title: { vi: 'Hướng dẫn buyer nhập sắn lát khô từ Việt Nam', en: 'Importing Dried Cassava Chips from Vietnam: A Buyer’s Procurement Guide' },
     description: { vi: 'Người mua công nghiệp cần xác định gì khi nhập sắn lát khô từ Việt Nam: mục đích sử dụng, điểm đến, nhu cầu hằng tháng, chỉ tiêu chất lượng, kết quả mẫu so với thông số hợp đồng, tính liên tục của nguồn cung và chứng từ.', en: 'How industrial buyers plan an import of dried cassava chips from Vietnam: application, destination, monthly demand, quality parameters, sample results versus the contract specification, supply continuity and documentation.' },
     alt: { vi: 'Đống sắn lát khô lớn dưới mái kèo thép, phía trước là một nắm sắn lát cầm trên tay', en: 'A large pile of dried cassava chips under a steel roof, a handful of chips held in the foreground' },
@@ -321,7 +322,7 @@ export const articles = [
   },
   {
     id: 'cassava-ethanol-guide', slug: { vi: 'san-lat-kho-cho-san-xuat-ethanol', en: 'dried-cassava-chips-ethanol-procurement-guide' }, iso: '2026-11-21', image: 'cassava-loading',
-    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' },
+    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' }, pillar: 'agricultural',
     title: { vi: 'Sắn lát khô cho sản xuất ethanol: Hướng dẫn thu mua cho nhà máy', en: 'Dried Cassava Chips for Ethanol Production: Buyer Procurement Guide' },
     description: { vi: 'Nhà máy ethanol cần xác định gì khi thu mua sắn lát khô từ Việt Nam: tinh bột, độ ẩm, tạp chất, lấy mẫu, sản lượng hằng tháng và kế hoạch giao hàng.', en: 'What ethanol producers should define when sourcing dried cassava chips from Vietnam: starch, moisture, foreign matter, sampling, monthly volume and delivery planning.' },
     alt: { vi: 'Container mở cửa đã đóng sắn lát khô', en: 'An open shipping container loaded with dried cassava chips' },
@@ -331,7 +332,7 @@ export const articles = [
   },
   {
     id: 'cassava-quality-guide', slug: { vi: 'chat-luong-san-lat-kho-huong-dan-thu-mua', en: 'dried-cassava-chips-quality-procurement-guide' }, iso: '2026-11-21', image: 'cassava-product',
-    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' },
+    date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' }, pillar: 'agricultural',
     title: { vi: 'Chất lượng sắn lát khô: Hướng dẫn thu mua cho người mua công nghiệp', en: 'Dried Cassava Chips Quality & Procurement Guide' },
     description: { vi: 'Cách người mua xác định và kiểm tra chất lượng sắn lát khô: tinh bột, độ ẩm, xơ thô, tro, cát sạn, tạp chất, kim loại nặng và cách đọc kết quả phân tích mẫu.', en: 'How buyers specify and check dried cassava chips quality: starch, moisture, raw fiber, ash, sand and silica, foreign matter, heavy metals, and how to read a sample analysis.' },
     alt: { vi: 'Cận cảnh sắn lát khô', en: 'Close-up of dried cassava chips' },
@@ -341,7 +342,7 @@ export const articles = [
   },
   {
     id: 'passion-fruit-eu', slug: { vi: 'xuat-khau-chanh-day-eu', en: 'exporting-passion-fruit-eu' }, iso: '2026-10-01', image: 'farm',
-    date: { vi: 'Tháng 10, 2026', en: 'October 2026' }, category: { vi: 'Thị trường EU', en: 'EU Market' },
+    date: { vi: 'Tháng 10, 2026', en: 'October 2026' }, category: { vi: 'Thị trường EU', en: 'EU Market' }, pillar: 'agricultural',
     title: { vi: 'Xuất khẩu Chanh dây sang Châu Âu: Tiêu chuẩn GlobalGAP và câu chuyện của HMV Global.', en: 'Exporting Passion Fruit to Europe: GlobalGAP Standards and the HMV Global Approach.' },
     description: { vi: 'Tiêu chuẩn MRLs, GlobalGAP và cách HMV Global xây dựng chuỗi cung ứng tích hợp đưa chanh dây Việt Nam đến Châu Âu.', en: 'MRLs, GlobalGAP and how HMV Global builds an integrated supply chain for Vietnamese passion fruit bound for Europe.' },
     alt: { vi: 'Vườn chanh dây tại Việt Nam', en: 'Passion fruit farm in Vietnam' },
@@ -350,7 +351,7 @@ export const articles = [
   },
   {
     id: 'tropical-logistics', slug: { vi: 'toi-uu-hoa-logistics', en: 'optimizing-tropical-logistics' }, iso: '2026-09-15', image: 'factory', imagePosition: 'center 28%',
-    date: { vi: 'Tháng 9, 2026', en: 'September 2026' }, category: { vi: 'Chuỗi cung ứng', en: 'Supply Chain' },
+    date: { vi: 'Tháng 9, 2026', en: 'September 2026' }, category: { vi: 'Chuỗi cung ứng', en: 'Supply Chain' }, pillar: 'logistics',
     title: { vi: 'Tối ưu hóa logistics nông sản nhiệt đới: Giảm thiểu hao hụt từ Vườn đến Cảng.', en: 'Optimizing Tropical Agri-Logistics: Minimizing Post-Harvest Loss from Farm to Port.' },
     description: { vi: 'Nhiệt độ bảo quản chuẩn cho chuối và chanh dây, và cách giữ chuỗi lạnh liền mạch từ vườn đến cảng Cát Lái, Cái Mép.', en: 'Storage temperatures for bananas and passion fruit, and how to keep the cold chain unbroken from farm to Cat Lai and Cai Mep.' },
     alt: { vi: 'Chuyến thăm cơ sở chế biến', en: 'Processing facility visit' },
@@ -384,7 +385,7 @@ export const articles = [
   },
   {
     id: 'circular-agriculture', slug: { vi: 'nong-nghiep-khep-kin', en: 'circular-agriculture' }, iso: '2026-09-01', image: 'farmTeam',
-    date: { vi: 'Tháng 9, 2026', en: 'September 2026' }, category: { vi: 'Phát triển bền vững', en: 'Sustainability' },
+    date: { vi: 'Tháng 9, 2026', en: 'September 2026' }, category: { vi: 'Phát triển bền vững', en: 'Sustainability' }, pillar: 'agricultural',
     title: { vi: 'Mô hình nông nghiệp khép kín: Tầm nhìn 2030 của HMV Global trước luật EUDR.', en: "Circular Agriculture: HMV Global's 2030 Vision in the Era of EUDR." },
     description: { vi: 'Quy định chống phá rừng EUDR, bản đồ vùng trồng số hóa và nông nghiệp tuần hoàn trong tầm nhìn 2030 của HMV Global.', en: "The EU Deforestation Regulation, digital farm mapping and circular agriculture in HMV Global's 2030 vision." },
     alt: { vi: 'Đội ngũ HMV tại vùng trồng', en: 'HMV team at the growing area' },
@@ -404,8 +405,10 @@ export const articles = [
       ],
     },
   },
-  // After the agricultural articles: the homepage shows the first ones (LATEST_ARTICLES), so they keep their place.
+  // After the agricultural articles: the homepage shows the first ones (LATEST_ARTICLES), so they keep their place. The
+  // HMV Insights page orders by date instead (views/insights/InsightsView.jsx).
   ...tradeIntelligenceArticles,
+  ...commercialIntelligenceArticles,
 ];
 export const findArticle = (slug) => articles.find((a) => a.slug.vi === slug || a.slug.en === slug);
 // Canonical slug: URLs are locale-free, so one slug serves both languages.

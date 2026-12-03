@@ -125,3 +125,37 @@ test('a guide renders its checklist, references and localized internal links', a
   assert.ok(container.querySelector('.article-body a[href="/vi/tin-tuc/phi-dem-det-storage"]'));
   assert.deepEqual([...container.querySelectorAll('.article-body a[href^="/"]')].filter(a => !a.getAttribute('href').startsWith('/vi/')), []);
 });
+
+// The owner's editorial illustrations (FOB/CIF, the logistics guides): shown whole at 4:3, never in the wide photo frame,
+// with the caption saying they are AI-generated and not documentary evidence of HMV's operations.
+test('an editorial illustration is shown whole, with its AI caption, in both languages', async () => {
+  for (const [slug, lang, caption] of [
+    ['fob-vs-cif-buyer-guide', 'en', "AI-generated editorial illustration, not documentary evidence of HMV Global's operational assets or activities."],
+    ['phi-dem-det-storage', 'vi', 'Hình minh họa do AI tạo, không phải tư liệu xác thực về tài sản hoặc hoạt động vận hành của HMV Global.'],
+  ]) {
+    const article = await renderArticle(slug, lang);
+    const figure = container.querySelector('figure.article-hero');
+    assert.ok(figure.classList.contains('article-hero--artwork'), slug);
+    assert.equal(figure.querySelector('img').getAttribute('alt'), article.image.alt);
+    assert.equal(figure.querySelector('figcaption').textContent, caption);
+  }
+});
+
+// The two commercial guides: their editorial cover graphic in the same 4:3 frame, decorative, with no AI caption.
+test('a commercial intelligence guide shows its editorial cover, decorative and uncaptioned', async () => {
+  await renderArticle('comparing-agricultural-supplier-quotations');
+  const figure = container.querySelector('figure.article-hero--artwork');
+  assert.equal(figure.querySelector('img'), null);
+  assert.equal(figure.querySelector('figcaption'), null);
+  const cover = figure.querySelector('.article-cover > [aria-hidden="true"]');
+  assert.match(cover.textContent, /Commercial Intelligence\s*Comparing quotations/);
+  assert.equal(container.querySelectorAll('h1').length, 1);
+});
+
+// A photograph keeps the wide frame and no caption.
+test('an article photograph keeps the wide frame, uncaptioned', async () => {
+  await renderArticle('china-cassava-chip-imports-2026');
+  const figure = container.querySelector('figure.article-hero');
+  assert.ok(!figure.classList.contains('article-hero--artwork'));
+  assert.equal(figure.querySelector('figcaption'), null);
+});

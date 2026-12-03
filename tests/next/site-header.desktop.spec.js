@@ -2,13 +2,14 @@
 import { test, expect } from '@playwright/test';
 
 // The site header from desktop to phone widths. Its full row (logo, links, language menu, HMV Trade Desk) is up to
-// 979 px wide, so at 1043 px and below the links and actions are in the drawer, with room for a classic scrollbar;
-// between 821 and 1010 px the row used to overflow every English and Vietnamese page, by up to 167 px. The page-scoped
+// 1009 px wide, so at 1079 px and below the links and actions are in the drawer, with room for a classic scrollbar;
+// between 821 and 1010 px the row used to overflow every English and Vietnamese page, by up to 167 px, and with the
+// longer "HMV Insights" / "Góc nhìn HMV" link it overflowed the English product and Vietnamese pages at 1044 px. The page-scoped
 // header has no drawer and keeps its own row. The tests set each viewport themselves, so they run in the desktop
 // project only (*.desktop.spec.js, playwright.next.config.js).
 const PAGES = ['/', '/vi', '/products/dried-cassava-chips', '/vi/san-pham/san-lat-kho', '/products/passion-fruit', '/vi/san-pham/chanh-day'];
-const DRAWER_MAX = 1043;
-const WIDTHS = [821, 850, 900, 950, 1024, 1025, 1027, 1030, 1040, 1041, 1042, 1043, 1044, 375, 390, 768, 1280, 1440];
+const DRAWER_MAX = 1079;
+const WIDTHS = [821, 850, 900, 950, 1024, 1025, 1027, 1030, 1040, 1043, 1044, 1057, 1060, 1074, 1078, 1079, 1080, 1100, 375, 390, 768, 1280, 1440];
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 

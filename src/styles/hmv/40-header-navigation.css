@@ -267,7 +267,7 @@
 }
 
 /* In the site header's drawer (below), full width. */
-@media (max-width: 1043px) {
+@media (max-width: 1079px) {
   .nav-links-wrap .hmv-lang-switcher {
     width: 100%;
   }
@@ -373,11 +373,11 @@
   }
 }
 
-/* Tablet and phone: the drawer. The full row (logo, links, language menu, HMV Trade Desk) is up to 979 px wide; with
-   its 24 px gutters it needs a 1027 px viewport, 1044 px beside a classic 17 px scrollbar, so it starts at 1044 px
-   (it would overflow below about 1003 px). Only the site header has the drawer (.nav-links-wrap): the page-scoped
-   header keeps its own row. */
-@media(max-width: 1043px) {
+/* Tablet and phone: the drawer. The full row (logo, links, language menu, HMV Trade Desk) is up to 1009 px wide (the
+   Vietnamese row with "Góc nhìn HMV", measured in Linux Chromium); with its 24 px gutters it needs a 1057 px viewport,
+   1074 px beside a classic 17 px scrollbar, so it starts at 1080 px. Only the site header has the drawer
+   (.nav-links-wrap): the page-scoped header keeps its own row. */
+@media(max-width: 1079px) {
   .mobile-toggle {
     display: inline-flex;
     grid-column: 3;

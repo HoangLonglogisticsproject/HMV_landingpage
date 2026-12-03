@@ -9,10 +9,10 @@ import { LatestInsights } from './sections/LatestInsights';
 import { FinalCta } from './sections/FinalCta';
 import { StickySupplyCta } from './sections/StickySupplyCta';
 
-// EcoNews articles in LatestInsights.
+// HMV Insights articles in LatestInsights.
 export const LATEST_ARTICLES = 3;
 
-// Home page body, shared by both builds. `articles` is the EcoNews list state for LatestInsights.
+// Home page body, shared by both builds. `articles` is the HMV Insights list state for LatestInsights.
 // The order is the buyer's: what HMV offers (the hero: its photography and its two lanes), how to ask for it (the one
 // Quick RFQ, a strip directly below the hero, never over its photograph), whether HMV has what they need (products), why
 // to trust it (the proof strip), then how it executes and the real work behind it, and a reminder of the two lanes at the

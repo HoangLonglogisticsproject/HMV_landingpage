@@ -90,10 +90,10 @@ test('articles carry Article structured data in their language', async ({ reques
 test('the home page HTML contains every section, client components included', async ({ request }) => {
   const html = await (await request.get('/')).text();
   for (const heading of ['THE VALUE JOURNEY', 'CORE COMMODITIES', 'HMV GLOBAL IN ACTION',
-    'GLOBAL REACH', 'HMV ECONEWS', 'Tell us what you need']) {
+    'GLOBAL REACH', 'HMV INSIGHTS', 'Tell us what you need']) {
     expect(html, heading).toContain(heading);
   }
-  // The EcoNews section, a client component, lists the three latest articles.
+  // The HMV Insights section, a client component, lists the three agricultural articles that lead the bundled order.
   const hrefs = tags(html, 'a').map(a => a.href);
   for (const a of articles.slice(0, 3)) expect(hrefs, a.id).toContain(`/blog/${a.slug.en}`);
 });

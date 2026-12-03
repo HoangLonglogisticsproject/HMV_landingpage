@@ -38,3 +38,6 @@ next-env.d.ts
 /src/assets/products/*.jpg
 /src/assets/products/*.jpeg
 /src/assets/products/*.png
+# The owner's original editorial artwork (PNG, Vietnamese file names): kept locally, never committed; the articles import the
+# WebP derivatives in the same folder (hmv-logistics-intelligence.webp, hmv-fob-cif-trade-intelligence.webp).
+/src/assets/blog/*.png

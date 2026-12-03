@@ -223,7 +223,7 @@ test('the products stay reachable: the commodity links and their destinations ar
 test('server-rendered: the sections, the form and the calls to action are in the HTML, not made by the browser', async ({ request }) => {
   const html = await (await request.get('/')).text();
   for (const text of ['Get Supply Proposal', 'Need guidance? Ask HMV Trade Desk', 'Tell us what you need', 'CORE COMMODITIES', 'Built around the buyer.',
-    'THE VALUE JOURNEY', 'HMV GLOBAL IN ACTION', 'GLOBAL REACH', 'HMV ECONEWS', 'Ready to discuss your sourcing requirement?']) {
+    'THE VALUE JOURNEY', 'HMV GLOBAL IN ACTION', 'GLOBAL REACH', 'HMV INSIGHTS', 'Ready to discuss your sourcing requirement?']) {
     expect(html, text).toContain(text);
   }
   expect(html.match(/<h1[ >]/g)).toHaveLength(1);

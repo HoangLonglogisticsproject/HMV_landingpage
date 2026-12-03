@@ -4,6 +4,7 @@ import { ArrowUpRight, Building2, MapPin } from 'lucide-react';
 import { copy } from '@/data/hmv';
 import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/companyFacts';
 import { regulationCopy } from '@/data/regulations';
+import { insightsName } from '@/data/insights';
 // The map shows the operating office, never the registered address.
 const mapSrc =
   'https://www.google.com/maps?q=' +
@@ -22,7 +23,7 @@ export function Footer({ lang }) {
     ['trade-solutions', lang === 'vi' ? 'Sản phẩm' : 'Products'],
     ['about', t.about],
     ['activities', t.activities],
-    ['insights', 'EcoNews'],
+    ['insights', insightsName[lang]],
     ['regulations', regulationCopy[lang].nav],
     ['contact', t.contact],
   ];

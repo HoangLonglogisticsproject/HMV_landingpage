@@ -15,6 +15,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { SupplyChainMenu } from '@/components/layout/SupplyChainMenu';
 import { openTradeDesk } from '@/features/trade-desk/open';
 import { regulationCopy } from '@/data/regulations';
+import { insightsName } from '@/data/insights';
 
 // 'nav-active' when the page is in one of the sections.
 const activeIn = (pathname, ...sections) => (sections.some(s => pathname.startsWith(s)) ? 'nav-active' : '');
@@ -122,13 +123,13 @@ export function Navigation({ lang = 'en' }) {
               {drop === 'supply-chain' && <SupplyChainMenu lang={lang} close={close} groups={groups} toggleGroup={toggleGroup} />}
             </div>
 
-            {/* 4. EcoNews */}
+            {/* 4. HMV Insights */}
             <Link
               className={activeIn(pathname, '/insights', '/blog')}
               to="/insights"
               onClick={close}
             >
-              EcoNews
+              {insightsName[lang]}
             </Link>
 
             {/* 5. Thông tư & Quy định */}

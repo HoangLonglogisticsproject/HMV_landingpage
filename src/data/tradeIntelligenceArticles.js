@@ -1,4 +1,4 @@
-// Trade & Logistics Intelligence (sprint 01): three general educational guides, EN and VI, appended to the EcoNews
+// Trade & Logistics Intelligence (sprint 01): three general educational guides, EN and VI, appended to the HMV Insights
 // collection (data/articles.js). They describe how port release, container charges and delivery terms work in general; they
 // say nothing about HMV's own operations, cargo, partners or prices. Every figure in the two worked examples is hypothetical.
 // External references are public sources of the rules, never a citation of an HMV shipment. Editorial copy awaiting owner
@@ -157,7 +157,7 @@ const fobCifVi = [
     'Thống nhất phương thức thanh toán và cách xử lý trường hợp lô hàng không đáp ứng điều khoản hợp đồng.',
   ]),
   para(`HMV Global tiếp nhận yêu cầu thu mua dựa trên sản phẩm, thị trường đích và sản lượng trước khi trao đổi đề xuất thương mại. Người mua có thể tìm hiểu [sắn lát khô](${CASSAVA.vi}), [chanh dây](${PASSION.vi}) hoặc gửi yêu cầu thu mua qua [trang Liên hệ](/vi/contact). Thông số, nguồn cung, giá và điều kiện giao hàng được xác nhận theo từng giao dịch.`),
-  para(`Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá.`),
+  para(`Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá, và [vì sao nhà cung cấp có giá thấp nhất chưa chắc là lựa chọn tốt nhất](/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san) khi cần so sánh trọn gói các đề xuất.`),
   heading('Nguồn tham khảo'),
   para(`[ICC — Incoterms® 2020: tổng quan](${ICC_OVERVIEW}); [ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — các quy tắc Incoterms](${ICC_RULES}). Bài viết giải thích tổng quan bằng lời của HMV, không thay thế bộ quy tắc chính thức hoặc hợp đồng mua bán của doanh nghiệp.`),
 ];
@@ -184,7 +184,7 @@ const fobCifEn = [
     'Agree payment arrangements and contractual treatment of non-conforming lots.',
   ]],
   ['p', `HMV Global starts with the buyer's product, destination and volume requirements before discussing a supply proposal. Explore [dried cassava chips](${CASSAVA.en}), [passion fruit](${PASSION.en}), or send a sourcing inquiry through the [HMV Contact page](/contact). Specifications, availability, price and delivery commitments are confirmed for the individual transaction.`],
-  ['p', `For possible charges outside the initial quotation, read the guide to [demurrage, detention and storage](${CHARGES.en}).`],
+  ['p', `For possible charges outside the initial quotation, read the guide to [demurrage, detention and storage](${CHARGES.en}); to compare complete offers, read [why the lowest supplier quotation is not always the best procurement decision](/blog/comparing-agricultural-supplier-quotations).`],
   ['h2', 'References'],
   ['p', `[ICC — Incoterms® 2020 overview](${ICC_OVERVIEW}); [ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — Incoterms rules](${ICC_RULES}). This educational summary, in HMV's own words, is not a substitute for the official rules or the parties' sales contract.`],
 ];
@@ -192,13 +192,20 @@ const fobCifEn = [
 const DATE = { vi: 'Tháng 12, 2026', en: 'December 2026' };
 const LOGISTICS_BUTTON = { vi: 'Gửi yêu cầu đánh giá vận chuyển', en: 'Request Shipment Assessment' };
 const LOGISTICS_CATEGORY = { vi: 'Kiến thức Logistics', en: 'Logistics Intelligence' };
+const LOGISTICS_ALT = {
+  vi: 'Ảnh minh họa biên tập "Kiến thức Logistics" với logo HMV Global, xe container, cảng và tàu container',
+  en: 'Editorial illustration titled "Kiến thức Logistics" (Logistics knowledge) with the HMV Global logo, a container truck, a port and a container ship',
+};
 
 // `lane` makes the closing call to action a lane of the Contact page: 'logistics' (the general logistics inquiry) or
-// 'agriculture' (Agricultural Sourcing, the default lane); see views/article/ArticleView.jsx. No cover: the text layout.
+// 'agriculture' (Agricultural Sourcing, the default lane); see views/article/ArticleView.jsx. The covers are the owner's
+// AI-generated editorial illustrations (`illustration`, features/articles/bundled.js): shown whole with a caption saying so,
+// never as evidence of HMV's vehicles, vessels, facilities or people. The logistics one serves the two logistics guides,
+// the FOB/CIF one only that guide.
 export const tradeIntelligenceArticles = [
   {
     id: 'port-release-guide', slug: { vi: 'hang-ve-cang-chua-lay-duoc', en: 'cargo-arrived-at-port-not-released' }, iso: '2026-12-02',
-    date: DATE, category: LOGISTICS_CATEGORY,
+    date: DATE, category: LOGISTICS_CATEGORY, pillar: 'logistics', image: 'blog-logistics', illustration: true, alt: LOGISTICS_ALT,
     title: { vi: 'Hàng về cảng nhưng chưa lấy được: Doanh nghiệp cần kiểm tra những gì?', en: 'Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?' },
     description: { vi: 'Phân biệt hàng cập cảng, thông quan và đủ điều kiện nhận hàng. Checklist giúp doanh nghiệp xác định vướng mắc trước khi điều xe.', en: 'Understand the difference between vessel arrival, customs clearance and cargo release. A practical checklist for importers planning port collection.' },
     cta: { vi: 'Trao đổi yêu cầu giao nhận của doanh nghiệp với HMV.', en: 'Discuss your shipment requirements with HMV.' },
@@ -207,7 +214,7 @@ export const tradeIntelligenceArticles = [
   },
   {
     id: 'dem-det-storage-guide', slug: { vi: 'phi-dem-det-storage', en: 'demurrage-detention-storage-charges' }, iso: '2026-12-02',
-    date: DATE, category: LOGISTICS_CATEGORY,
+    date: DATE, category: LOGISTICS_CATEGORY, pillar: 'logistics', image: 'blog-logistics', illustration: true, alt: LOGISTICS_ALT,
     title: { vi: 'Phí DEM, DET và Storage là gì? Phân biệt và dự trù chi phí container', en: 'Demurrage, Detention and Storage Charges: What Is the Difference?' },
     description: { vi: 'Phân biệt phí lưu container tại cảng, ngoài cảng và phí lưu bãi; ví dụ tính chi phí giả định và checklist kiểm tra free time.', en: 'Compare container demurrage, detention and terminal storage, with a hypothetical cost example and a checklist for reviewing free time.' },
     cta: { vi: 'Trao đổi về chi phí và kế hoạch giao nhận với HMV.', en: 'Plan shipment costs and handovers with HMV.' },
@@ -216,7 +223,12 @@ export const tradeIntelligenceArticles = [
   },
   {
     id: 'fob-cif-buyer-guide', slug: { vi: 'fob-va-cif-khac-nhau-the-nao', en: 'fob-vs-cif-buyer-guide' }, iso: '2026-12-02',
-    date: DATE, category: { vi: 'Kiến thức thương mại', en: 'Trade Intelligence' },
+    date: DATE, category: { vi: 'Kiến thức thương mại', en: 'Commercial Intelligence' }, pillar: 'commercial',
+    image: 'blog-fob-cif', illustration: true,
+    alt: {
+      vi: 'Ảnh minh họa biên tập "Kiến thức thương mại" với logo HMV Global, thẻ FOB và CIF, báo giá và hợp đồng',
+      en: 'Editorial illustration titled "Kiến thức thương mại" (Trade knowledge) with the HMV Global logo, FOB and CIF cards, a quotation and a contract',
+    },
     title: { vi: 'FOB và CIF khác nhau thế nào? Cách so sánh báo giá trong thương mại B2B', en: 'FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers' },
     description: { vi: 'Phân biệt FOB và CIF theo Incoterms 2020, trách nhiệm cước và bảo hiểm, thời điểm chuyển giao rủi ro và cách so sánh báo giá B2B.', en: 'Learn how FOB and CIF allocate freight, insurance and risk under Incoterms 2020. Compare offers on a consistent basis before negotiating.' },
     cta: { vi: 'Thống nhất nhu cầu thu mua nông sản trước khi đàm phán điều kiện giao hàng.', en: 'Define your agricultural sourcing requirements before negotiating delivery terms.' },

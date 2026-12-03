@@ -43,16 +43,18 @@ export const logisticsHub = {
     badge: t('TRADE & LOGISTICS INTELLIGENCE', 'KIẾN THỨC THƯƠNG MẠI & LOGISTICS'),
     title: t('Trade & Logistics Intelligence', 'Kiến thức thương mại & logistics'),
     text: t(
-      'Practical guides for importers and buyers on port release, container charges and delivery terms.',
-      'Hướng dẫn thực tế cho doanh nghiệp nhập khẩu và người mua về điều kiện nhận hàng, phí container và điều kiện giao hàng.',
+      'Practical guides for importers and buyers on port release, container charges, delivery terms, supplier quotations and supply agreements.',
+      'Hướng dẫn thực tế cho doanh nghiệp nhập khẩu và người mua về điều kiện nhận hàng, phí container, điều kiện giao hàng, báo giá nhà cung cấp và hợp đồng cung ứng.',
     ),
-    // The three guides of data/tradeIntelligenceArticles.js: each one's canonical English key (`/blog/<slug>`), which a link
-    // localizes to the language's own slug, and its title. Written out here because the site menu, a client component,
+    // The guides of data/tradeIntelligenceArticles.js and data/commercialIntelligenceArticles.js: each one's canonical
+    // English key (`/blog/<slug>`), which a link localizes to the language's own slug, and its title. Written out here because the site menu, a client component,
     // imports this file and must not carry the guides' bodies; a test keeps both in step.
     guides: [
       { id: 'port-release-guide', slug: 'cargo-arrived-at-port-not-released', title: t('Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?', 'Hàng về cảng nhưng chưa lấy được: Doanh nghiệp cần kiểm tra những gì?') },
       { id: 'dem-det-storage-guide', slug: 'demurrage-detention-storage-charges', title: t('Demurrage, Detention and Storage Charges: What Is the Difference?', 'Phí DEM, DET và Storage là gì? Phân biệt và dự trù chi phí container') },
       { id: 'fob-cif-buyer-guide', slug: 'fob-vs-cif-buyer-guide', title: t('FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers', 'FOB và CIF khác nhau thế nào? Cách so sánh báo giá trong thương mại B2B') },
+      { id: 'supplier-quotation-guide', slug: 'comparing-agricultural-supplier-quotations', title: t('Why the Lowest Supplier Quotation Is Not Always the Best Procurement Decision', 'Vì sao nhà cung cấp có giá thấp nhất chưa chắc là lựa chọn tốt nhất?') },
+      { id: 'supply-agreement-guide', slug: 'negotiating-long-term-agricultural-supply-agreements', title: t('How to Negotiate a Long-Term Agricultural Supply Agreement', 'Những điều doanh nghiệp cần thống nhất khi đàm phán hợp đồng cung ứng nông sản dài hạn') },
     ],
   },
   closing: {

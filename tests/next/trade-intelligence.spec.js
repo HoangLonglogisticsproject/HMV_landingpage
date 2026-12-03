@@ -5,7 +5,7 @@ import { abs, head, tags } from './html.js';
 /**
  * Trade & Logistics Intelligence (sprint 01): the three guides' six canonical URLs. Server HTML and SEO (200, one h1, title,
  * description, self canonical, reciprocal hreflang with x-default, Article data, visible sources, crawlable links), the
- * wrong-language slugs, the sitemap, discovery from EcoNews and the Logistics hub, the calls to action (the logistics
+ * wrong-language slugs, the sitemap, discovery from HMV Insights and the Logistics hub, the calls to action (the logistics
  * lane of the Contact page, the Trade Desk for FOB/CIF) and the phone layout. No request reaches an inquiry endpoint.
  */
 const GUIDES = [
@@ -75,8 +75,8 @@ test('sitemap: the six URLs, each with the EN/VI/x-default alternates', async ({
   }
 });
 
-// Discovery by ordinary links: EcoNews lists every guide, the Logistics hub the three guides, in the page's language.
-test('EcoNews and the Logistics hub link the guides by their own language\'s slug', async ({ request }) => {
+// Discovery by ordinary links: HMV Insights lists every guide, the Logistics hub the three guides, in the page's language.
+test('HMV Insights and the Logistics hub link the guides by their own language\'s slug', async ({ request }) => {
   for (const [lang, listing, hub] of [['en', '/insights', '/logistics'], ['vi', '/vi/insights', '/vi/logistics']]) {
     for (const page of [listing, hub]) {
       const hrefs = tags(await (await request.get(page)).text(), 'a').map(a => a.href);

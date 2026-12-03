@@ -5,7 +5,7 @@ import { head, tags } from './html.js';
 
 /**
  * The dried cassava chips content wave: the Simplified Chinese guides (/zh-cn/cassava-chips/<slug>), the Korean guides
- * (/ko/tapioca-chips/<slug>) and the EN/VI EcoNews buyer guides. Each leads back to the cassava page and opens the HMV
+ * (/ko/tapioca-chips/<slug>) and the EN/VI HMV Insights buyer guides. Each leads back to the cassava page and opens the HMV
  * Trade Desk with its own source; the Chinese page shows its commercial support; every cassava page links its guides.
  * Head tags, canonical, hreflang and the sitemap of every URL: next.spec.js.
  */

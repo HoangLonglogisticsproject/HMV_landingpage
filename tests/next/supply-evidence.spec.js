@@ -82,7 +82,7 @@ test('EN, VI and Chinese cassava pages: the same photographs, with their languag
   expect(files.zh).toEqual(files.en);
 });
 
-// The home page lists the cassava buyer guides (EcoNews), whose cards show two of the photographs: there, only the
+// The home page lists the cassava buyer guides (HMV Insights), whose cards show two of the photographs: there, only the
 // gallery is checked.
 test('no other page shows the supply evidence or its photographs', async ({ request }) => {
   for (const path of ['/', '/products/passion-fruit', '/vi/san-pham/chanh-day', '/products/bananas', '/products/tapioca-starch', '/trade-solutions']) {

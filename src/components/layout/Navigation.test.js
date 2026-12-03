@@ -72,6 +72,8 @@ test('the supply chain menu: each group toggles its links; groups reopen as they
     'Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?',
     'Demurrage, Detention and Storage Charges: What Is the Difference?',
     'FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers',
+    'Why the Lowest Supplier Quotation Is Not Always the Best Procurement Decision',
+    'How to Negotiate a Long-Term Agricultural Supply Agreement',
   ]);
 
   // Closing the menu keeps which groups are open; a second toggle collapses one.

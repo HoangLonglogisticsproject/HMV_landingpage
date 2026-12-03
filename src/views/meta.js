@@ -1,9 +1,11 @@
 // Page titles and descriptions, shared by every route's metadata (src/next/seo.ts), so both
 // builds emit the same values. Titles are without the " | HMV Global" suffix that both add. Pages framed by
-// DetailLayout also use them as their visible heading and lead; Supply Chain, Trade Solutions and product pages
-// keep their nav label or product name as the heading, since their titles target buyer search intent.
+// DetailLayout also use them as their visible heading and lead; Supply Chain and product pages keep their nav label or
+// product name as the heading, and Trade Solutions its own hero (data/tradeSolutions.js), since their titles target buyer
+// search intent.
 import { baseUrl, copy } from '@/data/hmv';
 import { companyFacts } from '@/data/companyFacts';
+import { insightsName } from '@/data/insights';
 import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passionFruitPages';
 import { productPages } from '@/data/productPages';
 import { privacyCopy } from '@/data/privacy';
@@ -57,12 +59,12 @@ const SUPPLY_CHAIN = {
 export const supplyChainMeta = lang => SUPPLY_CHAIN[lang];
 const TRADE_SOLUTIONS = {
   en: {
-    title: 'Agricultural Trade Solutions for Wholesale Buyers',
-    description: 'Explore HMV Global’s agricultural portfolio and trade solutions for wholesale buyers, with sourcing, product preparation, quality requirements and commercial coordination built around each buyer brief.',
+    title: 'Agricultural Trade Solutions: From Sourcing to Trade Execution',
+    description: 'How HMV Global organises agricultural trade from Vietnam: sourcing, commercial negotiation, contract coordination and trade execution.',
   },
   vi: {
-    title: 'Giải pháp thương mại nông sản cho khách hàng B2B',
-    description: 'Khám phá danh mục nông sản và giải pháp thương mại của HMV Global cho khách hàng B2B, với nguồn hàng, hoàn thiện sản phẩm, yêu cầu chất lượng và điều phối thương mại theo từng nhu cầu thu mua.',
+    title: 'Giải pháp thương mại nông sản: từ nguồn cung đến giao dịch',
+    description: 'Cách HMV Global tổ chức giao dịch nông sản từ Việt Nam: nguồn cung, đàm phán thương mại, điều phối hợp đồng và thực hiện giao dịch.',
   },
 };
 export const tradeSolutionsMeta = lang => TRADE_SOLUTIONS[lang];
@@ -71,10 +73,10 @@ export const regulationsMeta = lang => ({ title: regulationCopy[lang].title, des
 export const privacyMeta = lang => ({ title: privacyCopy[lang].title, description: privacyCopy[lang].intro });
 
 const INSIGHTS = {
-  en: 'EcoNews: Perspectives on green supply chains, clean energy, and sustainable agriculture.',
-  vi: 'Bản tin EcoNews: Góc nhìn về chuỗi cung ứng xanh, năng lượng điện gió và nông nghiệp xuất khẩu bền vững.',
+  en: 'HMV Insights: logistics, commercial and agricultural intelligence for importers, exporters and industrial buyers trading with Vietnam.',
+  vi: 'Góc nhìn HMV: kiến thức logistics, thương mại và nông sản cho doanh nghiệp xuất nhập khẩu và người mua công nghiệp giao thương với Việt Nam.',
 };
-export const insightsMeta = lang => ({ title: 'EcoNews', description: INSIGHTS[lang] });
+export const insightsMeta = lang => ({ title: insightsName[lang], description: INSIGHTS[lang] });
 
 // No brand suffix here: both builds add " | HMV Global" (decision D-06). Logistics is an operational capability
 // inside HMV Global's supply-chain execution, not a standalone service offer; the page supports agricultural trade.
@@ -132,7 +134,7 @@ export const notFoundMeta = { title: 'Page not found', description: 'Return to H
 export const articleMeta = (lang, { status, article }) =>
   article
     ? { title: article.metaTitle, description: article.description }
-    : { title: articleCopy[lang].status[status]?.[0] || 'EcoNews', description: '' };
+    : { title: articleCopy[lang].status[status]?.[0] || insightsName[lang], description: '' };
 
 // Structured data holds only the owner-approved facts of the register (data/companyFacts.js): the legal name, the brand,
 // the website, the tax ID and the two addresses (the registered one as `address`, the operating office as `location`). No
