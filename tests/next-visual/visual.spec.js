@@ -6,7 +6,7 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
 
 /**
  * D-14 visual baselines: screenshots of the Next.js build, taken before the image and font work of PR-08 and compared
- * on every CI run (playwright.next-visual.config.js). Every page, plus the buyer product pages (golden passion fruit's three buyer segments, dried cassava chips) and the two newest articles (the China market update with its share table, and a buyer guide), plus the FOB/CIF guide (an editorial illustration shown whole) and the supplier quotation guide (an editorial cover graphic):
+ * on every CI run (playwright.next-visual.config.js). Every page, plus the buyer product pages (golden passion fruit's three buyer segments, dried cassava chips) and the two newest articles (the China market update with its share table, and a buyer guide), plus the FOB/CIF guide (an editorial illustration shown whole) and the supplier quotation guide (an editorial illustration and its hypothetical comparison table):
  * - the full page in both languages (Vietnamese text exercises the fonts' coverage), images masked: layout, image boxes
  *   and text, at a fraction of the size of photographs;
  * - the first viewport in English with its images, the hero (LCP) image included;

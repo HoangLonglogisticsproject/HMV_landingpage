@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MarketBody } from '@/features/cassava-market/MarketShares';
+import { ArticleBody } from '@/features/articles/ArticleBody';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
 import { own } from '@/lib/own';
@@ -82,8 +82,8 @@ export function ArticleView({ lang, state, readIn }) {
       {a && (
         <>
           <ArticleHero a={a} t={t} />
-          <article className="article-col article-body">
-            <MarketBody doc={a.content} lang={lang} />
+          <article className="article-col article-body article-body--insights">
+            <ArticleBody doc={a.content} lang={lang} />
             <aside className="article-cta glass">
               {/* Bundled articles about a product link their question to its page; CMS articles have no product. */}
               {a.cta && <p>{a.product ? <Link to={`/products/${a.product}`}>{a.cta}</Link> : a.cta}</p>}

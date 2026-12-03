@@ -12,9 +12,10 @@ export const INSIGHTS_PAGE_SIZE = 100;
 export function InsightsView({ lang, articles }) {
   return (
     <DetailLayout lang={lang} {...insightsMeta(lang)}>
-      <section className="section-pad">
+      {/* Not `section-pad` (90–112 px above and below: too much between the heading and the articles): the spacing is this page's. */}
+      <section className="pt-10 pb-14 max-sm:pt-8 max-sm:pb-10">
         <div className="content-width">
-          <dl className="mb-10 grid gap-x-8 gap-y-4 border-y border-navy/10 py-6 text-sm leading-relaxed min-[901px]:grid-cols-3">
+          <dl className="mb-8 grid gap-x-8 gap-y-4 border-y border-navy/10 py-6 text-sm leading-relaxed min-[901px]:grid-cols-3">
             {Object.entries(insightsPillars).map(([id, pillar]) => (
               <div key={id}>
                 <dt className="font-semibold text-navy">{pillar.label[lang]}</dt>

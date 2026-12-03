@@ -141,15 +141,73 @@ test('an editorial illustration is shown whole, with its AI caption, in both lan
   }
 });
 
-// The two commercial guides: their editorial cover graphic in the same 4:3 frame, decorative, with no AI caption.
-test('a commercial intelligence guide shows its editorial cover, decorative and uncaptioned', async () => {
-  await renderArticle('comparing-agricultural-supplier-quotations');
+// The two commercial guides show the owner's editorial illustrations (PR #50), whole at 4:3, with the same AI caption, in both
+// languages; each has one h1, whatever its body holds.
+test('the commercial guides show their editorial illustration with its alt text and the AI caption, once each', async () => {
+  for (const [slug, lang, file, alt, caption] of [
+    ['comparing-agricultural-supplier-quotations', 'en', 'hmv-supplier-quotation-comparison', 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.', "AI-generated editorial illustration, not documentary evidence of HMV Global's operational assets or activities."],
+    ['so-sanh-bao-gia-nha-cung-cap-nong-san', 'vi', 'hmv-supplier-quotation-comparison', 'Ảnh minh họa so sánh báo giá của hai nhà cung cấp với logo HMV Global.', 'Hình minh họa do AI tạo, không phải tư liệu xác thực về tài sản hoặc hoạt động vận hành của HMV Global.'],
+    ['negotiating-long-term-agricultural-supply-agreements', 'en', 'hmv-long-term-supply-agreement', 'Editorial illustration titled Cung ứng dài hạn, with the HMV Global logo, a supply agreement and recurring agricultural supply planning.', "AI-generated editorial illustration, not documentary evidence of HMV Global's operational assets or activities."],
+    ['dam-phan-hop-dong-cung-ung-nong-san-dai-han', 'vi', 'hmv-long-term-supply-agreement', 'Ảnh minh họa hợp đồng và kế hoạch cung ứng nông sản dài hạn với logo HMV Global.', 'Hình minh họa do AI tạo, không phải tư liệu xác thực về tài sản hoặc hoạt động vận hành của HMV Global.'],
+  ]) {
+    await renderArticle(slug, lang);
+    const figure = container.querySelector('figure.article-hero--artwork');
+    const img = figure.querySelector('img');
+    assert.match(img.getAttribute('src'), new RegExp(file), slug);
+    assert.equal(img.getAttribute('alt'), alt, slug);
+    assert.deepEqual([img.getAttribute('width'), img.getAttribute('height')], ['1448', '1086'], slug);
+    assert.equal(figure.querySelector('figcaption').textContent, caption, slug);
+    assert.equal(figure.querySelector('.article-cover'), null, `${slug}: the plain cover graphic is no longer used`);
+    assert.equal(container.querySelectorAll('h1').length, 1, slug);
+  }
+});
+
+// An article without an approved picture keeps its fallback: the editorial cover graphic in the same 4:3 frame, decorative,
+// with no AI caption (a bundled article with a `cover`, shown here by an article view that has one).
+test('an article with an editorial cover and no picture shows that cover, decorative and uncaptioned', async () => {
+  const article = { ...bundledArticle('comparing-agricultural-supplier-quotations', 'en'), image: null, cover: { kind: 'quotations', title: 'Comparing quotations' } };
+  await act(() => root.render(h(TestRouter, null, h(ArticleView, { lang: 'en', state: { status: 'ready', article } }))));
   const figure = container.querySelector('figure.article-hero--artwork');
   assert.equal(figure.querySelector('img'), null);
   assert.equal(figure.querySelector('figcaption'), null);
   const cover = figure.querySelector('.article-cover > [aria-hidden="true"]');
   assert.match(cover.textContent, /Commercial Intelligence\s*Comparing quotations/);
   assert.equal(container.querySelectorAll('h1').length, 1);
+});
+
+// The revised quotation guide (PR #50) as the reader gets it: the headings of its outline, the ten points in three groups with a
+// question quoted under each, the comparison table where its block stands, and the agricultural Contact lane as its call to action.
+test('the revised quotation guide renders its structure and its table, with no raw Markdown and the confirmed call to action', async () => {
+  for (const [slug, lang, h1, groups, ask, cta, contact] of [
+    ['comparing-agricultural-supplier-quotations', 'en', 'How to Compare Agricultural Supplier Quotations: 10 Points to Check', 3, /^Ask: /, 'Discuss Your Sourcing Requirements', '/contact'],
+    ['so-sanh-bao-gia-nha-cung-cap-nong-san', 'vi', 'So sánh báo giá nhà cung cấp nông sản: 10 điều cần kiểm tra', 3, /^Hỏi: /, 'Trao đổi nhu cầu thu mua', '/vi/contact'],
+  ]) {
+    await renderArticle(slug, lang);
+    assert.equal(container.querySelectorAll('h1').length, 1, slug);
+    assert.equal(container.querySelector('h1').textContent, h1, slug);
+    const body = container.querySelector('.article-body');
+    // The Insights articles' in-text links are Core Blue (30-articles.css); the Chinese and Korean guides keep their colour.
+    assert.ok(body.classList.contains('article-body--insights'), slug);
+    assert.equal(body.querySelectorAll('h3').length, groups, slug);
+    // Ten bold point labels, ten quoted questions in italics (each right after the paragraph it belongs to).
+    assert.ok(body.querySelectorAll('p > strong:first-child').length >= 10, slug);
+    const questions = [...body.querySelectorAll('blockquote')];
+    assert.equal(questions.length, 10, slug);
+    for (const q of questions) {
+      assert.match(q.querySelector('p > em').textContent, ask, slug);
+      assert.ok(q.previousElementSibling.matches('p'), `${slug}: the question follows its point`);
+    }
+    // The comparison: one table with a caption and the computed totals, between the paragraph before it and the one after.
+    const table = body.querySelector('table');
+    assert.ok(table.querySelector('caption').textContent.length > 20, slug);
+    assert.deepEqual([...table.querySelectorAll('tfoot td')].map(td => td.textContent), ['262', '260'], slug);
+    assert.equal(body.querySelectorAll('table').length, 1, slug);
+    // No Markdown symbol, embed marker or HTML escape reaches the reader.
+    assert.doesNotMatch(body.textContent, /\*\*|\]\(|^#{2,3} |::[a-z-]+|<\/?[a-z]+>/m, slug);
+    const link = container.querySelector('.article-cta a.day-cta');
+    assert.deepEqual([link.textContent, link.getAttribute('href')], [cta, contact], slug);
+    assert.equal(container.querySelector('.article-cta button'), null, `${slug}: no Trade Desk`);
+  }
 });
 
 // A photograph keeps the wide frame and no caption.

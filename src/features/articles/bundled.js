@@ -5,33 +5,68 @@ import { articles, articleSlug, findArticle } from '@/data/articles';
 import { cassavaEvidence } from '@/data/cassavaEvidence';
 import logisticsArtwork from '@/assets/blog/hmv-logistics-intelligence.webp';
 import fobCifArtwork from '@/assets/blog/hmv-fob-cif-trade-intelligence.webp';
+import quotationArtwork from '@/assets/blog/hmv-supplier-quotation-comparison.webp';
+import agreementArtwork from '@/assets/blog/hmv-long-term-supply-agreement.webp';
+import { hasOwn, own } from '@/lib/own';
 import { assetSrc } from '@/lib/utils';
 
 const dims = { farm: [1280, 960], factory: [768, 1024], farmTeam: [1308, 1600] };
 // Article images by key: the site's photographs (data/hmv.js), the cassava supply evidence as `cassava-<id>`, and the
-// owner's two editorial illustrations (4:3, with the HMV logo and a title in the picture: never cropped, ArticleView).
+// owner's four editorial illustrations (4:3, with the HMV logo and a title in the picture: never cropped, ArticleView).
 const IMAGES = {
   ...Object.fromEntries(Object.entries(dims).map(([key, [width, height]]) => [key, { src: photos[key], width, height }])),
   ...Object.fromEntries(cassavaEvidence.photos.map(p => [`cassava-${p.id}`, p])),
   'blog-logistics': { src: assetSrc(logisticsArtwork), width: 1448, height: 1086 },
   'blog-fob-cif': { src: assetSrc(fobCifArtwork), width: 1448, height: 1086 },
+  'blog-supplier-quotation': { src: assetSrc(quotationArtwork), width: 1448, height: 1086 },
+  'blog-supply-agreement': { src: assetSrc(agreementArtwork), width: 1448, height: 1086 },
 };
 
-// Inline links in bundled copy: `[text](/path)`, a Tiptap link mark, so RichText renders and checks them like CMS links.
-// A linear scan rather than a regular expression (no backtracking); copy has no other square brackets.
+// Inline copy in bundled articles, as Tiptap text nodes: `[text](/path)` is a link mark (RichText renders and checks it like a
+// CMS link), `**text**` bold and `*text*` italic. A linear scan rather than a regular expression (no backtracking); only a
+// complete span counts, so a lone `*` or an unclosed `[` stays text.
+const marked = (nodes, mark) => nodes.map(node => ({ ...node, marks: [...(node.marks ?? []), mark] }));
+
+// The link that opens at `at` (a `[`): where it ends, and its text node.
+function linkAt(text, at) {
+  const close = text.indexOf(']', at);
+  const end = close >= 0 && text[close + 1] === '(' ? text.indexOf(')', close) : -1;
+  if (end < 0) return null;
+  const label = { type: 'text', text: text.slice(at + 1, close) };
+  return { end: end + 1, nodes: marked([label], { type: 'link', attrs: { href: text.slice(close + 2, end) } }) };
+}
+
+// The bold (`**`) or italic (`*`) span that opens at `at`. Its text starts and ends with a non-space, so `2 * 3 * 4` is no emphasis.
+function emphasisAt(text, at) {
+  const bold = text.startsWith('**', at);
+  const width = bold ? 2 : 1;
+  const close = text.indexOf(bold ? '**' : '*', at + width);
+  if (close <= at + width || /\s/.test(text[at + width]) || /\s/.test(text[close - 1])) return null;
+  return { end: close + width, nodes: marked(inline(text.slice(at + width, close)), { type: bold ? 'bold' : 'italic' }) };
+}
+
+function spanAt(text, at) {
+  if (text[at] === '[') return linkAt(text, at);
+  if (text[at] === '*') return emphasisAt(text, at);
+  return null;
+}
+
 function inline(text) {
   const nodes = [];
-  let rest = text;
-  for (;;) {
-    const open = rest.indexOf('[');
-    const middle = open < 0 ? -1 : rest.indexOf('](', open);
-    const close = middle < 0 ? -1 : rest.indexOf(')', middle);
-    if (close < 0) break;
-    if (open > 0) nodes.push({ type: 'text', text: rest.slice(0, open) });
-    nodes.push({ type: 'text', text: rest.slice(open + 1, middle), marks: [{ type: 'link', attrs: { href: rest.slice(middle + 2, close) } }] });
-    rest = rest.slice(close + 1);
+  let from = 0;
+  let at = 0;
+  while (at < text.length) {
+    const span = spanAt(text, at);
+    if (!span) {
+      at++;
+      continue;
+    }
+    if (at > from) nodes.push({ type: 'text', text: text.slice(from, at) });
+    nodes.push(...span.nodes);
+    from = span.end;
+    at = span.end;
   }
-  if (rest) nodes.push({ type: 'text', text: rest });
+  if (from < text.length) nodes.push({ type: 'text', text: text.slice(from) });
   return nodes;
 }
 
@@ -39,15 +74,25 @@ function inline(text) {
 const listItem = b => ({ type: 'listItem', content: [{ type: 'paragraph', content: Array.isArray(b) ? [{ type: 'text', text: b[0], marks: [{ type: 'bold' }] }, ...inline(` ${b[1]}`)] : inline(b) }] });
 const LISTS = { ul: 'bulletList', ol: 'orderedList' };
 
+// Embeds: a block that stands for a component the article views render (features/articles/ArticleBody) instead of text. By
+// block name, the node type that marks the place: the China cassava chips share table and the hypothetical quotation
+// comparison. Markers for the views, never CMS content (the CMS cannot produce these node types).
+const EMBEDS = { market: 'marketShares', 'quotation-example': 'quotationExample' };
+
 function toNode([tag, c]) {
-  // The China cassava chips share table (features/cassava-market/MarketShares): a marker the article views replace, never CMS content.
-  if (tag === 'market') return { type: 'marketShares' };
+  if (hasOwn(EMBEDS, tag)) return { type: EMBEDS[tag] };
   if (tag === 'h2' || tag === 'h3') return { type: 'heading', attrs: { level: Number(tag[1]) }, content: [{ type: 'text', text: c }] };
-  if (LISTS[tag]) return { type: LISTS[tag], content: c.map(listItem) };
+  const list = own(LISTS, tag);
+  if (list) return { type: list, content: c.map(listItem) };
+  // A question or line to put to a supplier, set apart from the text (the article body's blockquote style).
+  if (tag === 'quote') return { type: 'blockquote', content: [{ type: 'paragraph', content: inline(c) }] };
   return { type: 'paragraph', content: inline(c) };
 }
 
-/** Bundled copy blocks (['p' | 'h2', text], ['ul' | 'ol', [[bold, text] | text]] or ['market']) as a Tiptap document for RichText. */
+/**
+ * Bundled copy blocks (['p' | 'h2' | 'h3' | 'quote', text], ['ul' | 'ol', [[bold, text] | text]] or an embed: ['market'] or
+ * ['quotation-example']) as a Tiptap document for RichText.
+ */
 export const toDoc = blocks => ({ type: 'doc', content: blocks.map(toNode) });
 
 // A list item that opens with a **bold lead**: [lead, text]; otherwise the text.
@@ -58,16 +103,20 @@ function markdownItem(item) {
 const ORDERED = /^\d{1,2}\. /;
 function markdownBlock(lines) {
   const [first] = lines;
+  if (first.startsWith('### ')) return ['h3', first.slice(4)];
   if (first.startsWith('## ')) return ['h2', first.slice(3)];
+  if (first.startsWith('> ')) return ['quote', lines.map(line => line.replace(/^> ?/, '')).join(' ')];
   if (first.startsWith('- ')) return ['ul', lines.map(line => markdownItem(line.slice(2)))];
   if (ORDERED.test(first)) return ['ol', lines.map(line => markdownItem(line.replace(ORDERED, '')))];
+  if (lines.length === 1 && first.startsWith('::') && hasOwn(EMBEDS, first.slice(2))) return [first.slice(2)];
   return ['p', lines.join(' ')];
 }
 
 /**
  * A body written as Markdown text (data/commercialIntelligenceArticles.js) as the blocks of `toDoc`: blocks are separated by
- * a blank line; "## " is a heading, lines of "1. " or "- " a numbered or bullet list whose items may open with a **bold
- * lead**, anything else a paragraph; inline links stay `[text](path)`. Only the forms the bundled articles use.
+ * a blank line; "## " and "### " are headings, "> " lines a quote, lines of "1. " or "- " a numbered or bullet list whose
+ * items may open with a **bold lead**, a line of "::name" (one of the embeds) a component, anything else a paragraph.
+ * Inline: links `[text](path)`, `**bold**` and `*italic*`. Only the forms the bundled articles use.
  */
 export function fromMarkdown(text) {
   const blocks = [];

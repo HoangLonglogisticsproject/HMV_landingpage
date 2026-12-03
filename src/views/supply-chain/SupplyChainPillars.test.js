@@ -22,7 +22,7 @@ const render = lang => act(() => root.render(h(TestRouter, null, h(SupplyChainPi
 const texts = selector => [...container.querySelectorAll(selector)].map(e => e.textContent);
 
 test('the three pillars, the jump links to them, and the logistics capacity, in both languages', async () => {
-  for (const [lang, feature] of [['en', 'Cold Chain Requirements'], ['vi', 'Yêu Cầu Chuỗi Lạnh (Cold Chain)']]) {
+  for (const [lang, feature] of [['en', 'Cold Chain Requirements'], ['vi', 'Yêu cầu chuỗi lạnh']]) {
     await render(lang);
     const pillars = [...container.querySelectorAll('section[id]')].map(s => s.id);
     assert.deepEqual(pillars, ['commodities', 'wind-energy', 'logistics-capacity'], lang);
@@ -32,6 +32,19 @@ test('the three pillars, the jump links to them, and the logistics capacity, in 
     assert.equal(texts('.logistics-feature-card h3')[0], feature, lang);
     assert.ok(container.querySelector('#logistics-capacity .logistics-compliance-card .compliance-card-left'), lang);
   }
+});
+
+// Natural Vietnamese capitalization (PR #50): sentence case, "và" for "&" in a heading, no English gloss in a heading; the
+// uppercase eyebrows, the acronyms and the proper nouns stay.
+test('the Vietnamese headings and buttons are in sentence case', async () => {
+  await render('vi');
+  assert.deepEqual(texts('.logistics-feature-card h3'), ['Yêu cầu chuỗi lạnh', 'Thủ tục hải quan và chứng từ xuất khẩu', 'Hoạch định vận tải biển quốc tế', 'Một đầu mối điều phối khép kín']);
+  assert.deepEqual(texts('.pillar-anchor-links .pillar-pill').slice(0, 3), ['Nông sản xuất khẩu ', 'Dự án điện gió ', 'Vận hành logistics ']);
+  assert.deepEqual(texts('.supply-pillars-wrapper h2'), ['Năng lực vùng trồng và nông sản xuất khẩu', 'Dự án điện gió và chuyển đổi năng lượng xanh', 'Năng lực vận hành logistics khép kín']);
+  assert.deepEqual(texts('.wind-point h4'), ['Chuỗi cung ứng hạ tầng và cấu kiện tuabin', 'Cam kết Net Zero và giảm dấu chân carbon', 'Vận chuyển thiết bị siêu trường siêu trọng']);
+  assert.deepEqual(texts('.pillar-wind-actions a, #logistics-capacity > div > div:last-child a'), ['Trao đổi về dự án điện gió', 'Xem tiêu chuẩn thực tế đóng gói và đóng container']);
+  // The eyebrows stay uppercase.
+  assert.deepEqual(texts('.pillar-badge span'), ['MẢNG KINH DOANH CHÍNH · NÔNG NGHIỆP', 'MẢNG KINH DOANH CHÍNH · NĂNG LƯỢNG TÁI TẠO', 'NĂNG LỰC VẬN HÀNH PHỤ TRỢ · TOÀN DIỆN']);
 });
 
 // The factual-accuracy corrections (PR #49): no guarantee, absolute control, fixed transit time, round-the-clock service or

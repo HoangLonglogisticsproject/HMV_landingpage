@@ -1,0 +1,13 @@
+/* The legacy stylesheet has unlayered rules that no Tailwind utility can outrank (docs/architecture/CSS_ARCHITECTURE.md, B):
+   the weight of h1–h3 and the size and line height of h2 and h3 (styles/hmv/00-legacy-foundation.css), which `.heading` hands
+   back to the heading's own utilities with `revert-layer` (the same rule as views/trade-solutions/TradeSolutions.module.css),
+   and `* { letter-spacing: 0 }`, which `.tracked` answers for the small uppercase labels. Delete both with those legacy rules. */
+.heading {
+  font-size: revert-layer;
+  line-height: revert-layer;
+  font-weight: revert-layer;
+}
+
+.tracked {
+  letter-spacing: 0.06em;
+}

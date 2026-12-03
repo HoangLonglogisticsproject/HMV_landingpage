@@ -15,16 +15,19 @@
   color: var(--muted-foreground)
 }
 
+/* The category and the date wrap instead of overflowing (320 px, a long category). The category is small text on white:
+   --farm-green-ink (5.5:1), not --farm-green (2.5:1). */
 .article-meta {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   font-size: 13px;
   color: var(--muted-foreground);
   margin-bottom: 16px
 }
 
 .article-meta span {
-  color: var(--farm-green);
+  color: var(--farm-green-ink);
   font-weight: 700;
   text-transform: uppercase
 }
@@ -166,7 +169,8 @@
   color: var(--farm-green)
 }
 
-/* CMS rich content (Tiptap): elements the bundled articles never used. Pending design review. */
+/* Rich content beyond paragraphs, h2 and bullet lists: CMS content (Tiptap) and the commercial guides (an h3 for each group
+   of points, numbered lists, a quote for each question to put to a supplier). */
 .article-body h3 {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 21px;
@@ -194,11 +198,22 @@
   color: var(--ink-muted)
 }
 
+/* A question to put to a supplier belongs to the paragraph above it: closer to it than to the next point. */
+.article-body p + blockquote {
+  margin-top: -10px
+}
+
 /* Links inside text only: the CTA button below the body is also an <a>. */
 .article-body :is(p, li, blockquote, h2, h3) a {
   color: var(--ocean-blue);
   text-decoration: underline;
   text-underline-offset: 3px
+}
+
+/* The HMV Insights articles (ArticleView) set their in-text links in Core Blue: --ocean-blue is 4.1:1 on white, under the 4.5:1
+   small text needs; --brand is 9.1:1. The page-scoped Chinese and Korean guides (CassavaGuideView) keep their approved colour. */
+.article-body--insights :is(p, li, blockquote, h2, h3) a {
+  color: var(--brand)
 }
 
 .article-body img {
