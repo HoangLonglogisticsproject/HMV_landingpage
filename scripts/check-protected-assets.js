@@ -11,7 +11,12 @@
 //      is the Playwright baselines of the visual tests (`*-snapshots/*.png`), which are screenshots of the site.
 //   2. Private folders (design references, internal and supplier material, src/assets/passion-fruit/private-sources/) hold nothing,
 //      whatever the extension, the name or the manifest.
-//   3. Supplier and customer papers, design sources and archives (PDF, office, CSV, PSD, ZIP, TAR.GZ...) are refused.
+//   3. Supplier and customer papers, design sources and archives (PDF, office, CSV, PSD, ZIP, TAR.GZ...) are refused. The one
+//      exception is the site's own public checklist, at exactly `public/resources/hmv-supplier-quotation-checklist.xlsx`
+//      (`PUBLIC_DOCUMENT`, authorized by the owner for that file alone): it is admitted only as a regular file (Git mode 100644,
+//      not a symbolic link) listed in the manifest by Git blob id, and a missing or different id fails (closed). Any other
+//      workbook, in any folder, letter case or nesting, or a lookalike name, is refused whatever the manifest says; no manifest
+//      entry overrides rule 2 or 4.
 //   4. Unfinished browser downloads (.crdownload, .part, .download) are refused: not an asset in any state.
 //   5. A manifest entry for a file that is no longer tracked is stale and fails, so the manifest stays the truth.
 // A file name can itself be sensitive: where CI logs are public (`CI` is set) a violation names the folder, the extension and
@@ -22,7 +27,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const IMAGE = /\.(jpe?g|png|gif|bmp|tiff?|heic|heif|avif|webp|jxl|apng|ico|svg|raw|dng|cr2|nef|arw)$/i;
-const DOCUMENT = /\.(pdf|docx?|xlsx?|pptx?|csv|odt|ods|eml|msg|psd|ai|indd|sketch|fig|xd|zip|rar|7z|tar|tgz|gz|bz2|tbz2?|xz|txz|zst|lz4|iso|dmg)$/i;
+// Every Excel format is a document here (workbooks, macro-enabled, binary and template ones): the one workbook the repository
+// may hold is PUBLIC_DOCUMENT, below.
+const DOCUMENT = /\.(pdf|docx?|xls[xmb]?|xlt[xm]?|xlam?|xlw|pptx?|csv|odt|ods|eml|msg|psd|ai|indd|sketch|fig|xd|zip|rar|7z|tar|tgz|gz|bz2|tbz2?|xz|txz|zst|lz4|iso|dmg)$/i;
 // Screenshots of the site made by the visual tests: reviewed as a diff of the pages, not as source media.
 const BASELINE = /^tests\/next-visual\/[^/]+-snapshots\/[^/]+\.png$/;
 // Folders that hold private source material or design references: nothing in them is committed, whatever the extension.
@@ -32,6 +39,13 @@ const PRIVATE_DIRS = [/^specs\/references\//, /^private\//, /^internal\//, /^sup
 
 // An incomplete download: neither a reviewed image nor a document, and never approvable.
 const PARTIAL_DOWNLOAD = /\.(crdownload|part|download)$/i;
+
+// The one document the manifest can approve: the site's own public checklist (src/data/resources.js), authorized by the owner
+// for exactly this path (PR #50). A path, not a pattern, a folder or a name like it, compared as it is (case included): every
+// other workbook, anywhere, in any case, is refused whatever the manifest says.
+export const PUBLIC_DOCUMENT = 'public/resources/hmv-supplier-quotation-checklist.xlsx';
+// The Git mode of a regular file. A symbolic link (120000), an executable (100755) or a submodule (160000) is not the file.
+const REGULAR_FILE = '100644';
 
 const MANIFEST_PATH = 'scripts/approved-assets.json';
 
@@ -46,19 +60,35 @@ function label(file, redact) {
   return `${folder}<file ${shortId(file)}>${path.posix.extname(file).toLowerCase()}`;
 }
 
+// A trailing space or dot does not turn a document into something else (`quotes.xlsx ` is a workbook where a file system keeps it).
+const isDocument = file => DOCUMENT.test(file.replace(/[\s.]+$/, ''));
+
+/** What is wrong with the public checklist, or null: unapproved, not the approved content (or its id unknown), not a regular file. */
+function publicDocumentProblem(file, manifest, ids, modes) {
+  const approved = Object.hasOwn(manifest, file) ? manifest[file] : undefined;
+  if (typeof approved !== 'string' || approved === '') return 'a public document that is not in the approved-asset manifest (scripts/approved-assets.json); review it, then approve it there';
+  if (ids[file] !== approved) return 'an approved public document whose content changed since its approval, or whose content id is unknown (scripts/approved-assets.json)';
+  if (modes[file] !== REGULAR_FILE) return 'a public document that is not a regular file (a symbolic link, an executable or a submodule)';
+  return null;
+}
+
 /**
  * @param {string[]} files tracked paths, as `git ls-files` prints them
- * @param {{ manifest?: Record<string, string>, ids?: Record<string, string>, redact?: boolean }} [options]
- *   `manifest`: path → Git blob id of every approved image; `ids`: path → blob id of the tracked files; `redact`: no file names
+ * @param {{ manifest?: Record<string, string>, ids?: Record<string, string>, modes?: Record<string, string>, redact?: boolean }} [options]
+ *   `manifest`: path → Git blob id of every approved image and of the public checklist; `ids`: path → blob id of the tracked files;
+ *   `modes`: path → Git mode of the tracked files (the public checklist must be a regular file); `redact`: no file names
  */
-export function findViolations(files, { manifest = {}, ids = {}, redact = false } = {}) {
+export function findViolations(files, { manifest = {}, ids = {}, modes = {}, redact = false } = {}) {
   const violations = [];
   const tracked = new Set(files);
   for (const file of files) {
     const name = label(file, redact);
     if (PRIVATE_DIRS.some(dir => dir.test(file))) violations.push(`${name}: a private folder (design references, internal or supplier material)`);
     else if (PARTIAL_DOWNLOAD.test(file)) violations.push(`${name}: an unfinished browser download (not committed; finish or delete it)`);
-    else if (DOCUMENT.test(file)) violations.push(`${name}: a document, design source or archive (supplier, customer or internal papers are not committed)`);
+    else if (file === PUBLIC_DOCUMENT) {
+      const problem = publicDocumentProblem(file, manifest, ids, modes);
+      if (problem) violations.push(`${name}: ${problem}`);
+    } else if (isDocument(file)) violations.push(`${name}: a document, design source or archive (supplier, customer or internal papers are not committed)`);
     else if (IMAGE.test(file) && !BASELINE.test(file)) {
       if (!Object.hasOwn(manifest, file)) violations.push(`${name}: an image that is not in the approved-asset manifest (scripts/approved-assets.json); review it, then approve it there`);
       else if (ids[file] !== undefined && manifest[file] !== ids[file]) violations.push(`${name}: an approved image whose content changed since its approval (scripts/approved-assets.json)`);
@@ -70,19 +100,22 @@ export function findViolations(files, { manifest = {}, ids = {}, redact = false 
   return violations;
 }
 
-/** Tracked paths and their blob ids: from the index, or from a commit's tree (`rev`). */
+/** Tracked paths, their blob ids and their Git modes: from the index, or from a commit's tree (`rev`). */
 export function readTracked(root, rev) {
   const raw = rev
     ? execFileSync('git', ['ls-tree', '-r', '-z', rev], { cwd: root, maxBuffer: 256 * 1024 * 1024 }).toString()
     : execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, maxBuffer: 256 * 1024 * 1024 }).toString();
   const ids = {};
+  const modes = {};
   for (const entry of raw.split('\0').filter(Boolean)) {
     const tab = entry.indexOf('\t');
-    const [, a, b] = entry.slice(0, tab).split(' ');
+    const [mode, a, b] = entry.slice(0, tab).split(' ');
     // `ls-files -s`: mode id stage; `ls-tree`: mode type id.
-    ids[entry.slice(tab + 1).normalize('NFC')] = rev ? b : a;
+    const file = entry.slice(tab + 1).normalize('NFC');
+    ids[file] = rev ? b : a;
+    modes[file] = mode;
   }
-  return { files: Object.keys(ids), ids };
+  return { files: Object.keys(ids), ids, modes };
 }
 
 /**
@@ -104,14 +137,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const args = process.argv.slice(2);
   const rev = args.includes('--rev') ? args[args.indexOf('--rev') + 1] : undefined;
   const where = rev ? ` at ${rev.slice(0, 12)}` : '';
-  const { files, ids } = readTracked(root, rev);
+  const { files, ids, modes } = readTracked(root, rev);
   const manifest = readManifest(root, rev);
   if (args.includes('--manifest')) {
-    // For the reviewer: the entries a reviewed change would add. Prints; never writes.
-    const missing = files.filter(file => IMAGE.test(file) && !BASELINE.test(file) && manifest[file] !== ids[file]);
+    // For the reviewer: the entries a reviewed change would add (the images, and the public checklist). Prints; never writes.
+    const missing = files.filter(file => ((IMAGE.test(file) && !BASELINE.test(file)) || file === PUBLIC_DOCUMENT) && manifest[file] !== ids[file]);
     console.log(JSON.stringify(Object.fromEntries(missing.sort().map(file => [file, ids[file]])), null, 2));
   } else {
-    const violations = findViolations(files, { manifest, ids, redact: Boolean(process.env.CI) });
+    const violations = findViolations(files, { manifest, ids, modes, redact: Boolean(process.env.CI) });
     if (violations.length) {
       console.error(`Protected assets (scripts/check-protected-assets.js${where}):\n  ${violations.join('\n  ')}\n`
         + 'Source photographs, private design references and supplier or customer papers stay local: unstage them (git rm --cached <file>). '

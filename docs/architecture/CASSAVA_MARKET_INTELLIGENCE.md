@@ -10,7 +10,7 @@ Unpeeled, sun-dried cassava chips: roots sliced with the peel retained and dried
 
 `src/data/cassavaChinaMarket.js` is the only place the figures are written: China's imports of dried cassava chips, **HS 07141020**, by quantity, January-September 2026 compared with January-September 2025 (Vietnam 43.39%, Thailand 40.39%, Cambodia 15.49%; total 2,130,506 t, -57.3%). The category does not distinguish peel status or drying method and is never mixed with cassava starch (HS 110814) or broader totals. Every consumer reads this module:
 
-- the EN/VI article (`data/articles.js`, id `cassava-market-2026`) and the Chinese update (`data/cassavaChinaGuides.js`, `china-import-market-2026`, kind `market`), whose `['market']` block renders the share table (`features/cassava-market/MarketShares`: a real table with decorative bars on a plain 0-100% scale, fitting every width down to 320 px);
+- the EN/VI article (`data/articles.js`, id `cassava-market-2026`) and the Chinese update (`data/cassavaChinaGuides.js`, `china-import-market-2026`, kind `market`), whose `['market']` block renders the share table (`features/cassava-market/MarketShares`, placed in the body by `features/articles/ArticleBody`: a real table with decorative bars on a plain 0-100% scale, fitting every width down to 320 px);
 - the compact module after the supply network of the EN, VI and Chinese pages (`marketModule()`; the Korean page keeps its own market block);
 - `src/data/cassavaChinaMarket.test.js`, which checks the figures against an independent transcription of the printed table.
 

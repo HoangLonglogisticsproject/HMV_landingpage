@@ -29,22 +29,22 @@ export function SupplyChainPillars({ lang }) {
     ? [
         {
           icon: Snowflake,
-          title: 'Yêu Cầu Chuỗi Lạnh (Cold Chain)',
+          title: 'Yêu cầu chuỗi lạnh',
           desc: 'Yêu cầu nhiệt độ được thống nhất theo từng sản phẩm và lô hàng, từ khâu đóng gói đến container lạnh, và được theo dõi theo phương án đã thống nhất.',
         },
         {
           icon: FileCheck,
-          title: 'Thủ Tục Hải Quan & Chứng Từ Xuất Khẩu',
+          title: 'Thủ tục hải quan và chứng từ xuất khẩu',
           desc: 'Điều phối chứng từ xuất khẩu như giấy chứng nhận kiểm dịch thực vật và giấy chứng nhận xuất xứ theo sản phẩm và thị trường đích. Yêu cầu nhập khẩu tại nơi đến được phối hợp với người mua hoặc đại lý của người mua.',
         },
         {
           icon: Anchor,
-          title: 'Hoạch Định Vận Tải Biển Quốc Tế',
+          title: 'Hoạch định vận tải biển quốc tế',
           desc: 'Lô hàng đường biển đi châu Âu và Bắc Mỹ được hoạch định theo từng lô. Thời gian vận chuyển phụ thuộc hãng tàu, tuyến và mùa, và được xác nhận trong từng đề xuất.',
         },
         {
           icon: ShieldCheck,
-          title: 'Một Đầu Mối Điều Phối Khép Kín (Single Desk)',
+          title: 'Một đầu mối điều phối khép kín',
           desc: 'Khách hàng B2B quốc tế làm việc với một đầu mối cho chất lượng nguồn hàng, chứng từ và các cam kết giao hàng được thống nhất trong từng hợp đồng.',
         },
       ]
@@ -104,14 +104,14 @@ function PillarNav({ vi }) {
         </a>
         <a href="#wind-energy" className="pillar-pill pillar-pill-cyan">
           <Wind size={14} />
-          <span>{vi ? 'Dự án Điện gió ' : 'Wind Energy '}</span>
+          <span>{vi ? 'Dự án điện gió ' : 'Wind Energy '}</span>
         </a>
         <a
           href="#logistics-capacity"
           className="pillar-pill pillar-pill-navy"
         >
           <Truck size={14} />
-          <span>{vi ? 'Vận hành Logistics ' : 'Logistics Backbone '}</span>
+          <span>{vi ? 'Vận hành logistics ' : 'Logistics Backbone '}</span>
         </a>
         <a href="#supply" className="pillar-pill pillar-pill-muted">
           <span>{vi ? 'Quy trình 6 mắt xích ↓' : '6-Stage Process ↓'}</span>
@@ -139,7 +139,7 @@ function FarmingPillar({ vi, lang }) {
           </div>
           <h2>
             {vi
-              ? 'Năng Lực Vùng Trồng & Nông Sản Xuất Khẩu'
+              ? 'Năng lực vùng trồng và nông sản xuất khẩu'
               : 'Farming Origins & Export Agri-Commodities'}
           </h2>
           <p className="pillar-desc">
@@ -219,7 +219,7 @@ function WindEnergyPillar({ vi }) {
             </div>
             <h2>
               {vi
-                ? 'Dự Án Điện Gió & Chuyển Đổi Năng Lượng Xanh'
+                ? 'Dự án điện gió và chuyển đổi năng lượng xanh'
                 : 'Wind Energy Projects & Renewable Horizons'}
             </h2>
             <p className="pillar-desc">
@@ -234,7 +234,7 @@ function WindEnergyPillar({ vi }) {
                 <div>
                   <h4>
                     {vi
-                      ? 'Chuỗi Cung Ứng Hạ Tầng & Cấu Kiện Tuabin'
+                      ? 'Chuỗi cung ứng hạ tầng và cấu kiện tuabin'
                       : 'Turbine & Infrastructure Supply Chain'}
                   </h4>
                   <p>
@@ -250,7 +250,7 @@ function WindEnergyPillar({ vi }) {
                 <div>
                   <h4>
                     {vi
-                      ? 'Cam Kết Net Zero & Giảm Dấu Chân Carbon'
+                      ? 'Cam kết Net Zero và giảm dấu chân carbon'
                       : 'Net Zero Commitment & Decarbonization'}
                   </h4>
                   <p>
@@ -266,7 +266,7 @@ function WindEnergyPillar({ vi }) {
                 <div>
                   <h4>
                     {vi
-                      ? 'Vận Chuyển Thiết Bị Siêu Trường Siêu Trọng'
+                      ? 'Vận chuyển thiết bị siêu trường siêu trọng'
                       : 'Heavy-Lift & Project Logistics'}
                   </h4>
                   <p>
@@ -282,7 +282,7 @@ function WindEnergyPillar({ vi }) {
               <Button asChild variant="brand" size="lg">
                 <Link to="/contact?service=logistics">
                   {vi
-                    ? 'Trao đổi về Dự án Điện gió'
+                    ? 'Trao đổi về dự án điện gió'
                     : 'Discuss Wind Projects'}
                   <ArrowUpRight size={16} />
                 </Link>
@@ -334,7 +334,7 @@ function LogisticsPillar({ vi, logisticsFeatures }) {
           </div>
           <h2>
             {vi
-              ? 'Năng Lực Vận Hành Logistics Khép Kín'
+              ? 'Năng lực vận hành logistics khép kín'
               : 'Integrated Logistics Execution Capacity'}
           </h2>
           <div className="logistics-statement-box">
@@ -380,10 +380,11 @@ function LogisticsPillar({ vi, logisticsFeatures }) {
         </p>
 
         <div style={{ marginTop: '28px', textAlign: 'center' }}>
-          <Button asChild size="lg" variant="brand">
+          {/* The label is 420 px on one line: it wraps inside the button below about 460 px instead of widening the page (the shared Button does not shrink or wrap). */}
+          <Button asChild size="lg" variant="brand" className="h-auto min-h-10 shrink py-2 text-center whitespace-normal">
             <Link to="/packaging-logistics">
               {vi
-                ? 'Xem Tiêu Chuẩn Thực Tế Đóng Gói & Đóng Container'
+                ? 'Xem tiêu chuẩn thực tế đóng gói và đóng container'
                 : 'View Real Packaging & Container Freight Protocols'}
               <ArrowUpRight size={18} style={{ marginLeft: 8 }} />
             </Link>

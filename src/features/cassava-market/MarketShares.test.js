@@ -2,9 +2,9 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MarketBody } from './MarketShares.jsx';
+import { ArticleBody } from '../articles/ArticleBody.jsx';
 
-const render = (doc, lang = 'en') => renderToStaticMarkup(h(MarketBody, { doc, lang }));
+const render = (doc, lang = 'en') => renderToStaticMarkup(h(ArticleBody, { doc, lang }));
 const paragraph = text => ({ type: 'paragraph', content: [{ type: 'text', text }] });
 
 test('an article body without the market block renders as plain rich text; a CMS article without a body renders nothing', () => {

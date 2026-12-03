@@ -181,15 +181,18 @@
   transform: scale(1.05)
 }
 
+/* The category and the date wrap onto two lines (a long category in Vietnamese, a narrow card) instead of overflowing.
+   The category is small text on white: --farm-green-ink (5.5:1), not --farm-green (2.5:1). */
 .insight-meta {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   font-size: 12px;
   color: var(--muted-foreground)
 }
 
 .insight-meta span {
-  color: var(--farm-green);
+  color: var(--farm-green-ink);
   font-weight: 700;
   text-transform: uppercase
 }
@@ -205,7 +208,7 @@
   font-style: normal;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ocean-blue);
+  color: var(--brand);
   display: inline-flex;
   gap: 6px;
   align-items: center;

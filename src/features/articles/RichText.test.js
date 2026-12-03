@@ -86,6 +86,39 @@ test('unknown nodes keep their text, unknown marks and attributes are dropped', 
   assert.equal(out, '<p>cell</p><p>x</p><p>y</p><h2>h1</h2><h2>h6</h2>');
 });
 
+// A type is looked up among the names RichText itself knows. A name every object inherits (`constructor`, `toString`,
+// `__proto__`...) is not one of them, nor is a non-string that converts to a known name or cannot be converted at all (it
+// used to be a key too, and `{ toString: 1 }` threw): an unknown node drops its wrapper and keeps its content, an unknown mark
+// is ignored and keeps its text.
+const INHERITED = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', 'isPrototypeOf', 'propertyIsEnumerable', 'toLocaleString', '__defineGetter__', '__lookupGetter__'];
+
+test('a node type every object inherits is an unknown node: the wrapper is dropped, the content kept', () => {
+  for (const type of INHERITED) {
+    assert.equal(html(doc({ type, content: [p(text('kept'))] })), '<p>kept</p>', type);
+    assert.equal(html(doc({ type, content: [text('kept')] })), 'kept', type);
+  }
+});
+
+test('a mark type every object inherits is an unknown mark: ignored, the text kept, the real marks still applied', () => {
+  for (const type of INHERITED) {
+    assert.equal(html(doc(p(text('kept', [{ type }])))), '<p>kept</p>', type);
+    assert.equal(html(doc(p(text('kept', [{ type }, { type: 'bold' }, { type }])))), '<p><strong>kept</strong></p>', type);
+  }
+});
+
+test('a node or mark type that is not a string is unknown, however it converts to a string', () => {
+  const types = [['paragraph'], ['bold'], { toString: () => 'paragraph' }, { toString: () => 'bold' }, { toString: 1 }, Object.create(null), {}, [], 7, true, null, undefined];
+  for (const type of types) {
+    const label = Object.prototype.toString.call(type) + (Array.isArray(type) ? `[${type}]` : '');
+    assert.equal(html(doc({ type, content: [p(text('kept'))] })), '<p>kept</p>', `node ${label}`);
+    assert.equal(html(doc(p(text('kept', [{ type }])))), '<p>kept</p>', `mark ${label}`);
+  }
+});
+
+test('the known node and mark types are unchanged by the lookup', () => {
+  assert.equal(html(doc({ type: 'blockquote', content: [p(text('q', [{ type: 'italic' }]))] }, { type: 'bulletList', content: [{ type: 'listItem', content: [p(text('i'))] }] })), '<blockquote><p><em>q</em></p></blockquote><ul><li>i</li></ul>');
+});
+
 test('empty or missing content renders nothing', () => {
   assert.equal(html(null), '');
   assert.equal(html({ type: 'doc' }), '');

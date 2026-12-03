@@ -68,7 +68,7 @@ const COPY = [
   // Decision D-06: one brand suffix, added by the title template.
   { path: '/logistics', title: 'Logistics, Customs & Port Coordination in Vietnam | HMV Global' },
   { path: '/vi/logistics', title: 'Logistics, hải quan và điều phối giao nhận tại cảng | HMV Global' },
-  { path: '/vi/packaging-logistics', title: 'Quy Cách Đóng Gói & Vận Chuyển Xuất Khẩu | HMV Global' },
+  { path: '/vi/packaging-logistics', title: 'Quy cách đóng gói và vận chuyển xuất khẩu | HMV Global' },
 ];
 
 for (const p of COPY) {

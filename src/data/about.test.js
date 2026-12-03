@@ -47,5 +47,18 @@ test('biographies and expertise chips in the owner\'s wording; every name, title
     ['Dr. Le Phong Hai', 'Đồng sáng lập (Co-founder)'], ['Nguyen Thanh Van', 'Nhà sáng lập & Giám đốc Điều hành (CEO)'],
     ['Ho Quang Minh', 'Đồng sáng lập (Co-founder)'], ['Truong Van Hieu', 'Đồng sáng lập (Co-founder)'],
   ]);
-  assert.deepEqual(about.vi.team.members.map(m => m.badge).slice(1), ['30 Năm Kinh Nghiệm', '25 Năm Kinh Nghiệm', '16 Năm Kinh Nghiệm']);
+  assert.deepEqual(about.vi.team.members.map(m => m.badge).slice(1), ['30 năm kinh nghiệm', '25 năm kinh nghiệm', '16 năm kinh nghiệm']);
+});
+
+// Natural Vietnamese capitalization (PR #50): the first word and proper nouns only, no English gloss in the heading. The titles of the
+// leadership (above), the intentionally uppercase eyebrows and the acronyms are untouched.
+test('the Vietnamese headings are in sentence case', () => {
+  const { purpose, vision, mission, values, team } = about.vi;
+  assert.deepEqual([purpose.title, vision.goalTitle, mission.title, values.title, team.title, team.closingTitle], [
+    'Tầm nhìn, sứ mệnh và giá trị cốt lõi', 'Mục tiêu và tầm nhìn 2028', 'Giải pháp trọn gói end-to-end', '4 giá trị cốt lõi',
+    'Hội đồng sáng lập HMV Global', 'Kết nối thế giới với tinh thần trách nhiệm',
+  ]);
+  assert.deepEqual(values.items.map(item => item.title), ['Một đầu mối toàn diện', 'Chuẩn hóa pháp lý và xuất xứ', 'Chất lượng dựa trên chuyên môn nông học', 'Mạng lưới vận tải toàn cầu']);
+  assert.equal(team.members[0].badge, 'Tiến sĩ nông nghiệp');
+  assert.deepEqual([purpose.eyebrow, team.eyebrow], ['ĐỊNH HƯỚNG PHÁT TRIỂN', 'ĐỘI NGŨ SÁNG LẬP & LÃNH ĐẠO']);
 });

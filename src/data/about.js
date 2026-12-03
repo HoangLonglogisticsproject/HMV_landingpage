@@ -158,7 +158,7 @@ export const about = {
     },
     purpose: {
       eyebrow: 'ĐỊNH HƯỚNG PHÁT TRIỂN',
-      title: 'Tầm Nhìn, Sứ Mệnh & Giá Trị Cốt Lõi',
+      title: 'Tầm nhìn, sứ mệnh và giá trị cốt lõi',
       intro:
         'Cam kết phụng sự nền nông nghiệp xuất khẩu và chuỗi cung ứng logistics tin cậy của Việt Nam vươn tầm quốc tế.',
     },
@@ -166,7 +166,7 @@ export const about = {
       label: 'Tầm nhìn',
       quote:
         'Trở thành đối tác hàng đầu, đáng tin cậy trong kết nối thương mại và thực thi chuỗi cung ứng giữa Việt Nam và thế giới — đúng với tôn chỉ "Connecting the world".',
-      goalTitle: 'Mục tiêu & Tầm nhìn 2028',
+      goalTitle: 'Mục tiêu và tầm nhìn 2028',
       goalText:
         'Mở rộng thị trường xuất khẩu và mạng lưới đại lý chiến lược đến Dubai (UAE), Singapore, Malaysia, Pháp, Hà Lan, Hoa Kỳ, Tây Ban Nha và các quốc gia trọng điểm.',
       markets: [
@@ -202,7 +202,7 @@ export const about = {
     },
     mission: {
       label: 'Sứ mệnh',
-      title: 'Giải Pháp Trọn Gói End-to-End',
+      title: 'Giải pháp trọn gói end-to-end',
       text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu thông qua giải pháp trọn gói end-to-end: tìm kiếm nguồn hàng chất lượng, kiểm soát tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và vận chuyển đến tận cửa khách hàng — để đối tác chỉ cần làm việc với một đầu mối duy nhất (Single Point of Contact).',
       highlights: [
         {
@@ -220,14 +220,14 @@ export const about = {
       ],
     },
     values: {
-      title: '4 Giá Trị Cốt Lõi (Core Values)',
+      title: '4 giá trị cốt lõi',
       items: [
         {
-          title: 'Một Đầu Mối Toàn Diện',
+          title: 'Một đầu mối toàn diện',
           text: 'Chịu trách nhiệm trọn gói từ vùng trồng đến cảng đích, loại bỏ mọi điểm nghẽn chuyển giao trung gian.',
         },
         {
-          title: 'Chuẩn Hóa Pháp Lý & Xuất Xứ',
+          title: 'Chuẩn hóa pháp lý và xuất xứ',
           text: 'Hàng chục năm kinh nghiệm hải quan để hỗ trợ thông quan tuân thủ và giảm thiểu rủi ro có thể tránh, cùng yêu cầu rõ ràng về xuất xứ và quy chuẩn.',
         },
         {
@@ -235,21 +235,21 @@ export const about = {
           text: 'Chuyên môn Tiến sĩ nông nghiệp định hướng yêu cầu chất lượng và tiêu chuẩn canh tác cho thị trường xuất khẩu.',
         },
         {
-          title: 'Mạng Lưới Vận Tải Toàn Cầu',
+          title: 'Mạng lưới vận tải toàn cầu',
           text: 'Chuyên môn hải quan, điều phối giao nhận tại cảng và hỗ trợ logistics xuyên biên giới cho các lô hàng giữa Đông Nam Á và thị trường quốc tế.',
         },
       ],
     },
     team: {
       eyebrow: 'ĐỘI NGŨ SÁNG LẬP & LÃNH ĐẠO',
-      title: 'Hội Đồng Sáng Lập HMV Global',
+      title: 'Hội đồng sáng lập HMV Global',
       intro:
         'Đội ngũ sáng lập sở hữu bề dày kinh nghiệm sâu rộng trong hải quan, thương mại quốc tế, logistics & chuỗi cung ứng, cùng chuyên gia trình độ Tiến sĩ về nông nghiệp sạch xuất khẩu.',
       members: [
         {
           name: 'Dr. Le Phong Hai',
           role: 'Đồng sáng lập (Co-founder)',
-          badge: 'Tiến Sĩ Nông Nghiệp',
+          badge: 'Tiến sĩ nông nghiệp',
           bio: 'Tiến sĩ Nông nghiệp; chuyên gia hàng đầu về nông sản sạch xuất khẩu, kiểm soát dư lượng và tiêu chuẩn canh tác bền vững.',
           specialties: [
             'Agronomy & Quality',
@@ -261,7 +261,7 @@ export const about = {
         {
           name: 'Nguyen Thanh Van',
           role: 'Nhà sáng lập & Giám đốc Điều hành (CEO)',
-          badge: '30 Năm Kinh Nghiệm',
+          badge: '30 năm kinh nghiệm',
           bio: '30 năm trong ngành hải quan — am hiểu sâu sắc quy trình, biểu thuế và quy tắc xuất xứ hàng hóa, hỗ trợ thông quan đúng quy định, hạn chế rủi ro.',
           specialties: [
             'Customs Clearance',
@@ -273,7 +273,7 @@ export const about = {
         {
           name: 'Ho Quang Minh',
           role: 'Đồng sáng lập (Co-founder)',
-          badge: '25 Năm Kinh Nghiệm',
+          badge: '25 năm kinh nghiệm',
           bio: '25 năm hoạt động trong lĩnh vực thương mại quốc tế đa ngành; mở rộng và phát triển mạng lưới đối tác toàn cầu.',
           specialties: [
             'International Trade',
@@ -285,7 +285,7 @@ export const about = {
         {
           name: 'Truong Van Hieu',
           role: 'Đồng sáng lập (Co-founder)',
-          badge: '16 Năm Kinh Nghiệm',
+          badge: '16 năm kinh nghiệm',
           bio: '16 năm kinh nghiệm trong lĩnh vực logistics và quản trị chuỗi cung ứng.',
           specialties: [
             'Logistics quốc tế',
@@ -295,7 +295,7 @@ export const about = {
           ],
         },
       ],
-      closingTitle: 'Kết Nối Thế Giới Với Tinh Thần Trách Nhiệm',
+      closingTitle: 'Kết nối thế giới với tinh thần trách nhiệm',
       closingText:
         'Kinh nghiệm kết hợp giữa chuyên môn kỹ thuật hải quan 30 năm, học thuật nông nghiệp Tiến sĩ và hạ tầng logistics đa phương thức.',
       ctaLabel: 'Kết nối hợp tác',

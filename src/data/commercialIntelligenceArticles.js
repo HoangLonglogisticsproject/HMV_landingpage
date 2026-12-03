@@ -3,11 +3,16 @@
 // agreement; they state no HMV price, margin, pricing method, negotiation tactic, customer or supply commitment, and the
 // worked comparison is hypothetical. External references are public sources each opened and read for the claim they
 // support (tradeIntelligenceArticles.test.js / commercialIntelligenceArticles.test.js SOURCES). Organization as author.
-// Each body is Markdown text, one per language (features/articles/bundled.js `fromMarkdown`: "## " headings, "1. " and
-// "- " lists whose items may open with a **bold lead**, paragraphs, inline links `[text](path)`), the words of the guide
-// rather than a structure of blocks. `cover` names the article's editorial cover (features/articles/EditorialCover.jsx):
-// an original SVG graphic, not documentary evidence.
+// Each body is Markdown text, one per language (features/articles/bundled.js `fromMarkdown`: "## " and "### " headings,
+// "> " quotes, "1. " and "- " lists whose items may open with a **bold lead**, paragraphs, inline links `[text](path)`,
+// `**bold**` and `*italic*`, and "::name" lines where a component stands), the words of the guide rather than a structure of
+// blocks. The quotation guide (PR #50) has the hypothetical comparison as a table (`::quotation-example`,
+// data/quotationExample.js: the figures in its sentences are read from there, so text and table cannot disagree) and the
+// download card of its checklist (`::resource-download`, data/resources.js). `image`
+// names the owner's editorial illustration (features/articles/bundled.js IMAGES): AI-generated, shown whole with a caption
+// saying so, not documentary evidence.
 import { MARKET_ARTICLE } from './cassavaChinaMarket.js';
+import { quotationFacts as q } from './quotationExample.js';
 
 const QUOTATIONS = { en: '/blog/comparing-agricultural-supplier-quotations', vi: '/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san' };
 const MARKET = { en: `/blog/${MARKET_ARTICLE.en}`, vi: `/vi/tin-tuc/${MARKET_ARTICLE.vi}` };
@@ -24,26 +29,75 @@ const ITA_PAYMENT = 'https://www.trade.gov/methods-payment';
 const GAFTA = 'https://www.gafta.com/contracts/';
 
 const quotationsEn = `
-Two supplier quotations can only be compared meaningfully when they cover a comparable product specification and commercial scope, or when the differences between them have been identified and assessed. Agricultural quotations rarely line up exactly, so a price difference on its own may say little. Before comparing prices, review every offer across ten points: specification, quality and inspection basis, quantity and tolerances, Incoterms rule and named place, freight and insurance scope, delivery schedule, payment conditions, documents, supply continuity and the procedure for non-conforming goods.
+Suppose you hold two quotations for dried cassava chips. Supplier A is quoting ${q.gap} USD per tonne less than Supplier B. But once freight, payment terms and the other costs that fall outside the quoted price are counted, the lower unit price is not necessarily the lower cost.
 
-## Why two quotations can look comparable and still differ
+The gap on the unit price is real, but it is not the whole story. The rest sits in what a unit price does not show: specification, inspection, delivery, payment and how problems are handled. This guide goes through ten points, with a hypothetical example showing how a ${q.gap} USD gap can narrow once the conditions are made explicit. Dried cassava chips and passion fruit serve as examples; the questions apply to many other agricultural products.
 
-Every quotation rests on commercial conditions. Two suppliers quoting the same product name may be working from different moisture limits, laboratories, delivery points and payment terms. Those differences are built into the unit price, so comparing prices alone hides them.
+## Why two quotations for the "same product" may not be comparable
 
-This matters most for agricultural raw materials, where quality varies from lot to lot and season to season. A dried cassava chips offer quoted on one starch and moisture basis is a different commercial offer from one quoted on another, even when both are called "dried cassava chips".
+A quotation is a package of commercial conditions, not just a number. Two suppliers quoting "dried cassava chips" may be working from different moisture limits, laboratories, delivery points and payment terms. Those differences are already built into the unit price, so comparing unit prices alone hides them.
+
+This matters most for agricultural raw materials, where quality varies from lot to lot and season to season. An offer for dried cassava chips quoted on one starch and moisture basis is a different commercial offer from one quoted on another basis, even when both are called "dried cassava chips".
+
+## If you only have time to ask three questions
+
+1. **Quality:** Who takes the sample, where, which laboratory analyses it, and which result prevails if the figures at loading and at destination differ?
+2. **Delivery:** Which Incoterms rule, exactly which named place, and what do freight, surcharges and insurance include?
+3. **Payment:** Which method, and how long must I fund the goods before receiving them?
+
+These three cover the items that can change a comparison the most. The other seven points also need to be clear, but if you only have ten minutes, start here.
 
 ## Ten points to align before comparing prices
 
-1. **Product specification.** Check that each offer refers to the same product form, grade and specification, written down rather than implied. For [dried cassava chips](${CASSAVA.en}), that means the parameters your process depends on, such as starch, moisture, fibre, ash and sand. For fresh [passion fruit](${PASSION.en}), it means variety, size, ripeness and packing. If one supplier quotes against your specification and another against its own standard, the prices cannot be compared yet.
-2. **Quality and inspection basis.** Ask who takes the sample, where (at loading or at destination), which laboratory analyses it and which method it uses. The analysis of one sample describes that sample, not every future shipment. Agree in advance which result prevails if the loading and destination results differ. The [dried cassava chips quality guide](${QUALITY.en}) explains the parameters buyers usually discuss.
-3. **Quantity and tolerances.** Check the unit, the weight basis (for example shipped weight or landed weight) and the tolerance in either direction. A lower price on a smaller committed quantity, or with a wide tolerance, can leave part of your requirement uncovered.
-4. **Incoterms rule and named place.** FOB at a Vietnamese port and CIF at a destination port are different offers, not different prices for the same offer. Note the Incoterms version and the exact named place. Incoterms rules allocate costs, risks and tasks between seller and buyer, but they do not set the price or the payment method, decide when ownership passes, or deal with goods that do not conform; those belong in the contract. The [FOB and CIF guide](${FOB_CIF.en}) explains the difference.
-5. **Freight and insurance scope.** Where the seller arranges carriage, check what the freight covers, which surcharges are excluded, and whether cargo insurance is included, on what terms and for whose benefit. Where you arrange freight yourself, obtain your own freight quotation before comparing.
-6. **Delivery schedule.** A price is tied to a shipment period. Compare when each supplier can ship, whether partial shipments are allowed and how the season affects availability. An offer that cannot meet your production calendar carries a cost that does not appear in the price.
-7. **Payment conditions.** Payment terms move risk and working capital between buyer and seller. Cash in advance, letters of credit, documentary collections, open account and consignment each balance that risk differently, and none of them replaces an agreed quality and inspection basis. A lower price that requires full prepayment can cost more, once financing and risk are counted, than a higher price on documentary terms.
-8. **Documentation responsibilities.** List which documents each supplier will provide, and when: commercial invoice, packing list, transport document, certificate of origin, phytosanitary certificate, analysis certificate and anything your destination requires. Missing or late documents can delay clearance and add port and container charges; see the guide to [demurrage, detention and storage](${CHARGES.en}).
-9. **Supply continuity.** Ask whether the supplier can repeat the offer next month and the month after, from which origins, and what happens when one source is short. In January–September 2026, [China's dried cassava chip imports shifted sharply between supplying countries](${MARKET.en}), a reminder that continuity can matter as much as price.
-10. **Non-conforming goods.** Agree how a quality or quantity problem will be handled before it happens: the notice period, retained reference samples, independent re-testing, and whether the remedy is a price adjustment, replacement or rejection. An unclear claims procedure can increase uncertainty and the risk of disputes.
+Each point below comes with a question you can send straight to the supplier.
+
+### Group 1. Goods: what exactly are you buying?
+
+**1. Product specification.** The product form, grade and specification should be written down, not implied. For [dried cassava chips](${CASSAVA.en}), that means the parameters your process depends on: starch, moisture, fibre, ash and sand. For fresh [passion fruit](${PASSION.en}), it means variety, size, ripeness and packing. If one supplier quotes against your specification and another against its own standard, the prices cannot be compared yet.
+
+> *Ask: Is the product described against our written specification, with the same parameters and limits?*
+
+**2. Quality and inspection basis.** The analysis of one sample describes that sample, not every future shipment. So find out who takes the sample, whether at loading or at destination, which laboratory analyses it and with which method, then agree in advance which result prevails if the two differ. The [dried cassava chips quality guide](${QUALITY.en}) explains the parameters buyers usually discuss.
+
+> *Ask: Who samples, where, with which laboratory and method, and which result prevails?*
+
+**3. Quantity and tolerance.** Check the unit, the weight basis (shipped weight or landed weight) and the tolerance in either direction. A lower price on a smaller committed quantity, or with a wide tolerance, can leave part of your requirement uncovered.
+
+> *Ask: What are the unit, the weight basis and the permitted tolerance?*
+
+### Group 2. Delivery: how does the cargo reach you?
+
+**4. Incoterms rule and named place.** FOB at a Vietnamese port and CIF at a destination port are different offers, not different prices for the same offer. Write down the Incoterms version and the exact named place. Incoterms rules allocate costs, risks and tasks between seller and buyer, but they do not set the price or the payment method, decide when ownership passes, or deal with goods that do not conform; those belong in the contract. Who pays for carriage and who bears the risk of loss or damage are also separate questions: each rule sets its own point of delivery and the point where risk passes to the buyer, so a seller paying the freight does not mean the seller carries the risk until the goods reach the destination port. The [FOB and CIF guide](${FOB_CIF.en}) explains the difference.
+
+> *Ask: Which Incoterms rule, which version, and which exact named place?*
+
+**5. Freight and insurance scope.** Where the seller arranges carriage, check what the freight covers, which surcharges are excluded, and whether cargo insurance is included, on what terms and for whose benefit. CFR does not itself require the seller to arrange cargo insurance, so insurance should be reviewed as a separate item. Where you arrange freight yourself, obtain your own freight quotation before comparing.
+
+> *Ask: What does freight include and exclude, which surcharges may apply, and who arranges the insurance?*
+
+**6. Delivery schedule.** A price is tied to a shipment period. Compare when each supplier can ship, whether partial shipments are allowed and how the season affects availability. An offer that cannot meet your production calendar carries a cost that does not appear in the price.
+
+> *Ask: When exactly can the goods be shipped, and are partial shipments allowed?*
+
+**7. Document responsibilities.** List which documents each supplier will provide, and when. The documents required vary by product, origin, destination and agreement. Typical examples are the commercial invoice, packing list, transport document, certificate of origin, phytosanitary certificate, analysis certificate and anything the destination requires, but not every one is mandatory in every transaction. Missing or late documents can delay clearance and add port and container charges; see the guide to [demurrage, detention and storage](${CHARGES.en}).
+
+> *Ask: Which documents, issued by whom, and by when?*
+
+### Group 3. Money and risk: what happens when things do not go to plan?
+
+**8. Payment terms.** Ask the supplier about the payment method, timing, milestones and who bears bank charges. Payment terms move risk and working capital between buyer and seller: cash in advance, letters of credit, documentary collections, open account and consignment each balance that risk differently, and none of them replaces an agreed quality and inspection basis. Your own financing cost is yours to assess separately: a lower price that requires full prepayment can be the weaker offer next to a higher price on documentary terms, depending on your cost of funds and your risk.
+
+> *Ask: What are the payment method, timing and milestones, and who bears the bank charges?*
+
+**9. Supply continuity.** Ask whether the supplier can repeat the offer next month and the month after, from which origins, and what happens when one source is short. In January–September 2026, [China's dried cassava chip imports shifted sharply between supplying countries](${MARKET.en}), a reminder that continuity can matter as much as price.
+
+> *Ask: Can you repeat this offer, and from which origins?*
+
+**10. Non-conforming goods.** Agree how a quality or quantity problem will be handled before it happens: the notice period, retained reference samples, independent re-testing, and whether the remedy is a price adjustment, replacement or rejection. An unclear claims procedure can increase uncertainty and the risk of disputes.
+
+> *Ask: What are the notice period, the re-testing procedure and the remedy?*
+
+**One more question, for all ten points:** How long is the quotation valid, and what can change before both sides confirm it?
 
 ## Costs that do not appear in the unit price
 
@@ -57,38 +111,44 @@ Once the offers are on a comparable basis, list the costs each one leaves to you
 - Quality-related costs: re-sorting, downgrading, rejected lots and the time spent resolving claims.
 - The cost of a late or missed shipment to your own production or sales plan.
 
-None of these needs a formula to be useful. Writing them next to each offer shows which quotation is really lower and which only looks lower.
+You do not need a formula. Writing these items next to each offer makes it easier to see which quotation is really lower and which only looks lower.
 
-## An illustrative comparison
+## Example: how a ${q.gap} USD gap narrows
 
-The two offers below are hypothetical. They are not HMV quotations or market prices; they show how a comparison changes once its conditions are visible.
+The two offers below are hypothetical. They are not HMV quotations, current commodity prices or forecasts; the example only shows how a comparison changes once its conditions are visible. Assume both offers have the same product specification, quantity, shipment window and destination port, for a factory that needs dried cassava chips delivered steadily every month.
 
-- **Offer A:** lower unit price, FOB origin port; quality analysed by the supplier's own laboratory at loading; full payment in advance; one shipment window; no written claims procedure.
-- **Offer B:** higher unit price, CFR destination port, so the seller arranges the freight; CFR does not itself require the seller to arrange cargo insurance, so insurance is reviewed as a separate item; sample analysed by an independent laboratory both parties agreed; letter of credit; monthly shipments over six months; written claims procedure.
+- **Offer A:** FOB origin port, lower unit price; quality analysed by the supplier's own laboratory at loading; full payment in advance; one shipment; no written claims procedure.
+- **Offer B:** CFR destination port, unit price ${q.gap} USD higher; the seller arranges the freight to the destination port, while insurance is arranged by the buyer because CFR does not itself require the seller to insure the cargo; sample analysed by an independent laboratory both parties agreed; letter of credit; monthly shipments; written claims procedure.
 
-Offer A may suit a one-off purchase from a supplier you already know well. For a factory that needs steady monthly supply, Offer B may be the stronger option once freight, insurance, financing and quality risk are reviewed, but that depends on the actual figures. The point is not that the higher price wins: both offers are assessed on the same visible terms.
+::quotation-example
 
-## Supplier Quotation Review Checklist
+Offer A's unit price is ${q.gap} USD per tonne lower, but the items outside the unit price narrow the gap: the buyer pays the ocean freight; payment fees and financing are higher because of full prepayment; and the assumed inspection and handling costs are higher because quality is confirmed only by the supplier's own laboratory at loading and there is no written claims procedure. These are illustrative assumptions, not a description of any real supplier.
 
-Use these questions to review each quotation before comparing prices. The checklist is a general reference, not a scoring tool.
+Under these assumptions, Offer A totals ${q.totalA} USD per tonne and Offer B ${q.totalB}: A is ${q.gap} USD lower on the unit price but ${q.difference} USD higher once the items outside it are added, and that is before counting that A ships only once and has no written claims procedure.
 
-- **Specification:** Is the product described against our written specification, with the same parameters and limits?
-- **Quality basis:** Who samples, where, with which laboratory and method, and which result prevails?
-- **Quantity:** What is the unit, the weight basis and the tolerance?
-- **Delivery term:** Which Incoterms rule, which version and which exact named place?
-- **Freight and insurance:** What is included, what is excluded and what is subject to surcharge?
-- **Schedule:** Which shipment period, and are partial shipments allowed?
-- **Payment:** Which method and timing, and what does it cost us to finance?
-- **Documents:** Which documents, issued by whom, and by when?
-- **Continuity:** Can the supplier repeat this offer, and from which origins?
-- **Non-conformity:** What is the notice period, the re-testing procedure and the remedy?
-- **Validity:** How long is the quotation valid, and what can change before confirmation?
+This does not mean B is always better. The result depends on the assumed additional inspection and handling costs. If A does not incur its own ${q.inspectionA} USD of them, for instance because you buy once from a supplier you have worked with for years and check the goods yourself on arrival, and every other assumption stays the same, A totals ${q.alternativeA}; B keeps its own ${q.inspectionB} USD and stays at ${q.totalB}, so A is ${q.alternativeDifference} USD lower. If neither offer incurs its own assumed inspection and handling costs, A totals ${q.alternativeA} and B ${q.alternativeB}: A is ${q.alternativeBothDifference} USD lower. For a factory that needs steady monthly supply, B may have the advantage in delivery schedule and claims procedure. What matters is that both offers are placed on the same table of conditions before you choose.
+
+## Five signs to ask more questions
+
+- The price is clearly lower, but the quotation has no written specification.
+- The supplier accepts only its own laboratory, or keeps no retained reference sample.
+- Full prepayment is required from the very first transaction.
+- There is no written claims procedure.
+- The quotation shows no validity period, or a very short one.
+
+These signs do not show that a supplier is a problem. But each one is a reason to ask more before you commit.
+
+## A checklist for reviewing each quotation
+
+The questions in this guide are collected in an Excel checklist, with columns for two suppliers' answers and a status for each point. It is a general reference, not a cost calculator or a supplier scoring tool.
+
+::resource-download
 
 ## Where HMV Global can help
 
-HMV Global organises agricultural trade from Vietnam. Within the scope agreed for each enquiry, we help clarify your purchase requirement, discuss specifications, assess whether available supply can meet them, align what a quotation covers, negotiate commercial terms and coordinate the contract and its execution. Our aim is to make the terms of each offer clear before they are agreed; HMV's role, responsibilities and delivery commitments are defined in each proposal and agreement.
+HMV Global organises agricultural trade from Vietnam. Within the scope agreed for each enquiry, we help clarify your purchase requirement, discuss specifications, assess whether available supply can meet them, align what a quotation covers, negotiate commercial terms and coordinate the contract and its execution. Our team also negotiates directly in Mandarin Chinese. HMV's role, responsibilities and delivery commitments are defined in each proposal and agreement.
 
-Our team also negotiates directly in Mandarin Chinese. See [how we organise a trade](${TRADE.en}), or start from [dried cassava chips](${CASSAVA.en}) or [passion fruit](${PASSION.en}).
+See [how we organise a trade](${TRADE.en}), or start from [dried cassava chips](${CASSAVA.en}) or [passion fruit](${PASSION.en}).
 
 ## References
 
@@ -101,71 +161,126 @@ This guide is general commercial education. It is not legal, tax or customs advi
 `;
 
 const quotationsVi = `
-Hai báo giá của nhà cung cấp chỉ có thể so sánh có ý nghĩa khi chúng có quy cách sản phẩm và phạm vi thương mại tương đương, hoặc khi những điểm khác biệt đã được xác định và đánh giá. Báo giá nông sản hiếm khi khớp nhau hoàn toàn, nên chênh lệch giá tự nó có thể chưa nói lên nhiều. Trước khi so giá, hãy xem xét từng báo giá theo mười điểm: quy cách sản phẩm, cơ sở chất lượng và kiểm định, số lượng và dung sai, điều kiện Incoterms và địa điểm chỉ định, phạm vi cước và bảo hiểm, lịch giao hàng, điều kiện thanh toán, chứng từ, khả năng cung ứng liên tục và cách xử lý hàng không phù hợp.
+Giả sử bạn đang có hai báo giá sắn lát khô. Nhà cung cấp A chào thấp hơn B ${q.gap} USD/tấn. Nhưng khi tính thêm cước vận chuyển, điều kiện thanh toán và các khoản chi phí phát sinh, phương án có đơn giá thấp hơn chưa chắc là phương án tiết kiệm hơn.
 
-## Vì sao hai báo giá trông tương tự nhưng chưa thể so sánh trực tiếp
+Khoản chênh trên đơn giá là có thật, nhưng chưa phải toàn bộ câu chuyện. Phần còn lại nằm ở những điều đơn giá không hiển thị: quy cách, kiểm định, giao nhận, thanh toán và cách xử lý khi có sự cố. Bài viết đi qua mười điểm đó, kèm một ví dụ giả định cho thấy khoản chênh ${q.gap} USD có thể thu hẹp thế nào khi các điều kiện được làm rõ. Sắn lát khô và chanh dây chỉ là hai ví dụ; các câu hỏi này áp dụng cho nhiều loại nông sản khác.
 
-Mỗi báo giá được xây dựng trên những điều kiện thương mại nhất định. Hai nhà cung cấp chào cùng một tên sản phẩm có thể đang dựa trên giới hạn độ ẩm, phòng thí nghiệm, điểm giao hàng và điều kiện thanh toán khác nhau. Những khác biệt này đã nằm sẵn trong đơn giá, nên nếu chỉ so đơn giá, doanh nghiệp sẽ không nhìn thấy chúng.
+## Vì sao hai báo giá “cùng sản phẩm” vẫn chưa so sánh được
 
-Điều này đặc biệt quan trọng với nguyên liệu nông sản, khi chất lượng thay đổi theo lô và theo mùa. Một báo giá sắn lát khô theo một cơ sở tinh bột và độ ẩm là một đề xuất thương mại khác với báo giá theo cơ sở khác, dù cả hai đều được gọi là "sắn lát khô".
+Mỗi báo giá là một gói điều kiện thương mại, không chỉ là một con số. Hai nhà cung cấp cùng chào “sắn lát khô” có thể đang dựa trên giới hạn độ ẩm, phòng thí nghiệm, điểm giao hàng và điều kiện thanh toán khác nhau. Những khác biệt đó đã nằm sẵn trong đơn giá, nên nếu chỉ so đơn giá, bạn sẽ không nhìn thấy chúng.
+
+Với nông sản, điều này càng rõ vì chất lượng thay đổi theo lô và theo mùa. Một báo giá sắn lát khô theo một cơ sở tinh bột và độ ẩm là một đề xuất thương mại khác với báo giá theo cơ sở khác, dù cả hai cùng mang tên “sắn lát khô”.
+
+## Nếu chỉ có thời gian hỏi ba câu
+
+1. **Chất lượng:** Ai lấy mẫu, lấy ở đâu, phòng thí nghiệm nào phân tích, và kết quả nào được ưu tiên khi số liệu ở nơi đóng hàng và nơi đến khác nhau?
+2. **Giao hàng:** Incoterms nào, địa điểm chỉ định chính xác ở đâu, và cước, phụ phí, bảo hiểm đã gồm những gì?
+3. **Thanh toán:** Phương thức nào, và tôi phải ứng vốn bao lâu trước khi nhận hàng?
+
+Ba câu này chạm vào những khoản có thể làm chênh lệch giá thay đổi nhiều nhất. Bảy điểm còn lại cũng cần rõ, nhưng nếu chỉ có mười phút, hãy bắt đầu từ đây.
 
 ## Mười điểm cần thống nhất trước khi so giá
 
-1. **Quy cách sản phẩm.** Kiểm tra mỗi báo giá có cùng dạng sản phẩm, phân hạng và quy cách, được ghi thành văn bản chứ không chỉ ngầm hiểu. Với [sắn lát khô](${CASSAVA.vi}), đó là các chỉ tiêu mà quy trình sản xuất của doanh nghiệp phụ thuộc vào, như tinh bột, độ ẩm, xơ, tro và cát sạn. Với [chanh dây](${PASSION.vi}) tươi, đó là giống, kích cỡ, độ chín và quy cách đóng gói. Nếu một bên chào theo quy cách của doanh nghiệp còn bên kia theo tiêu chuẩn riêng của họ, hai mức giá chưa thể so sánh.
-2. **Cơ sở chất lượng và kiểm định.** Hỏi rõ ai lấy mẫu, lấy ở đâu (khi đóng hàng hay tại nơi đến), phòng thí nghiệm nào phân tích và theo phương pháp nào. Kết quả phân tích một mẫu chỉ mô tả mẫu đó, không phải mọi lô hàng sau này. Thống nhất trước kết quả nào được ưu tiên nếu kết quả tại nơi đóng hàng và nơi đến khác nhau. [Hướng dẫn chất lượng sắn lát khô](${QUALITY.vi}) giải thích các chỉ tiêu người mua thường trao đổi.
-3. **Số lượng và dung sai.** Kiểm tra đơn vị tính, cơ sở trọng lượng (ví dụ trọng lượng khi xếp hàng hay khi dỡ hàng) và dung sai cả hai chiều. Giá thấp hơn nhưng số lượng cam kết ít hơn, hoặc dung sai rộng, có thể khiến một phần nhu cầu không được đáp ứng.
-4. **Điều kiện Incoterms và địa điểm chỉ định.** FOB tại một cảng Việt Nam và CIF tại cảng đến là hai đề xuất khác nhau, không phải hai mức giá của cùng một đề xuất. Ghi rõ phiên bản Incoterms và địa điểm chỉ định chính xác. Incoterms phân chia chi phí, rủi ro và nghĩa vụ giữa người bán và người mua, nhưng không quy định giá, phương thức thanh toán, thời điểm chuyển quyền sở hữu hay cách xử lý hàng không phù hợp; những nội dung đó thuộc về hợp đồng. Xem thêm [FOB và CIF khác nhau thế nào](${FOB_CIF.vi}).
-5. **Phạm vi cước và bảo hiểm.** Khi người bán thuê phương tiện vận tải, kiểm tra cước đã gồm những gì, phụ phí nào bị loại trừ, và bảo hiểm hàng hóa có được bao gồm không, theo điều kiện nào và ai là người được hưởng. Khi doanh nghiệp tự thuê vận tải, hãy lấy báo giá cước riêng trước khi so sánh.
-6. **Lịch giao hàng.** Mỗi mức giá gắn với một thời gian giao hàng. So sánh khi nào mỗi bên có thể giao, có cho phép giao từng phần không và mùa vụ ảnh hưởng thế nào đến nguồn hàng. Một đề xuất không đáp ứng được lịch sản xuất của doanh nghiệp có chi phí không thể hiện trong giá.
-7. **Điều kiện thanh toán.** Điều kiện thanh toán dịch chuyển rủi ro và vốn lưu động giữa người mua và người bán. Trả tiền trước, thư tín dụng (L/C), nhờ thu kèm chứng từ, ghi sổ và ký gửi phân bổ rủi ro theo những cách khác nhau, và không phương thức nào thay thế được cơ sở chất lượng và kiểm định đã thống nhất. Một mức giá thấp hơn nhưng yêu cầu trả trước toàn bộ có thể đắt hơn, khi tính chi phí vốn và rủi ro, so với một mức giá cao hơn thanh toán theo chứng từ.
-8. **Trách nhiệm chứng từ.** Liệt kê mỗi nhà cung cấp sẽ cung cấp chứng từ nào và khi nào: hóa đơn thương mại, phiếu đóng gói, chứng từ vận tải, giấy chứng nhận xuất xứ, giấy chứng nhận kiểm dịch thực vật, chứng thư phân tích và các chứng từ thị trường đích yêu cầu. Chứng từ thiếu hoặc chậm có thể làm chậm thông quan và phát sinh phí tại cảng; xem [phí DEM, DET và Storage](${CHARGES.vi}).
-9. **Khả năng cung ứng liên tục.** Hỏi nhà cung cấp có thể lặp lại đề xuất trong tháng sau và các tháng tiếp theo không, từ những nguồn nào, và điều gì xảy ra khi một nguồn thiếu hàng. Trong 9 tháng đầu năm 2026, [cơ cấu nguồn cung sắn lát nhập khẩu của Trung Quốc thay đổi mạnh giữa các nước](${MARKET.vi}), cho thấy tính liên tục của nguồn cung có thể quan trọng không kém giá.
-10. **Hàng không phù hợp.** Thống nhất cách xử lý vấn đề chất lượng hoặc số lượng trước khi nó xảy ra: thời hạn thông báo, mẫu lưu đối chứng, kiểm nghiệm lại độc lập, và biện pháp là điều chỉnh giá, thay thế hay từ chối nhận hàng. Quy trình khiếu nại không rõ ràng có thể làm tăng bất định và nguy cơ tranh chấp.
+Mỗi điểm dưới đây kèm một câu hỏi bạn có thể gửi thẳng cho nhà cung cấp.
+
+### Nhóm 1. Hàng hóa: bạn đang mua chính xác cái gì?
+
+**1. Quy cách sản phẩm.** Dạng sản phẩm, phân hạng và quy cách phải được ghi thành văn bản, không chỉ ngầm hiểu. Với [sắn lát khô](${CASSAVA.vi}), đó là các chỉ tiêu mà quy trình sản xuất của bạn phụ thuộc vào: tinh bột, độ ẩm, xơ, tro và cát sạn. Với [chanh dây](${PASSION.vi}) tươi, đó là giống, kích cỡ, độ chín và quy cách đóng gói. Nếu một bên chào theo quy cách của bạn còn bên kia theo tiêu chuẩn riêng của họ, hai mức giá chưa thể so sánh.
+
+> *Hỏi: Sản phẩm có được mô tả theo quy cách bằng văn bản của chúng tôi, cùng chỉ tiêu và giới hạn không?*
+
+**2. Cơ sở chất lượng và kiểm định.** Kết quả phân tích một mẫu chỉ mô tả mẫu đó, không phải mọi lô hàng sau này. Vì vậy cần biết ai lấy mẫu, lấy khi đóng hàng hay tại nơi đến, phòng thí nghiệm nào phân tích và theo phương pháp nào, rồi thống nhất trước kết quả nào được ưu tiên nếu số liệu ở hai nơi khác nhau. [Hướng dẫn chất lượng sắn lát khô](${QUALITY.vi}) giải thích các chỉ tiêu người mua thường trao đổi.
+
+> *Hỏi: Ai lấy mẫu, ở đâu, phòng thí nghiệm và phương pháp nào, kết quả nào được ưu tiên?*
+
+**3. Số lượng và dung sai.** Kiểm tra đơn vị tính, cơ sở trọng lượng (trọng lượng khi xếp hàng hay khi dỡ hàng) và dung sai ở cả hai chiều. Giá thấp hơn nhưng số lượng cam kết ít hơn, hoặc dung sai rộng, có thể khiến một phần nhu cầu của bạn không được đáp ứng.
+
+> *Hỏi: Đơn vị, cơ sở trọng lượng và dung sai là gì?*
+
+### Nhóm 2. Giao nhận: hàng đến tay bạn bằng cách nào?
+
+**4. Incoterms và địa điểm chỉ định.** FOB tại một cảng Việt Nam và CIF tại cảng đến là hai phương án khác nhau, không phải hai mức giá của cùng một phương án. Hãy ghi rõ phiên bản Incoterms và địa điểm chỉ định chính xác. Incoterms phân chia chi phí, rủi ro và nghĩa vụ giữa người bán và người mua, nhưng không quy định giá, phương thức thanh toán, thời điểm chuyển quyền sở hữu hay cách xử lý hàng không phù hợp; những nội dung đó thuộc về hợp đồng. Ai trả cước và ai chịu rủi ro hư hại, mất mát cũng là hai câu hỏi khác nhau: mỗi điều kiện quy định riêng điểm giao hàng và thời điểm rủi ro chuyển sang người mua, nên người bán trả cước chưa có nghĩa là người bán chịu rủi ro cho đến khi hàng đến cảng đích. Xem thêm [FOB và CIF khác nhau thế nào](${FOB_CIF.vi}).
+
+> *Hỏi: Incoterms nào, phiên bản nào, địa điểm chỉ định chính xác ở đâu?*
+
+**5. Phạm vi cước và bảo hiểm.** Khi người bán thuê phương tiện vận tải, hãy kiểm tra cước gồm những gì, phụ phí nào bị loại trừ, và bảo hiểm hàng hóa có được bao gồm không, theo điều kiện nào, ai là người được hưởng. Điều kiện CFR tự nó không yêu cầu người bán mua bảo hiểm, nên bảo hiểm cần được xem xét như một khoản riêng. Khi bạn tự thuê vận tải, hãy lấy báo giá cước riêng trước khi so sánh.
+
+> *Hỏi: Cước đã gồm những gì, loại trừ những gì, khoản nào có thể bị tính phụ phí, bảo hiểm do ai bố trí?*
+
+**6. Lịch giao hàng.** Mỗi mức giá gắn với một thời gian giao hàng. Hãy so sánh khi nào mỗi bên có thể giao, có cho phép giao từng phần không và mùa vụ ảnh hưởng thế nào đến nguồn hàng. Một phương án không đáp ứng được lịch sản xuất của bạn có chi phí không thể hiện trong giá.
+
+> *Hỏi: Thời gian giao hàng cụ thể là khi nào, có được giao từng phần không?*
+
+**7. Trách nhiệm chứng từ.** Liệt kê mỗi nhà cung cấp sẽ cung cấp chứng từ nào và khi nào. Chứng từ cần có thay đổi theo sản phẩm, nơi đi, nơi đến và thỏa thuận. Các ví dụ thường gặp là hóa đơn thương mại, phiếu đóng gói, chứng từ vận tải, giấy chứng nhận xuất xứ, giấy chứng nhận kiểm dịch thực vật, chứng thư phân tích và các chứng từ thị trường đích yêu cầu, nhưng không phải chứng từ nào cũng bắt buộc trong mọi giao dịch. Chứng từ thiếu hoặc chậm có thể làm chậm thông quan và phát sinh phí tại cảng; xem [phí DEM, DET và Storage](${CHARGES.vi}).
+
+> *Hỏi: Những chứng từ nào, do ai phát hành, khi nào có?*
+
+### Nhóm 3. Tiền và rủi ro: chuyện gì xảy ra khi mọi thứ không như kế hoạch?
+
+**8. Điều kiện thanh toán.** Hãy hỏi nhà cung cấp về phương thức, thời hạn, các mốc thanh toán và bên chịu phí ngân hàng. Điều kiện thanh toán dịch chuyển rủi ro và vốn lưu động giữa người mua và người bán: trả tiền trước, thư tín dụng (L/C), nhờ thu kèm chứng từ, ghi sổ và ký gửi phân bổ rủi ro theo những cách khác nhau, và không phương thức nào thay thế được cơ sở chất lượng và kiểm định đã thống nhất. Chi phí vốn là chi phí của riêng bạn nên cần được đánh giá riêng: một mức giá thấp hơn nhưng yêu cầu trả trước toàn bộ có thể kém lợi hơn một mức giá cao hơn thanh toán theo chứng từ, tùy chi phí vốn và rủi ro của bạn.
+
+> *Hỏi: Phương thức, thời hạn, các mốc thanh toán và bên chịu phí ngân hàng là gì?*
+
+**9. Khả năng cung ứng liên tục.** Hỏi nhà cung cấp có thể lặp lại đề xuất trong tháng sau và các tháng tiếp theo không, từ những nguồn nào, và điều gì xảy ra khi một nguồn thiếu hàng. Trong 9 tháng đầu năm 2026, [cơ cấu nguồn cung sắn lát nhập khẩu của Trung Quốc thay đổi mạnh giữa các nước](${MARKET.vi}), cho thấy tính liên tục của nguồn cung có thể quan trọng không kém giá.
+
+> *Hỏi: Nhà cung cấp có lặp lại được phương án này không, từ những nguồn nào?*
+
+**10. Cách xử lý hàng không phù hợp.** Hãy thống nhất trước khi sự cố xảy ra: thời hạn thông báo, mẫu lưu đối chứng, kiểm nghiệm lại độc lập, và biện pháp là điều chỉnh giá, thay thế hay từ chối nhận hàng. Quy trình khiếu nại không rõ ràng có thể làm tăng bất định và nguy cơ tranh chấp.
+
+> *Hỏi: Thời hạn thông báo, quy trình kiểm nghiệm lại và biện pháp xử lý là gì?*
+
+**Một câu hỏi nữa, áp dụng cho cả mười điểm:** Báo giá có hiệu lực bao lâu, và điều gì có thể thay đổi trước khi hai bên xác nhận?
 
 ## Những chi phí không nằm trong đơn giá
 
-Khi các đề xuất đã ở trên cơ sở tương đương, hãy liệt kê những chi phí mỗi đề xuất để lại cho doanh nghiệp. Chúng tùy giao dịch, nhưng thường gồm:
+Khi các báo giá đã ở trên cơ sở tương đương, hãy ghi ra những chi phí mà mỗi phương án để lại cho bạn. Tùy giao dịch, chúng thường gồm:
 
 - Cước, phụ phí và bảo hiểm chưa có trong báo giá.
 - Phí cảng và bến bãi tại nơi đi, nơi đến, và phí container nếu nhận hàng chậm.
-- Thuế nhập khẩu và các loại thuế khác, phụ thuộc mã phân loại, xuất xứ và quy định của nước nhập khẩu. Cần đối chiếu biểu thuế chính thức hoặc hỏi đại lý hải quan có thẩm quyền; bài viết này không tính thuế.
+- Thuế nhập khẩu và các loại thuế khác, phụ thuộc mã phân loại, xuất xứ và quy định của nước nhập khẩu. Hãy đối chiếu biểu thuế chính thức hoặc hỏi đại lý hải quan có thẩm quyền; bài viết này không tính thuế.
 - Phí giám định, lấy mẫu và phân tích.
 - Chi phí vốn theo điều kiện thanh toán.
 - Chi phí liên quan đến chất lượng: phân loại lại, hạ cấp, lô bị từ chối và thời gian xử lý khiếu nại.
 - Thiệt hại cho kế hoạch sản xuất hoặc kinh doanh khi lô hàng giao chậm hoặc không giao.
 
-Không cần công thức để danh sách này hữu ích. Ghi các khoản này cạnh từng đề xuất sẽ cho thấy báo giá nào thực sự thấp hơn và báo giá nào chỉ trông thấp hơn.
+Bạn không cần công thức phức tạp. Ghi các khoản này cạnh từng báo giá giúp thấy rõ hơn báo giá nào thực sự thấp hơn và báo giá nào chỉ trông thấp hơn.
 
-## Một ví dụ minh họa
+## Ví dụ: khoản chênh ${q.gap} USD thu hẹp như thế nào
 
-Hai đề xuất dưới đây là giả định. Đây không phải báo giá của HMV hay giá thị trường; ví dụ chỉ cho thấy việc so sánh thay đổi ra sao khi các điều kiện được làm rõ.
+Hai phương án dưới đây là giả định. Đây không phải báo giá của HMV, không phải giá hàng hóa hiện hành hay dự báo; ví dụ chỉ cho thấy việc so sánh thay đổi ra sao khi các điều kiện được làm rõ. Giả sử cả hai phương án có cùng quy cách sản phẩm, số lượng, khung thời gian giao hàng và cảng đến, cho một nhà máy cần sắn lát khô giao đều hằng tháng.
 
-- **Đề xuất A:** đơn giá thấp hơn, FOB cảng xuất; chất lượng do phòng thí nghiệm của chính nhà cung cấp phân tích khi đóng hàng; trả trước toàn bộ; một đợt giao; không có quy trình khiếu nại bằng văn bản.
-- **Đề xuất B:** đơn giá cao hơn, CFR cảng đến, tức người bán thuê vận tải; điều kiện CFR tự nó không yêu cầu người bán mua bảo hiểm hàng hóa, nên bảo hiểm được xem xét như một khoản riêng; mẫu do phòng thí nghiệm độc lập mà hai bên cùng chọn phân tích; thanh toán bằng L/C; giao hằng tháng trong sáu tháng; có quy trình khiếu nại bằng văn bản.
+- **Phương án A:** FOB cảng xuất, đơn giá thấp hơn; chất lượng do phòng thí nghiệm của chính nhà cung cấp phân tích khi đóng hàng; trả trước toàn bộ; giao một đợt; không có quy trình khiếu nại bằng văn bản.
+- **Phương án B:** CFR cảng đến, đơn giá cao hơn ${q.gap} USD; người bán thuê vận tải đến cảng đến, còn bảo hiểm do người mua bố trí vì điều kiện CFR tự nó không yêu cầu người bán mua bảo hiểm hàng hóa; mẫu do phòng thí nghiệm độc lập mà hai bên cùng chọn phân tích; thanh toán bằng L/C; giao hằng tháng; có quy trình khiếu nại bằng văn bản.
 
-Đề xuất A có thể phù hợp cho một lần mua với nhà cung cấp doanh nghiệp đã hiểu rõ. Với một nhà máy cần nguồn cung đều đặn hằng tháng, đề xuất B có thể là phương án tốt hơn khi đã xem xét cước, bảo hiểm, chi phí vốn và rủi ro chất lượng, nhưng điều đó phụ thuộc vào số liệu thực tế. Vấn đề không phải giá cao hơn luôn thắng, mà là cả hai đề xuất được đánh giá trên cùng những điều kiện rõ ràng.
+::quotation-example
 
-## Bảng kiểm tra báo giá nhà cung cấp
+Đơn giá của A thấp hơn ${q.gap} USD/tấn, nhưng các khoản nằm ngoài đơn giá làm khoảng chênh này thu hẹp: người mua trả cước biển; phí thanh toán và chi phí vốn cao hơn vì trả trước toàn bộ; chi phí kiểm định và xử lý bổ sung giả định cao hơn vì chất lượng chỉ do phòng thí nghiệm của nhà cung cấp xác nhận khi đóng hàng và không có quy trình khiếu nại bằng văn bản. Đây là các giả định minh họa, không mô tả một nhà cung cấp cụ thể nào.
 
-Dùng các câu hỏi sau để rà soát từng báo giá trước khi so giá. Đây là tài liệu tham khảo chung, không phải công cụ chấm điểm.
+Theo các giả định này, tổng chi phí minh họa của A là ${q.totalA} USD/tấn và của B là ${q.totalB} USD/tấn: A thấp hơn B ${q.gap} USD trên đơn giá nhưng cao hơn B ${q.difference} USD/tấn khi cộng các khoản ngoài đơn giá, chưa tính việc A chỉ giao một đợt và không có quy trình khiếu nại bằng văn bản.
 
-- **Quy cách:** Sản phẩm có được mô tả theo quy cách bằng văn bản của chúng ta, cùng chỉ tiêu và giới hạn không?
-- **Cơ sở chất lượng:** Ai lấy mẫu, ở đâu, phòng thí nghiệm và phương pháp nào, kết quả nào được ưu tiên?
-- **Số lượng:** Đơn vị, cơ sở trọng lượng và dung sai là gì?
-- **Điều kiện giao hàng:** Incoterms nào, phiên bản nào, địa điểm chỉ định chính xác ở đâu?
-- **Cước và bảo hiểm:** Đã gồm những gì, loại trừ những gì, khoản nào có thể bị tính phụ phí?
-- **Lịch giao:** Thời gian giao hàng nào, có được giao từng phần không?
-- **Thanh toán:** Phương thức và thời hạn nào, chi phí vốn cho chúng ta là bao nhiêu?
-- **Chứng từ:** Những chứng từ nào, do ai phát hành, khi nào có?
-- **Tính liên tục:** Nhà cung cấp có lặp lại được đề xuất này không, từ những nguồn nào?
-- **Hàng không phù hợp:** Thời hạn thông báo, quy trình kiểm nghiệm lại và biện pháp xử lý là gì?
-- **Hiệu lực:** Báo giá có hiệu lực bao lâu, điều gì có thể thay đổi trước khi xác nhận?
+Điều này không có nghĩa B luôn tốt hơn. Kết quả phụ thuộc vào các khoản chi phí kiểm định và xử lý bổ sung giả định. Nếu A không phát sinh khoản ${q.inspectionA} USD/tấn của riêng mình, chẳng hạn khi bạn mua một lần từ nhà cung cấp đã làm việc nhiều năm và tự kiểm hàng khi nhận, và các giả định khác giữ nguyên, tổng chi phí minh họa của A là ${q.alternativeA} USD/tấn; B vẫn giữ khoản ${q.inspectionB} USD/tấn của riêng mình nên vẫn là ${q.totalB} USD/tấn, tức A thấp hơn ${q.alternativeDifference} USD/tấn. Nếu cả hai phương án đều không phát sinh chi phí kiểm định và xử lý bổ sung giả định của riêng mình, tổng chi phí minh họa của A là ${q.alternativeA} USD/tấn và của B là ${q.alternativeB} USD/tấn, tức A thấp hơn ${q.alternativeBothDifference} USD/tấn. Với nhà máy cần nguồn đều hằng tháng, B có thể có lợi thế ở lịch giao và quy trình khiếu nại. Điều quan trọng là cả hai phương án được đặt trên cùng một bảng điều kiện trước khi chọn.
+
+## Năm dấu hiệu nên hỏi kỹ hơn
+
+- Giá thấp hơn rõ rệt nhưng báo giá không có quy cách bằng văn bản.
+- Nhà cung cấp chỉ chấp nhận phòng thí nghiệm của chính họ, hoặc không giữ mẫu lưu đối chứng.
+- Yêu cầu trả trước toàn bộ ngay từ lần giao dịch đầu tiên.
+- Không có quy trình khiếu nại bằng văn bản.
+- Báo giá không ghi thời hạn hiệu lực, hoặc hiệu lực rất ngắn.
+
+Các dấu hiệu này không chứng minh nhà cung cấp có vấn đề. Nhưng mỗi dấu hiệu đều là lý do để hỏi thêm trước khi chốt.
+
+## Checklist để rà soát từng báo giá
+
+Các câu hỏi trong bài được tổng hợp thành một checklist Excel, có cột ghi câu trả lời của hai nhà cung cấp và trạng thái làm rõ của từng điểm. Đây là tài liệu tham khảo chung, không phải công cụ tính chi phí hay chấm điểm nhà cung cấp.
+
+::resource-download
 
 ## HMV Global có thể hỗ trợ ở đâu
 
-HMV Global tổ chức giao dịch nông sản từ Việt Nam. Trong phạm vi được thống nhất cho từng yêu cầu, HMV giúp làm rõ yêu cầu mua hàng, trao đổi quy cách, đánh giá khả năng nguồn hàng đáp ứng, thống nhất phạm vi báo giá, đàm phán điều kiện thương mại, điều phối hợp đồng và thực hiện giao dịch. Mục tiêu của chúng tôi là giúp các điều kiện của từng đề xuất được làm rõ trước khi hai bên thống nhất; vai trò, trách nhiệm và cam kết giao nhận của HMV được xác định trong từng đề xuất và thỏa thuận.
+HMV Global tổ chức giao dịch nông sản từ Việt Nam. Trong phạm vi được thống nhất cho từng yêu cầu, HMV giúp làm rõ yêu cầu mua hàng, trao đổi quy cách, đánh giá khả năng nguồn hàng đáp ứng, thống nhất phạm vi báo giá, đàm phán điều kiện thương mại, điều phối hợp đồng và thực hiện giao dịch. Đội ngũ HMV cũng đàm phán trực tiếp bằng tiếng Trung. Vai trò, trách nhiệm và cam kết giao nhận của HMV được xác định trong từng đề xuất và thỏa thuận.
 
-Đội ngũ HMV cũng đàm phán trực tiếp bằng tiếng Trung. Xem [cách HMV tổ chức một giao dịch](${TRADE.vi}), hoặc bắt đầu từ [sắn lát khô](${CASSAVA.vi}) hay [chanh dây](${PASSION.vi}).
+Xem [cách HMV tổ chức một giao dịch](${TRADE.vi}), hoặc bắt đầu từ [sắn lát khô](${CASSAVA.vi}) hay [chanh dây](${PASSION.vi}).
 
 ## Nguồn tham khảo
 
@@ -311,26 +426,32 @@ Bài viết mang tính giáo dục thương mại chung, không phải tư vấn
 
 const DATE = { vi: 'Tháng 12, 2026', en: 'December 2026' };
 const CATEGORY = { vi: 'Kiến thức thương mại', en: 'Commercial Intelligence' };
+// What both guides share: the Commercial Intelligence pillar and date, the agricultural lane of the Contact page, and an
+// AI-generated editorial illustration (`artwork`: the key of its image in features/articles/bundled.js IMAGES, and its
+// description in both languages).
+const GUIDE = { date: DATE, category: CATEGORY, pillar: 'commercial', lane: 'agriculture', illustration: true };
+const artwork = (image, vi, en) => ({ image, alt: { vi, en } });
+// `modified` (optional, an ISO date; the article's structured data `dateModified`): the date of a real revision after publication.
+// The quotation guide was published (PR #49) and revised (PR #50) on 2026-12-03, so the two dates are the same; a guide that
+// was not revised has none.
 
 export const commercialIntelligenceArticles = [
   {
-    id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03',
-    date: DATE, category: CATEGORY, pillar: 'commercial',
-    cover: { kind: 'quotations', title: { vi: 'So sánh báo giá', en: 'Comparing quotations' } },
-    title: { vi: 'Vì sao nhà cung cấp có giá thấp nhất chưa chắc là lựa chọn tốt nhất?', en: 'Why the Lowest Supplier Quotation Is Not Always the Best Procurement Decision' },
-    description: { vi: 'So sánh báo giá nhà cung cấp nông sản trên cùng một cơ sở: quy cách, chất lượng, Incoterms, thanh toán, chứng từ và khả năng cung ứng liên tục.', en: 'Compare agricultural supplier quotations on a like-for-like basis: specification, quality basis, Incoterms, payment, documents and supply continuity.' },
-    cta: { vi: 'Bạn đang so sánh báo giá nguyên liệu nông sản? Hãy chia sẻ yêu cầu trước khi đàm phán.', en: 'Comparing offers for an agricultural raw material? Share your requirements before you negotiate.' },
-    lane: 'agriculture', ctaButton: { vi: 'Trao đổi nhu cầu thu mua', en: 'Discuss Your Sourcing Requirements' },
+    ...GUIDE, id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03', modified: '2026-12-03',
+    ...artwork('blog-supplier-quotation', 'Ảnh minh họa so sánh báo giá của hai nhà cung cấp với logo HMV Global.', 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.'),
+    title: { vi: 'So sánh báo giá nhà cung cấp nông sản: 10 điều cần kiểm tra', en: 'How to Compare Agricultural Supplier Quotations: 10 Points to Check' },
+    description: { vi: 'So sánh báo giá nhà cung cấp nông sản qua 10 điểm, từ quy cách, chất lượng, Incoterms đến thanh toán, chứng từ và khả năng cung ứng liên tục.', en: 'Compare agricultural supplier quotations on 10 points, from specification, quality and Incoterms to payment, documents and supply continuity.' },
+    cta: { vi: 'Bạn đang chuẩn bị đàm phán nguồn cung nông sản? Trao đổi với đội ngũ HMV về quy cách sản phẩm, sản lượng, điều kiện thương mại và phương án cung ứng.', en: "Planning an agricultural sourcing negotiation? Discuss product specifications, volumes, commercial terms and supply arrangements with HMV's team." },
+    ctaButton: { vi: 'Trao đổi nhu cầu thu mua', en: 'Discuss Your Sourcing Requirements' },
     body: { vi: quotationsVi, en: quotationsEn },
   },
   {
-    id: 'supply-agreement-guide', slug: { vi: 'dam-phan-hop-dong-cung-ung-nong-san-dai-han', en: 'negotiating-long-term-agricultural-supply-agreements' }, iso: '2026-12-03',
-    date: DATE, category: CATEGORY, pillar: 'commercial',
-    cover: { kind: 'supply-programme', title: { vi: 'Cung ứng dài hạn', en: 'Long-term supply' } },
+    ...GUIDE, id: 'supply-agreement-guide', slug: { vi: 'dam-phan-hop-dong-cung-ung-nong-san-dai-han', en: 'negotiating-long-term-agricultural-supply-agreements' }, iso: '2026-12-03',
+    ...artwork('blog-supply-agreement', 'Ảnh minh họa hợp đồng và kế hoạch cung ứng nông sản dài hạn với logo HMV Global.', 'Editorial illustration titled Cung ứng dài hạn, with the HMV Global logo, a supply agreement and recurring agricultural supply planning.'),
     title: { vi: 'Những điều doanh nghiệp cần thống nhất khi đàm phán hợp đồng cung ứng nông sản dài hạn', en: 'How to Negotiate a Long-Term Agricultural Supply Agreement' },
     description: { vi: 'Những điều cần thống nhất trong hợp đồng cung ứng nông sản dài hạn: quy cách, sản lượng, lịch giao, cơ chế giá, thanh toán, chất lượng và khiếu nại.', en: 'What to agree in a long-term agricultural supply agreement: specification, volumes, schedule, pricing mechanism, payment, quality and claims.' },
     cta: { vi: 'Bạn đang lên kế hoạch cung ứng nông sản định kỳ? Hãy cùng trao đổi cách chương trình sẽ vận hành.', en: "Planning a recurring supply of an agricultural raw material? Let's discuss how the programme would work." },
-    lane: 'agriculture', ctaButton: { vi: 'Trao đổi chương trình cung ứng', en: 'Discuss a Supply Programme' },
+    ctaButton: { vi: 'Trao đổi chương trình cung ứng', en: 'Discuss a Supply Programme' },
     body: { vi: agreementsVi, en: agreementsEn },
   },
 ];

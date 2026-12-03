@@ -56,7 +56,7 @@ imports it after `index.css`. Its order stays the legacy cascade order until the
   holds a single class: the legacy element rules on `h1`–`h3` (weight; size and line height of `h2` and `h3`) are
   unlayered, so they beat any utility on a heading; the class sets those three properties to `revert-layer`, which
   hands them back to the heading's utilities. It goes once those element rules are migrated. The consolidation page
-  (`Consolidation.module.css`), the Quick RFQ (`features/inquiries/QuickRfq.module.css`) and the homepage's trust strip and closing call to action (`views/home/sections/HomeSections.module.css`) each carry the same class. Both of the last two also use a doubled class (`.card.card`, `.afterStrip.afterStrip`) to outrank a legacy rule that no utility can (the `.rfq-form` padding and gap, the `.section-pad` padding), as `.site-nav.site-nav` does in `styles/index.css`.
+  (`Consolidation.module.css`), the Quick RFQ (`features/inquiries/QuickRfq.module.css`) and the homepage's trust strip and closing call to action (`views/home/sections/HomeSections.module.css`) each carry the same class. Both of the last two also use a doubled class (`.card.card`, `.afterStrip.afterStrip`) to outrank a legacy rule that no utility can (the `.rfq-form` padding and gap, the `.section-pad` padding), as `.site-nav.site-nav` does in `styles/index.css`. The Packaging page (`views/packaging-logistics/PackagingView.module.css`) is migrated whole: its hero, cards, transport stages and product protection section are Tailwind utilities, so `52-packaging-logistics` kept only the photo preview. Its module carries `.heading` and `.tracked` (the small uppercase labels: `* { letter-spacing: 0 }` is unlayered too, so no `tracking-*` utility applies); spacing between a heading, a paragraph and what follows comes from `gap` utilities, since the legacy `margin: 0` on `h1`–`h3`, `p` and `figure` is unlayered as well.
 - Nothing new goes into `hmv.css` or the legacy modules.
 
 ## When authored CSS is right
@@ -109,7 +109,7 @@ The ranges were drawn at `main` b29652f. #30 then fixed 17 lines in place (below
 | `41-privacy-contact` | Privacy notice, Trade Desk card on Contact | 5372–5423 |
 | `50-supply-chain` | Supply chain pillars, compliance banner | 5425–5984 |
 | `51-compliance` | Compliance documentation layout | 5986–6869 |
-| `52-packaging-logistics` | Packaging and freight logistics page | 6871–7429 |
+| `52-packaging-logistics` | The Packaging page's photo preview (the page itself is Tailwind, PR #50) | 6871–7429 |
 | `53-logistics-dropdown` | The header's logistics text dropdown | 7431–7557 |
 | `54-logistics-hub` | Logistics hub page | 7561–8282 |
 | `60-about` | About: vision, mission, values, leadership | 8284–8720 |

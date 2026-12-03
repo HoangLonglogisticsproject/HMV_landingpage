@@ -1,5 +1,4 @@
 import { chinaChipImports as data, chinaChipImportsCopy, formatMarket } from '@/data/cassavaChinaMarket';
-import { RichText } from '@/features/articles/RichText';
 import { cn } from '@/lib/utils';
 
 // China's dried cassava chips imports by origin, January–September 2025 and 2026 (data/cassavaChinaMarket.js): a table
@@ -34,25 +33,7 @@ function Volume({ tonnes, change, copy, fmt }) {
   );
 }
 
-/**
- * An article body with the share table where its `['market']` block stands (features/articles/bundled.js): the text
- * before it, the table, the text after it. A body without the block renders as it is, so CMS content is unaffected.
- */
-export function MarketBody({ doc, lang }) {
-  // `doc` is null when a CMS article has no body: nothing to render, as before.
-  const blocks = doc?.content ?? [];
-  const at = blocks.findIndex(node => node.type === 'marketShares');
-  if (at < 0) return <RichText doc={doc} />;
-  return (
-    <>
-      <RichText doc={{ ...doc, content: blocks.slice(0, at) }} />
-      <MarketShares lang={lang} />
-      <RichText doc={{ ...doc, content: blocks.slice(at + 1) }} />
-    </>
-  );
-}
-
-/** `lang`: 'en', 'vi' or 'zh-CN'. */
+/** `lang`: 'en', 'vi' or 'zh-CN'. An article body shows it where its `['market']` block stands (features/articles/ArticleBody). */
 export function MarketShares({ lang, className }) {
   // The wrapper carries the margins (the legacy `figure { margin: 0 }` rule would win over utilities on the figure): edge
   // to edge on a phone, past the article column's 20 px gutters, so the four columns have the full screen width.

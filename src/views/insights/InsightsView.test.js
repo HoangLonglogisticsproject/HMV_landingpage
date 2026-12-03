@@ -62,21 +62,49 @@ test('the home section keeps the agricultural articles first, in the bundled ord
   }
 });
 
-test('cards: an editorial illustration is not zoomed, a new guide shows its editorial cover, an article without either its label', async () => {
+test('cards: the editorial illustrations are not zoomed; the editorial cover and the plain category panel remain the fallbacks', async () => {
   const state = listBundledArticles('en', { pageSize: INSIGHTS_PAGE_SIZE });
   await act(() => root.render(h(TestRouter, null, h(InsightsView, { lang: 'en', articles: state }))));
   const card = href => container.querySelector(`.insight-card[href="${href}"] figure`);
-  assert.equal(card('/blog/fob-vs-cif-buyer-guide').className, 'insight-artwork');
-  assert.match(card('/blog/fob-vs-cif-buyer-guide').querySelector('img').getAttribute('src'), /hmv-fob-cif-trade-intelligence/);
-  const cover = card('/blog/comparing-agricultural-supplier-quotations');
-  assert.equal(cover.querySelector('[aria-hidden="true"] svg').getAttribute('viewBox'), '0 0 400 300');
-  assert.match(cover.textContent, /Comparing quotations/);
-  assert.ok(card('/blog/negotiating-long-term-agricultural-supply-agreements').textContent.includes('Long-term supply'));
+  // The owner's artwork: the FOB/CIF illustration and, since PR #50, the two commercial guides' own (each in its own article only).
+  for (const [href, file, alt] of [
+    ['/blog/fob-vs-cif-buyer-guide', 'hmv-fob-cif-trade-intelligence'],
+    ['/blog/comparing-agricultural-supplier-quotations', 'hmv-supplier-quotation-comparison', 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.'],
+    ['/blog/negotiating-long-term-agricultural-supply-agreements', 'hmv-long-term-supply-agreement', 'Editorial illustration titled Cung ứng dài hạn, with the HMV Global logo, a supply agreement and recurring agricultural supply planning.'],
+  ]) {
+    assert.equal(card(href).className, 'insight-artwork', href);
+    const img = card(href).querySelector('img');
+    assert.match(img.getAttribute('src'), new RegExp(file), href);
+    assert.deepEqual([img.getAttribute('width'), img.getAttribute('height')], ['1448', '1086'], href);
+    if (alt) assert.equal(img.getAttribute('alt'), alt, href);
+    assert.equal(card(href).querySelector('svg'), null, `${href}: no cover graphic over the artwork`);
+  }
   // A photograph keeps the card frame as before.
   assert.equal(card('/blog/circular-agriculture').className, '');
+  // An article with an editorial cover and no picture shows the cover (a synthetic card: no bundled article needs it any more).
+  const covered = { key: 'covered', slug: 'covered-article', title: 'Covered article', category: 'Commercial Intelligence', pillar: 'commercial', date: { iso: '2026-12-01', label: 'December 2026' }, image: null, cover: { kind: 'quotations', title: 'Comparing quotations' } };
+  await act(() => root.render(h(TestRouter, null, h(InsightsView, { lang: 'en', articles: { status: 'ready', items: [covered] } }))));
+  assert.equal(card('/blog/covered-article').querySelector('[aria-hidden="true"] svg').getAttribute('viewBox'), '0 0 400 300');
+  assert.match(card('/blog/covered-article').textContent, /Comparing quotations/);
   // A CMS article with neither a picture nor a cover (and no pillar) shows its category on the plain panel.
   const cms = { key: 'cms-1', slug: 'cms-article', title: 'CMS article', category: 'Supply Chain Insights', date: { iso: '2026-12-01', label: 'December 2026' }, image: null };
   await act(() => root.render(h(TestRouter, null, h(InsightsView, { lang: 'en', articles: { status: 'ready', items: [cms] } }))));
   assert.equal(card('/blog/cms-article').className, 'insight-cover-text');
   assert.deepEqual([...container.querySelectorAll('.insight-card span')].map(e => e.textContent), ['Supply Chain Insights', 'Supply Chain Insights']);
+});
+
+// PR #50: the page's own spacing replaces `section-pad` (90–112 px of padding between the heading band and the pillar legend), and the
+// legend, the cards and their metadata keep the structure the styles rely on. The pixels are measured in tests/next/insights.spec.js.
+test('the articles section does not use the global section padding; every card has a category and a date, a title and a Read more link', async () => {
+  const state = listBundledArticles('en', { pageSize: INSIGHTS_PAGE_SIZE });
+  await act(() => root.render(h(TestRouter, null, h(InsightsView, { lang: 'en', articles: state }))));
+  const section = container.querySelector('.insight-grid').closest('section');
+  assert.doesNotMatch(section.className, /\bsection-pad\b/);
+  assert.match(section.className, /\bpt-10\b/);
+  for (const c of container.querySelectorAll('.insight-card')) {
+    assert.deepEqual([...c.querySelectorAll('.insight-meta > *')].map(e => e.tagName), ['SPAN', 'TIME']);
+    assert.ok(c.querySelector('h3').textContent.length > 10);
+    assert.equal(c.querySelector('em').textContent, 'Read more');
+  }
+  assert.equal(container.querySelectorAll('.insight-card').length, 12);
 });
