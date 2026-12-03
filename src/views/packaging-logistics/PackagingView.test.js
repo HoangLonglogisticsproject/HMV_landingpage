@@ -51,3 +51,18 @@ test('a packaging photo opens in a modal dialog; Escape closes it and gives focu
   assert.equal(container.querySelector('dialog'), null);
   assert.equal(document.activeElement, thumb);
 });
+
+// The factual-accuracy corrections (PR #49): no guarantee, fleet, round-the-clock operation, invented percentage or
+// operated route; packing, monitoring, handling and equipment are described as arranged for each shipment, and the
+// figures read in the page's language.
+test('no guarantee, fleet, 24/7 operation, invented figure or operated route, in both languages', async () => {
+  for (const [lang, unsupported, values] of [
+    ['en', /guarantee|24\/7|100%|0\.02%|fleet|autonomous|seamless|IoT|\b(LAX|RTM|HAM)\b|45G1|40HC|night-shift|overnight/i, ['Pallet', 'Spec', 'Reefer', 'Container']],
+    ['vi', /cam kết hàng|tuyệt đối|bảo đảm|đảm bảo|24\/7|100%|0[.,]02%|đội xe|đoàn xe|xuyên đêm|\b(LAX|RTM|HAM)\b|45G1|40HC/i, ['Pallet', 'Quy cách', 'Hàng lạnh', 'Container']],
+  ]) {
+    await render(lang);
+    assert.doesNotMatch(container.textContent, unsupported, lang);
+    assert.deepEqual(texts('.pack-stat-item strong'), values, lang);
+    assert.ok(texts('.pack-stat-item span').includes(lang === 'en' ? 'Equipment selected according to the shipment' : 'Thiết bị lựa chọn theo từng lô hàng'), lang);
+  }
+});

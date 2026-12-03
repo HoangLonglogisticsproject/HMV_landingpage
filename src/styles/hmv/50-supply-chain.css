@@ -377,9 +377,17 @@
   border-radius: 16px;
   padding: 36px 40px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 30px;
   text-align: center;
+}
+
+/* The leadership-experience banner's label: the figures are the leaders' experience, not the company's age. */
+.proof-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--muted-foreground);
 }
 
 .proof-metric strong {
@@ -409,10 +417,6 @@
   }
 
   .logistics-features-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .logistics-proof-banner {
     grid-template-columns: repeat(2, 1fr);
   }
 }

@@ -74,8 +74,8 @@ function PackagingHero({ vi, stats }) {
           </h1>
           <p className="pack-hero-desc">
             {vi
-              ? 'Minh chứng chân thực qua chuỗi hình ảnh vận hành thực địa tại kho xưởng HMV Global: từ đóng gói thùng carton 5-7 lớp, cố định pallet màng co PE tiêu chuẩn ISPM 15, xếp dỡ xe nâng chuyên dụng đến đóng container xuyên đêm phục vụ các tuyến hàng lớn đi châu Âu và Hoa Kỳ.'
-              : 'Direct operational photographic evidence from HMV Global facilities: from heavy-duty 5-7 ply carton bundling and ISPM 15 PE shrink-wrapped pallets to 24/7 forklift cross-docking and overnight high-cube container drayage to deep-water seaports.'}
+              ? 'Ảnh do HMV Global cung cấp, minh họa quy trình đóng gói, đóng pallet và đóng container. Không mặc định tên hoặc quyền sở hữu cơ sở.'
+              : 'Photographs supplied by HMV Global showing packing, palletising and container-loading practices. Facility names and ownership are not asserted.'}
           </p>
         </div>
 
@@ -83,7 +83,7 @@ function PackagingHero({ vi, stats }) {
         <div className="pack-stats-banner">
           {stats.map((s) => (
             <div key={s.labelEn} className="pack-stat-item">
-              <strong>{s.value}</strong>
+              <strong>{vi ? s.valueVi : s.valueEn}</strong>
               <span>{vi ? s.labelVi : s.labelEn}</span>
             </div>
           ))}
@@ -177,8 +177,8 @@ function TransportStages({ vi, transportStages }) {
           </div>
           <p>
             {vi
-              ? 'Quy trình vận hành 3 bước khép kín từ kho đệm ra xe container, kiểm soát nghiêm ngặt từ khâu dùng xe nâng, đóng hàng đêm tránh sốc nhiệt đến niêm phong chì bảo mật.'
-              : 'A seamless 3-stage cross-dock sequence from internal warehousing to ocean container drayage, featuring dedicated forklift handling, overnight cool loading, and ISO bolt-seal lockout.'}
+              ? 'Trình tự ba bước thường gặp từ kho đến container: xếp dỡ bằng xe nâng, đóng hàng theo yêu cầu nhiệt độ và niêm phong container.'
+              : 'A typical three-stage sequence from warehouse to container: forklift handling, loading planned around temperature, and container sealing.'}
           </p>
         </div>
 
@@ -197,7 +197,7 @@ function TransportStages({ vi, transportStages }) {
                   decoding="async"
                 />
                 <div className="stage-stat-pill">
-                  <strong>{stage.statNumber}</strong>
+                  <strong>{vi ? stage.statVi : stage.statEn}</strong>
                   <span>{vi ? stage.statLabelVi : stage.statLabelEn}</span>
                 </div>
               </ZoomTrigger>
@@ -256,8 +256,8 @@ function QualityAssurance({ vi }) {
               <ShieldCheck size={13} />
               <span>
                 {vi
-                  ? 'CAM KẾT CHẤT LƯỢNG HÀNG ĐẦU'
-                  : 'QUALITY ASSURANCE GUARANTEE'}
+                  ? 'BẢO VỆ CHẤT LƯỢNG SẢN PHẨM'
+                  : 'PRODUCT PROTECTION'}
               </span>
             </div>
             <h2>
@@ -267,8 +267,8 @@ function QualityAssurance({ vi }) {
             </h2>
             <p>
               {vi
-                ? 'Tại HMV Global, quy cách đóng gói và năng lực logistics không chỉ là khâu phụ trợ mà là mắt xích quyết định thành bại của giao thương quốc tế. Chúng tôi cam kết hàng hóa đến tay đối tác tại EU và Mỹ với phẩm cấp đồng đều, nguyên seal và hồ sơ minh bạch tuyệt đối.'
-                : 'At HMV Global, protective packaging and autonomous drayage are decisive cornerstones of intercontinental commerce. We guarantee your shipments arrive in Rotterdam, Hamburg, or Los Angeles with uniform grading, intact tamper-proof seals, and full provenance transparency.'}
+                ? 'Tại HMV Global, quy cách đóng gói và logistics là một phần của giao dịch. Đóng gói, đóng hàng và chứng từ được hoạch định để bảo vệ chất lượng và khả năng truy xuất; điều kiện giao hàng, kiểm định và trách nhiệm được thống nhất trong từng hợp đồng.'
+                : 'At HMV Global, packaging and logistics are part of the trade itself. Packing, loading and documents are planned to protect product condition and traceability; delivery terms, inspection and responsibilities are agreed in each contract.'}
             </p>
             <div className="assurance-actions">
               <Button asChild variant="brand" size="lg">
@@ -296,13 +296,13 @@ function QualityAssurance({ vi }) {
               <div>
                 <h4>
                   {vi
-                    ? 'Giám Sát Chuỗi Lạnh Liên Tục'
-                    : 'Telemetry Cold Chain Monitoring'}
+                    ? 'Ghi nhận nhiệt độ'
+                    : 'Temperature Recording'}
                 </h4>
                 <p>
                   {vi
-                    ? 'Thiết bị ghi nhận nhiệt độ và độ ẩm kỹ thuật số (Datalogger) kèm trong từng container theo dõi hải trình 24/7.'
-                    : 'Digital USB dataloggers and IoT temperature telemetry in each reefer track ambient conditions around the clock.'}
+                    ? 'Thiết bị ghi nhiệt độ có thể được chỉ định cho lô hàng lạnh khi sản phẩm hoặc người mua yêu cầu.'
+                    : 'Temperature recorders can be specified for refrigerated shipments where the product or buyer requires them.'}
                 </p>
               </div>
             </div>
@@ -312,13 +312,13 @@ function QualityAssurance({ vi }) {
               <div>
                 <h4>
                   {vi
-                    ? 'Đội Xe Container Chuyên Tuyến'
-                    : 'Dedicated Ocean Container Fleet'}
+                    ? 'Vận tải container ra cảng'
+                    : 'Container Trucking to Port'}
                 </h4>
                 <p>
                   {vi
-                    ? 'Đội xe kéo container 45ft/40ft đạt chuẩn quốc tế, xuất phát thẳng từ kho đến cụm cảng nước sâu không qua trung gian.'
-                    : 'International standard 40HC/45ft fleet transporting direct from origin docks to deepwater seaports.'}
+                    ? 'Vận tải container từ điểm đóng hàng đến cảng được bố trí theo từng lô hàng.'
+                    : 'Container trucking from the loading point to the port is arranged for each shipment.'}
                 </p>
               </div>
             </div>

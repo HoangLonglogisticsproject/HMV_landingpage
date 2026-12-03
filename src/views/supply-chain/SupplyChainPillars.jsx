@@ -15,6 +15,13 @@ import { products, photos } from '@/data/hmv';
 import { productPhotos } from '@/data/productPhotos';
 import Image from '@/lib/image';
 
+// The leadership's experience in years, by field: [years, English label, Vietnamese label].
+const LEADERSHIP = [
+  [30, 'Customs experience', 'Kinh nghiệm hải quan'],
+  [25, 'International trade', 'Thương mại quốc tế'],
+  [16, 'Logistics & supply chain', 'Logistics & chuỗi cung ứng'],
+];
+
 export function SupplyChainPillars({ lang }) {
   const vi = lang === 'vi';
 
@@ -22,45 +29,45 @@ export function SupplyChainPillars({ lang }) {
     ? [
         {
           icon: Snowflake,
-          title: 'Chuỗi Lạnh Chuyên Sâu (Cold Chain)',
-          desc: 'Hệ thống kiểm soát nhiệt độ và độ ẩm liên tục từ khâu sơ chế tại vùng trồng, kho đệm đến container lạnh trên biển, giữ nguyên độ tươi ngon và phẩm cấp chuẩn quốc tế.',
+          title: 'Yêu Cầu Chuỗi Lạnh (Cold Chain)',
+          desc: 'Yêu cầu nhiệt độ được thống nhất theo từng sản phẩm và lô hàng, từ khâu đóng gói đến container lạnh, và được theo dõi theo phương án đã thống nhất.',
         },
         {
           icon: FileCheck,
-          title: 'Thủ Tục Hải Quan & Chứng Từ Toàn Cầu',
-          desc: 'Quản lý toàn diện kiểm dịch thực vật (Phytosanitary), CO form EUR.1, chứng nhận FDA, tiêu chuẩn MRLs và thông quan hai đầu xuất - nhập khẩu.',
+          title: 'Thủ Tục Hải Quan & Chứng Từ Xuất Khẩu',
+          desc: 'Điều phối chứng từ xuất khẩu như giấy chứng nhận kiểm dịch thực vật và giấy chứng nhận xuất xứ theo sản phẩm và thị trường đích. Yêu cầu nhập khẩu tại nơi đến được phối hợp với người mua hoặc đại lý của người mua.',
         },
         {
           icon: Anchor,
-          title: 'Vận Tải Biển Đa Phương Thức Quốc Tế',
-          desc: 'Hải trình ổn định 24–35 ngày kết nối từ các cảng Cát Lái, Cái Mép đến Rotterdam, Hamburg (EU) và Los Angeles, New York (Mỹ).',
+          title: 'Hoạch Định Vận Tải Biển Quốc Tế',
+          desc: 'Lô hàng đường biển đi châu Âu và Bắc Mỹ được hoạch định theo từng lô. Thời gian vận chuyển phụ thuộc hãng tàu, tuyến và mùa, và được xác nhận trong từng đề xuất.',
         },
         {
           icon: ShieldCheck,
           title: 'Một Đầu Mối Điều Phối Khép Kín (Single Desk)',
-          desc: 'Khách hàng B2B quốc tế chỉ làm việc với một đầu mối duy nhất cho chất lượng nguồn hàng, pháp lý chứng từ và cam kết giao hàng tận nơi.',
+          desc: 'Khách hàng B2B quốc tế làm việc với một đầu mối cho chất lượng nguồn hàng, chứng từ và các cam kết giao hàng được thống nhất trong từng hợp đồng.',
         },
       ]
     : [
         {
           icon: Snowflake,
-          title: 'Continuous Cold Chain Preservation',
-          desc: 'Unbroken multi-temperature monitoring from farm packhouses to reefers at sea, preserving optimal freshness and grade integrity.',
+          title: 'Cold Chain Requirements',
+          desc: 'Temperature requirements are agreed for each product and shipment, from packing to refrigerated container, and monitored according to the agreed arrangements.',
         },
         {
           icon: FileCheck,
           title: 'Customs & Export Documentation',
-          desc: 'End-to-end management of phytosanitary certificates, EUR.1, FDA compliance, MRLs laboratory verification and dual-port customs clearance.',
+          desc: 'Coordination of export documents such as phytosanitary certificates and certificates of origin, according to the product and destination. Import requirements at destination are coordinated with the buyer or its agent.',
         },
         {
           icon: Anchor,
-          title: 'Multimodal Ocean Freight to EU & US',
-          desc: 'Reliable 24–35 day ocean routes connecting Vietnam deep-water ports to Rotterdam, Hamburg (Europe) and Los Angeles, New York (USA).',
+          title: 'Ocean Freight Planning',
+          desc: 'Ocean shipments to Europe and North America are planned per shipment. Transit times depend on the carrier, routing and season, and are confirmed in each proposal.',
         },
         {
           icon: ShieldCheck,
           title: 'Single Commercial Point of Contact',
-          desc: 'International buyers interface with one accountable team coordinating product quality, documentation and guaranteed delivery.',
+          desc: 'International buyers work with one accountable team for product quality, documentation and the delivery commitments agreed in each contract.',
         },
       ];
 
@@ -137,8 +144,8 @@ function FarmingPillar({ vi, lang }) {
           </h2>
           <p className="pillar-desc">
             {vi
-              ? 'HMV Global liên kết chặt chẽ với mạng lưới hợp tác xã và nhà vườn chuyên canh tại Tây Nguyên, miền Trung và Đồng bằng sông Cửu Long. Chúng tôi chủ động kiểm soát quy trình canh tác, dư lượng MRLs và chứng nhận GlobalGAP để cung ứng các mặt hàng nông sản cao cấp đáp ứng tiêu chuẩn khắt khe của thị trường châu Âu và Bắc Mỹ.'
-              : 'HMV Global partners with certified farming cooperatives across Vietnam’s key agricultural belts. We control cultivation protocols, MRLs chemical residues and GlobalGAP certification to deliver export-grade produce for the European and North American markets.'}
+              ? 'HMV Global làm việc với các nhà vườn và hợp tác xã liên kết tại Việt Nam. Quy trình canh tác, kiểm nghiệm dư lượng và chứng nhận (nếu có) được xem xét theo từng vùng trồng, sản phẩm và lô hàng trước khi đề xuất.'
+              : 'HMV Global works with partner growers and cooperatives in Vietnam. Cultivation practices, residue testing and any certification are reviewed for the specific grower, product and lot before a proposal.'}
           </p>
         </div>
 
@@ -264,8 +271,8 @@ function WindEnergyPillar({ vi }) {
                   </h4>
                   <p>
                     {vi
-                      ? 'Tích hợp giải pháp logistics hàng dự án đặc thù, đảm bảo an toàn tuyệt đối cho các cấu kiện công nghiệp nặng.'
-                      : 'Integrated project logistics ensuring safe transport and deployment of heavy, oversized wind energy hardware.'}
+                      ? 'Phối hợp phương án logistics hàng dự án cho các cấu kiện công nghiệp nặng, theo yêu cầu kỹ thuật của từng dự án.'
+                      : 'Project logistics coordination for heavy, oversized wind energy components, planned to the technical requirements of each project.'}
                   </p>
                 </div>
               </div>
@@ -333,8 +340,8 @@ function LogisticsPillar({ vi, logisticsFeatures }) {
           <div className="logistics-statement-box">
             <p>
               {vi
-                ? 'HMV Global không định vị logistics như một dịch vụ thương mại đơn lẻ mà là NĂNG LỰC VẬN HÀNH TOÀN DIỆN bảo chứng cho toàn bộ hệ thống. Năng lực logistics khép kín chứng minh công ty có khả năng làm chủ 100% quy trình từ nông trại & công trường dự án đến bàn giao an toàn tại các cảng đích quốc tế, loại bỏ hoàn toàn rủi ro phụ thuộc trung gian.'
-                : 'Logistics is not treated as an isolated brokerage service, but as HMV Global’s COMPREHENSIVE OPERATIONAL BACKBONE. Our end-to-end execution capacity proves that we command full control from source farms and project sites directly to international destination ports, eliminating fractured third-party risks.'}
+                ? 'Logistics là một phần cách HMV Global hỗ trợ giao dịch: chuyên môn hải quan, điều phối tại cảng và hoạch định logistics giúp giảm rủi ro có thể tránh được ở mỗi điểm bàn giao. Phạm vi và trách nhiệm được thống nhất theo từng lô hàng.'
+                : 'Logistics is part of how HMV Global supports its trade: customs knowledge, port coordination and logistics planning help reduce avoidable risks at each handover. Scope and responsibilities are agreed for each shipment.'}
             </p>
           </div>
         </div>
@@ -357,40 +364,20 @@ function LogisticsPillar({ vi, logisticsFeatures }) {
         {/* Specialized Logistics Banner */}
         <LogisticsComplianceCard vi={vi} />
 
+        {/* The leadership's experience, not the age of HMV Global (the same figures as the Logistics hub and Trade Solutions). */}
         <div className="logistics-proof-banner">
-          <div className="proof-metric">
-            <strong>100%</strong>
-            <span>
-              {vi
-                ? 'Chủ động điều phối chuỗi cung ứng'
-                : 'Autonomous Supply Coordination'}
-            </span>
-          </div>
-          <div className="proof-metric">
-            <strong>24–35 {vi ? 'Ngày' : 'Days'}</strong>
-            <span>
-              {vi
-                ? 'Tuyến hải trình thẳng đến EU & Mỹ'
-                : 'Direct Ocean Routes to EU & USA'}
-            </span>
-          </div>
-          <div className="proof-metric">
-            <strong>24/7</strong>
-            <span>
-              {vi
-                ? 'Giám sát chuỗi lạnh & Hỗ trợ đối tác'
-                : 'Cold Chain & Client Desk Standby'}
-            </span>
-          </div>
-          <div className="proof-metric">
-            <strong>01</strong>
-            <span>
-              {vi
-                ? 'Đầu mối duy nhất xuyên suốt'
-                : 'Single Point of Accountability'}
-            </span>
-          </div>
+          {LEADERSHIP.map(([years, en, viLabel]) => (
+            <div key={en} className="proof-metric">
+              <strong>{vi ? `${years} năm` : `${years} years`}</strong>
+              <span>{vi ? viLabel : en}</span>
+            </div>
+          ))}
         </div>
+        <p className="proof-note">
+          {vi
+            ? 'Kinh nghiệm của đội ngũ lãnh đạo HMV Global, không phải số năm hoạt động của công ty.'
+            : "Experience of HMV Global's leadership team, not the age of the company."}
+        </p>
 
         <div style={{ marginTop: '28px', textAlign: 'center' }}>
           <Button asChild size="lg" variant="brand">
