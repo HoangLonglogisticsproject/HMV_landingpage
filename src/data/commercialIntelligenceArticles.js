@@ -413,34 +413,29 @@ Bài viết mang tính giáo dục thương mại chung, không phải tư vấn
 
 const DATE = { vi: 'Tháng 12, 2026', en: 'December 2026' };
 const CATEGORY = { vi: 'Kiến thức thương mại', en: 'Commercial Intelligence' };
+// What both guides share: the Commercial Intelligence pillar and date, the agricultural lane of the Contact page, and an
+// AI-generated editorial illustration (`artwork`: the key of its image in features/articles/bundled.js IMAGES, and its
+// description in both languages).
+const GUIDE = { date: DATE, category: CATEGORY, pillar: 'commercial', lane: 'agriculture', illustration: true };
+const artwork = (image, vi, en) => ({ image, alt: { vi, en } });
 
 export const commercialIntelligenceArticles = [
   {
-    id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03',
-    date: DATE, category: CATEGORY, pillar: 'commercial',
-    image: 'blog-supplier-quotation', illustration: true,
-    alt: {
-      vi: 'Ảnh minh họa so sánh báo giá của hai nhà cung cấp với logo HMV Global.',
-      en: 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.',
-    },
+    ...GUIDE, id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03',
+    ...artwork('blog-supplier-quotation', 'Ảnh minh họa so sánh báo giá của hai nhà cung cấp với logo HMV Global.', 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.'),
     title: { vi: 'So sánh báo giá nhà cung cấp nông sản: 10 điều cần kiểm tra', en: 'How to Compare Agricultural Supplier Quotations: 10 Points to Check' },
     description: { vi: 'So sánh báo giá nhà cung cấp nông sản qua 10 điểm, từ quy cách, chất lượng, Incoterms đến thanh toán, chứng từ và khả năng cung ứng liên tục.', en: 'Compare agricultural supplier quotations on 10 points, from specification, quality and Incoterms to payment, documents and supply continuity.' },
     cta: { vi: 'Bạn đang chuẩn bị đàm phán nguồn cung nông sản? Trao đổi với đội ngũ HMV về quy cách sản phẩm, sản lượng, điều kiện thương mại và phương án cung ứng.', en: "Planning an agricultural sourcing negotiation? Discuss product specifications, volumes, commercial terms and supply arrangements with HMV's team." },
-    lane: 'agriculture', ctaButton: { vi: 'Trao đổi nhu cầu thu mua', en: 'Discuss Your Sourcing Requirements' },
+    ctaButton: { vi: 'Trao đổi nhu cầu thu mua', en: 'Discuss Your Sourcing Requirements' },
     body: { vi: quotationsVi, en: quotationsEn },
   },
   {
-    id: 'supply-agreement-guide', slug: { vi: 'dam-phan-hop-dong-cung-ung-nong-san-dai-han', en: 'negotiating-long-term-agricultural-supply-agreements' }, iso: '2026-12-03',
-    date: DATE, category: CATEGORY, pillar: 'commercial',
-    image: 'blog-supply-agreement', illustration: true,
-    alt: {
-      vi: 'Ảnh minh họa hợp đồng và kế hoạch cung ứng nông sản dài hạn với logo HMV Global.',
-      en: 'Editorial illustration titled Cung ứng dài hạn, with the HMV Global logo, a supply agreement and recurring agricultural supply planning.',
-    },
+    ...GUIDE, id: 'supply-agreement-guide', slug: { vi: 'dam-phan-hop-dong-cung-ung-nong-san-dai-han', en: 'negotiating-long-term-agricultural-supply-agreements' }, iso: '2026-12-03',
+    ...artwork('blog-supply-agreement', 'Ảnh minh họa hợp đồng và kế hoạch cung ứng nông sản dài hạn với logo HMV Global.', 'Editorial illustration titled Cung ứng dài hạn, with the HMV Global logo, a supply agreement and recurring agricultural supply planning.'),
     title: { vi: 'Những điều doanh nghiệp cần thống nhất khi đàm phán hợp đồng cung ứng nông sản dài hạn', en: 'How to Negotiate a Long-Term Agricultural Supply Agreement' },
     description: { vi: 'Những điều cần thống nhất trong hợp đồng cung ứng nông sản dài hạn: quy cách, sản lượng, lịch giao, cơ chế giá, thanh toán, chất lượng và khiếu nại.', en: 'What to agree in a long-term agricultural supply agreement: specification, volumes, schedule, pricing mechanism, payment, quality and claims.' },
     cta: { vi: 'Bạn đang lên kế hoạch cung ứng nông sản định kỳ? Hãy cùng trao đổi cách chương trình sẽ vận hành.', en: "Planning a recurring supply of an agricultural raw material? Let's discuss how the programme would work." },
-    lane: 'agriculture', ctaButton: { vi: 'Trao đổi chương trình cung ứng', en: 'Discuss a Supply Programme' },
+    ctaButton: { vi: 'Trao đổi chương trình cung ứng', en: 'Discuss a Supply Programme' },
     body: { vi: agreementsVi, en: agreementsEn },
   },
 ];
