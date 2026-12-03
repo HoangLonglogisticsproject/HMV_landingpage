@@ -2,8 +2,11 @@
 // text stays a string child, so React escapes it: no HTML from the CMS is ever injected.
 // Plain .js with createElement so `node --test` can render it without a JSX transform.
 import { createElement as h, Fragment } from 'react';
+import { own } from '../../lib/own.js';
 import { isSafeHref, isSafeSrc } from '../../lib/safeUrl.js';
 
+// The tables are read with `own`: a type is a name the table itself holds, never `constructor`, `toString` or `__proto__`
+// (which every object inherits), and never a non-string that converts to one.
 const MARKS = { bold: 'strong', italic: 'em', strike: 's', underline: 'u', code: 'code' };
 const BLOCKS = { paragraph: 'p', blockquote: 'blockquote', bulletList: 'ul' };
 const REL = new Set(['noopener', 'noreferrer', 'nofollow', 'ugc', 'sponsored']);
@@ -24,7 +27,10 @@ function text(node) {
     if (mark?.type === 'link') {
       const props = linkProps(mark.attrs);
       if (props) out = h('a', props, out);
-    } else if (MARKS[mark?.type]) out = h(MARKS[mark.type], null, out);
+    } else {
+      const tag = own(MARKS, mark?.type);
+      if (tag) out = h(tag, null, out);
+    }
     // Unknown marks are dropped; the text stays.
   }
   return out;
@@ -61,7 +67,7 @@ function render(node) {
         : null;
     default:
       // doc, known blocks, and unknown nodes (wrapper dropped, text kept).
-      return h(BLOCKS[node.type] ?? Fragment, null, ...content.map(render));
+      return h(own(BLOCKS, node.type) ?? Fragment, null, ...content.map(render));
   }
 }
 
