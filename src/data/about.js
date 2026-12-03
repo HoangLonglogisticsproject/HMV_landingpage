@@ -53,11 +53,11 @@ export const about = {
     mission: {
       label: 'Mission',
       title: 'End-to-End Supply Chain Execution',
-      text: "To build a supply chain that brings certified Vietnamese agricultural products to global markets through an end-to-end solution — sourcing quality products, controlling standards, completing export procedures and delivering to the customer's door — so our partners work with a single point of contact.",
+      text: "To build a supply chain that brings Vietnamese agricultural products to global markets through an end-to-end solution — sourcing quality products, controlling standards, completing export procedures and delivering to the customer's door — so our partners work with a single point of contact.",
       highlights: [
         {
           title: 'Quality Product Sourcing',
-          text: 'Vetted farms meeting export standards',
+          text: 'Products selected to the quality requirements of each market',
         },
         {
           title: 'Defined Quality Requirements',
@@ -112,7 +112,7 @@ export const about = {
           name: 'Nguyen Thanh Van',
           role: 'Founder & CEO',
           badge: '30 Years Experience',
-          bio: '30 years in customs — deep knowledge of procedures, tariffs and rules of origin, ensuring compliant clearance with minimal risk.',
+          bio: '30 years in customs — deep knowledge of procedures, tariffs and rules of origin, supporting compliant customs clearance and reducing avoidable risks.',
           specialties: [
             'Customs Clearance',
             'Tariff Classification',
@@ -138,9 +138,9 @@ export const about = {
           badge: '16 Years Experience',
           bio: '16 years of experience in logistics and supply chain management.',
           specialties: [
-            'IATA Certified',
-            'IMDG Dangerous Goods',
-            'Pharma Cargo Handling',
+            'International Logistics',
+            'Supply Chain Coordination',
+            'Logistics Planning',
             'Multimodal Logistics',
           ],
         },
@@ -203,11 +203,11 @@ export const about = {
     mission: {
       label: 'Sứ mệnh',
       title: 'Giải Pháp Trọn Gói End-to-End',
-      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam đạt chuẩn vươn ra thị trường toàn cầu thông qua giải pháp trọn gói end-to-end: tìm kiếm nguồn hàng chất lượng, kiểm soát tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và vận chuyển đến tận cửa khách hàng — để đối tác chỉ cần làm việc với một đầu mối duy nhất (Single Point of Contact).',
+      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu thông qua giải pháp trọn gói end-to-end: tìm kiếm nguồn hàng chất lượng, kiểm soát tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và vận chuyển đến tận cửa khách hàng — để đối tác chỉ cần làm việc với một đầu mối duy nhất (Single Point of Contact).',
       highlights: [
         {
           title: 'Tìm kiếm nguồn hàng chất lượng',
-          text: 'Nông sản chọn lọc đạt chuẩn GlobalGAP',
+          text: 'Nông sản chọn lọc theo yêu cầu chất lượng của thị trường',
         },
         {
           title: 'Yêu cầu chất lượng rõ ràng',
@@ -288,9 +288,9 @@ export const about = {
           badge: '16 Năm Kinh Nghiệm',
           bio: '16 năm kinh nghiệm trong lĩnh vực logistics và quản trị chuỗi cung ứng.',
           specialties: [
-            'IATA Certified',
-            'IMDG Dangerous Goods',
-            'Pharma Cargo Handling',
+            'Logistics quốc tế',
+            'Điều phối chuỗi cung ứng',
+            'Hoạch định logistics',
             'Multimodal Logistics',
           ],
         },
