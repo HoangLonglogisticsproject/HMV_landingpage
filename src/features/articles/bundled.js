@@ -50,6 +50,42 @@ function toNode([tag, c]) {
 /** Bundled copy blocks (['p' | 'h2', text], ['ul' | 'ol', [[bold, text] | text]] or ['market']) as a Tiptap document for RichText. */
 export const toDoc = blocks => ({ type: 'doc', content: blocks.map(toNode) });
 
+// A list item that opens with a **bold lead**: [lead, text]; otherwise the text.
+function markdownItem(item) {
+  const end = item.startsWith('**') ? item.indexOf('**', 2) : -1;
+  return end > 2 ? [item.slice(2, end), item.slice(end + 2).trim()] : item;
+}
+const ORDERED = /^\d{1,2}\. /;
+function markdownBlock(lines) {
+  const [first] = lines;
+  if (first.startsWith('## ')) return ['h2', first.slice(3)];
+  if (first.startsWith('- ')) return ['ul', lines.map(line => markdownItem(line.slice(2)))];
+  if (ORDERED.test(first)) return ['ol', lines.map(line => markdownItem(line.replace(ORDERED, '')))];
+  return ['p', lines.join(' ')];
+}
+
+/**
+ * A body written as Markdown text (data/commercialIntelligenceArticles.js) as the blocks of `toDoc`: blocks are separated by
+ * a blank line; "## " is a heading, lines of "1. " or "- " a numbered or bullet list whose items may open with a **bold
+ * lead**, anything else a paragraph; inline links stay `[text](path)`. Only the forms the bundled articles use.
+ */
+export function fromMarkdown(text) {
+  const blocks = [];
+  let lines = [];
+  for (const line of [...text.split('\n').map(l => l.trim()), '']) {
+    if (line) {
+      lines.push(line);
+    } else if (lines.length) {
+      blocks.push(markdownBlock(lines));
+      lines = [];
+    }
+  }
+  return blocks;
+}
+
+// An article body: blocks, or Markdown text.
+const blocksOf = body => (typeof body === 'string' ? fromMarkdown(body) : body);
+
 function staticView(a, lang) {
   const image = IMAGES[a.image];
   return {
@@ -68,7 +104,7 @@ function staticView(a, lang) {
     image: image?.src ? { src: image.src, width: image.width, height: image.height, alt: a.alt[lang], position: a.imagePosition, illustration: a.illustration === true } : null,
     // An article without an image may have an editorial cover: an original SVG graphic with a short title (EditorialCover).
     cover: a.cover ? { kind: a.cover.kind, title: a.cover.title[lang] } : null,
-    content: toDoc(a.body[lang]),
+    content: toDoc(blocksOf(a.body[lang])),
     cta: a.cta[lang],
     product: a.product,
     // The analytics source of the article's HMV Trade Desk call to action, where it has one (ArticleView).

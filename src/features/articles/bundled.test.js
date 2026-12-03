@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { toDoc } from './bundled.js';
+import { fromMarkdown, toDoc } from './bundled.js';
 
 const inline = text => toDoc([['p', text]]).content[0].content;
 const link = (text, href) => ({ type: 'text', text, marks: [{ type: 'link', attrs: { href } }] });
@@ -19,4 +19,26 @@ test('bundled copy: an ordered list, and list items that are plain text or a bol
   assert.deepEqual(ol.content[0].content[0].content, [{ type: 'text', text: 'one ' }, link('x', '/x')]);
   assert.deepEqual(ol.content[1].content[0].content, [{ type: 'text', text: 'Two:', marks: [{ type: 'bold' }] }, { type: 'text', text: ' text' }]);
   assert.deepEqual(ul.content[0].content[0].content, [{ type: 'text', text: 'plain' }]);
+});
+
+test('bundled copy written as Markdown text: headings, paragraphs over several lines, lists with bold leads, links kept', () => {
+  const text = `
+    First line
+    continues [here](/x).
+
+    ## A heading
+
+    1. **Lead:** with [a link](/y).
+    2. Plain item.
+
+    - **Lead** text
+    - **unclosed bold
+  `;
+  assert.deepEqual(fromMarkdown(text), [
+    ['p', 'First line continues [here](/x).'],
+    ['h2', 'A heading'],
+    ['ol', [['Lead:', 'with [a link](/y).'], 'Plain item.']],
+    ['ul', [['Lead', 'text'], '**unclosed bold']],
+  ]);
+  assert.deepEqual(fromMarkdown(''), []);
 });

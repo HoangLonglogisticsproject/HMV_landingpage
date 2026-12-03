@@ -156,9 +156,8 @@ const fobCifVi = [
     'Kiểm tra phạm vi bảo hiểm, hồ sơ và các chi phí có điều kiện.',
     'Thống nhất phương thức thanh toán và cách xử lý trường hợp lô hàng không đáp ứng điều khoản hợp đồng.',
   ]),
-  para('Cần so sánh trọn gói các đề xuất? Xem [vì sao nhà cung cấp có giá thấp nhất chưa chắc là lựa chọn tốt nhất](/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san).'),
   para(`HMV Global tiếp nhận yêu cầu thu mua dựa trên sản phẩm, thị trường đích và sản lượng trước khi trao đổi đề xuất thương mại. Người mua có thể tìm hiểu [sắn lát khô](${CASSAVA.vi}), [chanh dây](${PASSION.vi}) hoặc gửi yêu cầu thu mua qua [trang Liên hệ](/vi/contact). Thông số, nguồn cung, giá và điều kiện giao hàng được xác nhận theo từng giao dịch.`),
-  para(`Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá.`),
+  para(`Xem thêm [phí DEM, DET và Storage](${CHARGES.vi}) để kiểm tra những chi phí giao nhận có thể nằm ngoài phạm vi báo giá, và [vì sao nhà cung cấp có giá thấp nhất chưa chắc là lựa chọn tốt nhất](/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san) khi cần so sánh trọn gói các đề xuất.`),
   heading('Nguồn tham khảo'),
   para(`[ICC — Incoterms® 2020: tổng quan](${ICC_OVERVIEW}); [ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — các quy tắc Incoterms](${ICC_RULES}). Bài viết giải thích tổng quan bằng lời của HMV, không thay thế bộ quy tắc chính thức hoặc hợp đồng mua bán của doanh nghiệp.`),
 ];
@@ -184,9 +183,8 @@ const fobCifEn = [
     'Review insurance scope, required documentation and conditional charges.',
     'Agree payment arrangements and contractual treatment of non-conforming lots.',
   ]],
-  ['p', 'Comparing complete offers? Read [why the lowest supplier quotation is not always the best procurement decision](/blog/comparing-agricultural-supplier-quotations).'],
   ['p', `HMV Global starts with the buyer's product, destination and volume requirements before discussing a supply proposal. Explore [dried cassava chips](${CASSAVA.en}), [passion fruit](${PASSION.en}), or send a sourcing inquiry through the [HMV Contact page](/contact). Specifications, availability, price and delivery commitments are confirmed for the individual transaction.`],
-  ['p', `For possible charges outside the initial quotation, read the guide to [demurrage, detention and storage](${CHARGES.en}).`],
+  ['p', `For possible charges outside the initial quotation, read the guide to [demurrage, detention and storage](${CHARGES.en}); to compare complete offers, read [why the lowest supplier quotation is not always the best procurement decision](/blog/comparing-agricultural-supplier-quotations).`],
   ['h2', 'References'],
   ['p', `[ICC — Incoterms® 2020 overview](${ICC_OVERVIEW}); [ICC — Incoterms 2020 Q&A](${ICC_QA}); [ICC — Incoterms rules](${ICC_RULES}). This educational summary, in HMV's own words, is not a substitute for the official rules or the parties' sales contract.`],
 ];
