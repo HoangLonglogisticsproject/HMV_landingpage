@@ -89,7 +89,9 @@ for (const p of PAGES) {
     const video = page.locator(`${SECTION} .aspect-video`);
     const box = () => video.boundingBox();
     const before = await box();
-    expect(Math.abs(before.width / before.height - 16 / 9)).toBeLessThan(0.01);
+    // 16:9, except that it is never under 200 px tall (YouTube's minimum for a player's viewport): then the picture is letterboxed.
+    expect(before.height).toBeGreaterThanOrEqual(200);
+    if (before.width >= 356) expect(Math.abs(before.width / before.height - 16 / 9)).toBeLessThan(0.01);
     await frame.click();
     const player = page.locator(`${SECTION} iframe`);
     await expect(player).toHaveCount(1);
@@ -108,8 +110,48 @@ for (const p of PAGES) {
     // The frame did not move or change shape, and the page did not shift.
     const after = await box();
     for (const key of ['x', 'y', 'width', 'height']) expect(Math.abs(after[key] - before[key]), key).toBeLessThanOrEqual(0.5);
-    expect(Math.abs(await player.evaluate(el => el.getBoundingClientRect().width / el.getBoundingClientRect().height) - 16 / 9)).toBeLessThan(0.01);
+    const playerBox = await player.boundingBox();
+    expect(playerBox.height).toBeGreaterThanOrEqual(200);
+    if (playerBox.width >= 356) expect(Math.abs(playerBox.width / playerBox.height - 16 / 9)).toBeLessThan(0.01);
     expect(await page.evaluate(() => window.__shift)).toBe(0);
+  });
+
+  // YouTube documents 200 x 200 px as the least an embedded player's viewport may be (developers.google.com/youtube/player_parameters).
+  // The frame stays 16:9 where it can; on a narrower phone it is 200 px high and the picture, poster and player alike, is
+  // letterboxed. Poster and player are the same box, inside the card, and nothing shifts when one replaces the other.
+  test(`${p.path}: the player is never under 200 x 200 px, is the poster's own box, stays in the card and shifts nothing`, async ({ page }) => {
+    await stubYoutube(page);
+    for (const width of [320, 360, 375, 390, 412, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(p.path);
+      const frame = page.locator(FRAME);
+      await frame.scrollIntoViewIfNeeded();
+      await page.evaluate(() => {
+        window.__shift = 0;
+        new PerformanceObserver(list => {
+          for (const e of list.getEntries()) if (!e.hadRecentInput && e.sources?.some(s => s.node?.closest?.('#supply-evidence'))) window.__shift += e.value;
+        }).observe({ type: 'layout-shift' });
+      });
+      const box = page.locator(`${SECTION} .aspect-video`);
+      const before = await box.boundingBox();
+      const posterFit = await frame.locator('img').evaluate(img => getComputedStyle(img).objectFit);
+      await frame.click();
+      const player = page.locator(`${SECTION} iframe`);
+      await expect(player).toHaveCount(1);
+      const iframe = await player.boundingBox();
+      const where = `${width}px: frame ${Math.round(before.width)}x${Math.round(before.height)}, iframe ${Math.round(iframe.width)}x${Math.round(iframe.height)}`;
+      expect(iframe.width, where).toBeGreaterThanOrEqual(200);
+      expect(iframe.height, where).toBeGreaterThanOrEqual(200);
+      for (const key of ['x', 'y', 'width', 'height']) expect(Math.abs(iframe[key] - before[key]), `${where} ${key}`).toBeLessThanOrEqual(0.5);
+      // Never wider than the card nor than the viewport, and no sideways scroll.
+      const fit = await box.evaluate(el => ({ frame: el.getBoundingClientRect().width, card: el.parentElement.getBoundingClientRect().width, page: document.documentElement.scrollWidth }));
+      expect(fit.frame, where).toBeLessThanOrEqual(fit.card + 0.5);
+      expect(fit.page, where).toBeLessThanOrEqual(width);
+      // 16:9 where the width allows it (a 200 px floor starts under 356 px of width); the poster shows its whole picture.
+      if (before.width >= 356) expect(Math.abs(before.width / before.height - 16 / 9), where).toBeLessThan(0.01);
+      expect(posterFit).toBe('contain');
+      expect(await page.evaluate(() => window.__shift), where).toBe(0);
+    }
   });
 
   test(`${p.path}: each chapter reloads the one player at its second`, async ({ page }) => {

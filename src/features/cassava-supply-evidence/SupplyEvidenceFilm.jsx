@@ -13,6 +13,10 @@ import styles from './SupplyEvidenceFilm.module.css';
 // and plays with its own controls, sound and fullscreen. A chapter reloads that one player at its `start` second: no IFrame
 // API, no dependency. The film is optional, the link to YouTube is always there, and everything else on the page works
 // without it (it may not load at all where YouTube is not reachable).
+// The frame is 16:9 but never under 200 px tall, the least YouTube's player parameters document for an embedded viewport
+// (200 x 200): on a phone narrower than 356 px the frame is 200 px high and the player, like the poster (`object-contain`),
+// letterboxes the unchanged 16:9 picture on black, so nothing is cropped or stretched and the swap changes nothing. (`w-full
+// min-w-0`: an aspect-ratio box would otherwise turn that minimum height into a minimum width of 356 px and overflow the card.)
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 // Allowed by the page for the embed: what YouTube's own embed code asks for, without sensors.
@@ -42,7 +46,7 @@ export function SupplyEvidenceFilm({ film: c }) {
   return (
     <div className="@container flex flex-col gap-3">
       <div className="grid overflow-hidden rounded-2xl bg-navy text-white shadow-[0_24px_48px_-28px_rgb(0_29_89/0.75)] @3xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <div className="relative aspect-video bg-navy-dark @3xl:self-center">
+        <div className="relative aspect-video min-h-[200px] w-full min-w-0 bg-black @3xl:self-center">
           {playing ? (
             <iframe
               key={playing.run}
@@ -64,7 +68,7 @@ export function SupplyEvidenceFilm({ film: c }) {
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="absolute inset-0 size-full object-cover"
+                className="absolute inset-0 size-full object-contain"
               />
               <span className="absolute top-1/2 left-1/2 grid size-[72px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-navy/85 text-white ring-2 ring-white/85 transition-transform group-hover:scale-105 group-focus-visible:scale-105">
                 <Play size={28} className="ml-1 fill-current" aria-hidden="true" />

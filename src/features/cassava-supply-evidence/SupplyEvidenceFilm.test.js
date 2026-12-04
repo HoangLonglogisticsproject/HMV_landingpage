@@ -112,6 +112,20 @@ test('the player speaks the page\'s language, and only the Chinese page adds the
   }
 });
 
+// YouTube documents 200 x 200 px as the least an embedded player's viewport may be (developers.google.com/youtube/player_parameters).
+// jsdom lays nothing out: the classes are what is checked here; the sizes themselves are measured in a browser (tests/next/supply-evidence-film.spec.js).
+test('the frame is 16:9 but never under 200 px tall, and the poster and the player are letterboxed in it, never cropped or stretched', async () => {
+  await render('en');
+  const frame = poster().parentElement;
+  for (const name of ['aspect-video', 'min-h-[200px]', 'w-full', 'min-w-0', 'bg-black']) assert.ok(frame.classList.contains(name), name);
+  assert.ok(poster().querySelector('img').classList.contains('object-contain'), 'the poster keeps its whole picture');
+  await act(() => poster().click());
+  const [player] = iframes();
+  assert.equal(player.parentElement, frame, 'the player takes the place of the poster, in the same frame');
+  assert.ok(player.classList.contains('size-full') && player.classList.contains('absolute'), 'it fills the frame');
+  assert.ok(!player.hasAttribute('width') && !player.hasAttribute('height'), 'no fixed size of its own');
+});
+
 test('every control is a native button or link a keyboard reaches, at least as tall as a finger', async () => {
   await render('en');
   const controls = [...container.querySelectorAll('button, a')];
