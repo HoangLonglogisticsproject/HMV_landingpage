@@ -25,7 +25,9 @@ import {
   Workflow,
 } from 'lucide-react';
 import { cassavaEvidence } from '@/data/cassavaEvidence';
+import { filmFor } from '@/data/cassavaFilm';
 import { SupplyEvidenceGallery } from '@/features/cassava-supply-evidence/SupplyEvidence';
+import { SupplyEvidenceFilm } from '@/features/cassava-supply-evidence/SupplyEvidenceFilm';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
@@ -286,11 +288,12 @@ function WhyHmv({ content }) {
   );
 }
 
-/** HMV's photographs (data/cassavaEvidence.js), each opening larger. */
+/** HMV's film (click to play) and photographs (data/cassavaEvidence.js), each photograph opening larger. */
 function Evidence({ evidence, lang }) {
   const copy = evidence.copy[lang];
   return (
     <Section id="supply-evidence" title={copy.title} text={copy.text}>
+      <SupplyEvidenceFilm film={filmFor(evidence.film, lang)} />
       <SupplyEvidenceGallery evidence={evidence} lang={lang} />
       <p className="text-xs text-ink-muted">{copy.note}</p>
     </Section>

@@ -146,12 +146,15 @@ test('header: the real HMV logo, the section links, and this page in English, Vi
   expect(html).not.toContain('pf-grid');
 });
 
+// The one external link: HMV's film on YouTube (the supply-evidence section's fallback link), opened in a new window.
+const FILM_WATCH = 'https://www.youtube.com/watch?v=oZl03QiNxLE';
 test('every link works: section anchors exist on the page, every other link answers 200; only the existing /ko URLs', async ({ request }) => {
   const html = await get(request);
   const hrefs = [...new Set(tags(html, 'a').map(a => a.href))];
   expect(hrefs.length).toBeGreaterThan(5);
   for (const href of hrefs) {
     if (href.startsWith('#')) expect(html, href).toContain(`id="${href.slice(1)}"`);
+    else if (href === FILM_WATCH) continue;
     else {
       expect(href, href).toMatch(/^\/(?!\/)/);
       // This page, its three guides and the Korean market page (its market teaser), the only Korean pages.

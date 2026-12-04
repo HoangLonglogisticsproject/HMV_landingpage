@@ -124,15 +124,17 @@ test('header: the real HMV logo, the section links, and this page in English, Vi
 
 // Its /zh-cn links: this page, and its guides (data/cassavaChinaGuides.js).
 const ZH_URLS = [PATH, ...ZH_CASSAVA_GUIDES.map(slug => `${PATH}/${slug}`)];
-// The one external link: the market module's original source, opened in a new window.
+// The external links: the market module's original source, and HMV's film on YouTube (the supply-evidence section's
+// fallback link), each opened in a new window.
 const MOIT_SOURCE = chinaChipImports.sources.moit.url;
+const FILM_WATCH = 'https://www.youtube.com/watch?v=oZl03QiNxLE';
 test('every link works: section anchors exist on the page, every other link answers 200; no other /zh-cn URL', async ({ request }) => {
   const html = await get(request);
   const hrefs = [...new Set(tags(html, 'a').map(a => a.href))];
   expect(hrefs.length).toBeGreaterThan(5);
   for (const href of hrefs) {
     if (href.startsWith('#')) expect(html, href).toContain(`id="${href.slice(1)}"`);
-    else if (href === MOIT_SOURCE) continue;
+    else if (href === MOIT_SOURCE || href === FILM_WATCH) continue;
     else {
       expect(href, href).toMatch(/^\/(?!\/)/);
       if (href.startsWith('/zh-cn')) expect(ZH_URLS).toContain(href);

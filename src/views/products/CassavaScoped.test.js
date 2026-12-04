@@ -174,8 +174,10 @@ for (const { name, View, c, lang } of PROCUREMENT) {
     const section = container.querySelector('section#supply-evidence');
     assert.equal(section.previousElementSibling.id, 'why-hmv');
     assert.equal(section.nextElementSibling.id, 'quality');
+    // The film's local poster first (decorative: its button names it), then the photographs; everything lazy, nothing from YouTube.
     const images = [...section.querySelectorAll('img')].map(i => [i.getAttribute('src'), i.alt, i.getAttribute('loading')]);
-    assert.deepEqual(images, cassavaEvidence.photos.map(p => [p.src, p.alt[lang], 'lazy']));
+    assert.deepEqual(images, [[cassavaEvidence.film.poster.src, '', 'lazy'], ...cassavaEvidence.photos.map(p => [p.src, p.alt[lang], 'lazy'])]);
+    assert.equal(section.querySelector('iframe'), null, 'no player until the buyer asks for the film');
     assert.deepEqual(texts('#supply-evidence figcaption'), cassavaEvidence.photos.map(p => p.caption[lang]));
     const frames = section.querySelectorAll('button.supply-evidence-frame');
     assert.equal(frames.length, 3);
