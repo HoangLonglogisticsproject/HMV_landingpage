@@ -1,0 +1,14 @@
+/* The film's heading sits under the legacy stylesheet's unlayered element rules (styles/hmv/00-legacy-foundation.css: the
+   weight of h1-h3 and the size and line height of h3), which outrank every Tailwind utility on a heading; this class outranks
+   them by specificity and hands the three properties back to the layered styles (`revert-layer`), the same device as
+   views/products/CassavaProcurement.module.css. `* { letter-spacing: 0 }` is unlayered too, so the eyebrow's tracking is set
+   here. Delete these rules with the legacy ones they answer (docs/architecture/CSS_ARCHITECTURE.md). */
+.heading {
+  font-size: revert-layer;
+  line-height: revert-layer;
+  font-weight: revert-layer;
+}
+
+.eyebrow {
+  letter-spacing: 0.1em;
+}

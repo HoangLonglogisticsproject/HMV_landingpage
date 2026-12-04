@@ -22,7 +22,8 @@ test('layout from 1440 to 375 px: no overflow, two columns then one, no shift as
           if (e.sources?.some(s => s.node?.closest?.('#supply-evidence'))) shifts.push(e.value);
         })).observe({ type: 'layout-shift' });
       });
-      const images = page.locator('#supply-evidence img');
+      // The photographs (the film's poster above them has its own checks: supply-evidence-film.spec.js).
+      const images = page.locator('#supply-evidence .supply-evidence-frame img');
       await page.locator('#supply-evidence').scrollIntoViewIfNeeded();
       await expect.poll(() => images.evaluateAll(els => els.every(i => i.complete && i.naturalWidth > 0)), where).toBe(true);
       const boxes = await images.evaluateAll(els => els.map(i => i.getBoundingClientRect().toJSON()));

@@ -60,8 +60,11 @@ test('EN, VI and Chinese cassava pages: the same photographs, with their languag
     const evidence = html.slice(start, quality);
     // The heading carries its id, for the section's aria-labelledby.
     expect([...evidence.matchAll(/<h2\b[^>]*>(.*?)<\/h2>/g)].map(m => m[1]), lang).toEqual([COPY[lang].title.replace("'", '&#x27;')]);
-    const images = tags(evidence, 'img');
-    expect(images.map(i => i.alt), lang).toEqual(COPY[lang].alt);
+    // The film's local poster first (decorative: its button names it), then the three photographs.
+    const [poster, ...photos] = tags(evidence, 'img');
+    expect([poster.alt, poster.src.includes('cassava-supply-evidence-poster') || decodeURIComponent(poster.src).includes('cassava-supply-evidence-poster')], lang).toEqual(['', true]);
+    const images = [poster, ...photos];
+    expect(photos.map(i => i.alt), lang).toEqual(COPY[lang].alt);
     expect([...evidence.matchAll(/<figcaption\b[^>]*>(.*?)<\/figcaption>/g)].map(m => m[1]), lang).toEqual(COPY[lang].captions);
     // Each photograph is the button that opens it larger (components/common/Lightbox ZoomTrigger).
     const frames = tags(evidence, 'button').filter(b => b.class?.split(' ').includes('supply-evidence-frame'));
@@ -73,7 +76,7 @@ test('EN, VI and Chinese cassava pages: the same photographs, with their languag
       expect(img.fetchpriority, img.alt).toBeUndefined();
       expect(img.sizes, img.alt).toMatch(/^\(max-width: \d+px\) calc\(100vw - \d+px\)/);
     }
-    files[lang] = images.map(i => asset(i.src));
+    files[lang] = photos.map(i => asset(i.src));
     // No preload of an evidence photograph.
     expect(tags(html, 'link').filter(l => l.rel === 'preload' && /cassava-(bulk|container)|dried-cassava/.test(l.imagesrcset ?? l.href ?? ''))).toEqual([]);
   }
