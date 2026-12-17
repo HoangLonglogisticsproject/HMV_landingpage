@@ -2,11 +2,28 @@
 
 The site is one Next.js app; every test targets it. (The retired Vite frontend had its own Playwright suites; what they asserted that the Next.js suites did not is ported, see "Coverage of the retired suites".)
 
+## Layout
+
+Every test lives here; `src/` and `scripts/` hold production code only (`scripts/check-boundaries.js` refuses a `*.test.*` file or a `fixtures/` folder there, since Vitest collects only this folder).
+
+```
+tests/
+  unit/         Vitest unit tests, mirroring src/ (tests/unit/features/trade-desk/TradeDesk.test.js tests src/features/trade-desk/TradeDesk.jsx)
+  scripts/      Vitest tests of the repository scripts (scripts/check-*.js, build-for-e2e.mjs, the npm scripts)
+  support/      unit-test doubles: TestRouter.jsx, image.jsx, cmsTransport.js
+  fixtures/     unit-test data: articles/cms-article.json (a real CMS article), route-assessment/assessment.js
+  next/         Playwright E2E of the site
+  next-cms/     Playwright E2E with the CMS on, and its mock CMS
+  next-visual/  Playwright visual baselines (Linux only)
+```
+
+A unit test imports the code under test with `@/…` (the same alias as the app) and a double or a fixture by a relative path.
+
 ## Test stack
 
 | Layer | Tool | Command |
 |---|---|---|
-| Unit (inquiry/RFQ logic, CMS mappers, rich-text renderer, views, the Trade Desk, the Next.js adapters, the repository scripts) | Vitest (Node; jsdom for React), `vitest.config.js` | `npm test`, `npm run test:coverage` |
+| Unit (inquiry/RFQ logic, CMS mappers, rich-text renderer, views, the Trade Desk, the Next.js adapters: `tests/unit/`; the repository scripts: `tests/scripts/`) | Vitest (Node; jsdom for React), `vitest.config.js` | `npm test`, `npm run test:coverage` |
 | E2E of the site, desktop and phone (`tests/next/`) | Playwright (Chromium), `playwright.next.config.js` (the default configuration) | `npm run test:e2e` |
 | E2E with the CMS on, against a mock CMS (`tests/next-cms/`), then the stale-on-error suite | Playwright | `npm run test:e2e:cms` |
 | Visual baselines (`tests/next-visual/`), Linux only | Playwright in the pinned image | `npm run test:visual`; CI job `visual` |
@@ -24,9 +41,9 @@ npm run test:e2e:cms         # rebuilds .next with CMS_CONTENT=true against a mo
 
 `npm run test:e2e:cms` replaces `.next`, so run it last. Against a hosted preview: `PLAYWRIGHT_BASE_URL=<preview URL>` (plus `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected deployment); these are preview acceptance tests and refuse to run against the production domain. `*.local-build.spec.js` files read this machine's build and are not collected against a preview. `*.desktop.spec.js` runs in the desktop project (1280×720) only, `*.mobile.spec.js` in the phone project (375×667) only, the rest in both.
 
-### Unit-test doubles (`src/test/`, `vitest.config.js`)
+### Unit-test doubles (`tests/support/`, `vitest.config.js`)
 
-The three ports shared views import resolve to their Next.js implementations; two stand-ins are explicit: `src/test/image.jsx` is `next/image` with the optimizer switched off (the app's `/_next/image` endpoint does not exist in a unit test; the optimizer is checked in the browser by `tests/next/images.desktop.spec.js`), and a small plugin gives static image imports the `{ src, width, height }` shape the bundler gives. `src/test/TestRouter.jsx` provides the App Router contexts so a view calling `usePathname` or `useSearchParams` renders at a given URL, and `src/test/cmsTransport.js` is the transport of the CMS mapper tests (the production one is server-only and exercised by `tests/next-cms/`).
+The three ports shared views import resolve to their Next.js implementations; two stand-ins are explicit: `tests/support/image.jsx` is `next/image` with the optimizer switched off (the app's `/_next/image` endpoint does not exist in a unit test; the optimizer is checked in the browser by `tests/next/images.desktop.spec.js`), and a small plugin gives static image imports the `{ src, width, height }` shape the bundler gives. `tests/support/TestRouter.jsx` provides the App Router contexts so a view calling `usePathname` or `useSearchParams` renders at a given URL, and `tests/support/cmsTransport.js` is the transport of the CMS mapper tests (the production one is server-only and exercised by `tests/next-cms/`).
 
 ### Visual baselines of the Next.js build (D-14)
 

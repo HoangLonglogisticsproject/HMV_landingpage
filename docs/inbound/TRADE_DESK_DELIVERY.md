@@ -402,7 +402,7 @@ and `consentAt`. Empty fields are left out: the Trade Desk asks no origin, so no
 origin sent explicitly must be one the product is offered from, or the inquiry is refused). The honeypot field is never
 sent: a filled honeypot is answered as accepted and not delivered.
 
-Shared test vector (asserted in this repo's `src/next/inquiry/service.test.js` and the CMS's
+Shared test vector (asserted in this repo's `tests/unit/next/inquiry/service.test.js` and the CMS's
 `backend/src/modules/trade-inquiries/trade-inquiries.spec.ts`):
 
 ```
@@ -527,7 +527,7 @@ service, including the consolidation's, is refused with a 400 on `service`; `/ap
 destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets` (production) and, outside production, the local `log` mode carry this endpoint (`logisticsAdapterFromEnv`, `src/next/inquiry/route-assessment.js`). `webhook`, `sheets+webhook` and `cms` — or any other or missing value — answer 503 and nothing is sent anywhere (fail closed): the retired n8n workflow routes by `service.id === "vietnam-cambodia-consolidation"` and would put a `general-logistics-inquiry` record into the agricultural pipeline, and the CMS contract takes commodity inquiries only. The decision reads the configured mode, not the adapter's name, because the `sheets+webhook` failover adapter is also named `sheets`. `/api/inquiry` and `/api/route-assessment` keep every mode. n8n is neither reconnected nor modified.** In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
 column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
-and the logistics Telegram channel. Tests: `src/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
+and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 
 ## Route assessments (Vietnam–Cambodia consolidation)
 

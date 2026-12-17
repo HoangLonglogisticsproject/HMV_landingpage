@@ -7,7 +7,7 @@
 | Status | Revision 4, 2026-11-08. Implemented on `feat/nextjs-foundation`, CMS rows behind `CMS_CONTENT`. Rows marked **✓** are verified by tests. |
 | Today's behavior | `vercel.json`, `src/app/App.jsx`, and live checks of `https://www.hmv-global.com` (2026-11-06) |
 | Implementation | `src/i18n/routes.js` (shared contract), `proxy.ts`, `next.config.ts` `redirects()`, Next's built-in trailing-slash redirect; data-dependent article redirects in route code (`src/next/article.tsx`); `app/tin-tuc/[slug]/route.ts` (M-56) |
-| Tests | `src/i18n/routes.test.js` (unit: every static rule, idempotence, switch links) `tests/next/next.spec.js` (HTTP: exact hop chains with `maxRedirects: 0`, Location host) and `tests/next-cms/cms.spec.js` (CMS rows, against a mock CMS) |
+| Tests | `tests/unit/i18n/routes.test.js` (unit: every static rule, idempotence, switch links) `tests/next/next.spec.js` (HTTP: exact hop chains with `maxRedirects: 0`, Location host) and `tests/next-cms/cms.spec.js` (CMS rows, against a mock CMS) |
 | Related | [SEO spec](SEO_I18N_GEO_SPEC.md) §1–§4 · [Architecture](NEXTJS_TARGET_ARCHITECTURE.md) §4.3 · [Roadmap](MIGRATION_ROADMAP.md) |
 
 ## 1. Contract
@@ -196,7 +196,7 @@ None of the 308s sends `Cache-Control`. Browsers keep permanent redirects, which
 
 ## 6. Verification
 
-1. **Unit, on every commit:** the static rules, the idempotence of every target, and switch-link construction (`src/i18n/routes.test.js`).
+1. **Unit, on every commit:** the static rules, the idempotence of every target, and switch-link construction (`tests/unit/i18n/routes.test.js`).
 2. **Preview acceptance:** `tests/next/next.spec.js` against `next start` locally and against the Next preview deployment (`PLAYWRIGHT_BASE_URL`); `tests/next-cms/cms.spec.js` for the CMS rows, locally and in CI. The config refuses production hosts. Each hop asserts status 308, exactly one raw `Location` header, the exact next URL and the same host. Rows still marked "PR" join the suite in the PR that creates their target pages.
 3. **Production acceptance, after cutover only:** a separate read-only suite against `B` (roadmap §7.2). It asserts the same chains, no noindex, and the Next.js build marker.
 4. **Completeness:** before cutover, the Search Console and Bing exports plus a crawl of today's sitemap and internal links must match the matrix.

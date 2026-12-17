@@ -217,7 +217,7 @@ const importVi = [
 // The China dried cassava chips market update (EN/VI): external trade statistics, the original sources beside the claims
 // they support, then HMV's reading of them. The figures are not written here: the share table is the `['market']`
 // block (features/cassava-market/MarketShares, data/cassavaChinaMarket.js: HS 07141020, January–September 2026); the
-// prose quotes the headline figures, which data/cassavaChinaMarket.test.js checks against that data. HMV's product is
+// prose quotes the headline figures, which tests/unit/data/cassavaChinaMarket.test.js checks against that data. HMV's product is
 // described as the owner confirmed it; the statistics do not distinguish peel status or drying method.
 const MOIT_URL = 'https://moit.gov.vn/upload/2005517/fck/files/B___n_tin_Th____tr_____ng_NLTS_s____ra_ng__y_11_11_2026_67bd0.pdf';
 const UN_URL = 'https://cambodia.un.org/sites/default/files/2026-04/Socio-economic%20Impact%20Assessment%20of%20Cambodia%E2%80%93Thailand%20Border%20Conflict%20-%20edited%20-%20reviewed%20-%20formatted.pdf';

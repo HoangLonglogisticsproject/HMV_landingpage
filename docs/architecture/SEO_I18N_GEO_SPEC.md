@@ -48,7 +48,7 @@ One pure module, shared by the Vite app (rollback compatibility), Next pages, `p
 
 Internal links keep the English key path (`<Link to="/about">`). The Next `Link` adapter localizes it for the page's locale, so Vietnamese pages link only to Vietnamese URLs. A test asserts this on `/vi`. `mailto:`, `tel:` and external links pass through.
 
-Tests: `src/i18n/routes.test.js` covers round trips for every page and product, every static legacy rule, idempotence of every target, and switch links.
+Tests: `tests/unit/i18n/routes.test.js` covers round trips for every page and product, every static legacy rule, idempotence of every target, and switch links.
 
 ## 3. Language switcher behavior
 

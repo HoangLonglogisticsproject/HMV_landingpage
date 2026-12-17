@@ -25,7 +25,7 @@ Three layers and two ports (`@/lib/navigation`, `@/lib/image`). The only allowed
 - a framework package in the wrong layer (`next`, `next/*`, `server-only` outside Next; `react-router-dom`, `react-helmet-async` outside Vite);
 - shared code that reads `import.meta.env` or `process.env`, or calls `fetch`. Configuration and I/O belong to adapters, which pass data or a transport in.
 
-`scripts/check-boundaries.test.js` (part of `npm test`) pins these rules: every allowed direction passes and every forbidden one fails, for each import form in use (alias `@/`, relative with and without extension, re-export, `export *`, side-effect import, dynamic `import()`, `import type`, multi-line import), plus framework packages, `fetch` and environment reads.
+`tests/scripts/check-boundaries.test.js` (part of `npm test`) pins these rules: every allowed direction passes and every forbidden one fails, for each import form in use (alias `@/`, relative with and without extension, re-export, `export *`, side-effect import, dynamic `import()`, `import type`, multi-line import), plus framework packages, `fetch` and environment reads.
 
 | Layer | Files (the checker's list is authoritative) | May import |
 |---|---|---|
@@ -558,7 +558,7 @@ No new P0. Dependency graph: new Next modules `src/next/content.ts` (imports the
 | R4-1 | P1 | The article mapper imported `isSafeSrc` from the React renderer (`RichText.js`), so mappers depended on React | URL checks moved to `src/lib/safeUrl.js`, used by both |
 | R4-2 | P1 | The lock file written by npm on Windows lacked two optional dependencies, so `npm ci` failed on Linux (found by CI; would have broken `sonarqube.yml` on `main`) | Lock fixed and verified on Linux; `docs/architecture.md` says to regenerate it on Linux |
 | R4-3 | P1 | `strict` was off; turning it on found a possibly undefined product in both product routes | `strict: true`; `notFound()` narrowing |
-| R4-4 | P1 | The layer checker was untested | `scripts/check-boundaries.test.js` |
+| R4-4 | P1 | The layer checker was untested | `tests/scripts/check-boundaries.test.js` |
 | R4-5 | P1 | Status numbers were copied between documents and drifted (53/53 vs 54/54; §15.1 said no workflow ran on branches) | Numbers only in §12; §15.1 and the roadmap corrected |
 | R4-6 | Upstream | Duplicate identical `Location` on the first response after an ISR redirect page regenerates (Next.js 16.4.5) | Documented in §10; recheck on upgrade and on the Vercel preview |
 | R4-7 | Upstream | Unknown article slugs show Next.js's default 404 body, rendered on the client; status and noindex are correct | D-17; a custom `not-found.tsx` is not used under two root layouts |

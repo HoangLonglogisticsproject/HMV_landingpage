@@ -25,7 +25,7 @@ Evidence is named here; the numbers are only in [architecture §12](NEXTJS_TARGE
 | Delivered | Evidence |
 |---|---|
 | `src/pages` renamed to `src/views` (F-22); `.jfif` renamed to `.jpg` (F-23) | `next build` passes; Vite unchanged |
-| Layers and the navigation port, enforced by `scripts/check-boundaries.js` in `npm run lint`; shared views and pure functions; `assetSrc`; data passed as props; CMS mappers that take a transport | Vite CSS byte-identical to `main`; Vite and CMS-mode suites as on `main` plus the new regressions; `scripts/check-boundaries.test.js`; lint as on `main` |
+| Layers and the navigation port, enforced by `scripts/check-boundaries.js` in `npm run lint`; shared views and pure functions; `assetSrc`; data passed as props; CMS mappers that take a transport | Vite CSS byte-identical to `main`; Vite and CMS-mode suites as on `main` plus the new regressions; `tests/scripts/check-boundaries.test.js`; lint as on `main` |
 | URL contract (`src/i18n/routes.js`), `proxy.ts`, collection redirects | Unit tests; Next E2E: exact chains, same host |
 | Next pages: `/`, `/about`, `/contact` and `/vi`, `/vi/about`, `/vi/contact`; server metadata, `hreflang`, canonical | Next E2E: server HTML assertions |
 | Global 404 (server-rendered, Vite parity) | Next E2E: 404 status, noindex, markup |
@@ -38,8 +38,8 @@ Evidence is named here; the numbers are only in [architecture §12](NEXTJS_TARGE
 | PR-04: products in EN and VI, `dynamicParams = false` | Unknown id or slug → server-rendered global 404 |
 | PR-05: bundled articles in EN and VI; other-locale slug → 308; Article JSON-LD on the server; back button island | Next E2E: chains, 404s, JSON-LD parses with `inLanguage` and `headline` |
 | PR-06: CMS server layer (architecture §7, §9.3): server transport, content loader, slug validation, `CMS_BLOCKED_SLUGS`, `POST /api/revalidate`, generated sitemap (moved forward from PR-07), `/tin-tuc/[slug]` (M-56), mock CMS suite; TypeScript `strict` | `tests/next-cms/` against the mock CMS; `tests/next/` for the sitemap, M-56 and the endpoint in bundled mode |
-| PR-07: `app/robots.ts`; the sitemap as a route handler with the one URL formatter (canonical, hreflang, `og:url` and sitemap are the same strings); `Organization` and `WebSite` JSON-LD with confirmed facts only (SEO spec §8 fact register); Vite's `sitemap.xml` and `robots.txt` moved to `src/app/`, unchanged, served again by `vite` (dev). Review follow-ups: stale-on-error automated, CMS dependency diagram corrected, 404 browser assertions, raw `Location` assertions | `tests/next/` (exact strings, robots, JSON-LD, one raw `Location` per hop, the 404 a visitor sees); `tests/next-cms/stale.spec.js` (2 s interval); `tests/seo-files.spec.js` (Vite); `src/views/meta.test.js` |
-| PR-07 follow-up: sitemap caching measured and pinned by tests (architecture §9.4); Article JSON-LD author rules tested; takedown runbook corrected for a failing or unreachable CMS | `tests/next/`, `tests/next-cms/` (cache states, author), `src/views/meta.test.js`, `src/features/articles/api.test.js` |
+| PR-07: `app/robots.ts`; the sitemap as a route handler with the one URL formatter (canonical, hreflang, `og:url` and sitemap are the same strings); `Organization` and `WebSite` JSON-LD with confirmed facts only (SEO spec §8 fact register); Vite's `sitemap.xml` and `robots.txt` moved to `src/app/`, unchanged, served again by `vite` (dev). Review follow-ups: stale-on-error automated, CMS dependency diagram corrected, 404 browser assertions, raw `Location` assertions | `tests/next/` (exact strings, robots, JSON-LD, one raw `Location` per hop, the 404 a visitor sees); `tests/next-cms/stale.spec.js` (2 s interval); `tests/seo-files.spec.js` (Vite); `tests/unit/views/meta.test.js` |
+| PR-07 follow-up: sitemap caching measured and pinned by tests (architecture §9.4); Article JSON-LD author rules tested; takedown runbook corrected for a failing or unreachable CMS | `tests/next/`, `tests/next-cms/` (cache states, author), `tests/unit/views/meta.test.js`, `tests/unit/features/articles/api.test.js` |
 | PR-08 (images): D-14 baselines first (`73e8c26`, CI job `visual`); image sources re-exported as WebP, sized from the measured painted size × DPR (lightboxes included), capped by the original; `next/image` through the `@/lib/image` port with `sizes` from painted widths; only the LCP image of each page eager and high priority; the header logo eager at low priority. Fonts: Google Fonts kept (D-20). Lazy chat: not done (architecture R6-9) | `tests/next-visual/` (full pages unchanged by the image work); `tests/next/images.spec.js` (ratio and resolution on every page and lightbox at DPR 2 and 3); `scripts/image-fidelity.mjs` (SSIM against the originals); Vite build compared with `main`; Lighthouse lab runs against Vite production (architecture §12) |
 
 
@@ -166,7 +166,7 @@ Without CI, the same can be run locally: `npx vercel@65.2.0 build --local-config
 
 | Layer | Files | Runs against |
 |---|---|---|
-| Unit (Vitest) | `src/**/*.test.js`, including `src/i18n/routes.test.js` | Node |
+| Unit (Vitest) | `tests/unit/**/*.test.js`, including `tests/unit/i18n/routes.test.js` | Node |
 | Vite browser E2E | `tests/*.spec.js` (`playwright.config.js`), CMS mode `tests/cms-*.spec.js` | `npm run vite:preview` (4173/4174) |
 | Rollback compatibility | `tests/rollback-compat.spec.js` | the Vite build, and later the rollback target |
 | Next E2E (preview acceptance) | `tests/next/*.spec.js` (`playwright.next.config.js`) | `next start` (4175) or a preview URL |
