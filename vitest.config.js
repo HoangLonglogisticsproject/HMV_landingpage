@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 // why `vite` stays in devDependencies (a peer of vitest). The site itself is Next.js only.
 //
 // The three ports shared components import (`@/lib/navigation`, `@/lib/image`, `@/lib/inquiry`) resolve to their Next.js
-// implementations, as in tsconfig.json `paths`, except the image port: src/test/image.jsx is `next/image` without the optimizer. Node environment by default; React component and hook tests opt into
+// implementations, as in tsconfig.json `paths`, except the image port: tests/support/image.jsx is `next/image` without the optimizer. Node environment by default; React component and hook tests opt into
 // jsdom with a `// @vitest-environment jsdom` comment.
 const src = relative => path.resolve(import.meta.dirname, 'src', relative);
 
@@ -31,19 +31,19 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@\/lib\/navigation$/, replacement: src('next/navigation.jsx') },
-      { find: /^@\/lib\/image$/, replacement: src('test/image.jsx') },
+      { find: /^@\/lib\/image$/, replacement: path.resolve(import.meta.dirname, 'tests/support/image.jsx') },
       { find: /^@\/lib\/inquiry$/, replacement: src('next/inquiry-client.js') },
       { find: '@', replacement: src('') },
     ],
   },
   test: {
-    include: ['src/**/*.test.{js,jsx}', 'scripts/**/*.test.js'],
+    include: ['tests/unit/**/*.test.{js,jsx}', 'tests/scripts/**/*.test.js'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx,ts,tsx}', 'app/**/*.{ts,tsx}'],
       // Type declarations have no runtime code, and SonarQube does not index them: an LCOV entry for one is a path
       // it cannot resolve.
-      exclude: ['**/*.d.ts', 'src/test/**'],
+      exclude: ['**/*.d.ts'],
       reporter: ['text-summary', 'lcovonly'],
     },
   },

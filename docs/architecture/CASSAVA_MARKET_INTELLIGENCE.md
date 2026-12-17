@@ -12,7 +12,7 @@ Unpeeled, sun-dried cassava chips: roots sliced with the peel retained and dried
 
 - the EN/VI article (`data/articles.js`, id `cassava-market-2026`) and the Chinese update (`data/cassavaChinaGuides.js`, `china-import-market-2026`, kind `market`), whose `['market']` block renders the share table (`features/cassava-market/MarketShares`, placed in the body by `features/articles/ArticleBody`: a real table with decorative bars on a plain 0-100% scale, fitting every width down to 320 px);
 - the compact module after the supply network of the EN, VI and Chinese pages (`marketModule()`; the Korean page keeps its own market block);
-- `src/data/cassavaChinaMarket.test.js`, which checks the figures against an independent transcription of the printed table.
+- `tests/unit/data/cassavaChinaMarket.test.js`, which checks the figures against an independent transcription of the printed table.
 
 To move to a newer period, change the data (figures, `period`, `published`, sources) and the prose figures in the three editions together; the test fails where they disagree. Never mix periods.
 

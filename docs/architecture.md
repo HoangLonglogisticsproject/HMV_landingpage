@@ -32,7 +32,11 @@ src/
   lib/                 generic helpers (cn), the CMS public-API contract and mappers (cms.js)
   styles/              index.css (Tailwind + tokens), hmv.css (imports hmv/*.css, the layout/editorial CSS; architecture/CSS_ARCHITECTURE.md)
   assets/              bundled images (assets/passion-fruit/production/ tracked; private-sources/ local only, never imported)
-  test/                doubles for the unit tests only (router context, the image port without the optimizer, a CMS transport)
+tests/                 every test, none in src/ or scripts/ (tests/README.md)
+  unit/                Vitest unit tests, mirroring src/
+  scripts/             Vitest tests of scripts/
+  support/, fixtures/  unit-test doubles (router context, the image port without the optimizer, a CMS transport) and data
+  next/, next-cms/, next-visual/  Playwright E2E, E2E with the CMS on, visual baselines
 ```
 
 ## Dependency rules
@@ -142,7 +146,7 @@ English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnames
 
 - `npm run dev` / `npm run build` / `npm run start`: Next.js on port 4175 (`next dev -p 4175`, `next build`, `next start -p 4175`). `npm run build` must pass before any commit. There are no other application commands: the Vite scripts are gone.
 - `npm run lint`: ESLint, the layer boundaries (`scripts/check-boundaries.js`), the stylesheet entry (`scripts/check-css-entry.js`) and the protected assets (`scripts/check-protected-assets.js`). `npx tsc --noEmit` is the type-check (CI runs it after the build, which writes the route types).
-- `npm test`: Vitest unit tests (co-located `*.test.js` files), configured in `vitest.config.js`: the three ports resolve to their Next.js implementations (the image port without the optimizer, `src/test/image.jsx`), static image imports have the `{ src, width, height }` shape, `src/test/TestRouter.jsx` provides the App Router contexts. `npm run test:coverage` writes `coverage/lcov.info` for SonarQube.
+- `npm test`: Vitest unit tests (`tests/unit/`, mirroring `src/`, and `tests/scripts/`; a test left in `src/` or `scripts/` would never run, so `npm run lint` refuses one), configured in `vitest.config.js`: the three ports resolve to their Next.js implementations (the image port without the optimizer, `tests/support/image.jsx`), static image imports have the `{ src, width, height }` shape, `tests/support/TestRouter.jsx` provides the App Router contexts. `npm run test:coverage` writes `coverage/lcov.info` for SonarQube.
 - `npm run test:e2e`: builds (`scripts/build-for-e2e.mjs`: `next build` with the `NEXT_PUBLIC_HMV_*` commercial channels cleared, whatever the shell or an `.env.local` holds; the production build is unchanged), then the Playwright suite of the site (`tests/next/`, port 4175, desktop and phone). `npm run test:e2e:cms`: the CMS-enabled build against a mock CMS (`tests/next-cms/`), then the stale-on-error suite. `npm run test:visual`: the visual baselines (`tests/next-visual/`), Linux only: CI's `visual` job runs them in the pinned Playwright image.
 - `package-lock.json`: regenerate it on Linux (CI, or Docker `node:24.18.0`: `npm install --package-lock-only`). npm on Windows leaves out `@emnapi/core` and `@emnapi/runtime` (optional dependencies of the wasm builds of `sharp` and Tailwind's oxide), and `npm ci` on Linux then fails.
 - Deployment and rollback: Vercel builds with `vercel.json` (`framework: nextjs`, `npm run build`). To roll back, promote a previous Vercel deployment, or revert the commit on `main` (a new, fast-forward commit; never a history rewrite or a restore of a contaminated revision) and let Vercel build it. There is no second frontend to fall back to.

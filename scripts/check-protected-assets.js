@@ -1,7 +1,7 @@
 // Keeps supplier-sensitive and private media out of this public repository (AGENTS.md, "Supplier confidentiality").
 // Run by `npm run lint` over the index (what Git tracks, which includes what is staged), by `.githooks/pre-commit` before a
 // commit, and by `.githooks/pre-push` over the commits about to be pushed (`--rev <commit>`); tested by
-// check-protected-assets.test.js.
+// tests/scripts/check-protected-assets.test.js.
 //
 // A preventive control, not a review. It cannot tell whether an image is sanitized: a person has to look at every image
 // that is added (supplier names, logos, telephone numbers, e-mail and web addresses, QR codes, barcodes, labels, documents,

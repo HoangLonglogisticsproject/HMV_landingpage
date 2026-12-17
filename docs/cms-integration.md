@@ -2,7 +2,7 @@
 
 Status on 2026-10-20: EcoNews (Home "Latest Insights", `/insights`, `/blog/:slug`) and the About page (`/about`) can read the HMV CMS public API in **CMS mode**. The default build, production included, still renders the bundled copy in `src/data/articles.js` and `src/data/about.js`. Enabling CMS mode in production is blocked on the items under [Before enabling in production](#before-enabling-in-production).
 
-Verified end to end on 2026-10-20 against a local CMS (`main` 488e05d, real PostgreSQL): `[TEST]` articles were created, approved, published and archived through the CMS admin UI, then checked on the public API and on this site in CMS mode (listing, detail, rich text, cover and inline media, EN↔VI slugs, unpublished translation, draft, archived, empty and error states). `src/features/articles/fixtures/cms-article.json` is the real published payload from that run.
+Verified end to end on 2026-10-20 against a local CMS (`main` 488e05d, real PostgreSQL): `[TEST]` articles were created, approved, published and archived through the CMS admin UI, then checked on the public API and on this site in CMS mode (listing, detail, rich text, cover and inline media, EN↔VI slugs, unpublished translation, draft, archived, empty and error states). `tests/fixtures/articles/cms-article.json` is the real published payload from that run.
 
 Everything else (other pages, products, supply-chain stories, RFQ) is still static; see [Domain status](#domain-status).
 
@@ -38,7 +38,7 @@ The site is one Next.js app. It reads the CMS **on the server** when `CMS_CONTEN
 | CMS contract | `src/lib/cms.js`: the URL builder (`/api/v1/public/...`) and error helpers. A transport is `get(path, params)` that rejects with `{ status }`. |
 | Server transport | `src/next/cms.ts`: 300 s data cache under the tag `cms` (`CMS_REVALIDATE_SECONDS` overrides it in tests), `Cache-Control: no-cache` on requests (asks caches in front of the CMS to revalidate; purges nothing), 8 s timeout, normalized errors. |
 | Source selection, takedown list | `src/next/content.ts`: bundled or CMS, `CMS_BLOCKED_SLUGS`. |
-| API clients (mappers) | `src/features/articles/api.js`, `src/features/pages/api.js`: take the transport as their first argument and map CMS DTOs to the view shape the pages render. No `fetch`, caching or environment access (unit tests use `src/test/cmsTransport.js`). |
+| API clients (mappers) | `src/features/articles/api.js`, `src/features/pages/api.js`: take the transport as their first argument and map CMS DTOs to the view shape the pages render. No `fetch`, caching or environment access (unit tests use `tests/support/cmsTransport.js`). |
 | Cards and states | `src/features/articles/ArticleGrid.jsx` (Home shows 3, `/insights` shows up to 100: no pagination UI yet). |
 | Rich text | `src/features/articles/RichText.js` (see [Rich text](#rich-text)). |
 | Operator endpoint | `POST /api/revalidate` with `x-revalidate-secret: <REVALIDATE_SECRET>`. |

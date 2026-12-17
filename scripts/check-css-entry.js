@@ -1,6 +1,6 @@
 // The stylesheet entry (docs/architecture/CSS_ARCHITECTURE.md): src/styles/hmv.css holds comments and the imports of
 // its modules, nothing else, and imports every module in src/styles/hmv/ exactly once; the rules live in the modules.
-// Run by `npm run lint`; tested by check-css-entry.test.js.
+// Run by `npm run lint`; tested by tests/scripts/check-css-entry.test.js.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
