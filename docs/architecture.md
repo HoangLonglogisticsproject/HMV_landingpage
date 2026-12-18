@@ -52,6 +52,21 @@ Inside shared code: `views` → `features` → `components` → `lib`; `data` an
 - Inside a view or feature, use relative imports. Across modules, use `@/`.
 - There are no import cycles and no unreachable modules. Keep it that way: delete code rather than leaving it unimported.
 
+## Domains
+
+Code that belongs to one product or business line sits in a folder named after it, in each layer side by side, not in one tree per domain (a domain tree would make the shared data, such as `data/hmv.js`, imported by about 30 files, a deep import from one feature into another).
+
+- The names, spelled the same everywhere: `cassava`, `passion-fruit`, `logistics`, `articles`, `company`.
+- `views/products/<product>/`: the product's pages and their parts (`ProductView.jsx` stays at the root of `views/products/` and picks the page). `data/<domain>/`: its copy and registers. `features/<domain>/`: its functionality used by more than one page.
+- Data used by several domains stays at the root of `data/` (`hmv.js`, `productPages.js`, `productPhotos.js`, `tradeSolutions.js`, `localized.js`, `unsupportedClaims.js`). A route keeps its own folder in `views/<route>/` (`tapioca-market`, `logistics`, `consolidation`, `packaging-logistics`).
+- Today golden passion fruit follows it (`views/products/passion-fruit/`). The cassava views and features and the domain folders of `data/` are moved in their own pull requests (file names unchanged); until then the Folders tree above is what exists.
+
+Deliberately not used:
+
+- **Barrel files** (`index.js` re-exporting a module): an import through one pulls the whole module into the client bundle, and the homepage must not ship the Trade Desk's copy before the desk opens (`tests/next/trade-desk.spec.js`, "no desk code on the homepage").
+- **`types/`, `schemas/`, `config/` folders:** shared code is JavaScript (TypeScript only in the next layer and the route files), each validation lives with its feature (`validation.js`), and constants live with the code that uses them.
+- **`app/tin-tuc/[slug]` stays outside the locale groups:** it is the link format the CMS admin publishes (`/tin-tuc/<slug>`), a route handler that redirects (308) to `/vi/tin-tuc/<slug>` or `/blog/<slug>` (M-56, `architecture/URL_MIGRATION_MATRIX.md`). Moving it would break links the CMS has already published.
+
 ## Routes
 
 Each route has a route file in `app/` (English under `app/(en)`, Vietnamese under `app/(vi)/vi`) that sets the metadata and renders the view below; the Module column names the view.
@@ -88,7 +103,7 @@ English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnames
 |---|---|
 | Root layouts, `<html lang>` and fonts | `app/(en)/layout.tsx`, `app/(vi)/layout.tsx`, ... with `src/next/Document.tsx` |
 | Shared chrome (nav + footer) | `app/(en)/(site)/layout.tsx`, `app/(vi)/vi/(site)/layout.tsx` → `components/layout/SiteShell` |
-| Navigation (desktop + mobile) | `components/layout/Navigation` (~592 lines — see tech debt) |
+| Navigation (desktop + mobile) | `components/layout/Navigation` |
 | Footer | `components/layout/Footer` |
 | Language switcher | `components/layout/LanguageSwitcher` resolves the site header's languages; `components/layout/PremiumLanguageMenu` (Radix DropdownMenu) draws the menu: flag, self-name, the current language checked |
 | Inner-page layout (hero + body + CTA) | `components/layout/DetailLayout` (shared, no head tags); the route file adds the head tags (`generateMetadata`, `src/next/seo.ts`) |
@@ -137,6 +152,7 @@ English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnames
 ## Adding things
 
 - **New route:** create the shared body `views/<route>/<Name>View.jsx` and its title in `views/meta.js`; add the two route files (`app/(en)/(site)/<route>/page.tsx`, `app/(vi)/vi/(site)/<route>/page.tsx`) and the key path to `PAGES` in `i18n/routes.js`. Then update the nav/footer links; the sitemap is generated.
+- **New product:** add it to `products` in `data/hmv.js` (`id`, `en`, `vi`, `subEn`, `subVi`, `category`, and `specs`, a list of `'English / Vietnamese'` strings that `ProductView.jsx` splits on ` / `), its Vietnamese slug to `PRODUCT_SLUG_VI` in `i18n/routes.js`, the names a buyer may type for it to `PRODUCT_NAMES` in `features/trade-desk/rules.js` (so the Trade Desk recognizes it), and its photograph to `data/productPhotos.js` (the image file in `scripts/approved-assets.json`). That is the generic product page at `/products/<id>` and `/vi/san-pham/<slug>`, with no new route file; the sitemap and hreflang follow the route contract. A page of its own goes in `views/products/<id>/`, chosen in `ProductView.jsx`, with its copy in `data/<id>/` (see Domains). Buyer-segment pages: declare them in `PRODUCT_SEGMENTS`; the `[segment]` route files then pass `segment` to `ProductView` and to `productMeta`, so `ProductView.jsx` must send the product to a view that takes `segment` and `productMeta` in `views/meta.js` needs a branch returning each segment's title and description (as golden passion fruit does with `PassionFruitView` and `passionFruitMeta` from `data/passionFruitPages.js`).
 - **Inner page:** wrap the view in `<DetailLayout lang {...<name>Meta(lang)}>`; the route file sets the head tags with `pageMetadata`.
 - **Framework rules:** shared code imports links and router hooks from the port `@/lib/navigation` only, never from `next/*`; `npm run lint` enforces the layer rules (`scripts/check-boundaries.js`).
 - **New section:** if only one page uses it, put it in that page's folder. If it is business-specific and used by two or more pages, put it in `features/<name>/`. If it is generic UI, put it in `components/ui/`.
@@ -159,21 +175,12 @@ English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnames
 
 | Item | Detail |
 |---|---|
-| **Global `hmv.css` (24 modules, about 9,200 lines)** | One global stylesheet with no scoping, now split into ordered modules without changing the cascade (Phase 1, `docs/architecture/CSS_ARCHITECTURE.md`). Renaming any class silently breaks markup. It still mixes design tokens, layout utilities, component-specific rules and page-specific overrides, with duplicate selectors across modules. To be migrated to Tailwind utilities feature by feature (Phases 2 and 3 in `CSS_ARCHITECTURE.md`). |
-| **592-line `Navigation.jsx`** | Handles desktop multi-level dropdowns, mobile drawer, keyboard navigation, scroll-aware sticky behavior, and language switching all in one component. Candidate for splitting into `DesktopNav`, `MobileDrawer`, and `NavItem`. |
-
-### P2 — Medium impact
-
-| Item | Detail |
-|---|---|
-| **Duplicated lightbox patterns** | Multiple page sections implement their own photo lightbox/modal. Should be unified under a single `components/ui/Lightbox` to avoid behavior drift. |
-| **Large unoptimized image assets** | Several PNG assets exceed 1–8 MB (e.g. `hmv-macro-ocean.png` at 8 MB). These should be converted to WebP/AVIF with responsive srcset. |
-
+| **Global `hmv.css` (24 modules, about 6,000 lines)** | One global stylesheet with no scoping, now split into ordered modules without changing the cascade (Phase 1, `docs/architecture/CSS_ARCHITECTURE.md`). Renaming any class silently breaks markup. It still mixes design tokens, layout utilities, component-specific rules and page-specific overrides, with duplicate selectors across modules. To be migrated to Tailwind utilities feature by feature (Phases 2 and 3 in `CSS_ARCHITECTURE.md`). |
 ### P3 — Low urgency
 
 | Item | Detail |
 |---|---|
-| **ESLint baseline warnings (10)** | `no-unused-vars` in shadcn UI files (auto-generated `import React`), `react-refresh/only-export-components` in context/provider files. These are pre-existing and do not affect runtime behavior. |
+| **ESLint baseline warnings (4)** | `no-unused-vars` in three shadcn UI files (the generated `import React`) and `react-refresh/only-export-components` in `components/ui/button.jsx` (it also exports `buttonVariants`). Generated code; no effect at runtime. |
 
 ---
 
@@ -185,5 +192,4 @@ These are **documented observations only**. They require product/business valida
 |---|---|
 | **Inconsistent hotline numbers** | Different hotline numbers appear in different sections (Navigation, Footer, Contact page). Confirm the canonical number with the business before normalizing. |
 | **Unverified certification claims** | Pages reference certifications (e.g. ISO, export certificates). These claims have not been cross-referenced with current certificate validity. |
-| **Chat simulation** | `SupportChatWidget` replies are entirely client-side simulations. The UI does not disclose this. Consider adding "automated responses" disclosure. |
 | **Email-draft fallback** | The Contact page, the Quick RFQ, the Trade Desk and the shipment forms all submit for real; the email draft appears only after a failed send and only when an approved commercial mailbox is configured. |
