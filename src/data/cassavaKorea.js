@@ -11,7 +11,7 @@ import { cassavaKoreaGuides } from './cassavaKoreaGuides.js';
 import { cassavaDossier } from './productPages.js';
 
 const dossier = cassavaDossier('ko');
-// A card; `key` names what it is, whatever its position (views/products/cassava/parts resolves its icon by it).
+// A card; `key` names what it is, whatever its position (views/products/cassava/sections resolves its icon by it).
 const card = (title, text, key) => ({ key, title, text });
 
 export const cassavaKorea = {
