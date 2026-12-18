@@ -22,7 +22,7 @@ function EvidencePhoto({ photo: p, lang, title, sizes, className, imageClassName
 }
 
 // `sizes` of the gallery's photographs: the lead in the 1.5fr column, the others in the 1fr column, of the content
-// beside the section heading (views/products/CassavaProcurement Section) from 1024 px; one column below 640 px.
+// beside the section heading (views/products/cassava/parts Section) from 1024 px; one column below 640 px.
 const GALLERY_SIZES = [
   '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 60px) * 0.6), (max-width: 1239px) calc((100vw - 352px) * 0.6), 532px',
   '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 60px) * 0.4), (max-width: 1239px) calc((100vw - 352px) * 0.4), 356px',
@@ -32,7 +32,7 @@ const GALLERY_SIZES = [
 // the page gives the heading. The lead photograph, landscape, beside the other two stacked; each caption a label on the
 // photograph. Lazy like every image below the hero; each opens larger on click, Enter or Space (SupplyEvidencePreview),
 // the page staying server-rendered. The frames' aspect ratios fix every size, so nothing shifts while the lazy images
-// load. Used by the cassava procurement page in every language (views/products/CassavaProcurement).
+// load. Used by the cassava procurement page in every language (views/products/cassava/CassavaProcurement).
 export function SupplyEvidenceGallery({ evidence, lang }) {
   const c = evidence.copy[lang];
   return (

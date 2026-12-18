@@ -106,7 +106,7 @@ for (const lang of ['en', 'vi']) {
   }
 }
 
-// Dried cassava chips: the procurement page (views/products/CassavaProcurement) through the product route, in the site's
+// Dried cassava chips: the procurement page (views/products/cassava/CassavaProcurement) through the product route, in the site's
 // language and chrome; both calls to action open the HMV Trade Desk, and the page has no RFQ form or email draft.
 for (const lang of ['en', 'vi']) {
   test(`${lang} dried-cassava-chips: the procurement page, its heading and title; the Trade Desk, no RFQ form`, async () => {

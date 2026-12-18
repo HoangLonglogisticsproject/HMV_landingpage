@@ -10,7 +10,7 @@ import { ScopedFooter, ScopedHeader } from '@/features/scoped-chrome/ScopedChrom
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { TradeDeskHost } from '@/features/trade-desk/TradeDeskHost';
 import { cn } from '@/lib/utils';
-import { CommercialSupport } from './CassavaProcurement';
+import { CommercialSupport } from './Market';
 import { PRODUCT } from './CassavaScoped';
 import styles from './CassavaProcurement.module.css';
 

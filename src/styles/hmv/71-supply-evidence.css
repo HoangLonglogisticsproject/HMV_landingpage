@@ -1,4 +1,4 @@
-/* Supply evidence (features/cassava-supply-evidence/SupplyEvidence.jsx): the lead photograph beside two 4:3
+/* Supply evidence (features/cassava/SupplyEvidence.jsx): the lead photograph beside two 4:3
    photographs, filling their height; one column on phones. Sizes are fixed by the width and height attributes and the
    4:3 frames, so nothing shifts while the lazy images load. The quality results that follow share the background, so
    no bottom padding. */

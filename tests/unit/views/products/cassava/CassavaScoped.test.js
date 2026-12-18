@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { TestRouter } from '../../../support/TestRouter';
+import { TestRouter } from '../../../../support/TestRouter';
 import { cassavaChina } from '@/data/cassavaChina.js';
 import { cassavaEvidence } from '@/data/cassavaEvidence.js';
 import { cassavaKorea } from '@/data/cassavaKorea.js';
@@ -11,14 +11,14 @@ import { chinaChipImports } from '@/data/cassavaChinaMarket.js';
 import { products } from '@/data/hmv.js';
 import { productPages } from '@/data/productPages.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
-import { CassavaChinaView } from '@/views/products/CassavaChinaView.jsx';
-import { CassavaKoreaView } from '@/views/products/CassavaKoreaView.jsx';
+import { CassavaChinaView } from '@/views/products/cassava/CassavaChinaView.jsx';
+import { CassavaKoreaView } from '@/views/products/cassava/CassavaKoreaView.jsx';
 import { ProductView } from '@/views/products/ProductView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.setConfig({ testTimeout: 20_000 });
 
-// The two page-scoped cassava pages (views/products/CassavaScoped.jsx): the same chrome and sections, their own copy.
+// The two page-scoped cassava pages (views/products/cassava/CassavaScoped.jsx): the same chrome and sections, their own copy.
 const PAGES = [
   { name: 'Chinese', View: CassavaChinaView, c: cassavaChina, lang: 'zh', locale: 'zh-CN' },
   { name: 'Korean', View: CassavaKoreaView, c: cassavaKorea, lang: 'ko', locale: 'ko' },

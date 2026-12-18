@@ -1,5 +1,5 @@
 // The HMV Supply Evidence film, episode 01, shown above the cassava supply-evidence photographs (data/cassavaEvidence.js) by
-// SupplyEvidenceFilm (features/cassava-supply-evidence) on the cassava procurement page in every language: HMV's own
+// SupplyEvidenceFilm (features/cassava) on the cassava procurement page in every language: HMV's own
 // documentary on YouTube (the channel @HmvglobalDavid), real footage of natural sun-drying, bulk consolidation, warehouse
 // handling and the chips themselves, 47 seconds with the natural on-site sound: no narration, no subtitles, English
 // on-screen text only. It is optional: the page never needs it to read the product or to contact HMV, and the scenes make no

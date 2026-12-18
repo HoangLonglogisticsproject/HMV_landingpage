@@ -1,4 +1,4 @@
-/* Page-scoped cassava pages (views/products/CassavaScoped.jsx): Simplified Chinese (CassavaChinaView) and Korean
+/* Page-scoped cassava pages (views/products/cassava/CassavaScoped.jsx): Simplified Chinese (CassavaChinaView) and Korean
    (CassavaKoreaView). Poppins and Plus Jakarta Sans have no CJK or Hangul glyphs: that text takes the system fonts,
    not a CJK web font (megabytes, LCP), and Latin text keeps the brand fonts. */
 :root:lang(zh-CN) {

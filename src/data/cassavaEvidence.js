@@ -1,5 +1,5 @@
 // The cassava supply evidence: photographs HMV supplied of the product, bulk stock and container loading, shown by
-// SupplyEvidenceGallery (features/cassava-supply-evidence) on the cassava procurement page, EN/VI, Chinese and
+// SupplyEvidenceGallery (features/cassava) on the cassava procurement page, EN/VI, Chinese and
 // Korean, under the HMV Supply Evidence film (`film`, data/cassavaFilm.js). Another language adds its copy, captions and
 // alt text here; the photographs stay the same.
 // They show physical product and activity in HMV's supply network, nothing more: no location, facility ownership,

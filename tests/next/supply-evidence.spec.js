@@ -4,7 +4,7 @@ import { tags } from './html.js';
 
 /**
  * The cassava supply evidence (data/cassavaEvidence.js) in the server HTML of the EN, VI and Chinese cassava pages,
- * the procurement page in each (views/products/CassavaProcurement): the same photographs, each language's copy, alt
+ * the procurement page in each (views/products/cassava/CassavaProcurement): the same photographs, each language's copy, alt
  * text and captions, between why HMV and the quality results, lazy and sized. The copy is written out here: these are the exact strings the pages must serve.
  */
 const PAGES = { en: '/products/dried-cassava-chips', vi: '/vi/san-pham/san-lat-kho', zh: '/zh-cn/cassava-chips' };
@@ -95,7 +95,7 @@ test('no other page shows the supply evidence or its photographs', async ({ requ
   }
 });
 
-// The lightbox (features/cassava-supply-evidence/SupplyEvidencePreview): the production file whole, never an original.
+// The lightbox (features/cassava/SupplyEvidencePreview): the production file whole, never an original.
 test('each photograph opens larger, the same optimized file with its caption, and closes by Escape, button or backdrop', async ({ page }) => {
   const requests = [];
   page.on('request', r => requests.push(r.url()));

@@ -1,7 +1,7 @@
 // The Korean tapioca chips page (/ko/tapioca-chips), the page-scoped ko version of the dried cassava chips page
 // (i18n/routes.js PAGE_LOCALES): written for manufacturers first, in this order (distilled alcohol and ethanol, feed,
 // starch), then importers and large-volume wholesale buyers. 타피오카 칩 is the Korean industry term for dried cassava
-// chips. Rendered by views/products/CassavaKoreaView.jsx with the procurement sections (CassavaProcurement), in the
+// chips. Rendered by views/products/cassava/CassavaKoreaView.jsx with the procurement sections (CassavaProcurement), in the
 // content shape of data/cassavaChina.js; its own: the hero panel of what a factory buys, the importers' sentence and
 // the market intelligence block.
 // Claims are those of the EN/VI cassava page (data/productPages.js): its network figures, its Intertek sample results
@@ -11,7 +11,7 @@ import { cassavaKoreaGuides } from './cassavaKoreaGuides.js';
 import { cassavaDossier } from './productPages.js';
 
 const dossier = cassavaDossier('ko');
-// A card; `key` names what it is, whatever its position (views/products/CassavaProcurement resolves its icon by it).
+// A card; `key` names what it is, whatever its position (views/products/cassava/parts resolves its icon by it).
 const card = (title, text, key) => ({ key, title, text });
 
 export const cassavaKorea = {
