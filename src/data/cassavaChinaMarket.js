@@ -1,5 +1,5 @@
 // China's dried cassava chips imports, the one place the market figures are written: the three Market Intelligence
-// articles (data/articles.js, data/cassavaChinaGuides.js), their share chart (features/cassava-market/MarketShares) and
+// articles (data/articles.js, data/cassavaChinaGuides.js), their share chart (features/cassava/MarketShares) and
 // the compact market module of the cassava pages (data/productPages.js, data/cassavaChina.js) all read them from here.
 //
 // Scope: HS 07141020, dried cassava chips ("Sắn lát" in the source), by quantity. The category does not distinguish peel
@@ -58,7 +58,7 @@ export function marketPercents(lang) {
   ]);
 }
 
-// The compact market module of the cassava pages (views/products/CassavaProcurement MarketFigures): the two headline
+// The compact market module of the cassava pages (views/products/cassava/Market MarketFigures): the two headline
 // figures and the period beside their source, the link to the full analysis and the Trade Desk call to action. Its
 // figures come from `chinaChipImports`; `href` is the language's own article (data/articles.js, data/cassavaChinaGuides.js).
 const MODULE = {

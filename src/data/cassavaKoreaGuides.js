@@ -1,5 +1,5 @@
 // Korean buyer guides for dried cassava chips (타피오카 칩), at /ko/tapioca-chips/<slug>: original Korean pages
-// (i18n/routes.js KO_CASSAVA_GUIDES, listed there by slug), rendered by views/products/CassavaGuideView.jsx like the
+// (i18n/routes.js KO_CASSAVA_GUIDES, listed there by slug), rendered by views/products/cassava/CassavaGuideView.jsx like the
 // Chinese guides (data/cassavaChinaGuides.js). They are not translations of those or of the EN/VI articles, so they have
 // no hreflang. Each links back to the Korean procurement page (/ko/tapioca-chips, the money page: these pages never
 // target its supply keyword) and opens the HMV Trade Desk with its own analytics source (`source`). The Korean market

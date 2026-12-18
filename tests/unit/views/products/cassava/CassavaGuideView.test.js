@@ -9,7 +9,7 @@ import { chinaChipImports } from '@/data/cassavaChinaMarket.js';
 import { cassavaKorea } from '@/data/cassavaKorea.js';
 import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
-import { CassavaGuideView } from '@/views/products/CassavaGuideView.jsx';
+import { CassavaGuideView } from '@/views/products/cassava/CassavaGuideView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 vi.setConfig({ testTimeout: 20_000 });

@@ -5,7 +5,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { cassavaFilm as film, filmFor, filmPlayerSrc } from '@/data/cassavaFilm.js';
-import { SupplyEvidenceFilm } from '@/features/cassava-supply-evidence/SupplyEvidenceFilm.jsx';
+import { SupplyEvidenceFilm } from '@/features/cassava/SupplyEvidenceFilm.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 

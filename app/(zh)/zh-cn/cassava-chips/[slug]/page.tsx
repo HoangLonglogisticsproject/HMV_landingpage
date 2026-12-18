@@ -1,6 +1,6 @@
 import { cassavaChinaGuides } from '@/data/cassavaChinaGuides';
 import { pageMetadata } from '@/next/seo';
-import { CassavaGuideView } from '@/views/products/CassavaGuideView';
+import { CassavaGuideView } from '@/views/products/cassava/CassavaGuideView';
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 type Slug = keyof typeof cassavaChinaGuides.items;

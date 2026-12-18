@@ -1,5 +1,5 @@
 // Simplified Chinese procurement content for dried cassava chips, at /zh-cn/cassava-chips/<slug>: original Chinese pages
-// (i18n/routes.js ZH_CASSAVA_GUIDES, listed there by slug), rendered by views/products/CassavaGuideView.jsx. Each links
+// (i18n/routes.js ZH_CASSAVA_GUIDES, listed there by slug), rendered by views/products/cassava/CassavaGuideView.jsx. Each links
 // back to the Chinese procurement page (/zh-cn/cassava-chips, the money page; these pages never target its supplier
 // keyword) and opens the HMV Trade Desk with its own analytics source (`source`).
 // Claims are those of the Chinese procurement page (data/cassavaChina.js): the network in Vietnam and Cambodia, one

@@ -4,7 +4,7 @@ import { abs, head, tags } from './html.js';
 
 /**
  * The EN/VI dried cassava chips page: the cassava procurement page of the Chinese and Korean pages
- * (views/products/CassavaProcurement) in the site's chrome, its calls to action the HMV Trade Desk. Its overflow from
+ * (views/products/cassava/CassavaProcurement) in the site's chrome, its calls to action the HMV Trade Desk. Its overflow from
  * 1440 to 375 px is checked in cassava-scoped.desktop.spec.js, its photographs in supply-evidence.spec.js, its hreflang
  * set and sitemap entry with every URL in next.spec.js. The copy is written out here: these are the exact strings the
  * pages must serve.

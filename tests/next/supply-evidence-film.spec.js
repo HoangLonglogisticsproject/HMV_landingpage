@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { head } from './html.js';
 
 /**
- * The HMV Supply Evidence film (data/cassavaFilm.js, features/cassava-supply-evidence/SupplyEvidenceFilm) in the Real supply
+ * The HMV Supply Evidence film (data/cassavaFilm.js, features/cassava/SupplyEvidenceFilm) in the Real supply
  * evidence section of the four cassava pages. A click-to-play facade: nothing from YouTube loads until the buyer asks for the
  * film; then one privacy-enhanced iframe takes the poster's place in the same 16:9 frame, a chapter reloads that player at its
  * second, and the page stays whole where YouTube cannot be reached. The YouTube answers are stubbed here so the suite does not

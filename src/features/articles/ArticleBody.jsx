@@ -1,4 +1,4 @@
-import { MarketShares } from '@/features/cassava-market/MarketShares';
+import { MarketShares } from '@/features/cassava/MarketShares';
 import { own } from '@/lib/own';
 import { QuotationExample } from './QuotationExample';
 import { ResourceDownload } from './ResourceDownload';

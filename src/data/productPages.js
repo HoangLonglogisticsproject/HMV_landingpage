@@ -3,7 +3,7 @@
 // Claims are limited to verified evidence. Dried cassava chips: the HMV cassava dossier (network capacity, one Intertek-analysed sample) and
 // HMV-supplied photographs of the product, stock and container loading (data/cassavaEvidence.js), whose location,
 // facilities and lots are not asserted.
-// Rendered by the cassava procurement page (views/products/CassavaProcurement, `procurement`); titles and descriptions by productMeta() in views/meta.js.
+// Rendered by the cassava procurement page (views/products/cassava/CassavaProcurement, `procurement`); titles and descriptions by productMeta() in views/meta.js.
 //
 // One content tree per product. Only text leaves are localized, `t(en, vi)`; figures, sample results and the report are
 // written once and formatted per language. definePage() resolves the tree into `seo.en`, `seo.vi`, `en` and `vi`.
@@ -95,7 +95,7 @@ const CASSAVA_HIGHLIGHTS = [0, 1, 2, 4].map(i => CASSAVA_RESULTS[i]).map(([name,
 }));
 
 export const productPages = {
-  // The EN/VI dried cassava chips page: the cassava procurement page (views/products/CassavaProcurement) in the site's
+  // The EN/VI dried cassava chips page: the cassava procurement page (views/products/cassava/CassavaProcurement) in the site's
   // chrome, in the content shape of the Chinese and Korean copy (data/cassavaChina.js, data/cassavaKorea.js).
   'dried-cassava-chips': definePage({
     // The procurement page (views/products/ProductView); its closing call to action is the

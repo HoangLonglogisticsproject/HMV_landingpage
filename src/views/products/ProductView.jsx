@@ -6,7 +6,7 @@ import { copy, stages, photoCopy } from '@/data/hmv';
 import { productPhotos } from '@/data/productPhotos';
 import { productPages } from '@/data/productPages';
 import { productMeta } from '../meta';
-import { CassavaProcurementContent } from './CassavaProcurement';
+import { CassavaProcurementContent } from './cassava/CassavaProcurement';
 import { PRODUCT_ID } from '@/data/passionFruitPages';
 import { PassionFruitView } from './passion-fruit/PassionFruitView';
 import Image from '@/lib/image';

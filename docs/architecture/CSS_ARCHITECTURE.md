@@ -52,7 +52,7 @@ imports it after `index.css`. Its order stays the legacy cascade order until the
   a larger change is the moment to migrate that part (Phase 3).
 - When a new component genuinely needs authored CSS (below), prefer a small CSS Module colocated with the component or
   feature (`Component.module.css`) over feature rules in `index.css`. This is an escape hatch, not the default. Next.js
-  supports CSS Modules without configuration. The first one, `views/products/CassavaProcurement.module.css`,
+  supports CSS Modules without configuration. The first one, `views/products/cassava/CassavaProcurement.module.css`,
   holds a single class: the legacy element rules on `h1`–`h3` (weight; size and line height of `h2` and `h3`) are
   unlayered, so they beat any utility on a heading; the class sets those three properties to `revert-layer`, which
   hands them back to the heading's utilities. It goes once those element rules are migrated. The consolidation page
