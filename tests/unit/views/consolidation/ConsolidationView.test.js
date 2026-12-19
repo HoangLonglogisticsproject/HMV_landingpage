@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
-import { vnCambodiaConsolidation } from '@/data/vnCambodiaConsolidation';
+import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
 import { sendInquiry } from '@/lib/inquiry';
 import { ConsolidationView } from '@/views/consolidation/ConsolidationView.jsx';

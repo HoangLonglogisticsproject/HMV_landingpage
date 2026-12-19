@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { cassavaEvidence } from '@/data/cassavaEvidence.js';
+import { cassavaEvidence } from '@/data/cassava/cassavaEvidence.js';
 import { SupplyEvidenceGallery } from '@/features/cassava/SupplyEvidence.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

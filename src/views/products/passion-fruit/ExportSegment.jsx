@@ -2,8 +2,8 @@ import { ArrowRight, BadgeCheck, Check, Headset, MessageSquareText, Package, Spr
 import { QuickRfq } from '@/features/inquiries/QuickRfq';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { cn } from '@/lib/utils';
-import { PRODUCT_ID, passionFruitPages } from '@/data/passionFruitPages';
-import { passionFruitMedia as media } from '@/data/passionFruitMedia';
+import { PRODUCT_ID, passionFruitPages } from '@/data/passion-fruit/passionFruitPages';
+import { passionFruitMedia as media } from '@/data/passion-fruit/passionFruitMedia';
 import { FocusRfqButton } from './FocusRfqButton';
 import { Faq, Figure, Photo, SectionTitle, SegmentNav } from './parts';
 import styles from './PassionFruit.module.css';

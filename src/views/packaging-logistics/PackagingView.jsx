@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Lightbox, ZoomTrigger } from '@/components/common/Lightbox';
 import { Link } from '@/lib/navigation';
-import { packagingData } from '@/data/operationalLogistics';
+import { packagingData } from '@/data/logistics/operationalLogistics';
 import { cn } from '@/lib/utils';
 import { ImagePreview } from './ImagePreview';
 import Image from '@/lib/image';

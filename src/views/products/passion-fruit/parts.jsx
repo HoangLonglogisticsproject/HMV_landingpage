@@ -3,7 +3,7 @@ import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { PRODUCT_ID, SEGMENTS, passionFruitPages, segmentPath } from '@/data/passionFruitPages';
+import { PRODUCT_ID, SEGMENTS, passionFruitPages, segmentPath } from '@/data/passion-fruit/passionFruitPages';
 import styles from './PassionFruit.module.css';
 
 // What the three golden passion fruit pages share: the segment navigation, a photograph, a section heading, the FAQ.
@@ -37,7 +37,7 @@ export function SegmentNav({ lang, active }) {
   );
 }
 
-/** A photograph from data/passionFruitMedia.js, at its real size, with `sizes` for the layout slot it fills. */
+/** A photograph from data/passion-fruit/passionFruitMedia.js, at its real size, with `sizes` for the layout slot it fills. */
 export function Photo({ photo, lang, sizes, className, eager = false }) {
   return (
     <Image

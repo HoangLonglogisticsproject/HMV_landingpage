@@ -40,7 +40,7 @@ const PRIVATE_DIRS = [/^specs\/references\//, /^private\//, /^internal\//, /^sup
 // An incomplete download: neither a reviewed image nor a document, and never approvable.
 const PARTIAL_DOWNLOAD = /\.(crdownload|part|download)$/i;
 
-// The one document the manifest can approve: the site's own public checklist (src/data/resources.js), authorized by the owner
+// The one document the manifest can approve: the site's own public checklist (src/data/articles/resources.js), authorized by the owner
 // for exactly this path (PR #50). A path, not a pattern, a folder or a name like it, compared as it is (case included): every
 // other workbook, anywhere, in any case, is refused whatever the manifest says.
 export const PUBLIC_DOCUMENT = 'public/resources/hmv-supplier-quotation-checklist.xlsx';

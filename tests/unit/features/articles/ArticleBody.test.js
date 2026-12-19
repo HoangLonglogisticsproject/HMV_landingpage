@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { quotationFacts, quotationRows } from '@/data/quotationExample.js';
+import { quotationFacts, quotationRows } from '@/data/articles/quotationExample.js';
 import { ArticleBody } from '@/features/articles/ArticleBody.jsx';
 import { fromMarkdown, toDoc } from '@/features/articles/bundled.js';
 

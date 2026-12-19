@@ -2,8 +2,8 @@ import { ArrowDown, ArrowRight, Check, CakeSlice, ClipboardList, ConciergeBell, 
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { PRODUCT_ID, passionFruitPages } from '@/data/passionFruitPages';
-import { passionFruitMedia as media } from '@/data/passionFruitMedia';
+import { PRODUCT_ID, passionFruitPages } from '@/data/passion-fruit/passionFruitPages';
+import { passionFruitMedia as media } from '@/data/passion-fruit/passionFruitMedia';
 import { CtaBanner, Eyebrow, Faq, Figure, Partnership, Photo, SectionTitle, SegmentNav, ValueStrip } from './parts';
 import styles from './PassionFruit.module.css';
 
@@ -19,7 +19,7 @@ const textLink = 'inline-flex min-h-11 items-center gap-2 border-b border-(--pf-
 
 const VALUE_ICONS = [Leaf, ListChecks, ConciergeBell, Handshake];
 const STEP_ICONS = [MessageSquareText, Package, ClipboardList];
-// The photograph, the line icon and where the frame is centred, for each application card (`id` in data/passionFruitPages.js). The
+// The photograph, the line icon and where the frame is centred, for each application card (`id` in data/passion-fruit/passionFruitPages.js). The
 // dessert is a portrait, so the plate (the lower middle) is kept; the others are landscape.
 const APPLICATIONS = {
   beverages: { photo: media.signatureDrinks, icon: CupSoda, position: 'object-[50%_50%]' },

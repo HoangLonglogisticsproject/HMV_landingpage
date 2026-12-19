@@ -4,12 +4,12 @@
 // product name as the heading, and Trade Solutions its own hero (data/tradeSolutions.js), since their titles target buyer
 // search intent.
 import { baseUrl, copy } from '@/data/hmv';
-import { companyFacts } from '@/data/companyFacts';
-import { insightsName } from '@/data/insights';
-import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passionFruitPages';
+import { companyFacts } from '@/data/company/companyFacts';
+import { insightsName } from '@/data/articles/insights';
+import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passion-fruit/passionFruitPages';
 import { productPages } from '@/data/productPages';
-import { privacyCopy } from '@/data/privacy';
-import { vnCambodiaConsolidation } from '@/data/vnCambodiaConsolidation';
+import { privacyCopy } from '@/data/company/privacy';
+import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation';
 import { regulationCopy } from '@/data/regulations';
 import { articleCopy } from './article/copy';
 
@@ -136,7 +136,7 @@ export const articleMeta = (lang, { status, article }) =>
     ? { title: article.metaTitle, description: article.description }
     : { title: articleCopy[lang].status[status]?.[0] || insightsName[lang], description: '' };
 
-// Structured data holds only the owner-approved facts of the register (data/companyFacts.js): the legal name, the brand,
+// Structured data holds only the owner-approved facts of the register (data/company/companyFacts.js): the legal name, the brand,
 // the website, the tax ID and the two addresses (the registered one as `address`, the operating office as `location`). No
 // people or titles, no phone number or mailbox (the management contact is not a sales ContactPoint), no certifications,
 // ratings, social profiles, facilities or testimonials. An Article's publisher is the core of it (no addresses repeated).
@@ -176,7 +176,7 @@ export const articleJsonLd = (lang, a) =>
     '@type': 'Article',
     headline: a.title,
     datePublished: a.date.iso,
-    // Only where the article records a real modification (data/commercialIntelligenceArticles.js `modified`): never today's date.
+    // Only where the article records a real modification (data/articles/commercialIntelligenceArticles.js `modified`): never today's date.
     dateModified: a.date.modified,
     inLanguage: lang,
     image: a.image ? new URL(a.image.src, baseUrl).href : undefined,

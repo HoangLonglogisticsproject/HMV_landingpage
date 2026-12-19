@@ -14,13 +14,13 @@ import {
   Truck,
   Warehouse,
 } from 'lucide-react';
-import { vnCambodiaConsolidation } from '@/data/vnCambodiaConsolidation';
+import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { RouteAssessmentForm } from '@/features/route-assessment/RouteAssessmentForm';
 import styles from './Consolidation.module.css';
 
-// The Vietnam–Cambodia consolidation page body (data/vnCambodiaConsolidation.js), shared by both builds, in the site's
+// The Vietnam–Cambodia consolidation page body (data/logistics/vnCambodiaConsolidation.js), shared by both builds, in the site's
 // chrome: who it is for, when consolidation fits, the workflow, the corridor and its route assessment, what HMV needs,
 // the boundaries, questions, then the route assessment form (the page's one conversion). Server-rendered text and
 // links; the form is the client island. /logistics stays the logistics hub: the hero and the corridor link back to it.

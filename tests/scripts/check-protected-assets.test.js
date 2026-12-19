@@ -16,7 +16,7 @@ const check = (files, extra = {}) => findViolations([...files, ...Object.keys(AP
 
 test('the approved public assets, the visual baselines and ordinary files pass', () => {
   assert.deepEqual(check([
-    ...Object.keys(APPROVED), BASELINE, 'docs/architecture/PASSION_FRUIT.md', 'public/llms.txt', 'src/data/passionFruitPages.js',
+    ...Object.keys(APPROVED), BASELINE, 'docs/architecture/PASSION_FRUIT.md', 'public/llms.txt', 'src/data/passion-fruit/passionFruitPages.js',
   ]), []);
 });
 
@@ -243,7 +243,7 @@ test('the authorized checklist passes at its exact path, with its approved blob 
   assert.equal(PUBLIC_DOCUMENT, RESOURCE);
   assert.deepEqual(checkResource([], approvedResource()), []);
   // Beside the approved images, a visual baseline and ordinary files.
-  assert.deepEqual(checkResource([BASELINE, 'public/llms.txt', 'src/data/resources.js'], approvedResource()), []);
+  assert.deepEqual(checkResource([BASELINE, 'public/llms.txt', 'src/data/articles/resources.js'], approvedResource()), []);
 });
 
 test('the checklist without an approval, or with a missing, empty, non-string, inherited, different or unknown blob id, fails: closed', () => {

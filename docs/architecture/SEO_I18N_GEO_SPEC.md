@@ -31,7 +31,7 @@ Options considered and rejected:
 | Locale-free (today) | Vietnamese cannot be indexed |
 | Subdomain or ccTLD | DNS is out of scope; splits authority |
 
-Vietnamese product slugs (D-03), transliterated from the existing names in `data/hmv.js`: `chanh-day`, `chuoi-cavendish`, `thanh-long`, `gia-vi`, `hat-dieu`, `tinh-bot-san`. Vietnamese article slugs already exist (`data/articles.js` `slug.vi`, or the CMS).
+Vietnamese product slugs (D-03), transliterated from the existing names in `data/hmv.js`: `chanh-day`, `chuoi-cavendish`, `thanh-long`, `gia-vi`, `hat-dieu`, `tinh-bot-san`. Vietnamese article slugs already exist (`data/articles/articles.js` `slug.vi`, or the CMS).
 
 ## 2. The URL contract (`src/i18n/routes.js`, implemented)
 

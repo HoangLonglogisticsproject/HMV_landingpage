@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
-import { logisticsHub } from '@/data/logisticsServices';
+import { logisticsHub } from '@/data/logistics/logisticsServices';
 import { LogisticsView } from '@/views/logistics/LogisticsView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

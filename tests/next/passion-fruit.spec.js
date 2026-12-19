@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { passionFruitPages } from '../../src/data/passionFruitPages.js';
+import { passionFruitPages } from '../../src/data/passion-fruit/passionFruitPages.js';
 
 /**
  * The golden passion fruit pages, one per buyer segment, on the Next.js build: the segment navigation, language

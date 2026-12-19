@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { articles } from '../../src/data/articles.js';
+import { articles } from '../../src/data/articles/articles.js';
 import { PAGES, PRODUCT_PATHS } from '../../src/i18n/routes.js';
 
 /**

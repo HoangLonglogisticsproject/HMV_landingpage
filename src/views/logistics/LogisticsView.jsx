@@ -1,13 +1,13 @@
 import { ArrowRight, ArrowUpRight, Boxes, Calculator, ClipboardCheck, FileText, Globe2, Newspaper, Truck, Anchor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/lib/navigation';
-import { logisticsHub } from '@/data/logisticsServices';
+import { logisticsHub } from '@/data/logistics/logisticsServices';
 
 const ICONS = { customs: FileText, port: Anchor, cost: Calculator, assessment: ClipboardCheck };
 const LOGISTICS_INQUIRY = '/contact?service=logistics';
 
 // Logistics page body, shared by both builds. Server-rendered, no client island. Logistics supports HMV Global's
-// agricultural supply chain and trade; the copy is data/logisticsServices.js (`t(en, vi)`, picked by `lang`).
+// agricultural supply chain and trade; the copy is data/logistics/logisticsServices.js (`t(en, vi)`, picked by `lang`).
 export function LogisticsView({ lang }) {
   const hub = logisticsHub;
   return (

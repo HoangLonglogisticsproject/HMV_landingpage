@@ -15,7 +15,7 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { SupplyChainMenu } from '@/components/layout/SupplyChainMenu';
 import { openTradeDesk } from '@/features/trade-desk/open';
 import { regulationCopy } from '@/data/regulations';
-import { insightsName } from '@/data/insights';
+import { insightsName } from '@/data/articles/insights';
 
 // 'nav-active' when the page is in one of the sections.
 const activeIn = (pathname, ...sections) => (sections.some(s => pathname.startsWith(s)) ? 'nav-active' : '');

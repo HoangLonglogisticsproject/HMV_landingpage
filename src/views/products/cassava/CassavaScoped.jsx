@@ -7,7 +7,7 @@ import { localizePath } from '@/i18n/routes';
 
 // The dried cassava chips page in a page-scoped locale (i18n/routes.js PAGE_LOCALES), Next.js only: the chrome of
 // CassavaChinaView (zh-CN) and CassavaKoreaView (ko), around their sections (CassavaProcurement). `c` is the page copy
-// (data/cassavaChina.js, data/cassavaKorea.js); `source` prefixes the analytics source of its calls to action.
+// (data/cassava/cassavaChina.js, data/cassava/cassavaKorea.js); `source` prefixes the analytics source of its calls to action.
 // Its own chrome instead of SiteShell (features/scoped-chrome): the header links to sections of this page and to this
 // page in its other languages. The HMV Trade Desk opens in English (it has no Chinese or Korean copy; each page says so
 // next to its calls to action).

@@ -1,5 +1,5 @@
 import { DetailLayout } from '@/components/layout/DetailLayout';
-import { PRIVACY_UPDATED, privacyCopy } from '@/data/privacy';
+import { PRIVACY_UPDATED, privacyCopy } from '@/data/company/privacy';
 import { privacyMeta } from '../meta';
 
 // Privacy notice page body, shared by both builds.

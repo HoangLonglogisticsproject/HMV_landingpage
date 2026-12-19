@@ -2,12 +2,12 @@
 import { ExternalLink, Info, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { filmPlayerSrc } from '@/data/cassavaFilm';
+import { filmPlayerSrc } from '@/data/cassava/cassavaFilm';
 import Image from '@/lib/image';
 import { cn } from '@/lib/utils';
 import styles from './SupplyEvidenceFilm.module.css';
 
-// The HMV Supply Evidence film (data/cassavaFilm.js) above the cassava photographs: a click-to-play facade. The page loads
+// The HMV Supply Evidence film (data/cassava/cassavaFilm.js) above the cassava photographs: a click-to-play facade. The page loads
 // the local poster and nothing from YouTube (no iframe, no thumbnail, no script, no preconnect) until the buyer asks for the
 // film; then one privacy-enhanced iframe (youtube-nocookie.com) replaces the poster in the same 16:9 frame, so nothing shifts,
 // and plays with its own controls, sound and fullscreen. A chapter reloads that one player at its `start` second: no IFrame
@@ -24,7 +24,7 @@ const ALLOW = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
 const ACTION = 'inline-flex h-auto min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-center text-sm leading-snug font-semibold whitespace-normal';
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
-/** `film`: the film in the page's language (data/cassavaFilm.js `filmFor`). */
+/** `film`: the film in the page's language (data/cassava/cassavaFilm.js `filmFor`). */
 export function SupplyEvidenceFilm({ film: c }) {
   // `null` while the poster shows; once asked for: the second to start at, and a counter so a chapter chosen twice restarts.
   const [playing, setPlaying] = useState(null);

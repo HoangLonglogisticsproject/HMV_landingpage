@@ -1,7 +1,7 @@
 import { afterEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { contactChannels } from '@/lib/inquiry';
-import { companyFacts } from '@/data/companyFacts';
+import { companyFacts } from '@/data/company/companyFacts';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry.js';
 
 const MANAGEMENT_MAILBOX = companyFacts.managementContact.email;

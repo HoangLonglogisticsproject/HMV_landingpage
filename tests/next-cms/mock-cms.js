@@ -2,7 +2,7 @@
 // CMS_HMV docs/api/openapi-spec.json, the CMS's own Cache-Control on every response (404s included), and a
 // /__mock control API to unpublish content, fail requests and read the request log.
 import http from 'node:http';
-import { about } from '../../src/data/about.js';
+import { about } from '../../src/data/company/about.js';
 import { MOCK_PORT } from './env.js';
 
 const API = '/api/v1/public';

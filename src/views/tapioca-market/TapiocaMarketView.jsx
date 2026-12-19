@@ -1,10 +1,10 @@
 import { ArrowRight, ArrowUpRight, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { koreaTapiocaMarket as c } from '@/data/koreaTapiocaMarket';
+import { koreaTapiocaMarket as c } from '@/data/cassava/koreaTapiocaMarket';
 import { ScopedFooter, ScopedHeader } from '@/features/scoped-chrome/ScopedChrome';
 import { formatDate, signalFreshness } from './freshness';
 
-// The Korean tapioca market page (data/koreaTapiocaMarket.js), Next.js only: what a Korean factory procurement team
+// The Korean tapioca market page (data/cassava/koreaTapiocaMarket.js), Next.js only: what a Korean factory procurement team
 // should watch when sourcing tapioca chips, then links to the supply page (/ko/tapioca-chips) for HMV's evidence.
 // Server-rendered text and links, no client code: the calls to action are plain links (no Trade Desk on this page).
 // Section ids are stable anchors for the header and for later analytics.

@@ -1,4 +1,4 @@
-import { cassavaChina } from '@/data/cassavaChina';
+import { cassavaChina } from '@/data/cassava/cassavaChina';
 import { pageMetadata } from '@/next/seo';
 import { CassavaChinaView } from '@/views/products/cassava/CassavaChinaView';
 

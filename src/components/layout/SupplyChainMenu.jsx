@@ -2,7 +2,7 @@
 import { ChevronDown } from 'lucide-react';
 import { Link } from '@/lib/navigation';
 import { products } from '@/data/hmv';
-import { logisticsHub } from '@/data/logisticsServices';
+import { logisticsHub } from '@/data/logistics/logisticsServices';
 
 const WIND = [
   { en: 'Onshore & Offshore Wind Projects', vi: 'Dự án điện gió trên bờ & ngoài khơi' },
@@ -11,7 +11,7 @@ const WIND = [
 ];
 
 // The logistics groups, each a set of links into /logistics (the hub's sections) or the pages the hub points to. The labels
-// follow the hub's copy (data/logisticsServices.js): they name no cargo category, network, fleet, route coverage or timing.
+// follow the hub's copy (data/logistics/logisticsServices.js): they name no cargo category, network, fleet, route coverage or timing.
 const LOGISTICS = [
   {
     key: 'caps',

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { cassavaFilm as film, filmFor, filmPlayerSrc } from '@/data/cassavaFilm.js';
+import { cassavaFilm as film, filmFor, filmPlayerSrc } from '@/data/cassava/cassavaFilm.js';
 import { SupplyEvidenceFilm } from '@/features/cassava/SupplyEvidenceFilm.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

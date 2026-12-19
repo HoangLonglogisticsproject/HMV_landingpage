@@ -5,7 +5,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
 import { Footer } from '@/components/layout/Footer';
-import { companyFacts, corporateLabels } from '@/data/companyFacts';
+import { companyFacts, corporateLabels } from '@/data/company/companyFacts';
 import { contactPage } from '@/data/contactPage';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open';
 import { ContactView } from '@/views/contact/ContactView.jsx';

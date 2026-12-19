@@ -9,7 +9,7 @@ const PAGES = {
   retail: lang => <RetailSegment lang={lang} />,
 };
 
-// The golden passion fruit page of a buyer segment (data/passionFruitPages.js), inside the site's chrome. Each segment is
+// The golden passion fruit page of a buyer segment (data/passion-fruit/passionFruitPages.js), inside the site's chrome. Each segment is
 // its own URL and its own page, not a tab over shared copy; they share the product, the photographs and the inquiry desk.
 export function PassionFruitView({ lang, segment = 'export' }) {
   const page = own(PAGES, segment);

@@ -1,4 +1,4 @@
-import { koreaTapiocaMarket } from '@/data/koreaTapiocaMarket';
+import { koreaTapiocaMarket } from '@/data/cassava/koreaTapiocaMarket';
 import { pageMetadata } from '@/next/seo';
 import { TapiocaMarketView } from '@/views/tapioca-market/TapiocaMarketView';
 

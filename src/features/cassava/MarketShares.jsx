@@ -1,7 +1,7 @@
-import { chinaChipImports as data, chinaChipImportsCopy, formatMarket } from '@/data/cassavaChinaMarket';
+import { chinaChipImports as data, chinaChipImportsCopy, formatMarket } from '@/data/cassava/cassavaChinaMarket';
 import { cn } from '@/lib/utils';
 
-// China's dried cassava chips imports by origin, January–September 2025 and 2026 (data/cassavaChinaMarket.js): a table
+// China's dried cassava chips imports by origin, January–September 2025 and 2026 (data/cassava/cassavaChinaMarket.js): a table
 // whose share cells carry a bar. The table is the data and its text alternative; the bars are decoration on a plain
 // 0–100% scale (the scale is the market, never stretched to the largest value). Server-rendered, no chart library.
 // The table fits every width down to 320 px, so there is nothing to scroll and no scroll region to reach by keyboard in

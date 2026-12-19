@@ -7,7 +7,7 @@ import { productPhotos } from '@/data/productPhotos';
 import { productPages } from '@/data/productPages';
 import { productMeta } from '../meta';
 import { CassavaProcurementContent } from './cassava/CassavaProcurement';
-import { PRODUCT_ID } from '@/data/passionFruitPages';
+import { PRODUCT_ID } from '@/data/passion-fruit/passionFruitPages';
 import { PassionFruitView } from './passion-fruit/PassionFruitView';
 import Image from '@/lib/image';
 

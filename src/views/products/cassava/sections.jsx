@@ -12,7 +12,7 @@ import {
   Truck,
   Wheat,
 } from 'lucide-react';
-import { filmFor } from '@/data/cassavaFilm';
+import { filmFor } from '@/data/cassava/cassavaFilm';
 import { SupplyEvidenceGallery } from '@/features/cassava/SupplyEvidence';
 import { SupplyEvidenceFilm } from '@/features/cassava/SupplyEvidenceFilm';
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
@@ -70,7 +70,7 @@ export function WhyHmv({ content }) {
   );
 }
 
-/** HMV's film (click to play) and photographs (data/cassavaEvidence.js), each photograph opening larger. */
+/** HMV's film (click to play) and photographs (data/cassava/cassavaEvidence.js), each photograph opening larger. */
 export function Evidence({ evidence, lang }) {
   const copy = evidence.copy[lang];
   return (

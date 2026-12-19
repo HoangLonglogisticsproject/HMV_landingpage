@@ -28,7 +28,7 @@ const GALLERY_SIZES = [
   '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc((100vw - 60px) * 0.4), (max-width: 1239px) calc((100vw - 352px) * 0.4), 356px',
 ];
 
-// HMV photographs of the cassava product, stock and container loading (data/cassavaEvidence.js), without a section:
+// HMV photographs of the cassava product, stock and container loading (data/cassava/cassavaEvidence.js), without a section:
 // the page gives the heading. The lead photograph, landscape, beside the other two stacked; each caption a label on the
 // photograph. Lazy like every image below the hero; each opens larger on click, Enter or Space (SupplyEvidencePreview),
 // the page staying server-rendered. The frames' aspect ratios fix every size, so nothing shifts while the lazy images

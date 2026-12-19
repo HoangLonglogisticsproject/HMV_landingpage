@@ -6,7 +6,7 @@ import path from 'node:path';
 
 /**
  * The build output (.next) neither references the private originals' folder nor contains one of their files: nothing imports
- * from `src/assets/passion-fruit/private-sources/` (unit test: src/data/passionFruitPages.test.js), and a bundler only emits
+ * from `src/assets/passion-fruit/private-sources/` (unit test: tests/unit/data/passion-fruit/passionFruitPages.test.js), and a bundler only emits
  * what is imported. Reads this machine's build, like the other `.local-build.spec.js` files; on a machine that holds the originals
  * it also compares content, so a renamed copy is found too.
  */

@@ -2,7 +2,7 @@ import { Link } from '@/lib/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { copy } from '@/data/hmv';
-import { logisticsActivities } from '@/data/logisticsActivities';
+import { logisticsActivities } from '@/data/logistics/logisticsActivities';
 import Image from '@/lib/image';
 
 export function LogisticsAction({ lang }) {

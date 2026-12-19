@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 // Icons are presentation: assigned by position, whatever the CMS team order is.
 const leaderIcons = [ShieldCheck, Briefcase, GraduationCap, Plane];
 
-// `content` is the About page copy for one language (data/about.js, or the CMS `about` page).
+// `content` is the About page copy for one language (data/company/about.js, or the CMS `about` page).
 // The CMS page contract has no item ids: list items are keyed by their name/title/text, unique within each list.
 export function CompanyStory({ content }) {
   const { purpose, vision, mission, values, team } = content;

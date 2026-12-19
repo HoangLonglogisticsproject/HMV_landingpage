@@ -1,7 +1,7 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 import { abs, head, tags } from './html.js';
-import { articles } from '../../src/data/articles.js';
+import { articles } from '../../src/data/articles/articles.js';
 
 /**
  * HMV Insights (formerly EcoNews; PR #49): the same URLs, the new name in the header, footer and home section, every

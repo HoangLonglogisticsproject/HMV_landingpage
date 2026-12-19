@@ -1,7 +1,7 @@
 import { Link } from '@/lib/navigation';
 import { ArrowUpRight } from 'lucide-react';
 import Image from '@/lib/image';
-import { insightsPillars } from '@/data/insights';
+import { insightsPillars } from '@/data/articles/insights';
 import { own } from '@/lib/own';
 import { EditorialCover } from './EditorialCover';
 

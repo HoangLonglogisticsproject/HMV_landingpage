@@ -1,7 +1,7 @@
-import { quotationCopy as copy, quotationFacts as facts, quotationRows } from '@/data/quotationExample';
+import { quotationCopy as copy, quotationFacts as facts, quotationRows } from '@/data/articles/quotationExample';
 import { cn } from '@/lib/utils';
 
-// The hypothetical comparison of two supplier quotations (data/quotationExample.js) where an article body has its
+// The hypothetical comparison of two supplier quotations (data/articles/quotationExample.js) where an article body has its
 // `::quotation-example` block (features/articles/bundled.js). Server-rendered, no script. The table fits every width down to
 // 320 px, so nothing scrolls: three columns, compact cell padding on a phone and labels that wrap. The caption names the
 // figures as hypothetical and the note under the table says what they leave out. Utilities only: the legacy article rules
