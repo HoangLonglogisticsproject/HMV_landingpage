@@ -12,7 +12,9 @@
 // No import cycle between source files, of any length (a type-only import is erased, so it is no edge). Between the folders
 // of src/data/ only the dependencies of scripts/data-domain-policy.json, across folders through `@/data/…` except the exact
 // relative imports listed there for modules plain Node loads (Domains in docs/architecture.md).
-// Imports are read from the TypeScript AST: static imports, re-exports and literal `import('…')`.
+// Imports are read from the TypeScript AST: static imports, re-exports, `import('…')` and `import('…')` types (JSDoc too).
+// The string pieces of a computed `import(…)` are held to the layer rules, but are no edge. The ports are read from
+// tsconfig.json.
 // Run by `npm run lint`; tested by tests/scripts/check-boundaries.test.js.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -22,39 +24,69 @@ import ts from 'typescript';
 const NEXT_LAYER = [/^app\//, /^src\/next\//, /^proxy\.ts$/, /^next\.config\.ts$/];
 const NEXT_PACKAGE = /^(next|server-only)(\/|$)/;
 const LEGACY_PACKAGE = /^(react-router|react-router-dom|react-helmet-async|vite|@vitejs\/.+|@tailwindcss\/vite)(\/|$)/;
-// tsconfig.json `paths`
-const PORTS = new Map([
-  ['@/lib/navigation', 'src/next/navigation.jsx'],
-  ['@/lib/image', 'src/next/image.tsx'],
-  ['@/lib/inquiry', 'src/next/inquiry-client.js'],
-]);
 const EXTENSIONS = ['', '.js', '.jsx', '.ts', '.tsx', '/index.js', '/index.jsx'];
 const MISPLACED_TEST = /^(src|scripts)\/(.+\.test\.[jt]sx?|(.+\/)?fixtures\/.+)$/;
 const POLICY = JSON.parse(readFileSync(new URL('./data-domain-policy.json', import.meta.url), 'utf8'));
+
+/** The ports: the exact (non-wildcard) entries of tsconfig.json `compilerOptions.paths`, name → repository path. */
+export function portsFrom(tsconfigText) {
+  const { config, error } = ts.parseConfigFileTextToJson('tsconfig.json', tsconfigText);
+  if (error) throw new Error(`tsconfig.json: ${ts.flattenDiagnosticMessageText(error.messageText, '\n')}`);
+  return new Map(Object.entries(config.compilerOptions?.paths ?? {})
+    .filter(([name]) => !name.includes('*'))
+    .map(([name, [target]]) => [name, path.posix.normalize(target)]));
+}
+const PORTS = portsFrom(readFileSync(new URL('../tsconfig.json', import.meta.url), 'utf8'));
 
 const layerOf = file => (NEXT_LAYER.some(re => re.test(file)) ? 'next' : 'shared');
 const isLocal = specifier => /^(\.|@\/)/.test(specifier);
 // `src/data/x.js` → 'root', `src/data/<folder>/…` → the folder; null outside src/data/.
 const domainOf = file => (file.startsWith('src/data/') ? (file.split('/').length === 3 ? 'root' : file.split('/')[2]) : null);
 
-/** The module specifiers `code` imports: { specifier, typeOnly }. */
+// `import type { A }`, `import { type A }`, `export type { A }`, `export { type A }`: erased, no runtime dependency.
+// A mixed list, a default or namespace import, `export *` and a side-effect import load the module.
+function isTypeOnly(node) {
+  const clause = ts.isImportDeclaration(node) ? node.importClause : node;
+  if (!clause) return false;
+  if (clause.isTypeOnly) return true;
+  const named = ts.isImportDeclaration(node) ? (!clause.name && clause.namedBindings) : node.exportClause;
+  return Boolean(named && (ts.isNamedImports(named) || ts.isNamedExports(named)) && named.elements.length && named.elements.every(e => e.isTypeOnly));
+}
+
+// The string pieces of a computed `import(…)` argument (`'next/' + name`, `` `@/next/${name}` ``).
+function stringsIn(node) {
+  if (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) return node.text ? [node.text] : [];
+  const pieces = [];
+  ts.forEachChild(node, child => { pieces.push(...stringsIn(child)); });
+  return pieces;
+}
+
+/**
+ * The module specifiers `code` imports: { specifier, typeOnly, computed }. A computed one is a string piece of a non-literal
+ * `import(…)` argument: the layer rules see it (as the former regex did), the import graph does not (its target is unknown).
+ */
 function importsOf(file, code) {
   const found = [];
   const visit = node => {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
-      found.push({ specifier: node.moduleSpecifier.text, typeOnly: Boolean(node.isTypeOnly || node.importClause?.isTypeOnly) });
-    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
-      found.push({ specifier: node.arguments[0].text, typeOnly: false });
+      found.push({ specifier: node.moduleSpecifier.text, typeOnly: isTypeOnly(node) });
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0]) {
+      const [argument] = node.arguments;
+      if (ts.isStringLiteralLike(argument)) found.push({ specifier: argument.text, typeOnly: false });
+      else for (const piece of stringsIn(argument)) found.push({ specifier: piece, typeOnly: false, computed: true });
+    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
+      found.push({ specifier: node.argument.literal.text, typeOnly: true }); // `import('…')` in a type, a JSDoc one included
     }
+    for (const doc of node.jsDoc ?? []) visit(doc);
     ts.forEachChild(node, visit);
   };
   visit(ts.createSourceFile(file, code, ts.ScriptTarget.Latest));
   return found;
 }
 
-function resolve(files, from, specifier) {
-  if (PORTS.has(specifier)) return PORTS.get(specifier);
-  const base = specifier.startsWith('@/') ? `src/${specifier.slice(2)}` : path.posix.join(path.posix.dirname(from), specifier);
+function resolve(files, from, specifier, ports = PORTS) {
+  if (ports.has(specifier)) return ports.get(specifier);
+  const base = specifier.startsWith('@/') ? path.posix.normalize(`src/${specifier.slice(2)}`) : path.posix.join(path.posix.dirname(from), specifier);
   // A `.js` specifier also names the TypeScript source of that module, as the bundler resolves it.
   const bases = base.endsWith('.js') ? [base, base.slice(0, -3)] : [base];
   return bases.flatMap(b => EXTENSIONS.map(ext => b + ext)).find(file => files.has(file)) ?? base;
@@ -95,8 +127,11 @@ function cycleThrough(graph, start, members) {
   return [...trail, start];
 }
 
-/** Violations in `files`: a Map of repository-relative path (forward slashes) → source code. */
-export function findViolations(files, policy = POLICY) {
+/**
+ * Violations in `files`: a Map of repository-relative path (forward slashes) → source code. `policy` is the data-domain
+ * policy and `ports` the port map (`portsFrom`), both read from the repository by default.
+ */
+export function findViolations(files, policy = POLICY, ports = PORTS) {
   const violations = [];
   const graph = new Map();
   const allowed = new Set(policy.dependencies.map(d => `${d.from} → ${d.to}`));
@@ -113,13 +148,15 @@ export function findViolations(files, policy = POLICY) {
     if (layer === 'shared' && /\bprocess\.env\b/.test(code)) violations.push(`${file}: shared code reads the environment`);
     if (layer === 'shared' && /\bfetch\(/.test(code)) violations.push(`${file}: shared code calls fetch`);
     if (/\bimport\.meta\.env\b/.test(code)) violations.push(`${file}: import.meta.env belongs to the retired Vite frontend`);
-    for (const { specifier, typeOnly } of importsOf(file, code)) {
+    for (const { specifier, typeOnly, computed } of importsOf(file, code)) {
       if (LEGACY_PACKAGE.test(specifier)) violations.push(`${file} → ${specifier} (the Vite frontend is retired)`);
       else if (layer === 'shared' && NEXT_PACKAGE.test(specifier)) violations.push(`${file} (shared) → ${specifier} (a Next.js package: use the port)`);
       if (!isLocal(specifier)) continue;
-      const target = resolve(files, file, specifier);
-      if (layer === 'shared' && !PORTS.has(specifier) && layerOf(target) === 'next') violations.push(`${file} (shared) → ${specifier} (next layer)`);
-      if (files.has(target) && !typeOnly) edges.add(target);
+      const target = resolve(files, file, specifier, ports);
+      if (layer === 'shared' && !ports.has(specifier) && layerOf(target) === 'next') violations.push(`${file} (shared) → ${specifier} (next layer)`);
+      if (computed) continue;
+      // A misplaced test or fixture is reported above and is no node of the graph.
+      if (files.has(target) && !MISPLACED_TEST.test(target) && !typeOnly) edges.add(target);
       violations.push(...dataViolations(file, specifier, target, allowed, nodeRelative));
     }
   }
@@ -144,7 +181,8 @@ export function unusedPolicy(files, policy = POLICY) {
   const used = new Set();
   for (const [file, code] of files) {
     if (!domainOf(file) || MISPLACED_TEST.test(file)) continue;
-    for (const { specifier } of importsOf(file, code)) {
+    for (const { specifier, computed } of importsOf(file, code)) {
+      if (computed) continue;
       used.add(`${file} ${specifier}`);
       if (isLocal(specifier)) used.add(`${domainOf(file)} → ${domainOf(resolve(files, file, specifier))}`);
     }
