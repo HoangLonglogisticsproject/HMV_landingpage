@@ -9,49 +9,150 @@
 // The legacy Vite frontend is retired: its APIs (React Router, react-helmet-async, `import.meta.env`) are refused everywhere.
 // Unit tests, their fixtures and doubles live in tests/ (tests/unit mirrors src/), the one place Vitest collects them: one left
 // in src/ or scripts/ would never run.
+// No import cycle between source files, of any length (a type-only import is erased, so it is no edge). Between the folders
+// of src/data/ only the dependencies of scripts/data-domain-policy.json, across folders through `@/data/…` except the exact
+// relative imports listed there for modules plain Node loads (Domains in docs/architecture.md).
+// Imports are read from the TypeScript AST: static imports, re-exports and literal `import('…')`.
 // Run by `npm run lint`; tested by tests/scripts/check-boundaries.test.js.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import ts from 'typescript';
 
 const NEXT_LAYER = [/^app\//, /^src\/next\//, /^proxy\.ts$/, /^next\.config\.ts$/];
 const NEXT_PACKAGE = /^(next|server-only)(\/|$)/;
 const LEGACY_PACKAGE = /^(react-router|react-router-dom|react-helmet-async|vite|@vitejs\/.+|@tailwindcss\/vite)(\/|$)/;
-const PORTS = new Set(['@/lib/navigation', '@/lib/image', '@/lib/inquiry']);
+// tsconfig.json `paths`
+const PORTS = new Map([
+  ['@/lib/navigation', 'src/next/navigation.jsx'],
+  ['@/lib/image', 'src/next/image.tsx'],
+  ['@/lib/inquiry', 'src/next/inquiry-client.js'],
+]);
 const EXTENSIONS = ['', '.js', '.jsx', '.ts', '.tsx', '/index.js', '/index.jsx'];
 const MISPLACED_TEST = /^(src|scripts)\/(.+\.test\.[jt]sx?|(.+\/)?fixtures\/.+)$/;
-// `import … from`, `import '…'`, `export … from`, `import('…')`
-const IMPORT = /\b(?:from|import)\s*(?:\(\s*)?['"]([^'"\n]+)['"]/g;
+const POLICY = JSON.parse(readFileSync(new URL('./data-domain-policy.json', import.meta.url), 'utf8'));
 
 const layerOf = file => (NEXT_LAYER.some(re => re.test(file)) ? 'next' : 'shared');
+const isLocal = specifier => /^(\.|@\/)/.test(specifier);
+// `src/data/x.js` → 'root', `src/data/<folder>/…` → the folder; null outside src/data/.
+const domainOf = file => (file.startsWith('src/data/') ? (file.split('/').length === 3 ? 'root' : file.split('/')[2]) : null);
+
+/** The module specifiers `code` imports: { specifier, typeOnly }. */
+function importsOf(file, code) {
+  const found = [];
+  const visit = node => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+      found.push({ specifier: node.moduleSpecifier.text, typeOnly: Boolean(node.isTypeOnly || node.importClause?.isTypeOnly) });
+    } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])) {
+      found.push({ specifier: node.arguments[0].text, typeOnly: false });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ts.createSourceFile(file, code, ts.ScriptTarget.Latest));
+  return found;
+}
 
 function resolve(files, from, specifier) {
+  if (PORTS.has(specifier)) return PORTS.get(specifier);
   const base = specifier.startsWith('@/') ? `src/${specifier.slice(2)}` : path.posix.join(path.posix.dirname(from), specifier);
-  return EXTENSIONS.map(ext => base + ext).find(file => files.has(file)) ?? base;
+  // A `.js` specifier also names the TypeScript source of that module, as the bundler resolves it.
+  const bases = base.endsWith('.js') ? [base, base.slice(0, -3)] : [base];
+  return bases.flatMap(b => EXTENSIONS.map(ext => b + ext)).find(file => files.has(file)) ?? base;
+}
+
+// Each import cycle once, as a path: Tarjan's strongly connected components over the sorted graph, then a walk from the
+// component's first file back to itself.
+function findCycles(graph) {
+  const index = new Map(), low = new Map(), stack = [], cycles = [];
+  const connect = v => {
+    index.set(v, index.size);
+    low.set(v, index.get(v));
+    stack.push(v);
+    for (const w of graph.get(v)) {
+      if (!index.has(w)) connect(w);
+      if (stack.includes(w)) low.set(v, Math.min(low.get(v), low.get(w)));
+    }
+    if (low.get(v) !== index.get(v)) return;
+    const members = new Set(stack.splice(stack.indexOf(v)));
+    if (members.size > 1 || graph.get(v).has(v)) cycles.push(cycleThrough(graph, [...members].sort()[0], members));
+  };
+  for (const v of [...graph.keys()].sort()) if (!index.has(v)) connect(v);
+  return cycles;
+}
+
+function cycleThrough(graph, start, members) {
+  const trail = [start], seen = new Set(trail);
+  const walk = v => [...graph.get(v)].some(w => {
+    if (w === start) return true;
+    if (!members.has(w) || seen.has(w)) return false;
+    seen.add(w);
+    trail.push(w);
+    if (walk(w)) return true;
+    trail.pop();
+    return false;
+  });
+  walk(start);
+  return [...trail, start];
 }
 
 /** Violations in `files`: a Map of repository-relative path (forward slashes) → source code. */
-export function findViolations(files) {
+export function findViolations(files, policy = POLICY) {
   const violations = [];
+  const graph = new Map();
+  const allowed = new Set(policy.dependencies.map(d => `${d.from} → ${d.to}`));
+  const nodeRelative = new Set(policy.nodeRelativeImports.map(e => `${e.file} ${e.specifier}`));
   for (const [file, code] of files) {
     if (MISPLACED_TEST.test(file)) {
       violations.push(`${file}: unit tests and fixtures live in tests/ (tests/unit mirrors src/)`);
       continue;
     }
     const layer = layerOf(file);
+    const edges = new Set();
+    graph.set(file, edges);
     // Shared code neither reads configuration nor does I/O: the next layer does, and passes data or a transport in.
     if (layer === 'shared' && /\bprocess\.env\b/.test(code)) violations.push(`${file}: shared code reads the environment`);
     if (layer === 'shared' && /\bfetch\(/.test(code)) violations.push(`${file}: shared code calls fetch`);
     if (/\bimport\.meta\.env\b/.test(code)) violations.push(`${file}: import.meta.env belongs to the retired Vite frontend`);
-    for (const [, specifier] of code.matchAll(IMPORT)) {
+    for (const { specifier, typeOnly } of importsOf(file, code)) {
       if (LEGACY_PACKAGE.test(specifier)) violations.push(`${file} → ${specifier} (the Vite frontend is retired)`);
       else if (layer === 'shared' && NEXT_PACKAGE.test(specifier)) violations.push(`${file} (shared) → ${specifier} (a Next.js package: use the port)`);
-      else if (layer === 'shared' && !PORTS.has(specifier) && /^(\.|@\/)/.test(specifier) && layerOf(resolve(files, file, specifier)) === 'next') {
-        violations.push(`${file} (shared) → ${specifier} (next layer)`);
-      }
+      if (!isLocal(specifier)) continue;
+      const target = resolve(files, file, specifier);
+      if (layer === 'shared' && !PORTS.has(specifier) && layerOf(target) === 'next') violations.push(`${file} (shared) → ${specifier} (next layer)`);
+      if (files.has(target) && !typeOnly) edges.add(target);
+      violations.push(...dataViolations(file, specifier, target, allowed, nodeRelative));
     }
   }
+  for (const cycle of findCycles(graph)) violations.push(`import cycle: ${cycle.join(' → ')}`);
   return violations;
+}
+
+// An import between two folders of src/data/: a dependency the policy lists, through `@/data/…` or an exact Node exception.
+function dataViolations(file, specifier, target, allowed, nodeRelative) {
+  const from = domainOf(file), to = domainOf(target);
+  if (!from || !to || from === to) return [];
+  const violations = [];
+  if (!allowed.has(`${from} → ${to}`)) violations.push(`${file} → ${specifier} (data ${from} → ${to} is not in scripts/data-domain-policy.json)`);
+  if (specifier.startsWith('.') && !nodeRelative.has(`${file} ${specifier}`)) {
+    violations.push(`${file} → ${specifier} (across data folders: import @/data/…; a relative import only for a module plain Node loads, listed in scripts/data-domain-policy.json)`);
+  }
+  return violations;
+}
+
+/** Entries of the data-domain policy that no import of `files` uses any more. */
+export function unusedPolicy(files, policy = POLICY) {
+  const used = new Set();
+  for (const [file, code] of files) {
+    if (!domainOf(file) || MISPLACED_TEST.test(file)) continue;
+    for (const { specifier } of importsOf(file, code)) {
+      used.add(`${file} ${specifier}`);
+      if (isLocal(specifier)) used.add(`${domainOf(file)} → ${domainOf(resolve(files, file, specifier))}`);
+    }
+  }
+  return [
+    ...policy.dependencies.filter(d => !used.has(`${d.from} → ${d.to}`)).map(d => `data-domain-policy.json: no import uses ${d.from} → ${d.to}`),
+    ...policy.nodeRelativeImports.filter(e => !used.has(`${e.file} ${e.specifier}`)).map(e => `data-domain-policy.json: ${e.file} no longer imports ${e.specifier}`),
+  ];
 }
 
 function* sources(root, dir) {
@@ -62,12 +163,17 @@ function* sources(root, dir) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const root = path.resolve(import.meta.dirname, '..');
+/** The files the check reads, as `findViolations` takes them. */
+export function repositoryFiles(root = path.resolve(import.meta.dirname, '..')) {
   // scripts/ is not a layer: it is walked only for a misplaced test.
   const misplaced = [...sources(root, 'scripts')].filter(file => MISPLACED_TEST.test(file));
   const paths = [...sources(root, 'src'), ...sources(root, 'app'), ...misplaced, 'proxy.ts', 'next.config.ts'];
-  const violations = findViolations(new Map(paths.map(file => [file, readFileSync(path.join(root, file), 'utf8')])));
+  return new Map(paths.map(file => [file, readFileSync(path.join(root, file), 'utf8')]));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const files = repositoryFiles();
+  const violations = [...findViolations(files), ...unusedPolicy(files)];
   if (violations.length) {
     console.error(`Layer boundary violations (scripts/check-boundaries.js):\n  ${violations.join('\n  ')}`);
     process.exit(1);
