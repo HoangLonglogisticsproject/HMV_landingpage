@@ -5,8 +5,8 @@ import KoGuidePage, * as koRoute from '../../../app/(ko)/ko/tapioca-chips/[slug]
 import ZhGuidePage, * as zhRoute from '../../../app/(zh)/zh-cn/cassava-chips/[slug]/page.tsx';
 import { GET as sitemap } from '../../../app/sitemap.xml/route.ts';
 import { KO_CASSAVA_GUIDES, ZH_CASSAVA_GUIDES } from '@/i18n/routes.js';
-import { cassavaChinaGuides } from '@/data/cassavaChinaGuides.js';
-import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides.js';
+import { cassavaChinaGuides } from '@/data/cassava/cassavaChinaGuides.js';
+import { cassavaKoreaGuides } from '@/data/cassava/cassavaKoreaGuides.js';
 
 // The Next.js routes run here outside a server component environment.
 vi.mock('server-only', () => ({}));

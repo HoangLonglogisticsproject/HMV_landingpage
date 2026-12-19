@@ -57,7 +57,7 @@ const STANDALONE_LOGISTICS = ['HMV Logistics', 'Dịch Vụ Logistics Chuyên Bi
   'Contact Logistics Desk', 'Explore logistics services'];
 
 test('HMV Global is the only entity on the logistics pages', () => {
-  for (const file of ['./logistics/LogisticsView.jsx', '../data/logisticsServices.js', './supply-chain/SupplyChainPillars.jsx']) {
+  for (const file of ['./logistics/LogisticsView.jsx', '../data/logistics/logisticsServices.js', './supply-chain/SupplyChainPillars.jsx']) {
     const source = readFileSync(new URL(file, new URL('../../../src/views/', import.meta.url)), 'utf8');
     for (const phrase of STANDALONE_LOGISTICS) assert.ok(!source.includes(phrase), `${file}: ${phrase}`);
   }

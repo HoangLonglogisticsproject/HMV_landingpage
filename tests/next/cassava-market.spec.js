@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { chinaChipImports } from '../../src/data/cassavaChinaMarket.js';
+import { chinaChipImports } from '../../src/data/cassava/cassavaChinaMarket.js';
 import { abs, head, tags } from './html.js';
 
 /**

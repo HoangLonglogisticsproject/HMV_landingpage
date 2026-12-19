@@ -1,8 +1,8 @@
-// Bundled HMV Insights articles (data/articles.js) in the view shape the CMS client returns (api.js).
+// Bundled HMV Insights articles (data/articles/articles.js) in the view shape the CMS client returns (api.js).
 // Pure, no hooks or transport: used by the Next.js routes (src/next/content.ts, src/next/article.tsx).
 import { photos } from '@/data/hmv';
-import { articles, articleSlug, findArticle } from '@/data/articles';
-import { cassavaEvidence } from '@/data/cassavaEvidence';
+import { articles, articleSlug, findArticle } from '@/data/articles/articles';
+import { cassavaEvidence } from '@/data/cassava/cassavaEvidence';
 import logisticsArtwork from '@/assets/blog/hmv-logistics-intelligence.webp';
 import fobCifArtwork from '@/assets/blog/hmv-fob-cif-trade-intelligence.webp';
 import quotationArtwork from '@/assets/blog/hmv-supplier-quotation-comparison.webp';
@@ -114,7 +114,7 @@ function markdownBlock(lines) {
 }
 
 /**
- * A body written as Markdown text (data/commercialIntelligenceArticles.js) as the blocks of `toDoc`: blocks are separated by
+ * A body written as Markdown text (data/articles/commercialIntelligenceArticles.js) as the blocks of `toDoc`: blocks are separated by
  * a blank line; "## " and "### " are headings, "> " lines a quote, lines of "1. " or "- " a numbered or bullet list whose
  * items may open with a **bold lead**, a line of "::name" (one of the embeds) a component, anything else a paragraph.
  * Inline: links `[text](path)`, `**bold**` and `*italic*`. Only the forms the bundled articles use.

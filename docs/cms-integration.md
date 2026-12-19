@@ -1,6 +1,6 @@
 # CMS integration
 
-Status on 2026-10-20: EcoNews (Home "Latest Insights", `/insights`, `/blog/:slug`) and the About page (`/about`) can read the HMV CMS public API in **CMS mode**. The default build, production included, still renders the bundled copy in `src/data/articles.js` and `src/data/about.js`. Enabling CMS mode in production is blocked on the items under [Before enabling in production](#before-enabling-in-production).
+Status on 2026-10-20: EcoNews (Home "Latest Insights", `/insights`, `/blog/:slug`) and the About page (`/about`) can read the HMV CMS public API in **CMS mode**. The default build, production included, still renders the bundled copy in `src/data/articles/articles.js` and `src/data/company/about.js`. Enabling CMS mode in production is blocked on the items under [Before enabling in production](#before-enabling-in-production).
 
 Verified end to end on 2026-10-20 against a local CMS (`main` 488e05d, real PostgreSQL): `[TEST]` articles were created, approved, published and archived through the CMS admin UI, then checked on the public API and on this site in CMS mode (listing, detail, rich text, cover and inline media, EN↔VI slugs, unpublished translation, draft, archived, empty and error states). `tests/fixtures/articles/cms-article.json` is the real published payload from that run.
 
@@ -84,7 +84,7 @@ independently in the CMS (submit → approve → publish per locale).
 | Piece | File |
 |---|---|
 | Client | `src/features/pages/api.js` (`fetchPage`: 200 → `ready`, 404 → `not-found`, anything else → error) |
-| Bundled copy | `src/data/about.js`, EN + VI in the CMS shape (the CMS was seeded from it) |
+| Bundled copy | `src/data/company/about.js`, EN + VI in the CMS shape (the CMS was seeded from it) |
 | Rendering | `views/about/AboutView.jsx` + `CompanyStory.jsx` : same markup for both sources; icons, grids and the `/contact` link stay in code |
 
 - The h1 and lead come from `hero`; `seo` sets the meta title/description (`DetailLayout` `seo` prop, route metadata).
@@ -118,7 +118,7 @@ Server rendering: the content and the metadata are in the initial HTML; every la
 3. A CDN or rate limit in front of the public API (the CMS has none on public routes).
 4. The CDN check described in `src/next/cms.ts` (whether it honours `Cache-Control: no-cache` revalidation), then `CMS_CONTENT=true`.
 5. The three bundled articles recreated in the CMS with their legacy slugs (table above).
-   The two dried cassava chips buyer guides (`data/articles.js`) too, under the same EN and VI slugs: the cassava pages link them by those slugs (`data/productPages.js` `guides`), and a CMS article has no Trade Desk source, so their call to action would fall back to the quotation link until the CMS contract carries one.
+   The two dried cassava chips buyer guides (`data/articles/articles.js`) too, under the same EN and VI slugs: the cassava pages link them by those slugs (`data/productPages.js` `guides`), and a CMS article has no Trade Desk source, so their call to action would fall back to the quotation link until the CMS contract carries one.
 6. Editors should not add "| HMV Global" to SEO titles; the site appends it.
 
 ## CMS-side follow-ups (no CMS change made)
@@ -132,9 +132,9 @@ Server rendering: the content and the metadata are in the initial HTML; every la
 
 | Domain | CMS status | Landing page today |
 |---|---|---|
-| EcoNews articles | Implemented, public | `CMS_CONTENT=true`: public API, on the server. Default: `data/articles.js`. |
+| EcoNews articles | Implemented, public | `CMS_CONTENT=true`: public API, on the server. Default: `data/articles/articles.js`. |
 | Media assets | Admin API only; public URLs arrive inside article payloads | Bundled `src/assets`, plus CMS media inside articles when `CMS_CONTENT=true` |
-| Website pages | About: implemented, public (`/public/pages/about`). Other pages: not modelled | About: `CMS_CONTENT=true` via `features/pages`, default `data/about.js`. Others: `copy` in `data/hmv.js` |
+| Website pages | About: implemented, public (`/public/pages/about`). Other pages: not modelled | About: `CMS_CONTENT=true` via `features/pages`, default `data/company/about.js`. Others: `copy` in `data/hmv.js` |
 | Supply chain stories | Absent: mock UI in the admin app only | `stages` in `data/hmv.js` |
 | Commodities / products | Planned: scaffold schema, no endpoint | `products` in `data/hmv.js`, `data/productPhotos.js` |
 | RFQ / contact | Absent: no endpoint, model, spam protection or public rate limit | mailto drafts (`features/inquiries`) |

@@ -1,11 +1,11 @@
 import { Building2, MapPin } from 'lucide-react';
-import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/companyFacts';
+import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/company/companyFacts';
 import styles from './CommercialInquiry.module.css';
 
 // The corporate identity block of the Contact page: legal name, tax ID, the operating office and the registered address
 // (told apart: neither is described as a warehouse or a logistics facility), then the management contact. The identity
 // builds trust; it is deliberately quieter than the inquiry forms, and the management contact is plain subdued text, not a
-// call to action: sales inquiries go through the forms (data/companyFacts.js).
+// call to action: sales inquiries go through the forms (data/company/companyFacts.js).
 const TERM = 'text-[11px] font-semibold tracking-wide text-ink-muted uppercase';
 
 /** @param {{ lang: 'en' | 'vi' }} props */

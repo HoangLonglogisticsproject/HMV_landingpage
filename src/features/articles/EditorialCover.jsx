@@ -1,6 +1,6 @@
 import { own } from '@/lib/own';
 
-// Editorial covers for articles without a picture (data/commercialIntelligenceArticles.js `cover`): an original SVG drawing
+// Editorial covers for articles without a picture (data/articles/commercialIntelligenceArticles.js `cover`): an original SVG drawing
 // on the navy surface with a short localized title, 4:3 like the photographs and illustrations, drawn in CSS colours (no
 // asset file). Editorial graphics, not documentary evidence. Decorative to assistive technology: the card's heading or the
 // page's h1 names the article. `kind` comes from the bundled data; an unknown one draws nothing but the title.

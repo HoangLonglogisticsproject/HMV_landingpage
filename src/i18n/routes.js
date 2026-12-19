@@ -1,7 +1,7 @@
 // Locale URL contract (docs/architecture/SEO_I18N_GEO_SPEC.md §2), shared by the Next.js app
 // (pages, proxy, next.config) and the tests. Pure: no React, no framework, relative imports only, so every
 // runtime can load it as-is.
-import { findArticle } from '../data/articles.js';
+import { findArticle } from '../data/articles/articles.js';
 import { hasOwn, own } from '../lib/own.js';
 
 export const LOCALES = ['en', 'vi'];
@@ -52,10 +52,10 @@ export const pageLocales = path => Object.keys(own(PAGE_LOCALES, path) ?? {});
 
 // Standalone localized content: original pages in one language only, at their own URL. Unlike PAGE_LOCALES, they are
 // not translations of a page, so they have no hreflang set; each is its own canonical, listed in the sitemap.
-// The Simplified Chinese dried cassava chips guides and market updates, by slug (data/cassavaChinaGuides.js), under the
+// The Simplified Chinese dried cassava chips guides and market updates, by slug (data/cassava/cassavaChinaGuides.js), under the
 // Chinese procurement page; listed here because that data is too large for the proxy, which loads this module.
 export const ZH_CASSAVA_GUIDES = ['procurement-guide', 'quality-guide', 'ethanol-guide', 'china-import-market-2026'];
-// The Korean buyer guides, by slug (data/cassavaKoreaGuides.js), under the Korean procurement page: original Korean
+// The Korean buyer guides, by slug (data/cassava/cassavaKoreaGuides.js), under the Korean procurement page: original Korean
 // pages, not translations of the Chinese guides or the EN/VI articles.
 export const KO_CASSAVA_GUIDES = ['procurement-guide', 'quality-guide', 'ethanol-guide'];
 /** @type {{ locale: string, path: string }[]} */

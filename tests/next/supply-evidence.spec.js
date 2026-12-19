@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { tags } from './html.js';
 
 /**
- * The cassava supply evidence (data/cassavaEvidence.js) in the server HTML of the EN, VI and Chinese cassava pages,
+ * The cassava supply evidence (data/cassava/cassavaEvidence.js) in the server HTML of the EN, VI and Chinese cassava pages,
  * the procurement page in each (views/products/cassava/CassavaProcurement): the same photographs, each language's copy, alt
  * text and captions, between why HMV and the quality results, lazy and sized. The copy is written out here: these are the exact strings the pages must serve.
  */

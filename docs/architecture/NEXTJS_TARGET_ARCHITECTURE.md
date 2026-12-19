@@ -302,7 +302,7 @@ Tests: `tests/next/next.spec.js` (bundled: `HIT` and `s-maxage=31536000` on two 
 
 A throwaway PostgreSQL and the CMS backend in Docker, test accounts and `[IT]` test articles only; removed afterwards. This site in CMS mode (`next build` + `next start`) against it.
 
-- **Contract, from the source and probed:** the public article and page DTOs match `src/features/articles/api.js` and `src/features/pages/api.js`; the About content of `src/data/about.js` passes the CMS page validator as is. `locale` defaults to `vi`; an unknown locale is 400 `UNKNOWN_LOCALE`. No cross-locale fallback: a slug from the other locale is 404, and `alternates` lists the other live locales. Slugs: `^[a-z0-9]+(?:-[a-z0-9]+)*$`, at most 200 characters; an invalid slug is 404. `pageSize` is 1–100 (101 is 400); `total` counts every page. Approval requires cover alt text, so a published cover always has `alt`, `width` and `height`. Public responses set no cookie and no `Access-Control-Allow-Origin` for `www.hmv-global.com` (server-side fetch only). The CMS keeps no slug history: renaming a published slug turns the old URL into a 404.
+- **Contract, from the source and probed:** the public article and page DTOs match `src/features/articles/api.js` and `src/features/pages/api.js`; the About content of `src/data/company/about.js` passes the CMS page validator as is. `locale` defaults to `vi`; an unknown locale is 400 `UNKNOWN_LOCALE`. No cross-locale fallback: a slug from the other locale is 404, and `alternates` lists the other live locales. Slugs: `^[a-z0-9]+(?:-[a-z0-9]+)*$`, at most 200 characters; an invalid slug is 404. `pageSize` is 1–100 (101 is 400); `total` counts every page. Approval requires cover alt text, so a published cover always has `alt`, `width` and `height`. Public responses set no cookie and no `Access-Control-Allow-Origin` for `www.hmv-global.com` (server-side fetch only). The CMS keeps no slug history: renaming a published slug turns the old URL into a 404.
 - **Cache headers:** `Cache-Control: public, max-age=60, stale-while-revalidate=300` on public 200s **and on 404 and 400**. Behind a CDN, a takedown (404) or a new article (old 404) can lag by up to 60 s plus 300 s unless the CDN honours the request's `Cache-Control: no-cache`. Not provable locally (no CDN): gate for PR-13.
 - **Pagination:** 110 published articles per locale, so two CMS pages per locale: all 110 per locale in the sitemap and pre-rendered.
 - **Takedown and publish:** archiving one article on CMS page 1 and one on page 2 gave a CMS 404, and the site kept serving the cached copies until `POST /api/revalidate`. On the first request after it, detail, list and sitemap dropped both articles in both languages. A newly published article was served at once (an uncached slug renders on demand), and joined the list and sitemap after the revalidation.
@@ -492,7 +492,7 @@ Abstractions that **stay** after cleanup, because they are the target design: th
 
 | Fact | Defined once in | Derived by |
 |---|---|---|
-| Locales, page key paths, Vietnamese product slugs, collection aliases, article slug pairing | `src/i18n/routes.js` (article pairs read from `data/articles.js`) | Links (`Link`), switcher (`switchHref`), canonical and `hreflang` (`pageMetadata`), proxy (`legacyRedirect`), config redirects (`INDEX_ALIASES` × `LOCALES`), product and article `generateStaticParams`, the Vite rollback mapping, the Next E2E URL list. The sitemap (PR-07) will use the same functions. |
+| Locales, page key paths, Vietnamese product slugs, collection aliases, article slug pairing | `src/i18n/routes.js` (article pairs read from `data/articles/articles.js`) | Links (`Link`), switcher (`switchHref`), canonical and `hreflang` (`pageMetadata`), proxy (`legacyRedirect`), config redirects (`INDEX_ALIASES` × `LOCALES`), product and article `generateStaticParams`, the Vite rollback mapping, the Next E2E URL list. The sitemap (PR-07) will use the same functions. |
 | Titles and descriptions | `src/views/meta.js` | Vite `PageMeta`, Next `metadata`, `DetailLayout` headings |
 | Absolute URLs and the `hreflang` set | `alternateUrls()` in `src/next/seo.ts`, on top of `localizePath()` | Page metadata and `app/sitemap.ts` |
 | Which source serves content, and what is blocked | `src/next/content.ts` | Every Next route, the sitemap, `/tin-tuc/[slug]` |
@@ -516,7 +516,7 @@ Framework-materialized exception: the proxy `matcher` must be a literal, so it r
 |---|---|---|
 | M-1 | CMS mappers imported the browser transport, so a server transport could not reuse them | Transport passed as an argument; `lib/cms.js` keeps only the contract; the browser transport moved to the Vite layer |
 | M-2 | `next.config.ts` hand-copied the collection URLs | Derived from `INDEX_ALIASES` × `LOCALES` |
-| M-3 | `routes.js` re-implemented the article slug lookup | Uses `findArticle()` from `data/articles.js` |
+| M-3 | `routes.js` re-implemented the article slug lookup | Uses `findArticle()` from `data/articles/articles.js` |
 | M-4 | Logistics and Packaging held preview state at page level, which would have made both whole pages client components | Server views plus the `Lightbox` island |
 | M-5 | EN and VI article routes would duplicate resolution, metadata and JSX | One Next module, `src/next/article.tsx`; route files only bind the locale |
 | M-6 | Page sizes duplicated between Vite adapters and Next routes (`3`, `100`) | `LATEST_ARTICLES`, `INSIGHTS_PAGE_SIZE` exported by the shared views |
@@ -533,7 +533,7 @@ Framework-materialized exception: the proxy `matcher` must be a literal, so it r
 | L-3 | `LogisticsView` (complexity 37), `SupplyChainPillars` (39), `PackagingView` (20): long content components with inline EN/VI ternaries | Move copy to data modules after cutover |
 | L-4 | Nested ternaries in moved code (`toDoc` in `bundled.js`, `ContactForm` autocomplete, `ArticleView` states, `Activities`, `Operations`) | When those files change for other reasons |
 | L-5 | `LanguageSwitcher` keeps an unused-in-Next `currentLang` prop and exports `LANGUAGES` only for itself | PR-12 (the Vite branch goes too) |
-| L-6 | `operationalPhotos` in `data/operationalLogistics.js` is unused | Any time |
+| L-6 | `operationalPhotos` in `data/logistics/operationalLogistics.js` is unused | Any time |
 | L-7 | Twin route files: Next needs one file per URL; each binds a locale literal | Accepted |
 | L-8 | `LegacyLocaleRedirect` and `LangQueryBootstrap` repeat small URL logic | Deleted with the Vite app |
 

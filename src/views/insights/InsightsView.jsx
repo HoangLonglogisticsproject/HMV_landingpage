@@ -1,7 +1,7 @@
 import { DetailLayout } from '@/components/layout/DetailLayout';
 import { Regulations } from '@/features/regulations/Regulations';
 import { ArticleGrid } from '@/features/articles/ArticleGrid';
-import { insightsPillars, newestFirst } from '@/data/insights';
+import { insightsPillars, newestFirst } from '@/data/articles/insights';
 import { insightsMeta } from '../meta';
 
 // ponytail: first 100 (the CMS maximum page size); add pagination UI when HMV Insights outgrows it.

@@ -1,4 +1,4 @@
-// Freshness of a market signal (data/koreaTapiocaMarket.js), as of the page's own date: never today's date, so a
+// Freshness of a market signal (data/cassava/koreaTapiocaMarket.js), as of the page's own date: never today's date, so a
 // stale source is never presented as current, and the page reads the same on every day until it is updated.
 // 'current': a current signal whose newest source is at most FRESH_DAYS older than the page; 'historical': an older
 // one; 'structural': a structural or seasonal signal, which describes how the market works, not its state.

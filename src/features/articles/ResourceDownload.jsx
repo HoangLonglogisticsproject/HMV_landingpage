@@ -1,9 +1,9 @@
 import { Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { supplierQuotationChecklist as resource } from '@/data/resources';
+import { supplierQuotationChecklist as resource } from '@/data/articles/resources';
 import styles from './ResourceDownload.module.css';
 
-// The supplier quotation checklist (data/resources.js) where an article body has its `::resource-download` block
+// The supplier quotation checklist (data/articles/resources.js) where an article body has its `::resource-download` block
 // (features/articles/bundled.js): a card with what the resource is and the download. The download is the file itself, from
 // the site's own origin: a plain link with the `download` attribute, no form, no e-mail, no script, no request to an API and
 // no tracking. Server-rendered. HMV Deep Blue carries the card (preview header, heading, button) and Farm Green supports it

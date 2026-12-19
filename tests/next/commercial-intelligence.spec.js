@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { abs, head, tags } from './html.js';
-import { commercialIntelligenceArticles } from '../../src/data/commercialIntelligenceArticles.js';
+import { commercialIntelligenceArticles } from '../../src/data/articles/commercialIntelligenceArticles.js';
 
 /**
  * Commercial Intelligence (PR #49, picture and quotation guide revised in PR #50): the two guides' four canonical URLs.

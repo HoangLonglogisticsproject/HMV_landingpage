@@ -2,9 +2,9 @@ import { BrandLogo } from '@/components/common/BrandLogo';
 import { Link } from '@/lib/navigation';
 import { ArrowUpRight, Building2, MapPin } from 'lucide-react';
 import { copy } from '@/data/hmv';
-import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/companyFacts';
+import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/company/companyFacts';
 import { regulationCopy } from '@/data/regulations';
-import { insightsName } from '@/data/insights';
+import { insightsName } from '@/data/articles/insights';
 // The map shows the operating office, never the registered address.
 const mapSrc =
   'https://www.google.com/maps?q=' +

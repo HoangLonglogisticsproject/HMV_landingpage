@@ -105,7 +105,7 @@ export const tradeSolutions = {
       'Our team can conduct commercial discussions and negotiations directly in Mandarin Chinese, clarifying product specifications, procurement requirements, commercial terms and supply arrangements.',
       'Đội ngũ HMV có thể trao đổi và đàm phán thương mại trực tiếp bằng tiếng Trung, làm rõ quy cách sản phẩm, nhu cầu thu mua, điều kiện thương mại và phương án cung ứng.',
     ),
-    // The existing Simplified Chinese procurement page (data/cassavaChina.js), in the page's language: no unreviewed Chinese copy.
+    // The existing Simplified Chinese procurement page (data/cassava/cassavaChina.js), in the page's language: no unreviewed Chinese copy.
     link: t('Chinese-language procurement page for dried cassava chips', 'Trang thu mua sắn lát khô bằng tiếng Trung'),
   },
   role: {

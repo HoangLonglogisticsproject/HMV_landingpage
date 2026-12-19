@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { tradeSolutions, TRADE_LANES } from '@/data/tradeSolutions.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
 import { localizePath, PAGES, PRODUCT_PATHS } from '@/i18n/routes.js';
-import { findArticle } from '@/data/articles.js';
+import { findArticle } from '@/data/articles/articles.js';
 
 // Every localized string of the page, with where it is.
 function* strings(node, path = '') {

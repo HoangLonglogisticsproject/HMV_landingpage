@@ -1,17 +1,17 @@
 // Content of the product pages that go beyond the generic product page: buyer-facing sections and SEO. Golden passion
-// fruit has its own pages, one per buyer segment (data/passionFruitPages.js).
+// fruit has its own pages, one per buyer segment (data/passion-fruit/passionFruitPages.js).
 // Claims are limited to verified evidence. Dried cassava chips: the HMV cassava dossier (network capacity, one Intertek-analysed sample) and
-// HMV-supplied photographs of the product, stock and container loading (data/cassavaEvidence.js), whose location,
+// HMV-supplied photographs of the product, stock and container loading (data/cassava/cassavaEvidence.js), whose location,
 // facilities and lots are not asserted.
 // Rendered by the cassava procurement page (views/products/cassava/CassavaProcurement, `procurement`); titles and descriptions by productMeta() in views/meta.js.
 //
 // One content tree per product. Only text leaves are localized, `t(en, vi)`; figures, sample results and the report are
 // written once and formatted per language. definePage() resolves the tree into `seo.en`, `seo.vi`, `en` and `vi`.
 // The cassava figures and sample results also carry Simplified Chinese and Korean, `t(en, vi, zh, ko)`, for the
-// page-scoped pages (data/cassavaChina.js, data/cassavaKorea.js), which show the same evidence.
+// page-scoped pages (data/cassava/cassavaChina.js, data/cassava/cassavaKorea.js), which show the same evidence.
 import { localizePath } from '../i18n/routes.js';
-import { articles } from './articles.js';
-import { marketModule } from './cassavaChinaMarket.js';
+import { articles } from '@/data/articles/articles.js';
+import { marketModule } from '@/data/cassava/cassavaChinaMarket.js';
 import { resolve } from './localized.js';
 
 const LOCALES = { en: 'en-US', vi: 'vi-VN', zh: 'zh-CN', ko: 'ko-KR' };
@@ -96,7 +96,7 @@ const CASSAVA_HIGHLIGHTS = [0, 1, 2, 4].map(i => CASSAVA_RESULTS[i]).map(([name,
 
 export const productPages = {
   // The EN/VI dried cassava chips page: the cassava procurement page (views/products/cassava/CassavaProcurement) in the site's
-  // chrome, in the content shape of the Chinese and Korean copy (data/cassavaChina.js, data/cassavaKorea.js).
+  // chrome, in the content shape of the Chinese and Korean copy (data/cassava/cassavaChina.js, data/cassava/cassavaKorea.js).
   'dried-cassava-chips': definePage({
     // The procurement page (views/products/ProductView); its closing call to action is the
     // HMV Trade Desk, not the product RFQ.
@@ -308,9 +308,9 @@ export const productPages = {
           },
         ],
       },
-      // The China market module after the supply network (data/cassavaChinaMarket.js): national trade statistics, not HMV's.
+      // The China market module after the supply network (data/cassava/cassavaChinaMarket.js): national trade statistics, not HMV's.
       market: marketModule,
-      // The buyer guides: the HMV Insights articles about this product (data/articles.js).
+      // The buyer guides: the HMV Insights articles about this product (data/articles/articles.js).
       guides: {
         title: t('Buyer guides', 'Hướng dẫn thu mua'),
         text: t('Procurement and quality points to read before an inquiry.', 'Những điểm về thu mua và chất lượng nên đọc trước khi gửi yêu cầu.'),
@@ -340,7 +340,7 @@ export const productPages = {
   }),
 };
 
-// The cassava dossier in a page-scoped language ('zh', 'ko') for data/cassavaChina.js and data/cassavaKorea.js: the
+// The cassava dossier in a page-scoped language ('zh', 'ko') for data/cassava/cassavaChina.js and data/cassava/cassavaKorea.js: the
 // same figures, sample results and report as the EN/VI page.
 export const cassavaDossier = lang => resolve({
   figures: CASSAVA_FIGURES,

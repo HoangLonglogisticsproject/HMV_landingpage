@@ -49,8 +49,8 @@ test('money pages: intent-led title and description within SERP length, unique; 
 
 // The page-scoped Chinese and Korean cassava pages: one reciprocal hreflang set of four, on these pages only.
 test('Chinese and Korean cassava pages: self canonical, EN/VI/zh-CN/ko/x-default on the four cassava pages only', async () => {
-  const { cassavaChina } = await import('@/data/cassavaChina.js');
-  const { cassavaKorea } = await import('@/data/cassavaKorea.js');
+  const { cassavaChina } = await import('@/data/cassava/cassavaChina.js');
+  const { cassavaKorea } = await import('@/data/cassava/cassavaKorea.js');
   const set = {
     en: `${SITE}/products/dried-cassava-chips`,
     vi: `${SITE}/vi/san-pham/san-lat-kho`,

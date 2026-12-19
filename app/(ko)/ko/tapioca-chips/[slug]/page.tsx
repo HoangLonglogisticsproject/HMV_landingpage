@@ -1,4 +1,4 @@
-import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides';
+import { cassavaKoreaGuides } from '@/data/cassava/cassavaKoreaGuides';
 import { pageMetadata } from '@/next/seo';
 import { CassavaGuideView } from '@/views/products/cassava/CassavaGuideView';
 

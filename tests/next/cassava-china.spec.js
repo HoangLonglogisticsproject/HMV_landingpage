@@ -1,6 +1,6 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
-import { chinaChipImports } from '../../src/data/cassavaChinaMarket.js';
+import { chinaChipImports } from '../../src/data/cassava/cassavaChinaMarket.js';
 import { ZH_CASSAVA_GUIDES } from '../../src/i18n/routes.js';
 import { abs, head, tags } from './html.js';
 
@@ -122,7 +122,7 @@ test('header: the real HMV logo, the section links, and this page in English, Vi
   expect(html).not.toContain('pf-grid');
 });
 
-// Its /zh-cn links: this page, and its guides (data/cassavaChinaGuides.js).
+// Its /zh-cn links: this page, and its guides (data/cassava/cassavaChinaGuides.js).
 const ZH_URLS = [PATH, ...ZH_CASSAVA_GUIDES.map(slug => `${PATH}/${slug}`)];
 // The external links: the market module's original source, and HMV's film on YouTube (the supply-evidence section's
 // fallback link), each opened in a new window.

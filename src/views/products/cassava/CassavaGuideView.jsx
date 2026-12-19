@@ -1,8 +1,8 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
-import { cassavaChina } from '@/data/cassavaChina';
-import { cassavaChinaGuides } from '@/data/cassavaChinaGuides';
-import { cassavaKorea } from '@/data/cassavaKorea';
-import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides';
+import { cassavaChina } from '@/data/cassava/cassavaChina';
+import { cassavaChinaGuides } from '@/data/cassava/cassavaChinaGuides';
+import { cassavaKorea } from '@/data/cassava/cassavaKorea';
+import { cassavaKoreaGuides } from '@/data/cassava/cassavaKoreaGuides';
 import { ArticleBody } from '@/features/articles/ArticleBody';
 import { RichText } from '@/features/articles/RichText';
 import { toDoc } from '@/features/articles/bundled';
@@ -15,7 +15,7 @@ import { PRODUCT } from './CassavaScoped';
 import styles from './CassavaProcurement.module.css';
 
 // A guide or market update about dried cassava chips in a page-scoped language, Next.js only: the Simplified Chinese ones
-// (data/cassavaChinaGuides.js) and the Korean ones (data/cassavaKoreaGuides.js). The article layout of the site's HMV Insights
+// (data/cassava/cassavaChinaGuides.js) and the Korean ones (data/cassava/cassavaKoreaGuides.js). The article layout of the site's HMV Insights
 // pages in the page-scoped chrome of that language's procurement page, which it links back to (header action, the link
 // above the title, the body). The HMV Trade Desk opens in English with the entry's source. A market update shows its
 // external data with each original source, then HMV's reading (对采购商意味着什么？). Only the Chinese page has the

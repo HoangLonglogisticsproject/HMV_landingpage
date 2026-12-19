@@ -1,6 +1,6 @@
 import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import { articles } from '@/data/articles.js';
+import { articles } from '@/data/articles/articles.js';
 
 // The content loader runs here outside a server component environment.
 vi.mock('server-only', () => ({}));

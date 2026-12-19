@@ -1,4 +1,4 @@
-import { cassavaEvidence } from '@/data/cassavaEvidence';
+import { cassavaEvidence } from '@/data/cassava/cassavaEvidence';
 // First of the page's own modules, so the supply-evidence film's stylesheet precedes CassavaProcurement.module.css.
 import { Applications, Evidence, Faq, FinalCta, Network, ProcessSteps, WhyHmv } from './sections';
 import { ScopedPage } from './CassavaScoped';
@@ -9,7 +9,7 @@ import { Quality } from './Quality';
 // The cassava procurement page, for industrial buyers (CassavaProcurementContent): in its own chrome on the page-scoped
 // pages (CassavaProcurementPage; Simplified Chinese: CassavaChinaView, Korean: CassavaKoreaView), in the site's on the
 // EN/VI product page (ProductView). Each section takes its part of the page copy and nothing else; the copy of every
-// language has one shape (data/cassavaChina.js, data/cassavaKorea.js, data/productPages.js), and an item whose icon
+// language has one shape (data/cassava/cassavaChina.js, data/cassava/cassavaKorea.js, data/productPages.js), and an item whose icon
 // depends on what it is carries a `key`, since the order differs between languages. Tailwind utilities on the HMV tokens
 // (styles/index.css); `styles.heading` lets the utilities size the headings, which the legacy element rules would
 // otherwise override (CassavaProcurement.module.css). The sections are in Hero.jsx, sections.jsx, Quality.jsx and
@@ -20,7 +20,7 @@ import { Quality } from './Quality';
  * order, the buyer guides and the market intelligence block where the page has them (`content.guides`, `market`: the
  * Korean link block at the end, the China market figures after the supply network), the
  * Chinese commercial support (`content.support`) and the closing call to action. `content` is
- * the page copy; `lang`, the supply-evidence copy's language (data/cassavaEvidence.js: 'en', 'vi', 'zh', 'ko'); `source`
+ * the page copy; `lang`, the supply-evidence copy's language (data/cassava/cassavaEvidence.js: 'en', 'vi', 'zh', 'ko'); `source`
  * prefixes the analytics source of its calls to action (`en_hero`, `ko_rfq`…).
  */
 export function CassavaProcurementContent({ content: c, lang, source, market }) {

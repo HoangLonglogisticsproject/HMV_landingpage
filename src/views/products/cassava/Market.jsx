@@ -90,7 +90,7 @@ export function MarketInsight({ market }) {
 }
 
 /**
- * The China market module (`market.stats`, data/cassavaChinaMarket.js marketModule), after the supply network: the two
+ * The China market module (`market.stats`, data/cassava/cassavaChinaMarket.js marketModule), after the supply network: the two
  * headline figures with the period, the source beside them, the full analysis and the Trade Desk. National trade
  * statistics, labelled as such; the detailed discussion is the article's.
  */

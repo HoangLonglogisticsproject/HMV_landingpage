@@ -45,7 +45,7 @@ const page = {
   ),
 };
 
-// The general logistics form, in the shape of the route assessment's (data/vnCambodiaConsolidation.js `form`): no origin or
+// The general logistics form, in the shape of the route assessment's (data/logistics/vnCambodiaConsolidation.js `form`): no origin or
 // destination country is assumed.
 const form = {
   title: pair('Shipment assessment', 'Đánh giá vận chuyển'),

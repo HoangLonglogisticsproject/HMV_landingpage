@@ -1,5 +1,5 @@
 // Bundled website page copy in the shape the CMS public pages API serves. Pure: used by the Next.js routes.
-import { about } from '@/data/about';
+import { about } from '@/data/company/about';
 
 const BUNDLED = { about };
 

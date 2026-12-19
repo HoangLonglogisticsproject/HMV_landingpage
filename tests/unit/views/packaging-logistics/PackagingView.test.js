@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
-import { packagingData } from '@/data/operationalLogistics';
+import { packagingData } from '@/data/logistics/operationalLogistics';
 import { PackagingView } from '@/views/packaging-logistics/PackagingView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

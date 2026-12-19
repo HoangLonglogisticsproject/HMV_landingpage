@@ -3,11 +3,11 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { cassavaChina } from '@/data/cassavaChina.js';
-import { cassavaChinaGuides } from '@/data/cassavaChinaGuides.js';
-import { chinaChipImports } from '@/data/cassavaChinaMarket.js';
-import { cassavaKorea } from '@/data/cassavaKorea.js';
-import { cassavaKoreaGuides } from '@/data/cassavaKoreaGuides.js';
+import { cassavaChina } from '@/data/cassava/cassavaChina.js';
+import { cassavaChinaGuides } from '@/data/cassava/cassavaChinaGuides.js';
+import { chinaChipImports } from '@/data/cassava/cassavaChinaMarket.js';
+import { cassavaKorea } from '@/data/cassava/cassavaKorea.js';
+import { cassavaKoreaGuides } from '@/data/cassava/cassavaKoreaGuides.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { CassavaGuideView } from '@/views/products/cassava/CassavaGuideView.jsx';
 

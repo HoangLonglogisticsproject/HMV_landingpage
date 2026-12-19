@@ -2,8 +2,8 @@ import { ArrowDown, ArrowRight, Apple, CalendarDays, Gem, Gift, Handshake, Packa
 import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { PRODUCT_ID, passionFruitPages } from '@/data/passionFruitPages';
-import { passionFruitMedia as media } from '@/data/passionFruitMedia';
+import { PRODUCT_ID, passionFruitPages } from '@/data/passion-fruit/passionFruitPages';
+import { passionFruitMedia as media } from '@/data/passion-fruit/passionFruitMedia';
 import { CtaBanner, Eyebrow, Faq, Figure, Partnership, Photo, SectionTitle, SegmentNav, ValueStrip } from './parts';
 import styles from './PassionFruit.module.css';
 

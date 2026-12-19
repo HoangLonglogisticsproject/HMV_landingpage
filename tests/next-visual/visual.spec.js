@@ -1,7 +1,7 @@
 // @ts-check
 import path from 'node:path';
 import { test, expect } from '@playwright/test';
-import { articles } from '../../src/data/articles.js';
+import { articles } from '../../src/data/articles/articles.js';
 import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from '../../src/i18n/routes.js';
 
 /**

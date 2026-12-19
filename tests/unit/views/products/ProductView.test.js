@@ -7,7 +7,7 @@ import { TestRouter } from '../../../support/TestRouter.jsx';
 import { products } from '@/data/hmv.js';
 import { isProductSegment, localizePath } from '@/i18n/routes.js';
 import { productPages } from '@/data/productPages.js';
-import { SEGMENTS, passionFruitPages, segmentPath } from '@/data/passionFruitPages.js';
+import { SEGMENTS, passionFruitPages, segmentPath } from '@/data/passion-fruit/passionFruitPages.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
 import { createInquiryMailto } from '@/features/inquiries/inquiry.js';
 import { productMeta } from '@/views/meta.js';

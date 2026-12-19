@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { fetchPage } from '@/features/pages/api.js';
-import { about } from '@/data/about.js';
+import { about } from '@/data/company/about.js';
 import { testCms } from '../../../support/cmsTransport.js';
 
 // The test transport (tests/support/cmsTransport.js) against a mocked global fetch.

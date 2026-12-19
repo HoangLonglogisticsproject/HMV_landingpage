@@ -1,6 +1,6 @@
 import { MapPin } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { companyFacts } from '@/data/companyFacts';
+import { companyFacts } from '@/data/company/companyFacts';
 
 // The chrome of the pages outside SiteShell: the page-scoped cassava pages (views/products/cassava/CassavaScoped) and the
 // Korean market page (views/tapioca-market). The site navigation and footer link to pages in English and Vietnamese

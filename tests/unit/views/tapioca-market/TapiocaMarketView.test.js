@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
-import { koreaTapiocaMarket as c } from '@/data/koreaTapiocaMarket.js';
+import { koreaTapiocaMarket as c } from '@/data/cassava/koreaTapiocaMarket.js';
 import { TapiocaMarketView } from '@/views/tapioca-market/TapiocaMarketView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
