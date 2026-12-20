@@ -334,9 +334,40 @@ test('fail: an import against the direction of shared code, or into the view of 
     ['src/views/products/cassava/CassavaProcurement.jsx', "import { PassionFruitView } from '../passion-fruit/PassionFruitView';", 'a view never imports another view'],
     ['src/views/products/cassava/CassavaProcurement.jsx', "import { ProductView } from '../ProductView';", 'a view never imports another view'],
     ['src/features/articles/ArticleBody.jsx', "const view = await import('@/views/' + name);", 'only a route file or a view imports a view'],
+    ['src/styles/example.js', "import { HomeView } from '../views/home/HomeView.jsx';", 'only a route file or a view imports a view'],
+    ['src/env.js', "import { HomeView } from '@/views/home/HomeView';", 'only a route file or a view imports a view'],
+    ['src/views/about/AboutView.jsx', "const m = await import('../home' + '/HomeView');", 'a view never imports another view'],
+    ['src/lib/own.js', "const m = await import('@/features' + '/trade-desk/open');", 'only components/layout composes a feature'],
+    ['src/features/articles/ArticleBody.jsx', "const view = await import('@/views' + '/home/HomeView');", 'only a route file or a view imports a view'],
   ];
   for (const [file, code, rule] of cases) {
     const specifier = /'([^']+)'/.exec(code)[1];
     assert.deepEqual(check(file, code), [`${file} → ${specifier} (${rule})`], code);
   }
+});
+
+test('a computed import() whose leading string names a folder without its slash is read as that folder; a valid one passes', () => {
+  assert.equal(check(SHARED, "const m = await import('@/next' + '/cms');").length, 1);
+  const files = new Map([...Object.entries(TREE),
+    ['src/views/meta.js', 'export const meta = {};'],
+    ['src/views/home/Sections.jsx', "const s = await import('./sections' + '/' + name);\nconst m = await import('../meta' + '.js');"],
+    ['src/views/products/ProductView.jsx', "const p = await import('./cassava' + '/CassavaProcurement');"],
+    ['src/features/cassava/Market.jsx', "const d = await import('@/data/cassava' + '/cassavaChina.js');\nconst u = await import('@/lib' + '/utils');"],
+  ]);
+  assert.deepEqual(findViolations(files), []);
+});
+
+test('a folder import resolves to its index.ts or index.tsx before its route is classified', () => {
+  const files = new Map([...Object.entries(TREE),
+    ['src/views/products/cassava/index.tsx', 'export const Cassava = () => null;'],
+    ['src/views/products/cassava/parts.jsx', "import { Cassava } from '.';"],
+    ['src/views/products/ProductView.jsx', "import { Cassava } from './cassava';"],
+    ['src/views/home/index.ts', 'export const home = {};'],
+    ['src/views/home/sections/Hero.jsx', "import { home } from '..';"],
+  ]);
+  assert.deepEqual(findViolations(files), []);
+  const about = "import { home } from '../home';";
+  assert.deepEqual(findViolations(new Map([...files, [SHARED, about]])), [`${SHARED} → ../home (a view never imports another view)`]);
+  assert.deepEqual(cyclesIn({ 'src/views/home/index.ts': "import { Hero } from './sections/Hero';", 'src/views/home/sections/Hero.jsx': "import { home } from '..';" }),
+    ['import cycle: src/views/home/index.ts → src/views/home/sections/Hero.jsx → src/views/home/index.ts']);
 });
