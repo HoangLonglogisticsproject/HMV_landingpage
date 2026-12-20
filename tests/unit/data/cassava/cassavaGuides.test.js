@@ -7,7 +7,7 @@ import { cassavaChinaGuides } from '@/data/cassava/cassavaChinaGuides.js';
 import { chinaChipImports, marketPercents } from '@/data/cassava/cassavaChinaMarket.js';
 import { cassavaKorea } from '@/data/cassava/cassavaKorea.js';
 import { cassavaKoreaGuides } from '@/data/cassava/cassavaKoreaGuides.js';
-import { cassavaDossier } from '@/data/productPages.js';
+import { cassavaDossier } from '@/data/cassava/cassavaDossier.js';
 
 // The dried cassava chips guides: the EN/VI HMV Insights articles (data/articles/articles.js), the Chinese guides
 // (data/cassava/cassavaChinaGuides.js) and the Korean guides (data/cassava/cassavaKoreaGuides.js). Their claims are the cassava page's,

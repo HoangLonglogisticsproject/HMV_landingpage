@@ -152,7 +152,7 @@ for (const lang of ['en', 'vi']) {
   });
 }
 
-// The dossier facts as rendered: written once in data/productPages.js and formatted per language.
+// The dossier facts as rendered: written once in data/cassava/cassavaDossier.js and formatted per language.
 const CASSAVA_FACTS = {
   en: {
     results: ['71.1%', '11.55%', '2.99%', '1.86%', '0.45%', 'Not detected', '0.17 mg/kg', '0.28 mg/kg', '<0.02 mg/kg'],

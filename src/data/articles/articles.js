@@ -29,7 +29,7 @@ const passionEn = [
     ['Seamless Logistics:', 'Optimizing transit times from Farm to Port, utilizing standardized cold storage to maintain original freshness upon arrival at major ports like Rotterdam or Hamburg.'],
   ]],
 ];
-// Dried cassava chips buyer guides: written from the cassava page's own claims (data/productPages.js: the HMV network,
+// Dried cassava chips buyer guides: written from the cassava page's own claims (data/cassava/cassavaDossier.js: the HMV network,
 // one Intertek-analysed sample, quality agreed before commitment). No specification limit, price, minimum order, stock,
 // lead time, certification or customer. Each links to the cassava page and opens the HMV Trade Desk with its own
 // analytics source (`tradeDesk`). Inline links: `[text](path)`, written per language (features/articles/bundled.js).
