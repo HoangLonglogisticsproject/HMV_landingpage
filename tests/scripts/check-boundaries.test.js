@@ -27,7 +27,7 @@ test('pass: shared → shared through every import form in use, and the three po
   const forms = [
     "import { cn } from '@/lib/utils';",
     "import { cn } from '../../lib/utils.js';",
-    "import { HomeView } from '../home/HomeView';",
+    "import { LOCALES } from '../../i18n/routes';",
     "export { cn } from '@/lib/utils';",
     "export * from '@/i18n/routes';",
     "import '@/lib/utils';",
@@ -290,4 +290,48 @@ test('a new exact alias in tsconfig.json into the next layer is resolved, not a 
   assert.equal(aliases.get('@/lib/cms'), 'src/next/cms.ts');
   const files = new Map([...Object.entries(TREE), [SHARED, "import { cmsGet } from '@/lib/cms';"]]);
   assert.deepEqual(findViolations(files, undefined, aliases), [`${SHARED} (shared) → @/lib/cms (next layer)`]);
+});
+
+// The direction inside shared code: views → features → components → lib, data and i18n from anywhere (Dependency rules in
+// docs/architecture.md).
+test('pass: shared code in its direction, as the site uses it', () => {
+  const files = new Map([...Object.entries(TREE),
+    ['src/views/meta.js', "import { articleCopy } from './article/copy';\nimport { productPages } from '@/data/productPages';"],
+    ['src/views/article/copy.js', 'export const articleCopy = {};'],
+    ['src/views/about/AboutView.jsx', "import { aboutMeta } from '../meta';"],
+    ['src/views/home/sections/Hero.jsx', "import { cn } from '@/lib/utils';"],
+    ['src/views/home/HomeView.jsx', "import { Hero } from './sections/Hero';\nimport { QuickRfq } from '@/features/inquiries/QuickRfq';"],
+    ['src/views/products/ProductView.jsx', "import { CassavaProcurement } from './cassava/CassavaProcurement';\nimport { productMeta } from '../meta';"],
+    ['src/views/products/cassava/CassavaProcurement.jsx', "import { Parts } from './parts';\nimport { MarketShares } from '@/features/cassava/MarketShares';\nimport { Button } from '@/components/ui/button';\nimport { DetailLayout } from '@/components/layout/DetailLayout';"],
+    ['src/views/products/cassava/parts.jsx', "import { cassavaChina } from '@/data/cassava/cassavaChina.js';"],
+    ['src/features/cassava/MarketShares.jsx', "import { marketModule } from '@/data/cassava/cassavaChinaMarket.js';\nimport { Lightbox } from '@/components/common/Lightbox';\nimport { cn } from '@/lib/utils';"],
+    ['src/features/inquiries/QuickRfq.jsx', "import { open } from '@/features/trade-desk/open';\nimport { Button } from '@/components/ui/button';"],
+    ['src/features/trade-desk/open.js', "import { LOCALES } from '@/i18n/routes';"],
+    ['src/components/layout/DetailLayout.jsx', "import { Contact } from '@/features/inquiries/Contact';\nimport { copy } from '@/data/hmv';\nimport { BrandLogo } from '@/components/common/BrandLogo';"],
+    ['src/components/common/Lightbox.jsx', "import { cn } from '@/lib/utils';\nimport Image from '@/lib/image';"],
+    ['src/components/ui/button.jsx', "import { cn } from '@/lib/utils';"],
+  ]);
+  assert.deepEqual(findViolations(files), []);
+});
+
+test('fail: an import against the direction of shared code, or into the view of another route', () => {
+  const cases = [
+    ['src/features/trade-desk/TradeDesk.jsx', "import { HomeView } from '@/views/home/HomeView';", 'only a route file or a view imports a view'],
+    ['src/components/layout/Footer.jsx', "import { aboutMeta } from '@/views/meta';", 'only a route file or a view imports a view'],
+    ['src/lib/cms.js', "import { articleCopy } from '../views/article/copy.js';", 'only a route file or a view imports a view'],
+    ['src/components/ui/card.jsx', "import { open } from '@/features/trade-desk/open';", 'only components/layout composes a feature'],
+    ['src/components/common/BrandLogo.jsx', "import { open } from '../../features/trade-desk/open.js';", 'only components/layout composes a feature'],
+    ['src/lib/analytics.js', "import { Button } from '@/components/ui/button';", 'lib is the bottom layer'],
+    ['src/lib/own.js', "import { copy } from '@/data/hmv';", 'components/ui and lib are business-agnostic'],
+    ['src/components/ui/badge.jsx', "import { articles } from '@/data/articles/articles.js';", 'components/ui and lib are business-agnostic'],
+    ['src/views/about/AboutView.jsx', "import { HomeView } from '../home/HomeView';", 'a view never imports another view'],
+    ['src/views/about/AboutView.jsx', "import type { Hero } from '@/views/home/sections/Hero';", 'a view never imports another view'],
+    ['src/views/products/cassava/CassavaProcurement.jsx', "import { PassionFruitView } from '../passion-fruit/PassionFruitView';", 'a view never imports another view'],
+    ['src/views/products/cassava/CassavaProcurement.jsx', "import { ProductView } from '../ProductView';", 'a view never imports another view'],
+    ['src/features/articles/ArticleBody.jsx', "const view = await import('@/views/' + name);", 'only a route file or a view imports a view'],
+  ];
+  for (const [file, code, rule] of cases) {
+    const specifier = /'([^']+)'/.exec(code)[1];
+    assert.deepEqual(check(file, code), [`${file} → ${specifier} (${rule})`], code);
+  }
 });

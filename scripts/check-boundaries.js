@@ -7,6 +7,9 @@
 // Shared code reaches navigation, images and the inquiry endpoint through the ports `@/lib/navigation`, `@/lib/image` and
 // `@/lib/inquiry` (tsconfig.json `paths`), the one place a framework dependency of the UI is named.
 // The legacy Vite frontend is retired: its APIs (React Router, react-helmet-async, `import.meta.env`) are refused everywhere.
+// Inside shared code, views → features → components → lib, with data and i18n usable from anywhere (Dependency rules in
+// docs/architecture.md): a view never imports another route's view, nothing below views imports one, components/layout alone
+// may compose features, and components/ui and lib name no data.
 // Unit tests, their fixtures and doubles live in tests/ (tests/unit mirrors src/), the one place Vitest collects them: one left
 // in src/ or scripts/ would never run.
 // No import cycle between source files, of any length (a type-only import is erased, so it is no edge). Between the folders
@@ -41,7 +44,18 @@ export function aliasesFrom(tsconfigText) {
 }
 const ALIASES = aliasesFrom(readFileSync(new URL('../tsconfig.json', import.meta.url), 'utf8'));
 
+// The direction inside shared code: [importer, imported, rule].
+const SHARED_DIRECTION = [
+  [/^src\/(features|components|lib)\//, /^src\/views\//, 'only a route file or a view imports a view'],
+  [/^src\/(components\/(?!layout\/)|lib\/)/, /^src\/features\//, 'only components/layout composes a feature'],
+  [/^src\/lib\//, /^src\/components\//, 'lib is the bottom layer'],
+  [/^src\/(components\/ui|lib)\//, /^src\/data\//, 'components/ui and lib are business-agnostic'],
+];
+
 const layerOf = file => (NEXT_LAYER.some(re => re.test(file)) ? 'next' : 'shared');
+// The route of a view: `views/<route>/…`, a product's own folder `views/products/<product>/…`; null for a module of views/
+// itself (meta.js).
+const routeOf = file => /^src\/views\/(products\/[^/]+(?=\/)|[^/]+(?=\/))/.exec(file)?.[1] ?? null;
 const isLocal = specifier => /^(\.|@\/)/.test(specifier);
 // `src/data/x.js` → 'root', `src/data/<folder>/…` → the folder; null outside src/data/.
 const domainOf = file => (file.startsWith('src/data/') ? (file.split('/').length === 3 ? 'root' : file.split('/')[2]) : null);
@@ -163,6 +177,7 @@ export function findViolations(files, policy = POLICY, aliases = ALIASES) {
       if (!isLocal(specifier)) continue;
       const target = resolve(files, file, specifier, aliases);
       if (layer === 'shared' && !PORTS.has(specifier) && layerOf(target) === 'next') violations.push(`${file} (shared) → ${specifier} (next layer)`);
+      violations.push(...directionViolations(file, specifier, target));
       if (computed) continue;
       // A misplaced test or fixture is reported above and is no node of the graph.
       if (files.has(target) && !MISPLACED_TEST.test(target) && !typeOnly) edges.add(target);
@@ -170,6 +185,16 @@ export function findViolations(files, policy = POLICY, aliases = ALIASES) {
     }
   }
   for (const cycle of findCycles(graph)) violations.push(`import cycle: ${cycle.join(' → ')}`);
+  return violations;
+}
+
+// An import inside shared code against its direction, or from one route's view into another's. A route may import its own
+// sub-routes (views/products/ProductView picks a product's page), never the reverse or a sibling.
+function directionViolations(file, specifier, target) {
+  const violations = SHARED_DIRECTION.filter(([from, to]) => from.test(file) && to.test(target))
+    .map(([, , rule]) => `${file} → ${specifier} (${rule})`);
+  const from = routeOf(file), to = routeOf(target);
+  if (from && to && to !== from && !to.startsWith(`${from}/`)) violations.push(`${file} → ${specifier} (a view never imports another view)`);
   return violations;
 }
 
