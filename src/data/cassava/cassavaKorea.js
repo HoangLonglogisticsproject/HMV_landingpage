@@ -4,11 +4,11 @@
 // chips. Rendered by views/products/cassava/CassavaKoreaView.jsx with the procurement sections (CassavaProcurement), in the
 // content shape of data/cassava/cassavaChina.js; its own: the hero panel of what a factory buys, the importers' sentence and
 // the market intelligence block.
-// Claims are those of the EN/VI cassava page (data/productPages.js): its network figures, its Intertek sample results
+// Claims are those of the EN/VI cassava page (data/productPages.js, its dossier cassavaDossier.js): its network figures, its Intertek sample results
 // and its qualifications, translated. No new figures, specifications, certifications, customers or prices. Its
 // supply-evidence photographs and their Korean captions: data/cassava/cassavaEvidence.js.
 import { cassavaKoreaGuides } from './cassavaKoreaGuides.js';
-import { cassavaDossier } from '@/data/productPages.js';
+import { cassavaDossier } from './cassavaDossier.js';
 
 const dossier = cassavaDossier('ko');
 // A card; `key` names what it is, whatever its position (views/products/cassava/sections resolves its icon by it).

@@ -1,12 +1,12 @@
 // The Simplified Chinese dried cassava chips page (/zh-cn/cassava-chips), the one page of the page-scoped zh-CN locale
 // (i18n/routes.js PAGE_LOCALES): written for mainland-China factory procurement first (feed, starch, bioethanol), then
 // importers and large-volume wholesalers. Rendered by views/products/cassava/CassavaChinaView.jsx.
-// Claims are those of the EN/VI cassava page (data/productPages.js): its network figures, its Intertek sample results
+// Claims are those of the EN/VI cassava page (data/productPages.js, its dossier cassavaDossier.js): its network figures, its Intertek sample results
 // and its qualifications, translated. No new figures, specifications, certifications, customers, prices, stock or lead
 // times. Its supply-evidence photographs and their Chinese captions: data/cassava/cassavaEvidence.js.
 import { cassavaChinaGuides } from './cassavaChinaGuides.js';
 import { marketModule } from './cassavaChinaMarket.js';
-import { cassavaDossier } from '@/data/productPages.js';
+import { cassavaDossier } from './cassavaDossier.js';
 
 const evidence = cassavaDossier('zh');
 
