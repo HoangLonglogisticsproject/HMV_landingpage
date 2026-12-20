@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { CORRIDOR_IDS, LINE_IDS, corridorPath, linePath } from '@/data/ecosystem/architecture';
 import { CorridorView } from '@/views/corridors/CorridorView';
 import { BusinessLineView } from '@/views/ecosystem/BusinessLineView';
+import { CommerceCargoView } from '@/views/ecosystem/CommerceCargoView';
 import { corridorMeta, lineMeta } from '@/views/meta';
 import { pageMetadata, type Lang } from './seo';
 
@@ -30,3 +31,13 @@ function idRoute(lang: Lang, key: string, ids: string[], path: (id: string) => s
 
 export const lineRoute = (lang: Lang) => idRoute(lang, 'line', LINE_IDS, linePath, lineMeta, BusinessLineView);
 export const corridorRoute = (lang: Lang) => idRoute(lang, 'corridor', CORRIDOR_IDS, corridorPath, corridorMeta, CorridorView);
+
+/** Commerce Cargo, a program of HMV Supply Chain: under that line only; any other line is the 404. */
+export const commerceCargoRoute = (lang: Lang) => ({
+  generateStaticParams: () => [{ line: 'supply-chain' }],
+  metadata: pageMetadata({ lang, path: linePath('commerce-cargo'), ...lineMeta(lang, 'commerce-cargo') }),
+  Page: async ({ params }: Props) => {
+    if ((await params).line !== 'supply-chain') notFound();
+    return <CommerceCargoView lang={lang} />;
+  },
+});

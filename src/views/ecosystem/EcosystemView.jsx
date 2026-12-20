@@ -1,6 +1,6 @@
-import { ArrowRight, Check, FileCheck, Minus, Package, Wheat } from 'lucide-react';
-import { CtaBand, PageHero, Section } from '@/components/common/PageParts';
-import { CARD, FOCUS, H3 } from '@/components/common/pageClasses';
+import { Check, FileCheck, Minus, Package, Wheat } from 'lucide-react';
+import { CtaBand, LinkCard, PageHero, Section } from '@/components/common/PageParts';
+import { FOCUS } from '@/components/common/pageClasses';
 import { corridorPath, linePath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { Link } from '@/lib/navigation';
@@ -22,28 +22,15 @@ export function EcosystemView({ lang }) {
 
       <Section id="business-lines" title={c.ecosystemPage.lines}>
         <ul className="grid gap-4 lg:grid-cols-3">
-          {c.lines.map(line => {
-            const Icon = LINE_ICONS[line.id];
-            return (
-              <li key={line.id} className={cn(CARD, 'flex flex-col gap-3 p-5 sm:p-6')}>
-                <span className="flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <h3 className={H3}>{line.name}</h3>
-                <p className="text-sm leading-relaxed text-ink-muted">{line.summary}</p>
-                {line.id === c.commerceCargo.line && (
-                  <Link to={linePath(c.commerceCargo.id)} className={cn('text-sm font-medium text-brand underline-offset-4 hover:underline', FOCUS)}>
-                    {labels.program}: {c.commerceCargo.name}
-                  </Link>
-                )}
-                <Link to={linePath(line.id)} className={cn('mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:text-brand', FOCUS)}>
-                  {labels.more}
-                  <span className="sr-only">: {line.name}</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
+          {c.lines.map(line => (
+            <LinkCard key={line.id} icon={LINE_ICONS[line.id]} title={line.name} text={line.summary} to={linePath(line.id)} more={labels.more}>
+              {line.id === c.commerceCargo.line && (
+                <Link to={linePath(c.commerceCargo.id)} className={cn('text-sm font-medium text-brand underline-offset-4 hover:underline', FOCUS)}>
+                  {labels.program}: {c.commerceCargo.name}
                 </Link>
-              </li>
-            );
-          })}
+              )}
+            </LinkCard>
+          ))}
         </ul>
       </Section>
 

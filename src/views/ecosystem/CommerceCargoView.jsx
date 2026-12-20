@@ -1,18 +1,17 @@
 import { Check, Database } from 'lucide-react';
-import { CtaBand, LinkList, PageHero, ScopeColumns, Section } from '@/components/common/PageParts';
+import { CtaBand, PageHero, ScopeColumns, Section } from '@/components/common/PageParts';
 import { CARD, H3 } from '@/components/common/pageClasses';
-import { linePath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { PageCta } from '@/features/trade-desk/PageCta';
 import { cn } from '@/lib/utils';
 
 // /ecosystem/supply-chain/commerce-cargo: the cargo program for fulfillment companies, HMV's only customers in it. Who it
 // is for (sellers stay the partner's), the cargo conversion assessment on aggregated volumes, the partner-level data rule,
-// the scope and the call to action (a logistics inquiry: the Trade Desk is the agricultural path).
+// the scope, then HMV Supply Chain: no intake form here (the general logistics form takes free text), the program's own
+// assessment on aggregated volumes comes with the Trade Desk flows.
 export function CommerceCargoView({ lang }) {
   const c = ecosystem(lang);
   const { labels, commerceCargo: cargo } = c;
-  const supplyChain = c.lines.find(line => line.id === cargo.line);
   return (
     <>
       <PageHero eyebrow={labels.cargoEyebrow} title={cargo.title} lead={cargo.lead} />
@@ -49,11 +48,7 @@ export function CommerceCargoView({ lang }) {
         <ScopeColumns items={cargo.scope} labels={labels} />
       </Section>
 
-      <Section id="related" title={labels.related}>
-        <LinkList links={[{ to: linePath(supplyChain.id), label: supplyChain.name }]} />
-      </Section>
-
-      <CtaBand title={labels.deskTitle} text={cargo.summary}>
+      <CtaBand title={cargo.ctaTitle} text={cargo.ctaText}>
         <PageCta cta={cargo.cta} source="commerce_cargo" />
       </CtaBand>
     </>

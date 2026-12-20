@@ -172,7 +172,14 @@ const COMMERCE_CARGO = {
     'The program is set up with each fulfillment partner: scope, lanes and schedule are agreed in the partnership.',
     'Chương trình được thiết lập riêng với từng đối tác fulfillment: phạm vi, tuyến và lịch chạy được thống nhất trong thỏa thuận hợp tác.',
   ),
-  cta: { to: '/contact?service=logistics', label: t('Discuss a cargo program', 'Trao đổi về chương trình cargo') },
+  // No intake form on this page: the general logistics form takes free text, where seller details could be kept. The
+  // program's own assessment (aggregated volumes only) comes with the Trade Desk flows; until then it points to the line.
+  cta: { to: '/ecosystem/supply-chain', label: t('Explore HMV Supply Chain', 'Xem HMV Supply Chain') },
+  ctaTitle: t('Working with HMV on a cargo program', 'Hợp tác cùng HMV về chương trình cargo'),
+  ctaText: t(
+    'Fulfillment partners are onboarded by HMV’s business development team, on aggregated volumes only.',
+    'Đối tác fulfillment được đội phát triển kinh doanh của HMV làm việc trực tiếp, chỉ trên sản lượng tổng hợp.',
+  ),
 };
 
 const CORRIDORS = [

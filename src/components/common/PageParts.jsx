@@ -72,6 +72,28 @@ export function ScopeColumns({ items, labels }) {
   );
 }
 
+/** A card that leads to a page: an icon or an eyebrow, its title and summary, any extra lines, then "Learn more". */
+export function LinkCard({ icon: Icon, eyebrow, title, text, to, more, children }) {
+  return (
+    <li className={cn(CARD, 'flex flex-col gap-3 p-5 sm:p-6')}>
+      {Icon && (
+        <span className="flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand">
+          <Icon className="size-5" aria-hidden="true" />
+        </span>
+      )}
+      {eyebrow && <p className="text-xs font-semibold text-brand">{eyebrow}</p>}
+      <h3 className={H3}>{title}</h3>
+      <p className="text-sm leading-relaxed text-ink-muted">{text}</p>
+      {children}
+      <Link to={to} className={cn('mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:text-brand', FOCUS)}>
+        {more}
+        <span className="sr-only">: {title}</span>
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
 /** Links to other pages of the site, each with its label. */
 export function LinkList({ links }) {
   return (

@@ -68,13 +68,14 @@ test('a business line: what HMV does apart from what runs through its partner ne
   assert.ok(container.querySelector('section[aria-labelledby="cta-title"] button'));
 });
 
-test('Commerce Cargo: for fulfillment companies, partner-level data, a logistics inquiry', async () => {
+test('Commerce Cargo: for fulfillment companies, partner-level data, no intake form (it leads back to HMV Supply Chain)', async () => {
   await render('vi', '/ecosystem/supply-chain/commerce-cargo', h(CommerceCargoView, { lang: 'vi' }));
   assert.match(container.querySelector('h1').textContent, /doanh nghiệp fulfillment/);
   assert.match(container.querySelector('#audience').textContent, /HMV không nhận seller trực tiếp/);
   assert.match(container.querySelector('#assessment').textContent, /không lưu danh sách seller/);
-  assert.equal(container.querySelector('section[aria-labelledby="cta-title"] a').getAttribute('href'), '/vi/contact?service=logistics');
-  assert.ok(hrefs().includes('/vi/ecosystem/supply-chain'));
+  assert.equal(container.querySelector('section[aria-labelledby="cta-title"] a').getAttribute('href'), '/vi/ecosystem/supply-chain');
+  assert.ok(!hrefs().some(href => href.includes('/contact')), 'no inquiry form is reached from the program page');
+  assert.equal(container.querySelectorAll('form, button').length, 0);
 });
 
 test('titles and descriptions: each page its own, descriptions within 160 characters', () => {

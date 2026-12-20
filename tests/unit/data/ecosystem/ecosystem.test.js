@@ -75,10 +75,11 @@ test('partner-enabled work is never presented as HMV’s own: consolidation, war
   assert.deepEqual(byDelivery(supply.scope).partner.map(s => s.title), ['Vietnam–Cambodia consolidation', 'Warehousing & freight']);
 });
 
-test('Commerce Cargo serves fulfillment companies only: no seller lead, partner-level data, and no Trade Desk', () => {
+test('Commerce Cargo serves fulfillment companies only: no seller lead, partner-level data, no intake form and no Trade Desk', () => {
   for (const lang of LANGS) {
     const cargo = ecosystem(lang).commerceCargo;
-    assert.equal(cargo.cta.to, '/contact?service=logistics');
+    // The general logistics form takes free text, where seller details could be kept: the page leads to its line instead.
+    assert.equal(cargo.cta.to, '/ecosystem/supply-chain');
     assert.ok(!cargo.cta.desk);
   }
   const cargo = ecosystem('en').commerceCargo;

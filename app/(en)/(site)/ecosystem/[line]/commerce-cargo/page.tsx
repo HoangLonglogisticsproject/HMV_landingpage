@@ -1,18 +1,8 @@
-import { notFound } from 'next/navigation';
-import { linePath } from '@/data/ecosystem/architecture';
-import { pageMetadata } from '@/next/seo';
-import { CommerceCargoView } from '@/views/ecosystem/CommerceCargoView';
-import { lineMeta } from '@/views/meta';
+import { commerceCargoRoute } from '@/next/ecosystemRoutes';
 
-type Props = Readonly<{ params: Promise<{ line: string }> }>;
-
-// Commerce Cargo is a program of HMV Supply Chain: under that line only.
+// Commerce Cargo, a program of HMV Supply Chain (src/next/ecosystemRoutes.tsx).
+const route = commerceCargoRoute('en');
 export const dynamicParams = false;
-export const generateStaticParams = () => [{ line: 'supply-chain' }];
-
-export const metadata = pageMetadata({ lang: 'en', path: linePath('commerce-cargo'), ...lineMeta('en', 'commerce-cargo') });
-
-export default async function Page({ params }: Props) {
-  if ((await params).line !== 'supply-chain') notFound();
-  return <CommerceCargoView lang="en" />;
-}
+export const generateStaticParams = route.generateStaticParams;
+export const metadata = route.metadata;
+export default route.Page;
