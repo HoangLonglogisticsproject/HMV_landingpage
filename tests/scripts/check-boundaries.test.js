@@ -27,7 +27,7 @@ test('pass: shared → shared through every import form in use, and the three po
   const forms = [
     "import { cn } from '@/lib/utils';",
     "import { cn } from '../../lib/utils.js';",
-    "import { HomeView } from '../home/HomeView';",
+    "import { LOCALES } from '../../i18n/routes';",
     "export { cn } from '@/lib/utils';",
     "export * from '@/i18n/routes';",
     "import '@/lib/utils';",
@@ -290,4 +290,84 @@ test('a new exact alias in tsconfig.json into the next layer is resolved, not a 
   assert.equal(aliases.get('@/lib/cms'), 'src/next/cms.ts');
   const files = new Map([...Object.entries(TREE), [SHARED, "import { cmsGet } from '@/lib/cms';"]]);
   assert.deepEqual(findViolations(files, undefined, aliases), [`${SHARED} (shared) → @/lib/cms (next layer)`]);
+});
+
+// The direction inside shared code: views → features → components → lib, data and i18n from anywhere (Dependency rules in
+// docs/architecture.md).
+test('pass: shared code in its direction, as the site uses it', () => {
+  const files = new Map([...Object.entries(TREE),
+    ['src/views/meta.js', "import { articleCopy } from './article/copy';\nimport { productPages } from '@/data/productPages';"],
+    ['src/views/article/copy.js', 'export const articleCopy = {};'],
+    ['src/views/about/AboutView.jsx', "import { aboutMeta } from '../meta';"],
+    ['src/views/home/sections/Hero.jsx', "import { cn } from '@/lib/utils';"],
+    ['src/views/home/HomeView.jsx', "import { Hero } from './sections/Hero';\nimport { QuickRfq } from '@/features/inquiries/QuickRfq';"],
+    ['src/views/products/ProductView.jsx', "import { CassavaProcurement } from './cassava/CassavaProcurement';\nimport { productMeta } from '../meta';"],
+    ['src/views/products/cassava/CassavaProcurement.jsx', "import { Parts } from './parts';\nimport { MarketShares } from '@/features/cassava/MarketShares';\nimport { Button } from '@/components/ui/button';\nimport { DetailLayout } from '@/components/layout/DetailLayout';"],
+    ['src/views/products/cassava/parts.jsx', "import { cassavaChina } from '@/data/cassava/cassavaChina.js';"],
+    ['src/features/cassava/MarketShares.jsx', "import { marketModule } from '@/data/cassava/cassavaChinaMarket.js';\nimport { Lightbox } from '@/components/common/Lightbox';\nimport { cn } from '@/lib/utils';"],
+    ['src/features/inquiries/QuickRfq.jsx', "import { open } from '@/features/trade-desk/open';\nimport { Button } from '@/components/ui/button';"],
+    ['src/features/trade-desk/open.js', "import { LOCALES } from '@/i18n/routes';"],
+    ['src/components/layout/DetailLayout.jsx', "import { Contact } from '@/features/inquiries/Contact';\nimport { copy } from '@/data/hmv';\nimport { BrandLogo } from '@/components/common/BrandLogo';"],
+    ['src/components/common/Lightbox.jsx', "import { cn } from '@/lib/utils';\nimport Image from '@/lib/image';"],
+    ['src/components/ui/button.jsx', "import { cn } from '@/lib/utils';"],
+    ['src/i18n/routes.js', "import { ARTICLES } from '../data/articles/articles.js';"],
+    ['src/data/cassava/cassavaChina.js', "import { cassavaDossier } from './cassavaDossier.js';"],
+  ]);
+  assert.deepEqual(findViolations(files), []);
+});
+
+test('fail: an import against the direction of shared code, or into the view of another route', () => {
+  const cases = [
+    ['src/features/trade-desk/TradeDesk.jsx', "import { HomeView } from '@/views/home/HomeView';", 'only a route file or a view imports a view'],
+    ['src/components/layout/Footer.jsx', "import { aboutMeta } from '@/views/meta';", 'only a route file or a view imports a view'],
+    ['src/lib/cms.js', "import { articleCopy } from '../views/article/copy.js';", 'only a route file or a view imports a view'],
+    ['src/data/productPages.js', "import { productMeta } from '@/views/meta';", 'only a route file or a view imports a view'],
+    ['src/data/cassava/cassavaChina.js', "import { Parts } from '../../views/products/cassava/parts.jsx';", 'only a route file or a view imports a view'],
+    ['src/i18n/routes.js', "import { articleCopy } from '../views/article/copy.js';", 'only a route file or a view imports a view'],
+    ['src/components/ui/card.jsx', "import { open } from '@/features/trade-desk/open';", 'only components/layout composes a feature'],
+    ['src/components/common/BrandLogo.jsx', "import { open } from '../../features/trade-desk/open.js';", 'only components/layout composes a feature'],
+    ['src/lib/analytics.js', "import { Button } from '@/components/ui/button';", 'lib is the bottom layer'],
+    ['src/lib/own.js', "import { copy } from '@/data/hmv';", 'components/ui and lib are business-agnostic'],
+    ['src/components/ui/badge.jsx', "import { articles } from '@/data/articles/articles.js';", 'components/ui and lib are business-agnostic'],
+    ['src/views/about/AboutView.jsx', "import { HomeView } from '../home/HomeView';", 'a view never imports another view'],
+    ['src/views/about/AboutView.jsx', "import type { Hero } from '@/views/home/sections/Hero';", 'a view never imports another view'],
+    ['src/views/products/cassava/CassavaProcurement.jsx', "import { PassionFruitView } from '../passion-fruit/PassionFruitView';", 'a view never imports another view'],
+    ['src/views/products/cassava/CassavaProcurement.jsx', "import { ProductView } from '../ProductView';", 'a view never imports another view'],
+    ['src/features/articles/ArticleBody.jsx', "const view = await import('@/views/' + name);", 'only a route file or a view imports a view'],
+    ['src/styles/example.js', "import { HomeView } from '../views/home/HomeView.jsx';", 'only a route file or a view imports a view'],
+    ['src/env.js', "import { HomeView } from '@/views/home/HomeView';", 'only a route file or a view imports a view'],
+    ['src/views/about/AboutView.jsx', "const m = await import('../home' + '/HomeView');", 'a view never imports another view'],
+    ['src/lib/own.js', "const m = await import('@/features' + '/trade-desk/open');", 'only components/layout composes a feature'],
+    ['src/features/articles/ArticleBody.jsx', "const view = await import('@/views' + '/home/HomeView');", 'only a route file or a view imports a view'],
+  ];
+  for (const [file, code, rule] of cases) {
+    const specifier = /'([^']+)'/.exec(code)[1];
+    assert.deepEqual(check(file, code), [`${file} → ${specifier} (${rule})`], code);
+  }
+});
+
+test('a computed import() whose leading string names a folder without its slash is read as that folder; a valid one passes', () => {
+  assert.equal(check(SHARED, "const m = await import('@/next' + '/cms');").length, 1);
+  const files = new Map([...Object.entries(TREE),
+    ['src/views/meta.js', 'export const meta = {};'],
+    ['src/views/home/Sections.jsx', "const s = await import('./sections' + '/' + name);\nconst m = await import('../meta' + '.js');"],
+    ['src/views/products/ProductView.jsx', "const p = await import('./cassava' + '/CassavaProcurement');"],
+    ['src/features/cassava/Market.jsx', "const d = await import('@/data/cassava' + '/cassavaChina.js');\nconst u = await import('@/lib' + '/utils');"],
+  ]);
+  assert.deepEqual(findViolations(files), []);
+});
+
+test('a folder import resolves to its index.ts or index.tsx before its route is classified', () => {
+  const files = new Map([...Object.entries(TREE),
+    ['src/views/products/cassava/index.tsx', 'export const Cassava = () => null;'],
+    ['src/views/products/cassava/parts.jsx', "import { Cassava } from '.';"],
+    ['src/views/products/ProductView.jsx', "import { Cassava } from './cassava';"],
+    ['src/views/home/index.ts', 'export const home = {};'],
+    ['src/views/home/sections/Hero.jsx', "import { home } from '..';"],
+  ]);
+  assert.deepEqual(findViolations(files), []);
+  const about = "import { home } from '../home';";
+  assert.deepEqual(findViolations(new Map([...files, [SHARED, about]])), [`${SHARED} → ../home (a view never imports another view)`]);
+  assert.deepEqual(cyclesIn({ 'src/views/home/index.ts': "import { Hero } from './sections/Hero';", 'src/views/home/sections/Hero.jsx': "import { home } from '..';" }),
+    ['import cycle: src/views/home/index.ts → src/views/home/sections/Hero.jsx → src/views/home/index.ts']);
 });

@@ -7,14 +7,17 @@
 // Shared code reaches navigation, images and the inquiry endpoint through the ports `@/lib/navigation`, `@/lib/image` and
 // `@/lib/inquiry` (tsconfig.json `paths`), the one place a framework dependency of the UI is named.
 // The legacy Vite frontend is retired: its APIs (React Router, react-helmet-async, `import.meta.env`) are refused everywhere.
+// Inside shared code, views → features → components → lib, with data and i18n usable from anywhere (Dependency rules in
+// docs/architecture.md): a view never imports another route's view, no other shared module imports one (all of src/ but
+// views/ and next/), components/layout alone may compose features, and components/ui and lib name no data.
 // Unit tests, their fixtures and doubles live in tests/ (tests/unit mirrors src/), the one place Vitest collects them: one left
 // in src/ or scripts/ would never run.
 // No import cycle between source files, of any length (a type-only import is erased, so it is no edge). Between the folders
 // of src/data/ only the dependencies of scripts/data-domain-policy.json, across folders through `@/data/…` except the exact
 // relative imports listed there for modules plain Node loads (Domains in docs/architecture.md).
 // Imports are read from the TypeScript AST: static imports, re-exports, `import('…')`, and the type imports of TypeScript and
-// JSDoc (`import('…')` types, `@import`). The leading string of a computed `import(…)` is held to the layer rules, but is no
-// edge. The ports' targets, like every exact alias, are read from tsconfig.json `paths`; which names are ports is fixed here.
+// JSDoc (`import('…')` types, `@import`). The leading string of a computed `import(…)` is held to the layer rules, as a module
+// or, naming none, as the start of a folder path; it is no edge. The ports' targets, like every exact alias, are read from tsconfig.json `paths`; which names are ports is fixed here.
 // Run by `npm run lint`; tested by tests/scripts/check-boundaries.test.js.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -24,7 +27,7 @@ import ts from 'typescript';
 const NEXT_LAYER = [/^app\//, /^src\/next\//, /^proxy\.ts$/, /^next\.config\.ts$/];
 const NEXT_PACKAGE = /^(next|server-only)(\/|$)/;
 const LEGACY_PACKAGE = /^(react-router|react-router-dom|react-helmet-async|vite|@vitejs\/.+|@tailwindcss\/vite)(\/|$)/;
-const EXTENSIONS = ['', '.js', '.jsx', '.ts', '.tsx', '/index.js', '/index.jsx'];
+const EXTENSIONS = ['', '.js', '.jsx', '.ts', '.tsx', '/index.js', '/index.jsx', '/index.ts', '/index.tsx'];
 const MISPLACED_TEST = /^(src|scripts)\/(.+\.test\.[jt]sx?|(.+\/)?fixtures\/.+)$/;
 const POLICY = JSON.parse(readFileSync(new URL('./data-domain-policy.json', import.meta.url), 'utf8'));
 
@@ -41,7 +44,17 @@ export function aliasesFrom(tsconfigText) {
 }
 const ALIASES = aliasesFrom(readFileSync(new URL('../tsconfig.json', import.meta.url), 'utf8'));
 
+// The direction inside shared code below views: [importer, imported, rule]. Views themselves: directionViolations.
+const SHARED_DIRECTION = [
+  [/^src\/(components\/(?!layout\/)|lib\/)/, /^src\/features\//, 'only components/layout composes a feature'],
+  [/^src\/lib\//, /^src\/components\//, 'lib is the bottom layer'],
+  [/^src\/(components\/ui|lib)\//, /^src\/data\//, 'components/ui and lib are business-agnostic'],
+];
+
 const layerOf = file => (NEXT_LAYER.some(re => re.test(file)) ? 'next' : 'shared');
+// The route of a view: `views/<route>/…`, a product's own folder `views/products/<product>/…`; null for a module of views/
+// itself (meta.js).
+const routeOf = file => /^src\/views\/(products\/[^/]+(?=\/)|[^/]+(?=\/))/.exec(file)?.[1] ?? null;
 const isLocal = specifier => /^(\.|@\/)/.test(specifier);
 // `src/data/x.js` → 'root', `src/data/<folder>/…` → the folder; null outside src/data/.
 const domainOf = file => (file.startsWith('src/data/') ? (file.split('/').length === 3 ? 'root' : file.split('/')[2]) : null);
@@ -99,6 +112,13 @@ function resolve(files, from, specifier, aliases = ALIASES) {
   // A `.js` or `.jsx` specifier also names the TypeScript source of that module, as TypeScript's bundler resolution does.
   const bases = /\.jsx?$/.test(base) ? [base, base.replace(/\.jsx?$/, '')] : [base];
   return bases.flatMap(b => EXTENSIONS.map(ext => b + ext)).find(file => files.has(file)) ?? base;
+}
+
+// The leading string of a computed `import(…)` names a module, or else the start of a folder path: `'../home' + '/HomeView'`
+// and `'@/features' + '/trade-desk/open'` are read as `…/views/home/` and `src/features/`, so the folder rules see them.
+function prefixTarget(files, from, prefix, aliases) {
+  const target = resolve(files, from, prefix, aliases);
+  return files.has(target) || target.endsWith('/') ? target : `${target}/`;
 }
 
 // Each import cycle once, as a path: Tarjan's strongly connected components over the sorted graph, then a walk from the
@@ -161,8 +181,9 @@ export function findViolations(files, policy = POLICY, aliases = ALIASES) {
       if (LEGACY_PACKAGE.test(specifier)) violations.push(`${file} → ${specifier} (the Vite frontend is retired)`);
       else if (layer === 'shared' && NEXT_PACKAGE.test(specifier)) violations.push(`${file} (shared) → ${specifier} (a Next.js package: use the port)`);
       if (!isLocal(specifier)) continue;
-      const target = resolve(files, file, specifier, aliases);
+      const target = computed ? prefixTarget(files, file, specifier, aliases) : resolve(files, file, specifier, aliases);
       if (layer === 'shared' && !PORTS.has(specifier) && layerOf(target) === 'next') violations.push(`${file} (shared) → ${specifier} (next layer)`);
+      violations.push(...directionViolations(file, specifier, target));
       if (computed) continue;
       // A misplaced test or fixture is reported above and is no node of the graph.
       if (files.has(target) && !MISPLACED_TEST.test(target) && !typeOnly) edges.add(target);
@@ -170,6 +191,20 @@ export function findViolations(files, policy = POLICY, aliases = ALIASES) {
     }
   }
   for (const cycle of findCycles(graph)) violations.push(`import cycle: ${cycle.join(' → ')}`);
+  return violations;
+}
+
+// An import inside shared code against its direction, or from one route's view into another's. Only a view (or a route
+// file of the next layer) imports a view: every other shared module, whatever its folder, does not. A route may import its
+// own sub-routes (views/products/ProductView picks a product's page), never the reverse or a sibling.
+function directionViolations(file, specifier, target) {
+  const violations = SHARED_DIRECTION.filter(([from, to]) => from.test(file) && to.test(target))
+    .map(([, , rule]) => `${file} → ${specifier} (${rule})`);
+  if (layerOf(file) === 'shared' && !file.startsWith('src/views/') && target.startsWith('src/views/')) {
+    violations.push(`${file} → ${specifier} (only a route file or a view imports a view)`);
+  }
+  const from = routeOf(file), to = routeOf(target);
+  if (from && to && to !== from && !to.startsWith(`${from}/`)) violations.push(`${file} → ${specifier} (a view never imports another view)`);
   return violations;
 }
 
