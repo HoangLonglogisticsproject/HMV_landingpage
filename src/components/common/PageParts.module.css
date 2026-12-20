@@ -1,0 +1,8 @@
+/* The legacy stylesheet's element rules on h1–h3 are unlayered and outrank Tailwind utilities (docs/architecture/
+   CSS_ARCHITECTURE.md, B): this hands size, line height and weight back to the layered styles, as Consolidation.module.css
+   does. Delete it once those legacy rules are migrated. */
+.heading {
+  font-size: revert-layer;
+  line-height: revert-layer;
+  font-weight: revert-layer;
+}

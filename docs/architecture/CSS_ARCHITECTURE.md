@@ -110,7 +110,7 @@ The ranges were drawn at `main` b29652f. #30 then fixed 17 lines in place (below
 | `50-supply-chain` | Supply chain pillars, compliance banner | 5425–5984 |
 | `51-compliance` | Compliance documentation layout | 5986–6869 |
 | `52-packaging-logistics` | The Packaging page's photo preview (the page itself is Tailwind, PR #50) | 6871–7429 |
-| `53-logistics-dropdown` | The header's logistics text dropdown | 7431–7557 |
+| ~~`53-logistics-dropdown`~~ | The header's logistics text dropdown; deleted with the supply chain mega menu when the header took the brand architecture's menus | 7431–7557 |
 | `54-logistics-hub` | Logistics hub page | 7561–8282 |
 | `60-about` | About: vision, mission, values, leadership | 8284–8720 |
 | `61-logistics-in-action` | Logistics photo grid, supply chain stage photo | 8722–8825 |

@@ -14,6 +14,8 @@ export function Footer({ lang }) {
   const t = copy[lang];
   const { legalName, taxId, operatingOffice, registeredAddress, managementContact } = companyFacts;
   const links = [
+    ['ecosystem', lang === 'vi' ? 'Hệ sinh thái HMV' : 'HMV Ecosystem'],
+    ['corridors', lang === 'vi' ? 'Thị trường' : 'Markets'],
     ['logistics', 'Logistics'],
     [
       'packaging-logistics',

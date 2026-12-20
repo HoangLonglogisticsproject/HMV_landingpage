@@ -7,8 +7,12 @@ import { hasOwn, own } from '../lib/own.js';
 export const LOCALES = ['en', 'vi'];
 
 // Every page's English key path. Products and articles add one key path per item (/products/<id>, /blog/<slug>).
+// The brand architecture: the ecosystem (three business lines, Commerce Cargo under HMV Supply Chain) and the three trade
+// corridors (data/ecosystem/architecture.js, whose ids these paths spell).
 export const PAGES = ['/', '/about', '/supply-chain', '/trade-solutions', '/activities', '/contact', '/insights',
-  '/regulations', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/packaging-logistics', '/privacy'];
+  '/regulations', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/packaging-logistics', '/privacy',
+  '/ecosystem', '/ecosystem/agri-trade', '/ecosystem/trade-services', '/ecosystem/supply-chain', '/ecosystem/supply-chain/commerce-cargo',
+  '/corridors', '/corridors/us-vietnam', '/corridors/vietnam-cambodia-global', '/corridors/vietnam-cambodia'];
 
 // English product id (unchanged URLs) → Vietnamese slug, transliterated from the names in data/hmv.js.
 /** @type {Record<string, string>} */

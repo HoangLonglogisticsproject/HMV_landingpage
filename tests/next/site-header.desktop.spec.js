@@ -1,15 +1,16 @@
 // @ts-check
 import { test, expect } from '@playwright/test';
 
-// The site header from desktop to phone widths. Its full row (logo, links, language menu, HMV Trade Desk) is up to
-// 1009 px wide, so at 1079 px and below the links and actions are in the drawer, with room for a classic scrollbar;
-// between 821 and 1010 px the row used to overflow every English and Vietnamese page, by up to 167 px, and with the
-// longer "HMV Insights" / "Góc nhìn HMV" link it overflowed the English product and Vietnamese pages at 1044 px. The page-scoped
+// The site header from desktop to phone widths. Its full row (logo, six entries of the brand architecture, language menu,
+// HMV Trade Desk) takes compact sizes from 1240 to 1399 px and is about 1100 px wide there (Vietnamese, Windows Chromium),
+// so at 1239 px and below the links and actions are in the drawer, with room for a classic scrollbar. Before the brand
+// architecture's menus the row was 1009 px and the drawer ended at 1079 px; between 821 and 1010 px it once overflowed every
+// page by up to 167 px. The page-scoped
 // header has no drawer and keeps its own row. The tests set each viewport themselves, so they run in the desktop
 // project only (*.desktop.spec.js, playwright.next.config.js).
 const PAGES = ['/', '/vi', '/products/dried-cassava-chips', '/vi/san-pham/san-lat-kho', '/products/passion-fruit', '/vi/san-pham/chanh-day'];
-const DRAWER_MAX = 1079;
-const WIDTHS = [821, 850, 900, 950, 1024, 1025, 1027, 1030, 1040, 1043, 1044, 1057, 1060, 1074, 1078, 1079, 1080, 1100, 375, 390, 768, 1280, 1440];
+const DRAWER_MAX = 1239;
+const WIDTHS = [821, 900, 1024, 1080, 1100, 1180, 1200, 1238, 1239, 1240, 1250, 1263, 1280, 1300, 1366, 1399, 1400, 1440, 375, 390, 768];
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -32,6 +33,13 @@ for (const path of PAGES) {
         await expect(toggle).toHaveAttribute('aria-expanded', 'true', { timeout: 2_000 });
       }, where).toPass({ timeout: 15_000 });
       await expect(desk, where).toBeInViewport({ ratio: 1 });
+      // The full row: every entry on one line, none under the language menu.
+      if (!drawer) {
+        const tops = await page.locator('.site-nav .nav-center > a, .site-nav .nav-center .nav-group').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().top)));
+        expect(new Set(tops).size, where).toBe(1);
+        const [center, right] = await Promise.all(['.nav-center', '.nav-right'].map(s => page.locator(`.site-nav ${s}`).boundingBox()));
+        expect(right.x - (center.x + center.width), where).toBeGreaterThanOrEqual(0);
+      }
     }
   });
 }

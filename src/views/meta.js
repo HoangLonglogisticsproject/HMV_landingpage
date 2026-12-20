@@ -5,6 +5,7 @@
 // search intent.
 import { baseUrl, copy } from '@/data/hmv';
 import { companyFacts } from '@/data/company/companyFacts';
+import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { insightsName } from '@/data/articles/insights';
 import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passion-fruit/passionFruitPages';
 import { productPages } from '@/data/productPages';
@@ -128,6 +129,43 @@ export const productMeta = (lang, product, segment) => {
 };
 
 export const notFoundMeta = { title: 'Page not found', description: 'Return to HMV Global.' };
+
+// The brand architecture's pages (data/ecosystem/ecosystem.js): the titles target search intent, the descriptions are
+// the pages' own summaries where they fit the 160 characters.
+const ECOSYSTEM_TITLES = {
+  en: {
+    ecosystem: 'HMV Ecosystem: Agri Trade, Trade Services & Supply Chain',
+    'agri-trade': 'HMV Agri Trade: B2B Agricultural Trade',
+    'trade-services': 'HMV Trade Services: Sourcing, HS Codes & Customs',
+    'supply-chain': 'HMV Supply Chain: Consolidation, Freight & Warehousing',
+    'commerce-cargo': 'Commerce Cargo for Fulfillment Companies',
+    corridors: 'Trade Corridors: U.S., Vietnam & Cambodia',
+  },
+  vi: {
+    ecosystem: 'Hệ sinh thái HMV: Agri Trade, Trade Services & Supply Chain',
+    'agri-trade': 'HMV Agri Trade: Giao thương nông sản B2B',
+    'trade-services': 'HMV Trade Services: Tìm nguồn, mã HS & hải quan',
+    'supply-chain': 'HMV Supply Chain: Gom hàng, vận tải & kho bãi',
+    'commerce-cargo': 'Commerce Cargo cho doanh nghiệp fulfillment',
+    corridors: 'Hành lang thương mại: Hoa Kỳ, Việt Nam & Campuchia',
+  },
+};
+const ECOSYSTEM_DESCRIPTION = {
+  en: 'HMV Global’s three business lines, Agri Trade, Trade Services and Supply Chain, and the trade corridors each one works on.',
+  vi: 'Ba mảng kinh doanh của HMV Global: Agri Trade, Trade Services và Supply Chain, cùng các hành lang thương mại mỗi mảng hoạt động.',
+};
+export const ecosystemMeta = lang => ({ title: ECOSYSTEM_TITLES[lang].ecosystem, description: ECOSYSTEM_DESCRIPTION[lang] });
+/** A business line, or the Commerce Cargo program (`commerce-cargo`). */
+export const lineMeta = (lang, id) => {
+  const c = ecosystem(lang);
+  const page = id === c.commerceCargo.id ? c.commerceCargo : c.lines.find(line => line.id === id);
+  return { title: ECOSYSTEM_TITLES[lang][id], description: page.summary };
+};
+export const corridorsMeta = lang => ({ title: ECOSYSTEM_TITLES[lang].corridors, description: ecosystem(lang).corridorsPage.lead });
+export const corridorMeta = (lang, id) => {
+  const corridor = ecosystem(lang).corridors.find(entry => entry.id === id);
+  return { title: lang === 'vi' ? `Hành lang thương mại ${corridor.name}` : `${corridor.name} Trade Corridor`, description: corridor.summary };
+};
 
 // `state` is an article resolution; without an article the title is the status message (CMS mode).
 /** @param {'en' | 'vi'} lang @param {{ status: string, article?: object }} state */
