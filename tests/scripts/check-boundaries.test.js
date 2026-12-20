@@ -310,6 +310,8 @@ test('pass: shared code in its direction, as the site uses it', () => {
     ['src/components/layout/DetailLayout.jsx', "import { Contact } from '@/features/inquiries/Contact';\nimport { copy } from '@/data/hmv';\nimport { BrandLogo } from '@/components/common/BrandLogo';"],
     ['src/components/common/Lightbox.jsx', "import { cn } from '@/lib/utils';\nimport Image from '@/lib/image';"],
     ['src/components/ui/button.jsx', "import { cn } from '@/lib/utils';"],
+    ['src/i18n/routes.js', "import { ARTICLES } from '../data/articles/articles.js';"],
+    ['src/data/cassava/cassavaChina.js', "import { cassavaDossier } from './cassavaDossier.js';"],
   ]);
   assert.deepEqual(findViolations(files), []);
 });
@@ -319,6 +321,9 @@ test('fail: an import against the direction of shared code, or into the view of 
     ['src/features/trade-desk/TradeDesk.jsx', "import { HomeView } from '@/views/home/HomeView';", 'only a route file or a view imports a view'],
     ['src/components/layout/Footer.jsx', "import { aboutMeta } from '@/views/meta';", 'only a route file or a view imports a view'],
     ['src/lib/cms.js', "import { articleCopy } from '../views/article/copy.js';", 'only a route file or a view imports a view'],
+    ['src/data/productPages.js', "import { productMeta } from '@/views/meta';", 'only a route file or a view imports a view'],
+    ['src/data/cassava/cassavaChina.js', "import { Parts } from '../../views/products/cassava/parts.jsx';", 'only a route file or a view imports a view'],
+    ['src/i18n/routes.js', "import { articleCopy } from '../views/article/copy.js';", 'only a route file or a view imports a view'],
     ['src/components/ui/card.jsx', "import { open } from '@/features/trade-desk/open';", 'only components/layout composes a feature'],
     ['src/components/common/BrandLogo.jsx', "import { open } from '../../features/trade-desk/open.js';", 'only components/layout composes a feature'],
     ['src/lib/analytics.js', "import { Button } from '@/components/ui/button';", 'lib is the bottom layer'],

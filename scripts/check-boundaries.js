@@ -8,8 +8,8 @@
 // `@/lib/inquiry` (tsconfig.json `paths`), the one place a framework dependency of the UI is named.
 // The legacy Vite frontend is retired: its APIs (React Router, react-helmet-async, `import.meta.env`) are refused everywhere.
 // Inside shared code, views → features → components → lib, with data and i18n usable from anywhere (Dependency rules in
-// docs/architecture.md): a view never imports another route's view, nothing below views imports one, components/layout alone
-// may compose features, and components/ui and lib name no data.
+// docs/architecture.md): a view never imports another route's view, nothing else in shared code imports one (features,
+// components, lib, data, i18n), components/layout alone may compose features, and components/ui and lib name no data.
 // Unit tests, their fixtures and doubles live in tests/ (tests/unit mirrors src/), the one place Vitest collects them: one left
 // in src/ or scripts/ would never run.
 // No import cycle between source files, of any length (a type-only import is erased, so it is no edge). Between the folders
@@ -46,7 +46,7 @@ const ALIASES = aliasesFrom(readFileSync(new URL('../tsconfig.json', import.meta
 
 // The direction inside shared code: [importer, imported, rule].
 const SHARED_DIRECTION = [
-  [/^src\/(features|components|lib)\//, /^src\/views\//, 'only a route file or a view imports a view'],
+  [/^src\/(features|components|lib|data|i18n)\//, /^src\/views\//, 'only a route file or a view imports a view'],
   [/^src\/(components\/(?!layout\/)|lib\/)/, /^src\/features\//, 'only components/layout composes a feature'],
   [/^src\/lib\//, /^src\/components\//, 'lib is the bottom layer'],
   [/^src\/(components\/ui|lib)\//, /^src\/data\//, 'components/ui and lib are business-agnostic'],
