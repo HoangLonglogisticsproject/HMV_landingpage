@@ -123,8 +123,10 @@ test('proof strip: the site’s own heading and four commitments, a way to the r
   await render(TrustStrip);
   assert.equal(container.querySelector('h2').textContent, 'Built around the buyer.');
   assert.deepEqual([...container.querySelectorAll('li')].map(li => li.textContent), [
-    'End-to-End Supply Chain', 'Strict Quality Control', 'Export Documentation Coordination', 'One Commercial Point of Contact',
+    'Coordinated Supply Chain', 'Quality to Your Specification', 'Export Documentation Coordination', 'One Commercial Point of Contact',
   ]);
+  // Coordination and the buyer's specification, never an end-to-end or "strict control" promise (claim register).
+  assert.doesNotMatch(container.textContent, /End-to-End|Strict/i);
   assert.equal(container.querySelector('a[href="/activities"]').textContent, 'See HMV in action');
   assert.doesNotMatch(container.textContent, /\d/);
   await render(TrustStrip, 'vi');

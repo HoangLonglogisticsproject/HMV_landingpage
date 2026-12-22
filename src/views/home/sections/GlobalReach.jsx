@@ -1,18 +1,38 @@
-import { LivingLogistics } from './LivingLogistics';
+import { ArrowRight } from 'lucide-react';
+import { Link } from '@/lib/navigation';
+import { corridorPath } from '@/data/ecosystem/architecture';
+import { ecosystem } from '@/data/ecosystem/ecosystem';
 
+// The markets: HMV's three trade corridors, each with its status (C1, U.S. → Vietnam, in development, takes no request
+// through the site), what moves on it and its page. No map of target markets, no transit time: routes and timings are
+// confirmed for each shipment.
 export function GlobalReach({ lang }) {
-  const nodes = lang === 'vi'
-    ? [['Vùng trồng', 'Kết nối người trồng, quy cách và mùa vụ.'], ['Chế biến', 'Đối tác sơ chế, đóng gói hoặc chế biến theo yêu cầu.'], ['Cảng xuất', 'Chứng từ và điều phối giao hàng xuất khẩu.']]
-    : [['Farm', 'Grower sourcing, specification and season planning.'], ['Processing', 'Partner packing or processing to buyer requirements.'], ['Port', 'Export documentation and delivery coordination.']];
+  const vi = lang === 'vi';
+  const c = ecosystem(lang);
   return (
-    <section className="global-reach">
+    <section className="global-reach" aria-labelledby="corridors-home-title">
       <div className="content-width">
-        <p className="eyebrow">{lang === 'vi' ? 'TẦM VƯƠN TOÀN CẦU' : 'GLOBAL REACH'}</p>
-        <h2>{lang === 'vi' ? 'Từ Việt Nam đến châu Âu & Hoa Kỳ.' : 'From Vietnam to Europe & the USA.'}</h2>
-        <LivingLogistics lang={lang} />
-        {/* Each node is a button described by its tooltip, which shows on hover and on keyboard focus. */}
-        <ol className="chain-nodes">{nodes.map((n, i) => <li key={n[0]} className="glass"><button type="button" className="flex items-center gap-[14px]" aria-describedby={`reach-tip-${i}`}><span>0{i + 1}</span><strong>{n[0]}</strong></button><em role="tooltip" id={`reach-tip-${i}`}>{n[1]}</em></li>)}</ol>
-        <p className="reach-note">{lang === 'vi' ? 'Bản đồ minh họa thị trường mục tiêu, không phải tuyến hàng đã vận hành.' : 'Illustrative target markets, not a record of operated routes.'}</p>
+        <p className="eyebrow">{vi ? 'HÀNH LANG THƯƠNG MẠI' : 'TRADE CORRIDORS'}</p>
+        <h2 id="corridors-home-title">{vi ? 'Ba hành lang thương mại.' : 'Three trade corridors.'}</h2>
+        <ul className="mt-8 grid gap-4 lg:grid-cols-3">
+          {c.corridors.map(corridor => (
+            <li key={corridor.id} className="flex flex-col gap-3 rounded-xl border border-border/70 bg-white p-5 sm:p-6">
+              <p className="text-xs font-semibold text-brand">{corridor.route}</p>
+              <h3 className="text-base leading-snug font-semibold text-navy">{corridor.name}</h3>
+              {corridor.status && (
+                <span data-status="proposed" className="inline-flex w-fit items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                  {c.labels.proposed}
+                </span>
+              )}
+              <p className="text-sm leading-relaxed text-ink-muted">{corridor.summary}</p>
+              <Link to={corridorPath(corridor.id)} className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-navy hover:text-brand">
+                {c.labels.more}
+                <span className="sr-only">: {corridor.name}</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

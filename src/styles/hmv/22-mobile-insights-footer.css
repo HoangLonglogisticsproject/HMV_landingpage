@@ -61,19 +61,6 @@
     width: 100%
   }
 
-  .chain-nodes em {
-    position: static;
-    opacity: 1;
-    transform: none;
-    background: none;
-    color: var(--muted-foreground);
-    padding: 6px 0 0
-  }
-
-  .chain-nodes li {
-    flex-wrap: wrap
-  }
-
   .nav-open {
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);

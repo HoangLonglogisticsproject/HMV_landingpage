@@ -30,7 +30,7 @@ const blocks = [
     src: photos.gathering,
     w: 1600,
     h: 1200,
-    en: 'Building lasting global relationships.',
+    en: 'Building long-term relationships.',
     vi: 'Xây dựng quan hệ lâu dài.',
   },
   {
