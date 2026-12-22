@@ -40,14 +40,14 @@ const BADGE_TONES = {
 // The checklist of every stage (the same three points, as before).
 const STAGE_CHECKLIST = {
   vi: [
-    'Đội ngũ kỹ thuật kho giám sát và ký biên bản kiểm đếm',
-    'Kiểm tra thông số kỹ thuật sàn xe và nhiệt độ trước khi nhồi hàng',
-    'Dán nhãn an toàn hàng hóa & cung cấp hồ sơ ảnh xếp dỡ cho đối tác',
+    'Kiểm đếm và danh mục kiểm tra đóng hàng thống nhất cho lô hàng',
+    'Tình trạng container và nhiệt độ cài đặt được kiểm tra theo thỏa thuận',
+    'Ký hiệu hàng dễ vỡ theo thỏa thuận; ảnh đóng hàng khi có yêu cầu',
   ],
   en: [
-    'Dock superintendents supervise piece counts and checklist sign-off',
-    'Pre-trip container floor integrity and temperature validation',
-    'Dangerous/fragile placards and full photographic loading dossier',
+    'Piece counts and a loading checklist agreed for the shipment',
+    'Container condition and temperature settings checked as agreed',
+    'Fragile-cargo marks as agreed; loading photos on request',
   ],
 };
 
@@ -72,7 +72,7 @@ const FEATURES = [
     titleVi: 'Giải pháp đóng gói theo yêu cầu',
     titleEn: 'Custom Packaging Solutions',
     textVi: 'Linh hoạt quy cách theo yêu cầu của người mua: thùng carton, túi hút chân không, thùng xốp hoặc phuy 200L.',
-    textEn: 'Flexible buyer-specified formats: cartons, vacuum packs, insulated cartons, or aseptic 200L drums.',
+    textEn: 'Flexible buyer-specified formats: cartons, vacuum packs, insulated cartons, or 200L drums.',
   },
 ];
 
@@ -302,8 +302,9 @@ function QualityAssurance({ vi }) {
             </p>
             {/* 24 px below the paragraph (the column's 16 px gap and 8 px), 12 px between the buttons, wrapping or stacked on a phone. */}
             <div className="assurance-actions mt-2 flex w-full flex-wrap gap-3 max-[599px]:flex-col">
+              {/* A freight and packaging request is a logistics inquiry: the Contact page's logistics lane, not the agricultural one. */}
               <Button asChild variant="brand" size="lg" className={CTA}>
-                <Link to="/contact">
+                <Link to="/contact?service=logistics">
                   {vi ? 'Yêu cầu báo giá và quy cách vận chuyển' : 'Request Freight & Packaging Quotation'}
                   <ArrowRight size={16} />
                 </Link>

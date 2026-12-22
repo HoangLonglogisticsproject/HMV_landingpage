@@ -52,8 +52,8 @@ export const about = {
     },
     mission: {
       label: 'Mission',
-      title: 'End-to-End Supply Chain Execution',
-      text: "To build a supply chain that brings Vietnamese agricultural products to global markets through an end-to-end solution — sourcing quality products, controlling standards, completing export procedures and delivering to the customer's door — so our partners work with a single point of contact.",
+      title: 'Integrated Supply Chain Coordination',
+      text: 'To build a supply chain that brings Vietnamese agricultural products to global markets — sourcing quality products, agreeing standards, completing export procedures and coordinating delivery to the point agreed in each contract — so our partners work with a single point of contact.',
       highlights: [
         {
           title: 'Quality Product Sourcing',
@@ -64,8 +64,8 @@ export const about = {
           text: 'Residue and phytosanitary requirements reviewed for each product and lot',
         },
         {
-          title: 'Export Clearance & Door Delivery',
-          text: 'Delivered to door with a single point of contact',
+          title: 'Export Documents & Delivery Coordination',
+          text: 'Coordinated to the agreed delivery point, with a single point of contact',
         },
       ],
     },
@@ -74,18 +74,18 @@ export const about = {
       items: [
         {
           title: 'Single Point of Contact',
-          text: 'End-to-end accountability from origin procurement to overseas delivery, removing friction across all handovers.',
+          text: 'One point of contact from sourcing to delivery; the responsibilities of each party are set in each contract.',
         },
         {
           title: 'Rigorous Compliance & Origin',
-          text: 'Decades of customs expertise to support compliant clearance and reduce avoidable risks, with accurate rules of origin and sanitary compliance.',
+          text: 'The founding team’s customs expertise supports compliant clearance and reduces avoidable risks, with clear rules of origin and sanitary requirements.',
         },
         {
           title: 'Agronomy-Led Quality',
           text: 'PhD-level agronomy guiding quality requirements and grower standards for export markets.',
         },
         {
-          title: 'Global Multimodal Reach',
+          title: 'Cross-border Logistics Support',
           text: 'Customs knowledge, port coordination and cross-border logistics support for shipments between Southeast Asia and overseas markets.',
         },
       ],
@@ -147,8 +147,8 @@ export const about = {
       ],
       closingTitle: 'Connecting the World with Integrity',
       closingText:
-        'Combining 30 years of customs knowledge, agricultural PhD rigor, and global logistics execution into one unified partner.',
-      ctaLabel: 'Partner with us',
+        'Customs knowledge, agronomy and logistics coordination, through one point of contact.',
+      ctaLabel: 'Contact HMV',
     },
   },
   vi: {
@@ -202,8 +202,8 @@ export const about = {
     },
     mission: {
       label: 'Sứ mệnh',
-      title: 'Giải pháp trọn gói end-to-end',
-      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu thông qua giải pháp trọn gói end-to-end: tìm kiếm nguồn hàng chất lượng, kiểm soát tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và vận chuyển đến tận cửa khách hàng — để đối tác chỉ cần làm việc với một đầu mối duy nhất (Single Point of Contact).',
+      title: 'Điều phối chuỗi cung ứng tích hợp',
+      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu bằng cách tìm kiếm nguồn hàng chất lượng, thống nhất tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và điều phối giao hàng đến địa điểm thỏa thuận trong từng hợp đồng, để đối tác chỉ làm việc với một đầu mối.',
       highlights: [
         {
           title: 'Tìm kiếm nguồn hàng chất lượng',
@@ -214,8 +214,8 @@ export const about = {
           text: 'Yêu cầu dư lượng và kiểm dịch được xem xét theo từng sản phẩm và lô hàng',
         },
         {
-          title: 'Thủ tục xuất khẩu & giao tận nơi',
-          text: 'Một đầu mối duy nhất cho mọi quy trình (Single Contact)',
+          title: 'Chứng từ xuất khẩu & điều phối giao hàng',
+          text: 'Điều phối đến địa điểm giao hàng đã thỏa thuận, với một đầu mối duy nhất',
         },
       ],
     },
@@ -223,19 +223,19 @@ export const about = {
       title: '4 giá trị cốt lõi',
       items: [
         {
-          title: 'Một đầu mối toàn diện',
-          text: 'Chịu trách nhiệm trọn gói từ vùng trồng đến cảng đích, loại bỏ mọi điểm nghẽn chuyển giao trung gian.',
+          title: 'Một đầu mối thương mại',
+          text: 'Một đầu mối từ nguồn hàng đến giao hàng; trách nhiệm của từng bên được xác định trong từng hợp đồng.',
         },
         {
           title: 'Chuẩn hóa pháp lý và xuất xứ',
-          text: 'Hàng chục năm kinh nghiệm hải quan để hỗ trợ thông quan tuân thủ và giảm thiểu rủi ro có thể tránh, cùng yêu cầu rõ ràng về xuất xứ và quy chuẩn.',
+          text: 'Kinh nghiệm hải quan của đội ngũ sáng lập hỗ trợ thông quan tuân thủ và giảm thiểu rủi ro có thể tránh, cùng yêu cầu rõ ràng về xuất xứ và quy chuẩn.',
         },
         {
           title: 'Chất lượng dựa trên chuyên môn nông học',
           text: 'Chuyên môn Tiến sĩ nông nghiệp định hướng yêu cầu chất lượng và tiêu chuẩn canh tác cho thị trường xuất khẩu.',
         },
         {
-          title: 'Mạng lưới vận tải toàn cầu',
+          title: 'Hỗ trợ logistics xuyên biên giới',
           text: 'Chuyên môn hải quan, điều phối giao nhận tại cảng và hỗ trợ logistics xuyên biên giới cho các lô hàng giữa Đông Nam Á và thị trường quốc tế.',
         },
       ],
@@ -250,7 +250,7 @@ export const about = {
           name: 'Dr. Le Phong Hai',
           role: 'Đồng sáng lập (Co-founder)',
           badge: 'Tiến sĩ nông nghiệp',
-          bio: 'Tiến sĩ Nông nghiệp; chuyên gia hàng đầu về nông sản sạch xuất khẩu, kiểm soát dư lượng và tiêu chuẩn canh tác bền vững.',
+          bio: 'Tiến sĩ Nông nghiệp; chuyên môn về nông sản sạch xuất khẩu, kiểm soát dư lượng và tiêu chuẩn canh tác bền vững.',
           specialties: [
             'Agronomy & Quality',
             'Clean Export Commodities',
@@ -297,8 +297,8 @@ export const about = {
       ],
       closingTitle: 'Kết nối thế giới với tinh thần trách nhiệm',
       closingText:
-        'Kinh nghiệm kết hợp giữa chuyên môn kỹ thuật hải quan 30 năm, học thuật nông nghiệp Tiến sĩ và hạ tầng logistics đa phương thức.',
-      ctaLabel: 'Kết nối hợp tác',
+        'Kiến thức hải quan, nông học và điều phối logistics, qua một đầu mối.',
+      ctaLabel: 'Liên hệ HMV',
     },
   },
 };

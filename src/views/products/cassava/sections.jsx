@@ -88,16 +88,18 @@ export function Network({ network, figures }) {
     <Section id="capability" title={network.title} text={network.text}>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
-          <dl className={cn(CARD, 'grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:p-6')}>
-            {figures.items.map(f => (
-              <div key={f.label} className="flex flex-col-reverse justify-end gap-1.5">
-                <dt className="text-[13px] leading-snug text-ink-muted">{f.label}</dt>
-                <dd className="text-sm font-medium text-ink">
-                  <Amount value={f.value} className="text-[26px] text-brand" />
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {figures.items.length > 0 && (
+            <dl className={cn(CARD, 'grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:p-6')}>
+              {figures.items.map(f => (
+                <div key={f.label} className="flex flex-col-reverse justify-end gap-1.5">
+                  <dt className="text-[13px] leading-snug text-ink-muted">{f.label}</dt>
+                  <dd className="text-sm font-medium text-ink">
+                    <Amount value={f.value} className="text-[26px] text-brand" />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <p className="text-xs leading-relaxed text-ink-muted">{figures.note}</p>
         </div>
         <div className="flex flex-col gap-3">

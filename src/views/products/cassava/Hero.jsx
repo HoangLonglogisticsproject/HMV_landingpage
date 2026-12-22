@@ -39,7 +39,7 @@ function HeroPanel({ c }) {
             </div>
           ))}
         </dl>
-      ) : (
+      ) : figures.items.length > 0 && (
         <dl className="grid grid-cols-2">
           {figures.items.map(f => (
             <div key={f.label} className="flex flex-col-reverse justify-end gap-1.5 border-t border-white/15 py-4 odd:pr-4 even:border-l even:pl-5">

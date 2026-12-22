@@ -172,8 +172,8 @@ const content = {
       {
         q: t('What is cross-border consolidation between Vietnam and Cambodia?', 'Ghép hàng đi Campuchia là gì?'),
         a: t(
-          'Consolidation combines shipments going the same way into one trip, so each shipper uses part of a truck rather than a whole one. Within the HMV ecosystem, the cargo is received, checked, staged and carried on the planned trip; the border gate and the Cambodian side are confirmed for each shipment.',
-          'Ghép hàng là gom các lô hàng cùng tuyến vào một chuyến, để mỗi chủ hàng chỉ sử dụng một phần xe thay vì cả xe. Trong hệ sinh thái HMV, hàng được nhận, kiểm đếm, tập kết và vận chuyển theo chuyến đã lên kế hoạch; cửa khẩu và khâu phía Campuchia được xác nhận cho từng lô hàng.',
+          'Consolidation combines shipments going the same way into one trip, so each shipper uses part of a truck rather than a whole one. The cargo is received, checked and carried on the planned trip, as arranged for each shipment; the border gate and the Cambodian side are confirmed for each shipment.',
+          'Ghép hàng là gom các lô hàng cùng tuyến vào một chuyến, để mỗi chủ hàng chỉ sử dụng một phần xe thay vì cả xe. Hàng được nhận, kiểm đếm và vận chuyển theo chuyến đã lên kế hoạch, như được bố trí cho từng lô hàng; cửa khẩu và khâu phía Campuchia được xác nhận cho từng lô hàng.',
         ),
       },
       {

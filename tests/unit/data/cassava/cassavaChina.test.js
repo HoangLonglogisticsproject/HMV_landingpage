@@ -5,11 +5,11 @@ import { productPages } from '@/data/productPages.js';
 import { marketPercents } from '@/data/cassava/cassavaChinaMarket.js';
 
 const en = productPages['dried-cassava-chips'].en;
-const amount = value => value.split(' ')[0];
 
-test('the Chinese page shows the EN/VI evidence: the same network figures and Intertek results, no others', () => {
-  assert.deepEqual(zh.figures.items.map(f => amount(f.value)), en.figures.items.map(f => amount(f.value)));
-  assert.deepEqual(zh.figures.items.map(f => f.value.slice(amount(f.value).length)), [' 吨/月', ' 吨/月', ' 集装箱/月', ' 集装箱/月']);
+test('the Chinese page shows the EN/VI evidence: no network figure (withheld until evidenced), the same Intertek results', () => {
+  // The network volumes, a warehouse and customers' regions are not published until each is evidenced (claim register P1/P2).
+  assert.deepEqual([zh.figures.items, en.figures.items], [[], []]);
+  assert.doesNotMatch(JSON.stringify(zh.network), /广西|交付参考|工厂供应/);
   assert.equal(zh.quality.rows.length, en.quality.rows.length);
   zh.quality.rows.forEach(([, value], i) => assert.equal(value, en.quality.rows[i][1] === 'Not detected' ? '未检出' : en.quality.rows[i][1]));
   assert.deepEqual(zh.intertek.results, zh.quality.rows.slice(0, 2));
@@ -30,9 +30,10 @@ test('no specification, guarantee or figure beyond the evidence', () => {
   // Every percentage on the page is an Intertek sample result, or one of the China import statistics of the market module.
   const results = new Set([...en.quality.rows.map(([, v]) => v), ...marketPercents('zh-CN')]);
   for (const [p] of copy.matchAll(/<?\d[\d.,]*%/g)) assert.ok(results.has(p), p);
-  // The capability figures are qualified as a reference, not a commitment.
-  assert.match(zh.figures.note, /仅作能力参考，并非对每一位买方的供货承诺/);
-  assert.match(zh.figures.short, /并非对单一买方的供货承诺/);
+  // No volume is stated: the order's volume is the proposal's and the contract's.
+  assert.equal(zh.figures.note, '您订单的供货量以双方确认的供应方案及合同为准。');
+  assert.equal(zh.figures.short, zh.figures.note);
+  assert.doesNotMatch(JSON.stringify({ figures: zh.figures, network: zh.network }), /吨\/月|集装箱\/月|供应网络能力/);
   assert.equal(zh.quality.note, '送检样品结果，仅作采购评估参考；实际供货规格以双方确认的供应方案及合同为准。');
   // No minimum order, price, stock, loading date or lead time is offered anywhere.
   assert.doesNotMatch(copy, /起订|最低订购|MOQ|现货|库存|报价|单价|美元|USD|交期|天内|周内/);

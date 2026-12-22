@@ -48,12 +48,12 @@ export const cassavaChina = {
     trust: ['带皮切片 · 自然日晒', '月度批量供应', '按买方要求协调质量', '区域供应网络'],
   },
   figures: {
-    eyebrow: 'HMV GLOBAL 供应网络能力',
-    title: 'HMV 供应网络能力参考',
+    eyebrow: 'HMV GLOBAL 供应网络',
+    title: 'HMV 供应网络',
+    // No network figure until each is evidenced (cassavaDossier.js): volumes are the proposal's.
     items: evidence.figures,
-    // The hero panel's qualification; the full one is in the supply network section.
-    short: '供应网络能力参考，并非对单一买方的供货承诺。',
-    note: '以上为 HMV Global 供应网络的整体能力数据，仅作能力参考，并非对每一位买方的供货承诺。您订单的供货量以双方确认的供应方案及合同为准。',
+    short: '您订单的供货量以双方确认的供应方案及合同为准。',
+    note: '您订单的供货量以双方确认的供应方案及合同为准。',
   },
   intertek: {
     title: 'Intertek 样品参考',
@@ -127,11 +127,11 @@ export const cassavaChina = {
   },
   network: {
     title: '供应能力与网络',
-    text: 'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：所列数据反映网络能力，并非 HMV 自有设施。',
-    // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
+    text: 'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：不拥有相关设施。',
+    // The origins, not a map: no route, distance, facility or customer.
     regions: {
       label: '供应网络示意（非地图）',
-      items: [['柬埔寨', '货源与集货'], ['越南', '货源与工厂供应'], ['中国 · 广西', '交付参考']],
+      items: [['柬埔寨', '货源与集货'], ['越南', '货源']],
     },
     role: {
       title: 'HMV 的协调角色',
@@ -173,7 +173,7 @@ export const cassavaChina = {
       },
       {
         q: 'HMV 是否支持大批量月度采购？',
-        a: '支持。HMV 面向持续性的月度批量采购组织货源、集货与装运。页面所列的供应网络数据为能力参考，并非对单一买方的供货承诺；您的月度供货量以双方确认的供应方案及合同为准。',
+        a: '支持。HMV 面向持续性的月度批量采购组织货源、集货与装运。您的月度供货量以双方确认的供应方案及合同为准。',
         link: ['#capability', '查看供应能力'],
       },
       {

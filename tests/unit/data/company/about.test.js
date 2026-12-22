@@ -24,6 +24,13 @@ test('the whole About content, EN and VI: no claim of certification, special car
 });
 
 test('mission and its highlights in the approved wording', () => {
+  // No turnkey, door-to-door or global-network promise (claim register): delivery is to the point agreed in each contract,
+  // and the founders' years stay in their own biographies, never summed into the company's.
+  for (const lang of ['en', 'vi']) {
+    const { mission, values, team } = about[lang];
+    assert.doesNotMatch(JSON.stringify({ mission, values, closing: team.closingText }),
+      /end-to-end|door|trọn gói|tận cửa|tận nơi|Global Multimodal|hàng đầu|\d+ years|\d+ năm|[Dd]ecades|Hàng chục năm/, lang);
+  }
   assert.match(about.en.mission.text, /^To build a supply chain that brings Vietnamese agricultural products to global markets /);
   assert.match(about.vi.mission.text, /^Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu /);
   assert.equal(about.en.mission.highlights[0].text, 'Products selected to the quality requirements of each market');
@@ -55,10 +62,10 @@ test('biographies and expertise chips in the owner\'s wording; every name, title
 test('the Vietnamese headings are in sentence case', () => {
   const { purpose, vision, mission, values, team } = about.vi;
   assert.deepEqual([purpose.title, vision.goalTitle, mission.title, values.title, team.title, team.closingTitle], [
-    'Tầm nhìn, sứ mệnh và giá trị cốt lõi', 'Mục tiêu và tầm nhìn 2028', 'Giải pháp trọn gói end-to-end', '4 giá trị cốt lõi',
+    'Tầm nhìn, sứ mệnh và giá trị cốt lõi', 'Mục tiêu và tầm nhìn 2028', 'Điều phối chuỗi cung ứng tích hợp', '4 giá trị cốt lõi',
     'Hội đồng sáng lập HMV Global', 'Kết nối thế giới với tinh thần trách nhiệm',
   ]);
-  assert.deepEqual(values.items.map(item => item.title), ['Một đầu mối toàn diện', 'Chuẩn hóa pháp lý và xuất xứ', 'Chất lượng dựa trên chuyên môn nông học', 'Mạng lưới vận tải toàn cầu']);
+  assert.deepEqual(values.items.map(item => item.title), ['Một đầu mối thương mại', 'Chuẩn hóa pháp lý và xuất xứ', 'Chất lượng dựa trên chuyên môn nông học', 'Hỗ trợ logistics xuyên biên giới']);
   assert.equal(team.members[0].badge, 'Tiến sĩ nông nghiệp');
   assert.deepEqual([purpose.eyebrow, team.eyebrow], ['ĐỊNH HƯỚNG PHÁT TRIỂN', 'ĐỘI NGŨ SÁNG LẬP & LÃNH ĐẠO']);
 });

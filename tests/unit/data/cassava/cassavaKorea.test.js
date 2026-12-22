@@ -4,11 +4,11 @@ import { cassavaKorea as ko } from '@/data/cassava/cassavaKorea.js';
 import { productPages } from '@/data/productPages.js';
 
 const en = productPages['dried-cassava-chips'].en;
-const amount = value => value.split(' ')[0];
 
-test('the Korean page shows the EN/VI evidence: the same network figures and Intertek results, no others', () => {
-  assert.deepEqual(ko.figures.items.map(f => amount(f.value)), en.figures.items.map(f => amount(f.value)));
-  assert.deepEqual(ko.figures.items.map(f => f.value.slice(amount(f.value).length)), [' 톤/월', ' 톤/월', ' 컨테이너/월', ' 컨테이너/월']);
+test('the Korean page shows the EN/VI evidence: no network figure (withheld until evidenced), the same Intertek results', () => {
+  // The network volumes, a warehouse and customers' regions are not published until each is evidenced (claim register P1/P2).
+  assert.deepEqual([ko.figures.items, en.figures.items], [[], []]);
+  assert.doesNotMatch(JSON.stringify(ko.network), /광시|납품 참고|공장 공급/);
   assert.equal(ko.quality.rows.length, en.quality.rows.length);
   ko.quality.rows.forEach(([, value], i) => assert.equal(value, en.quality.rows[i][1] === 'Not detected' ? '불검출' : en.quality.rows[i][1]));
   assert.deepEqual(ko.intertek.results, ko.quality.rows.slice(0, 2));
@@ -22,8 +22,9 @@ test('no specification, guarantee or figure beyond the evidence', () => {
   assert.doesNotMatch(copy, /[≤≥]|\d\s*[–~-]\s*\d+\s*%/);
   const results = new Set(en.quality.rows.map(([, v]) => v));
   for (const [p] of copy.matchAll(/<?\d[\d.,]*%/g)) assert.ok(results.has(p), p);
-  // The capability figures are a reference, not a commitment; the sample is not a shipment specification.
-  assert.match(ko.figures.note, /역량 참고 자료이며, 모든 구매사에 대한 공급 확약이 아닙니다/);
+  // No volume is stated: the order's volume is the proposal's and the contract's; the sample is not a shipment specification.
+  assert.equal(ko.figures.note, '주문별 공급 물량은 양측이 확정한 공급안과 계약에 따릅니다.');
+  assert.doesNotMatch(JSON.stringify({ figures: ko.figures, network: ko.network }), /톤\/월|컨테이너\/월/);
   assert.match(ko.quality.note, /^아래 수치는 특정 제출 샘플의 시험 결과이며 모든 공급 물량의 고정 규격을 의미하지 않습니다/);
 });
 

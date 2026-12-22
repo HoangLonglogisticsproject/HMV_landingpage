@@ -305,8 +305,8 @@ const content = {
       eyebrow: t('PACKAGING & DISTRIBUTION', 'ĐÓNG GÓI & PHÂN PHỐI'),
       title: t('Tailored to Your Distribution Channel', 'Phù hợp với từng kênh phân phối'),
       text: t(
-        "HMV Global supplies fresh Vietnamese golden passion fruit for supermarkets, premium fruit retailers and distributors. Product specifications and packaging requirements are discussed according to each partner's needs.",
-        'HMV Global cung ứng chanh dây vàng tươi từ Việt Nam cho các hệ thống siêu thị, cửa hàng trái cây cao cấp và nhà phân phối. Quy cách sản phẩm và phương án đóng gói được trao đổi theo nhu cầu của từng đối tác.',
+        "HMV Global offers fresh Vietnamese golden passion fruit to supermarkets, premium fruit retailers and distributors. Product specifications and packaging requirements are discussed according to each partner's needs.",
+        'HMV Global chào bán chanh dây vàng tươi từ Việt Nam cho các hệ thống siêu thị, cửa hàng trái cây cao cấp và nhà phân phối. Quy cách sản phẩm và phương án đóng gói được trao đổi theo nhu cầu của từng đối tác.',
       ),
       items: [
         item('Product Protection', 'Explore suitable protection options for transportation and distribution.',

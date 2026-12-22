@@ -121,10 +121,11 @@ test('product protection: the paragraph, two calls to action to their own pages,
   ]) {
     await render(lang);
     const card = container.querySelector('.pack-assurance-card');
-    // The inquiry route is unchanged: the Contact page and the supply chain page, in the page's language.
+    // A freight and packaging quotation is a logistics inquiry (the Contact page's logistics lane, not the catalogue's
+    // product inquiry), then the supply chain page, in the page's language.
     const ctas = [...card.querySelectorAll('.assurance-actions a')];
     assert.deepEqual(ctas.map(a => a.textContent), buttons, lang);
-    assert.deepEqual(ctas.map(a => a.getAttribute('href')), lang === 'vi' ? ['/vi/contact', '/vi/supply-chain'] : ['/contact', '/supply-chain'], lang);
+    assert.deepEqual(ctas.map(a => a.getAttribute('href')), lang === 'vi' ? ['/vi/contact?service=logistics', '/vi/supply-chain'] : ['/contact?service=logistics', '/supply-chain'], lang);
     // The group wraps, 12 px between its buttons; each is at least 44 px high and wraps its label instead of overflowing.
     const group = card.querySelector('.assurance-actions').className;
     assert.match(group, /\bflex-wrap\b/);
@@ -146,7 +147,9 @@ test('Vietnamese headings are in sentence case; the standards paragraph no longe
   await render('vi');
   assert.deepEqual(texts('h2'), ['Quy chuẩn đóng gói bảo vệ đa tầng', 'Quy trình xếp dỡ và vận chuyển container', 'Bảo vệ giá trị sản phẩm từ nông trại đến thị trường toàn cầu']);
   assert.deepEqual(texts('.pack-card h3'), packagingData.standards.map(s => s.titleVi));
-  assert.deepEqual(texts('.pack-card-badge'), ['Chuẩn ISPM 15 và màng co PE', 'Kiểm định và soi chiếu', 'Carton 5-7 lớp và nẹp góc', 'Mã vạch và tem cảng đích']);
+  // No x-ray screening and no fixed carton ply count: neither is evidenced for every shipment (claim register).
+  assert.deepEqual(texts('.pack-card-badge'), ['Chuẩn ISPM 15 và màng co PE', 'Kiểm tra trước niêm phong', 'Carton và nẹp góc', 'Mã vạch và tem cảng đích']);
+  assert.doesNotMatch(container.textContent, /soi chiếu|5-7 lớp|5–7 lớp/);
   assert.deepEqual(texts('.stage-step-tag'), ['Giai đoạn 1: Xếp dỡ cơ giới nội bộ', 'Giai đoạn 2: Đóng hàng vào container', 'Giai đoạn 3: Niêm phong chì và vận chuyển cảng biển']);
   assert.deepEqual(texts('.pack-card h3').slice(0, 1), ['Tiêu chuẩn đóng pallet xuất khẩu (ISPM 15)']);
   const standards = container.querySelector('.pack-standards-section').textContent;

@@ -38,14 +38,14 @@ test('server HTML: a ko document with the Korean title, description and heading;
     '제조사가 HMV와 협력하는 이유', '단순한 공급처 연결이 아니라 공장 조달을 위한 공급 실행',
     '공급 네트워크', '품질 기준 조율', '집하 및 선적 관리', '상업 및 납품 실행',
     'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다.',
-    '50,000 톤/월', '10,000 톤/월', '150 컨테이너/월', '250 컨테이너/월', '모든 구매사에 대한 공급 확약이 아닙니다',
+    '주문별 공급 물량은 양측이 확정한 공급안과 계약에 따릅니다.',
     '실제 공급 현장', 'HMV 공급 네트워크의 제품·대량 공급·출하 현장', '대량 타피오카 칩 — 실제 공급 현장',
     '아래 수치는 특정 제출 샘플의 시험 결과이며 모든 공급 물량의 고정 규격을 의미하지 않습니다.',
     'Intertek 베트남 · 2026년 10월', '71.1%', '11.55%', '불검출', '<0.02 mg/kg',
     '제3자 실험실 분석', 'Third-party laboratory analysis', '분석 기관', 'Intertek 베트남', '분석 시기',
     '2026년 10월', '분석 대상', '제출 샘플', '모든 로트나 선적에 적용되는 고정 규격이 아닙니다.',
     '제품 품질 자료 요청', '자세한 시험 분석 자료는 관심 있는 구매사의 요청 시 HMV가 제공합니다.',
-    '제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율하며',
+    '제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율합니다.',
     '공급 네트워크 개요 (지도 아님)', 'HMV의 조율 역할',
     '공급 절차', '구매 요구사항에서 납품까지', '공장 맞춤형 타피오카 칩', '공급을 HMV와 협의하세요',
     '회사 / 공장명', '도착지', '예상 월간 구매량', '톤/월', 'HMV Trade Desk는 현재 영어로 제공됩니다.',
@@ -58,6 +58,8 @@ test('server HTML: a ko document with the Korean title, description and heading;
   // Cambodia and the network figures come after the buyer value, never in the hero.
   expect(hero).not.toContain('캄보디아');
   expect(hero).not.toContain('톤/월');
+  // No network figure or delivery region until each is evidenced.
+  expect(body).not.toMatch(/\d[\d,]*\s*(톤|컨테이너)\/월|광시/);
   // 카사바 칩 only in the owner-confirmed description of the product, which gives 타피오카 칩 beside it.
   expect(body.replaceAll('햇볕에 자연 건조한 카사바 칩(타피오카 칩)', '')).not.toMatch(/[≤≥]|카사바 칩|무역상|트레이더/);
 });
