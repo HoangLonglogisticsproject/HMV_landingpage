@@ -185,15 +185,17 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
   };
 
   const fail = reason => {
-    setStatus('failed');
+    setStatus(reason === 'unconfirmed' ? 'unconfirmed' : 'failed');
     pendingFocus.current = 'failed';
     track('quick_rfq_error', { ...facts('contact'), reason });
   };
 
-  const accept = ref => {
+  // `test`: the server recorded a TEST submission (a test session or a Preview deployment), which is not a lead.
+  const accept = (ref, test) => {
     setReference(ref);
     setStatus('accepted');
     pendingFocus.current = 'sent';
+    if (test) return;
     track('quick_rfq_success', { product: brief.product ?? undefined, locale: lang });
     track('generate_lead', { product: brief.product ?? undefined, locale: lang, route: 'rfq', source });
   };
@@ -201,14 +203,15 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
   /** The server's answer: the reference, the fields to correct, or a failure. */
   const settle = response => {
     if (isAccepted(response)) {
-      accept(response.body.reference);
+      accept(response.body.reference, response.body.test === true);
       return;
     }
     // 409: this key was used for other content; the next attempt takes a new one.
     if (response.status === 409) last.current = null;
     const refused = response.status === 400 && showErrors(response.body.fields ?? []);
     if (refused) setStatus('idle');
-    else fail(REASON[response.status] ?? 'failed');
+    // 'unconfirmed': the request may be stored, so a retry (same key) is safe.
+    else fail(response.body?.error === 'unconfirmed' ? 'unconfirmed' : REASON[response.status] ?? 'failed');
   };
 
   async function send(event) {

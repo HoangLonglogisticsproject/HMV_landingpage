@@ -10,7 +10,7 @@ const volume = { amount: '2,000', unit: 'mt_month' };
 
 test('an opener that already asked destination and volume (the Quick RFQ) starts the brief with them; what the desk would refuse is asked again', () => {
   assert.deepEqual(emptyBrief({ product: 'dried-cassava-chips', destination: ' Busan, South Korea ', volume: { amount: ' 500 ', unit: 'mt' } }), {
-    product: 'dried-cassava-chips', destination: 'Busan, South Korea', volume: { amount: '500', unit: 'mt' }, notes: '',
+    product: 'dried-cassava-chips', sourcing: null, destination: 'Busan, South Korea', volume: { amount: '500', unit: 'mt' }, notes: '',
   });
   // An amount with no unit, an unknown unit, an amount the inquiry refuses or a destination over its limit are left out: the amount
   // never takes another unit's meaning, and the unit selected is the product's usual one.

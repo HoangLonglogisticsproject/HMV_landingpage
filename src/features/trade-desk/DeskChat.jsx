@@ -3,9 +3,9 @@ import { ArrowUp, ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { products } from '@/data/hmv';
 import { own } from '@/lib/own';
-import { VOLUME_UNITS, asksForSupplier, asksForTraceability } from './rules';
+import { SOURCING_CATEGORIES, VOLUME_UNITS, asksForSupplier, asksForTraceability } from './rules';
 import { fieldId, isRfqReady, summarize } from './brief';
-import { LIMITS, isAmount } from './validation';
+import { LIMITS, MIN_DESCRIPTION, isAmount } from './validation';
 
 // The HMV Trade Desk conversation and its parts. Presentational: state lives in TradeDesk.jsx. The conversation is
 // derived from the requirement, so every earlier question and answer stays on screen in the current language.
@@ -22,7 +22,7 @@ const confidentialReply = (words, t) => {
 };
 
 /** The conversation so far: HMV's questions and the buyer's answers, from the requirement and the buyer's choices. */
-function conversation({ brief, preselected, unclear, exploring, segment }, t, lang) {
+function conversation({ brief, preselected, unclear, exploring, segment, sourcing }, t, lang) {
   const known = summarize(brief, lang);
   const lines = [];
   const hmv = (id, text) => lines.push({ id, from: 'hmv', text });
@@ -33,21 +33,30 @@ function conversation({ brief, preselected, unclear, exploring, segment }, t, la
       you(`unclear-${i}`, words);
       hmv(`unclear-${i}-reply`, [confidentialReply(words, t), t.productUnclear].filter(Boolean));
     });
-    if (brief.product) {
+    if (sourcing || brief.sourcing) {
+      you('not-listed', t.notListed);
+      hmv('ask-sourcing', t.askSourcing);
+      if (brief.sourcing) you('sourcing', known.product);
+    } else if (brief.product) {
       you('product', brief.notes || known.product);
       const reply = confidentialReply(brief.notes, t);
       if (reply) hmv('product-reply', reply);
     }
   }
-  if (!brief.product) return lines;
+  if (!brief.product && !brief.sourcing) return lines;
   hmv('ask-destination', t.askDestination);
   if (known.destination) {
     you('destination', known.destination);
-    // Golden passion fruit's pages ask in their buyer's words; every other opener asks the general question.
-    hmv('ask-volume', (brief.product === 'passion-fruit' && own(t.askVolumeFor, segment)) || t.askVolume);
+    // Golden passion fruit's pages ask in their buyer's words; a sourcing request says the volume may be skipped; every
+    // other opener asks the general question.
+    const askVolume = brief.sourcing ? t.askVolumeSourcing : (brief.product === 'passion-fruit' && own(t.askVolumeFor, segment)) || t.askVolume;
+    hmv('ask-volume', askVolume);
     if (known.volume) you('volume', known.volume);
   }
-  if (isRfqReady(brief)) hmv('ready', t.ready);
+  if (brief.sourcing) {
+    if (exploring) you('exploring', t.skipVolume);
+    if (exploring || known.volume) hmv('sourcing-review', t.sourcingReview);
+  } else if (isRfqReady(brief)) hmv('ready', t.ready);
   else if (exploring) {
     you('exploring', t.exploring);
     hmv('discovery', t.discovery);
@@ -94,35 +103,100 @@ function Composer({ uid, name, label, t, onAnswer, children, input }) {
   );
 }
 
-/** "I'm still exploring": the buyer does not have to invent a destination or a volume. */
-const ExploreButton = ({ t, onExplore }) => (
-  <button type="button" className="desk-explore" onClick={onExplore}>{t.exploring}</button>
+/** "I'm still exploring": the buyer does not have to invent a destination or a volume. `label`: another wording of it. */
+const ExploreButton = ({ t, onExplore, label = t.exploring }) => (
+  <button type="button" className="desk-explore" onClick={onExplore}>{label}</button>
 );
 
-/** The product, typed (recognized from the catalogue's names) or chosen from the HMV products. */
-export function ProductComposer({ uid, t, lang, onAnswer, onChoose }) {
+/**
+ * The product, typed (recognized from the catalogue's names) or chosen from the HMV products; or a product outside the
+ * catalogue, described as a sourcing request (`onSourcing`). After typed words the catalogue does not know, the offer to
+ * send them as a sourcing request comes first.
+ */
+export function ProductComposer({ uid, t, lang, onAnswer, onChoose, onSourcing, unclear = false }) {
   return (
     <Composer uid={uid} name="product" label={t.productInput} t={t} onAnswer={onAnswer} input={{ placeholder: t.productPlaceholder, maxLength: 200 }}>
+      {unclear && <button type="button" className="desk-explore desk-sourcing-offer" onClick={onSourcing}>{t.sendAsSourcing}</button>}
       <fieldset className="desk-choices">
         <legend className="sr-only">{t.productChoices}</legend>
         {products.map(p => (
           <button key={p.id} type="button" className="desk-choice" onClick={() => onChoose(p.id)}>{p[lang]}</button>
         ))}
+        <button type="button" className="desk-choice desk-choice-other" onClick={onSourcing}>{t.notListed}</button>
       </fieldset>
     </Composer>
   );
 }
 
+/**
+ * A sourcing request: the buyer's description of the product (3–300 characters) and its product group, both required and
+ * checked again on the server. `initial`: words the buyer already typed for a product the catalogue does not know.
+ */
+export function SourcingComposer({ uid, t, lang, initial = '', onAnswer }) {
+  const [description, setDescription] = useState(initial);
+  const [category, setCategory] = useState('');
+  const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
+  const check = (d, c) => [d.trim().length < MIN_DESCRIPTION && 'sourcing.description', !c && 'sourcing.category'].filter(Boolean);
+  // A field the buyer corrects loses its error at once; an untouched one keeps its state until the next try.
+  const recheck = (d, c) => {
+    if (errors.length) setErrors(check(d, c).filter(f => errors.includes(f)));
+  };
+  const submit = event => {
+    event.preventDefault();
+    const found = check(description, category);
+    setErrors(found);
+    if (!found.length) onAnswer({ description: description.trim(), category });
+  };
+  const errorOf = name => (errors.includes(name) ? t.errors[name] : null);
+  return (
+    <form className="desk-composer desk-sourcing" onSubmit={submit} noValidate>
+      <label htmlFor={fieldId(uid, 'sourcing')} className="desk-label">{t.sourcingDescription}</label>
+      <textarea
+        id={fieldId(uid, 'sourcing')}
+        rows={3}
+        maxLength={LIMITS['sourcing.description']}
+        placeholder={t.sourcingPlaceholder}
+        value={description}
+        onChange={e => {
+          setDescription(e.target.value);
+          recheck(e.target.value, category);
+        }}
+        {...invalid(uid, 'sourcing.description', errorOf('sourcing.description'))}
+      />
+      <FieldError uid={uid} name="sourcing.description" error={errorOf('sourcing.description')} />
+      <label htmlFor={fieldId(uid, 'sourcing.category')} className="desk-label">{t.sourcingCategory}</label>
+      <select
+        id={fieldId(uid, 'sourcing.category')}
+        value={category}
+        onChange={e => {
+          setCategory(e.target.value);
+          recheck(description, e.target.value);
+        }}
+        {...invalid(uid, 'sourcing.category', errorOf('sourcing.category'))}
+      >
+        <option value="">{t.chooseCategory}</option>
+        {Object.entries(SOURCING_CATEGORIES).map(([id, label]) => <option key={id} value={id}>{label[lang]}</option>)}
+      </select>
+      <FieldError uid={uid} name="sourcing.category" error={errorOf('sourcing.category')} />
+      <Button type="submit" size="lg" className="day-cta desk-submit">
+        {t.continue}
+        <ArrowUpRight size={18} />
+      </Button>
+    </form>
+  );
+}
+
+/** The destination; `onExplore` offers "I'm still exploring" (not for a sourcing request, which needs a destination). */
 export function DestinationComposer({ uid, t, onAnswer, onExplore }) {
   return (
     <Composer uid={uid} name="destination" label={t.destinationInput} t={t} onAnswer={onAnswer} input={{ placeholder: t.destinationPlaceholder, maxLength: LIMITS.destination }}>
-      <ExploreButton t={t} onExplore={onExplore} />
+      {onExplore && <ExploreButton t={t} onExplore={onExplore} />}
     </Composer>
   );
 }
 
 /** The volume: an amount the inquiry accepts and its unit (the product's usual one first). */
-export function VolumeComposer({ uid, t, lang, unit, units, onAnswer, onExplore }) {
+export function VolumeComposer({ uid, t, lang, unit, units, onAnswer, onExplore, exploreLabel }) {
   const [amount, setAmount] = useState('');
   const [chosen, setChosen] = useState(unit);
   const [error, setError] = useState(false);
@@ -153,7 +227,7 @@ export function VolumeComposer({ uid, t, lang, unit, units, onAnswer, onExplore 
         </button>
       </div>
       <FieldError uid={uid} name="volume" error={message} />
-      <ExploreButton t={t} onExplore={onExplore} />
+      <ExploreButton t={t} onExplore={onExplore} label={exploreLabel} />
     </form>
   );
 }
@@ -220,7 +294,7 @@ const CONTACT_INPUT_TYPE = { email: 'email', phone: 'tel' };
 /** The submit button's text for the send status. */
 const submitText = (t, status) => {
   if (status === 'sending') return t.sending;
-  if (status === 'failed') return t.retry;
+  if (status === 'failed' || status === 'unconfirmed') return t.retry;
   return t.submit;
 };
 
@@ -271,6 +345,11 @@ export function ContactForm({ uid, lang, t, route, contact, onContactChange, con
           {onMailto && <button type="button" className="text-link" onClick={onMailto}>{t.mailto}</button>}
         </div>
       )}
+      {status === 'unconfirmed' && (
+        <div className="desk-failed" role="alert">
+          <p>{t.unconfirmed}</p>
+        </div>
+      )}
       <Button type="submit" size="lg" className="day-cta desk-submit" disabled={sending} aria-busy={sending}>
         {submitText(t, status)}
         <ArrowUpRight size={18} />
@@ -283,7 +362,7 @@ export function ContactForm({ uid, lang, t, route, contact, onContactChange, con
  * The accepted inquiry: its reference and who continues. A quotation request also shows the commercial process it
  * enters, with only its first stage reached: nothing later is claimed.
  */
-export function SentCard({ t, route, reference, channels, heading, children }) {
+export function SentCard({ t, route, reference, channels, heading, sourcing = false, children }) {
   return (
     <section className="desk-sent">
       <h3 ref={heading} tabIndex={-1}>
@@ -292,7 +371,7 @@ export function SentCard({ t, route, reference, channels, heading, children }) {
       </h3>
       <p className="desk-label">{t.reference}</p>
       <p className="desk-reference-id">{reference}</p>
-      <p>{t.sentText[route]}</p>
+      <p>{sourcing ? t.sourcingSent : t.sentText[route]}</p>
       {route === 'rfq' && (
         <>
           <p className="desk-label">{t.process}</p>

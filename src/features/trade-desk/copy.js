@@ -6,7 +6,7 @@ const isPair = v => Object.keys(v).length === 2 && 'en' in v && 'vi' in v;
 
 const COPY = {
   deskName: 'HMV Trade Desk',
-  description: t('B2B Agricultural Supply Desk', 'Trợ lý giao thương & cung ứng nông sản'),
+  description: t('B2B Supply & Sourcing Desk', 'Trợ lý giao thương & tìm nguồn hàng'),
   close: t('Close', 'Đóng'),
   language: t('Language', 'Ngôn ngữ'),
   conversation: t('Conversation with HMV', 'Trao đổi với HMV'),
@@ -14,6 +14,24 @@ const COPY = {
   askProduct: t('What product are you looking for?', 'Anh/chị đang tìm sản phẩm nào?'),
   productInput: t('Product', 'Sản phẩm'),
   productPlaceholder: t('e.g. dried cassava chips', 'VD: sắn lát khô'),
+  // A sourcing request for a product outside the catalogue: described by the buyer, reviewed by hand, never promised.
+  notListed: t('My product is not in this list', 'Sản phẩm của tôi không có trong danh sách'),
+  sendAsSourcing: t('Send it as a sourcing request', 'Gửi thành yêu cầu tìm nguồn hàng'),
+  askSourcing: t(
+    'Describe the product you need and choose its product group. HMV reviews every sourcing request before any proposal: it is not a confirmation of supply, price or availability.',
+    'Anh/chị mô tả sản phẩm cần tìm và chọn nhóm hàng. HMV xem xét từng yêu cầu tìm nguồn trước khi đưa ra đề xuất: đây chưa phải xác nhận về nguồn hàng, giá hay khả năng cung ứng.',
+  ),
+  sourcingDescription: t('Product description', 'Mô tả sản phẩm'),
+  sourcingPlaceholder: t('e.g. green coffee beans, Robusta, grade 1', 'VD: cà phê nhân xanh Robusta loại 1'),
+  sourcingCategory: t('Product group', 'Nhóm hàng'),
+  chooseCategory: t('Choose a product group', 'Chọn nhóm hàng'),
+  continue: t('Continue', 'Tiếp tục'),
+  askVolumeSourcing: t('What volume do you expect? You can skip this if it is not known yet.', 'Sản lượng dự kiến là bao nhiêu? Có thể bỏ qua nếu chưa xác định.'),
+  skipVolume: t('Not known yet', 'Chưa xác định'),
+  sourcingReview: t(
+    "Thank you. HMV's commercial team will review whether this product can be sourced. Nothing is confirmed until HMV makes a proposal.",
+    'Cảm ơn anh/chị. Bộ phận thương mại HMV sẽ xem xét khả năng tìm nguồn cho sản phẩm này. Chưa có cam kết nào cho đến khi HMV đưa ra đề xuất.',
+  ),
   productChoices: t('HMV products', 'Sản phẩm HMV'),
   productUnclear: t(
     'Which HMV product is closest to your requirement?',
@@ -93,6 +111,8 @@ const COPY = {
     'contact.email': t('Enter a valid business email.', 'Nhập email doanh nghiệp hợp lệ.'),
     'contact.phone': t('Use digits, spaces and + ( ) - only.', 'Chỉ dùng chữ số, khoảng trắng và + ( ) -.'),
     'consent.contact': t('Confirm that HMV may contact you.', 'Xác nhận HMV có thể liên hệ với bạn.'),
+    'sourcing.description': t('Describe the product in 3 to 300 characters.', 'Mô tả sản phẩm từ 3 đến 300 ký tự.'),
+    'sourcing.category': t('Choose a product group.', 'Chọn nhóm hàng.'),
     'contact.name': t('Use up to 100 characters.', 'Tối đa 100 ký tự.'),
     volume: t('Enter a number, for example 2 or 5000.', 'Nhập một số, ví dụ 2 hoặc 5000.'),
   },
@@ -104,6 +124,12 @@ const COPY = {
   failedRetry: t(
     'Your inquiry could not be sent. Your information has been retained. Please try again.',
     'Chưa gửi được yêu cầu. Thông tin anh/chị nhập vẫn được giữ. Vui lòng thử lại.',
+  ),
+  // The server could not confirm the request was stored (it may be): retrying with the same details is safe, another
+  // channel could make a second lead, so none is offered.
+  unconfirmed: t(
+    'We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.',
+    'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.',
   ),
   retry: t('Try again', 'Thử lại'),
   mailto: t('Prepare an email instead', 'Soạn email thay thế'),
@@ -121,6 +147,10 @@ const COPY = {
       'Customer Service HMV sẽ tiếp tục trao đổi và hỗ trợ anh/chị làm rõ nhu cầu.',
     ),
   },
+  sourcingSent: t(
+    "HMV's commercial team reviews whether this product can be sourced and contacts you. This is not a confirmation of supply, price or availability.",
+    'Bộ phận thương mại HMV xem xét khả năng tìm nguồn cho sản phẩm này và liên hệ với anh/chị. Đây chưa phải xác nhận về nguồn hàng, giá hay khả năng cung ứng.',
+  ),
   reference: t('Reference', 'Mã tham chiếu'),
   process: t('The commercial process', 'Quy trình thương mại'),
   // The expected process, not a status: only the first stage has happened.

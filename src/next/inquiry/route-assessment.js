@@ -14,7 +14,7 @@ import { createInquiryService } from './service';
  * says the same explicitly; n8n routes on `service.id` to the Consol pipeline and its own sheet
  * (docs/inbound/TRADE_DESK_DELIVERY.md).
  */
-const shipmentRecord = service => (value, { reference, createdAt }) => {
+const shipmentRecord = service => (value, { reference, createdAt, recordType = 'PRODUCTION' }) => {
   const requirements = [
     { key: 'cargo', label: 'Cargo description', value: value.cargo },
     { key: 'frequency', label: 'Expected frequency', value: value.frequency },
@@ -22,7 +22,9 @@ const shipmentRecord = service => (value, { reference, createdAt }) => {
   return {
     reference,
     createdAt,
+    recordType,
     locale: value.locale,
+    kind: 'logistics',
     product: { id: service.id, name: service.name },
     service: { id: service.id, name: service.name },
     origin: value.origin,

@@ -188,11 +188,13 @@ test('once the key is seen, a failure reading the stored row or its payload neve
   const unreadable = vi.fn(async (url, init) => { if (String(url).includes('UNFORMATTED_VALUE')) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
   const failure = await failoverAdapter(adapter(unreadable), net).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }).catch(e => e);
   assert.deepEqual([failure.message, failure.possiblyDelivered, net.records.length], ['socket closed', true, 0]);
-  // The read-back after an append fails: the row is stored.
+  // The read-back after a confirmed append cannot be made: the row is stored, so the buyer is not told it failed (a resend,
+  // edited, would be a second lead); the safety net takes nothing and the missed check is logged by key.
   let reads = 0;
   const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
-  const lost = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' }).catch(e => e);
-  assert.deepEqual([lost.possiblyDelivered, net.records.length, data[LEADS.id][LEADS.tab].length], [true, 0, 3]);
+  const stored = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' });
+  assert.deepEqual([stored, net.records.length, data[LEADS.id][LEADS.tab].length], [undefined, 0, 3]);
+  assert.match(String(console.error.mock.calls.at(-1)?.[0]), /another-key: stored in "Inbound Leads", read-back not made/);
   // A payload that is not JSON cannot be compared: the key counts as the same inquiry and the stored reference is returned.
   data[LEADS.id][LEADS.tab][1][HEADER.indexOf('Raw Payload')] = '{not json';
   assert.deepEqual(await adapter(sheet.fetchImpl).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }), { reference: 'HMV-2026-ABCDEF' });
@@ -709,4 +711,52 @@ test('the verification runs its requests one after the other, never more than th
 test('the private key: real line breaks and the escaped "\n" Vercel stores both become the same PEM', () => {
   assert.equal(privateKeyFrom(privateKey), privateKey);
   assert.equal(privateKeyFrom(privateKey.replaceAll('\n', String.raw`\n`)), privateKey);
+});
+
+// Sourcing requests for a product outside the catalogue, and the Record Type (contract v2).
+const sourcing = overrides => {
+  const { product: _product, ...rest } = inquiry();
+  return { ...rest, kind: 'non-catalog', sourcing: { description: '=1+1 recycled PET flakes', category: 'industrial-materials' }, ...overrides };
+};
+const KIND_HEADER = [...HEADER, 'Inquiry Kind', 'Sourcing Category', 'Record Type'];
+
+test('a sourcing request is one row: its description as text, its kind, product group and Record Type', async () => {
+  const data = { [LEADS.id]: { [LEADS.tab]: [KIND_HEADER] }, [CONSOL.id]: { [CONSOL.tab]: [CONSOL_HEADER] } };
+  const { fetchImpl } = google(data);
+  const submit = createInquiryService({ adapter: adapter(fetchImpl), now });
+  const result = await submit(sourcing(), { recordType: 'TEST' });
+  assert.equal(result.status, 'accepted');
+  const rows = data[LEADS.id][LEADS.tab];
+  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type', 'Destination'].map(h => cell(rows, KIND_HEADER, h)),
+    ['Not in catalogue: =1+1 recycled PET flakes', 'Non-catalog', 'Industrial raw materials', 'TEST', 'Singapore']);
+  const payload = JSON.parse(cell(rows, KIND_HEADER, 'Raw Payload'));
+  assert.deepEqual([payload.kind, payload.product, payload.sourcing.category.id, payload.recordType], ['non-catalog', null, 'industrial-materials', 'TEST']);
+  // A catalogue inquiry in the same sheet: kind Catalog, no group, PRODUCTION.
+  await submit(inquiry({ idempotencyKey: 'catalog-key-123' }));
+  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type'].map(h => cell(rows, KIND_HEADER, h, 2)),
+    ['Dried cassava chips', 'Catalog', '', 'PRODUCTION']);
+  // A sheet without the new (optional) headers still takes a sourcing request.
+  const plain = books();
+  assert.equal((await createInquiryService({ adapter: adapter(google(plain).fetchImpl), now })(sourcing())).status, 'accepted');
+  assert.equal(cell(plain[LEADS.id][LEADS.tab], HEADER, 'Product'), 'Not in catalogue: =1+1 recycled PET flakes');
+});
+
+test('a sourcing request sent again from another server instance: the stored reference; with another description, a conflict', async () => {
+  const data = books();
+  const { fetchImpl } = google(data);
+  const first = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing());
+  const again = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing());
+  assert.deepEqual(again, first);
+  const changed = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing({ sourcing: { description: 'Recycled PET flakes, green', category: 'industrial-materials' } }));
+  assert.deepEqual(changed, { status: 'conflict' });
+  assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+});
+
+test('Telegram: a sourcing request names its group, never its description, notes or contact; a TEST record says so first', () => {
+  const at = { reference: 'HMV-2026-ABCDEF', createdAt: '2026-12-23T08:00:00.000Z' };
+  const text = leadMessage(toRecord(validateInquiry(sourcing()).value, { ...at, recordType: 'TEST' }), LEADS.id);
+  assert.match(text, /^TEST — not a lead — New sourcing request \(not in catalogue\) HMV-2026-ABCDEF\nCategory: Industrial raw materials\nCompany: Example Co\n/);
+  for (const secret of ['PET', '=1+1', 'buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!text.includes(secret), secret);
+  const live = leadMessage(toRecord(validateInquiry(inquiry()).value, { ...at, recordType: 'PRODUCTION' }), LEADS.id);
+  assert.match(live, /^New agricultural lead HMV-2026-ABCDEF\nProduct: Dried cassava chips\n/);
 });

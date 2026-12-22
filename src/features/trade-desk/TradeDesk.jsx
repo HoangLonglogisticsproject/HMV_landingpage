@@ -6,7 +6,7 @@ import logo from '@/assets/logohmv.webp';
 import Image from '@/lib/image';
 import { Button } from '@/components/ui/button';
 import { segmentOfPage } from '@/i18n/routes';
-import { productById, recognizeProduct, segmentOf, unitsFor } from './rules';
+import { VOLUME_UNITS, productById, recognizeProduct, segmentOf, unitsFor } from './rules';
 import { track } from '@/lib/analytics';
 import { contactChannels, sendInquiry } from '@/lib/inquiry';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
@@ -18,11 +18,13 @@ import { deskCopy } from './copy';
 import { visitContext } from './visit';
 import { followUpChannels } from './channels';
 import {
-  ContactForm, DestinationComposer, ProductComposer, RequirementPanel, RouteAction, SentCard, Thread, VolumeComposer,
+  ContactForm, DestinationComposer, ProductComposer, RequirementPanel, RouteAction, SentCard, SourcingComposer, Thread, VolumeComposer,
 } from './DeskChat';
 
 // HMV Trade Desk: an inbound B2B sales conversation. HMV asks three things, product, destination and volume, then
 // routes the buyer: a ready requirement to HMV Sales for quotation, one still being explored to HMV Customer Service.
+// A product outside the catalogue is a sourcing request: the buyer describes it and chooses its product group, gives the
+// destination (the volume may be skipped), and HMV's commercial team reviews it by hand (never a quotation route).
 // Contact details are asked last, inline, and the inquiry goes to POST /api/inquiry, never to analytics. Deterministic:
 // no generated text. Loaded and mounted by TradeDeskHost on the first openTradeDesk(); each call arrives as a new
 // `request`.
@@ -58,6 +60,8 @@ export function TradeDesk({ lang: siteLang, request }) {
   // What the buyer typed for a product that named none (or several) of HMV's.
   const [unclear, setUnclear] = useState(/** @type {string[]} */ ([]));
   const [exploring, setExploring] = useState(false);
+  // The buyer chose to describe a product outside the catalogue (a sourcing request).
+  const [sourcingMode, setSourcingMode] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [contact, setContact] = useState(emptyContact);
@@ -81,7 +85,7 @@ export function TradeDesk({ lang: siteLang, request }) {
 
   // A new conversation. Consent is given per inquiry, so it is asked again; after a sent inquiry the contact is
   // cleared too. The buyer's own language choice stays.
-  const startConversation = ({ product = null, destination, volume, segment: named, page } = {}) => {
+  const startConversation = ({ product = null, destination, volume, segment: named, page, sourcing = false } = {}) => {
     const opened = segmentOf(named);
     if (reference) {
       setContact(emptyContact());
@@ -97,6 +101,7 @@ export function TradeDesk({ lang: siteLang, request }) {
     setPreselected(Boolean(known));
     setUnclear([]);
     setExploring(false);
+    setSourcingMode(sourcing && !known);
     setContactOpen(false);
     setWrittenLang(null);
     setReference('');
@@ -118,8 +123,12 @@ export function TradeDesk({ lang: siteLang, request }) {
     const carried = Boolean(destination || volume);
     // Another buyer segment's page asks its own question in its own units: a new conversation.
     const elsewhere = Boolean(opened) && opened !== segment;
-    const fresh = reference ? acknowledged : Boolean(productById(product)) && (carried || elsewhere || product !== brief.product);
-    if (fresh) startConversation({ product, destination, volume, segment: opened, page: openedOn });
+    // Opened for a sourcing request (Sourcing & International Trade): a new conversation that starts with the description,
+    // unless one is already under way.
+    const wantsSourcing = request.mode === 'sourcing';
+    const sameSourcing = sourcingMode && !brief.product;
+    const fresh = reference ? acknowledged : wantsSourcing ? !sameSourcing : Boolean(productById(product)) && (carried || elsewhere || product !== brief.product);
+    if (fresh) startConversation({ product, destination, volume, segment: opened, page: openedOn, sourcing: wantsSourcing });
     setOpen(true);
   }
   const openChange = next => {
@@ -127,9 +136,10 @@ export function TradeDesk({ lang: siteLang, request }) {
     if (!next && reference) setAcknowledged(true);
   };
 
-  const stage = stageOf(brief, { exploring });
+  const stage = stageOf(brief, { exploring, sourcing: sourcingMode });
   const route = routeOf(brief);
-  const facts = { product: brief.product ?? undefined };
+  // Analytics facts: the product id, or for a sourcing request the fixed slug and the product group's id (never its words).
+  const facts = brief.sourcing ? { product: 'non-catalog', category: brief.sourcing.category } : { product: brief.product ?? undefined };
 
   // Focus follows the conversation: the control that answers HMV's question, the route's action, the contact card's
   // first field, or the result. Focusing it also scrolls it, under the newest message, into view. On open, in place of
@@ -174,7 +184,18 @@ export function TradeDesk({ lang: siteLang, request }) {
     listen(words);
     const product = recognizeProduct(words);
     if (product) chooseProduct(product, words);
-    else setUnclear(u => [...u, words]);
+    else {
+      setUnclear(u => [...u, words]);
+      // Counted, never with the words.
+      track('trade_product_unlisted', { source: handled?.source ?? 'unknown', locale: lang });
+    }
+  };
+  const startSourcing = () => setSourcingMode(true);
+  // The description and product group of a product outside the catalogue; a destination already given stays.
+  const answerSourcing = ({ description, category }) => {
+    listen(description);
+    setBrief(b => ({ ...emptyBrief({ segment }), sourcing: { description, category }, destination: b.destination }));
+    track('trade_product_selected', { product: 'non-catalog', source: 'sourcing', category });
   };
   const answerDestination = destination => {
     listen(destination);
@@ -185,7 +206,8 @@ export function TradeDesk({ lang: siteLang, request }) {
   const answerVolume = volume => {
     setBrief(b => ({ ...b, volume }));
     track('trade_volume_completed', facts);
-    track('trade_route_rfq', facts);
+    // A sourcing request is never ready for quotation: HMV reviews it first.
+    track(brief.sourcing ? 'trade_route_discovery' : 'trade_route_rfq', facts);
   };
   const explore = () => {
     setExploring(true);
@@ -216,12 +238,13 @@ export function TradeDesk({ lang: siteLang, request }) {
     if (key === 'product') {
       setPreselected(false);
       setUnclear([]);
+      setSourcingMode(false);
     }
     setExploring(false);
     setContactOpen(false);
     setPanelOpen(false);
     setStatus('idle');
-    pendingFocus.current = stageOf(next, { exploring: false });
+    pendingFocus.current = stageOf(next, { exploring: false, sourcing: key !== 'product' && sourcingMode });
   };
 
   const product = productById(brief.product);
@@ -259,6 +282,11 @@ export function TradeDesk({ lang: siteLang, request }) {
     }
     // 409: this key was used for other content; the next attempt takes a new one.
     if (response.status === 409) setSubmission(null);
+    // The request may be stored: a retry (same key) is safe, another channel could make a second lead.
+    if (response.body?.error === 'unconfirmed') {
+      setStatus('unconfirmed');
+      return;
+    }
     setStatus(response.status === 400 && showErrors(response.body.fields ?? []) ? 'idle' : 'failed');
   };
 
@@ -269,7 +297,8 @@ export function TradeDesk({ lang: siteLang, request }) {
     try {
       const response = await sendInquiry(inquiry);
       const accepted = isAccepted(response);
-      if (accepted) track('generate_lead', { ...sent.facts, locale: inquiry.locale, route: sent.route });
+      // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
+      if (accepted && !response.body.test) track('generate_lead', { ...sent.facts, locale: inquiry.locale, route: sent.route });
       if (live.current === sent.generation) settle(response, accepted);
     } catch {
       if (live.current === sent.generation) setStatus('failed');
@@ -353,9 +382,9 @@ export function TradeDesk({ lang: siteLang, request }) {
               locked={status === 'sending'}
             />
             <div className="desk-main">
-              <Thread t={t} lang={lang} brief={brief} preselected={preselected} unclear={unclear} exploring={exploring} segment={segment} />
+              <Thread t={t} lang={lang} brief={brief} preselected={preselected} unclear={unclear} exploring={exploring} segment={segment} sourcing={sourcingMode} />
               {reference ? (
-                <SentCard t={t} route={route} reference={reference} channels={channels} heading={sentHeading}>
+                <SentCard t={t} route={route} reference={reference} channels={channels} heading={sentHeading} sourcing={Boolean(brief.sourcing)}>
                   <div className="desk-sent-actions">
                     <Dialog.Close asChild>
                       <Button type="button" size="lg" className="day-cta">{t.done}</Button>
@@ -366,9 +395,21 @@ export function TradeDesk({ lang: siteLang, request }) {
               ) : (
                 // Keyed by the conversation: a new one never inherits an unsent draft from a composer at the same question.
                 <fieldset key={generation} className="desk-lock" disabled={status === 'sending'}>
-                  {stage === 'product' && <ProductComposer uid={uid} t={t} lang={lang} onAnswer={answerProduct} onChoose={chooseProduct} />}
-                  {stage === 'destination' && <DestinationComposer uid={uid} t={t} onAnswer={answerDestination} onExplore={explore} />}
-                  {stage === 'volume' && <VolumeComposer uid={uid} t={t} lang={lang} unit={brief.volume.unit} units={unitsFor(brief.product, segment)} onAnswer={answerVolume} onExplore={explore} />}
+                  {stage === 'product' && <ProductComposer uid={uid} t={t} lang={lang} onAnswer={answerProduct} onChoose={chooseProduct} onSourcing={startSourcing} unclear={unclear.length > 0} />}
+                  {stage === 'sourcing' && <SourcingComposer uid={uid} t={t} lang={lang} initial={unclear.at(-1) ?? ''} onAnswer={answerSourcing} />}
+                  {stage === 'destination' && <DestinationComposer uid={uid} t={t} onAnswer={answerDestination} onExplore={brief.sourcing ? undefined : explore} />}
+                  {stage === 'volume' && (
+                    <VolumeComposer
+                      uid={uid}
+                      t={t}
+                      lang={lang}
+                      unit={brief.volume.unit}
+                      units={brief.sourcing ? Object.keys(VOLUME_UNITS) : unitsFor(brief.product, segment)}
+                      onAnswer={answerVolume}
+                      onExplore={explore}
+                      exploreLabel={brief.sourcing ? t.skipVolume : undefined}
+                    />
+                  )}
                   {stage === 'decision' && !contactOpen && <RouteAction uid={uid} t={t} route={route} onClick={openContact} />}
                   {contactOpen && (
                     <ContactForm

@@ -3,12 +3,16 @@
 // slugs) or numbers. Emails, names, companies, phone numbers and free text are dropped by construction.
 const EVENTS = {
   trade_desk_open: ['source', 'product', 'locale'],
-  trade_product_selected: ['product', 'source'],
+  // A sourcing request outside the catalogue: `product` is the slug 'non-catalog' and `category` the product group's id
+  // (features/trade-desk/rules.js SOURCING_CATEGORIES), never the buyer's description.
+  trade_product_selected: ['product', 'source', 'category'],
+  // A typed product the catalogue does not know: counted, its words never sent.
+  trade_product_unlisted: ['source', 'locale'],
   trade_destination_completed: ['product'],
   trade_volume_completed: ['product'],
   trade_route_rfq: ['product'],
-  trade_route_discovery: ['product'],
-  trade_contact_start: ['product', 'route'],
+  trade_route_discovery: ['product', 'category'],
+  trade_contact_start: ['product', 'route', 'category'],
   // The Quick RFQ (features/inquiries/QuickRfq.jsx): `step` is 'requirement' | 'contact'; `reason` the kind of failure.
   quick_rfq_start: ['product', 'locale', 'step'],
   quick_rfq_requirement_complete: ['product', 'locale', 'step'],
@@ -20,7 +24,7 @@ const EVENTS = {
   // The calls to action that open the Trade Desk are counted by trade_desk_open.
   home_supply_plan_click: ['source', 'locale'],
   // An accepted inquiry of either lane; `source` is set by the Quick RFQ.
-  generate_lead: ['product', 'locale', 'route', 'source'],
+  generate_lead: ['product', 'locale', 'route', 'source', 'category'],
 };
 const CATEGORY = /^[a-z0-9_-]{1,40}$/;
 

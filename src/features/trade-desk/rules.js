@@ -99,6 +99,21 @@ const specRequirements = product =>
 
 export const productById = id => products.find(p => p.id === id);
 
+/**
+ * Product groups of a sourcing request for a product outside the catalogue: a classification for the commercial team's
+ * manual review, never a statement that HMV supplies the group. The groups follow HMV's documented sourcing (the catalogue,
+ * its company profile, the U.S. corridor in development) plus room for other B2B demand the owner wants assessed.
+ */
+export const SOURCING_CATEGORIES = {
+  'fresh-produce': t('Fresh & frozen fruit and vegetables', 'Trái cây, rau củ tươi & đông lạnh'),
+  'grains-nuts-coffee': t('Grains, rice, nuts & coffee', 'Ngũ cốc, gạo, hạt & cà phê'),
+  'feed-starch': t('Feed & starch raw materials', 'Nguyên liệu thức ăn chăn nuôi & tinh bột'),
+  'food-ingredients': t('Food ingredients, spices & processed foods', 'Nguyên liệu thực phẩm, gia vị & thực phẩm chế biến'),
+  'industrial-materials': t('Industrial raw materials', 'Nguyên liệu công nghiệp'),
+  'packaging-materials': t('Packaging & supplies', 'Bao bì & vật tư'),
+  'other-b2b': t('Other B2B goods', 'Hàng hóa B2B khác'),
+};
+
 /** The requirement fields of a brief's product; none until a product is chosen. */
 export function requirementsFor({ product }) {
   const p = productById(product);

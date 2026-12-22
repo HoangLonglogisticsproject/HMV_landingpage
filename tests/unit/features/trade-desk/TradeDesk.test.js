@@ -88,7 +88,7 @@ test('global entry: HMV asks for the product first; no steps, no questionnaire, 
   assertAbsent(dialog());
   await open({ source: 'home_hero' });
   assert.equal(dialog().querySelector('h2').textContent, 'HMV Trade Desk');
-  assert.ok(dialog().textContent.includes('B2B Agricultural Supply Desk'));
+  assert.ok(dialog().textContent.includes('B2B Supply & Sourcing Desk'));
   // The real HMV Global logo, from the site's assets.
   assert.match(dialog().querySelector('img.desk-logo').getAttribute('src'), /logohmv/);
   assert.equal(dialog().querySelector('img.desk-logo').alt, 'HMV Global');
@@ -96,7 +96,8 @@ test('global entry: HMV asks for the product first; no steps, no questionnaire, 
   assertFocus(field('product'));
   assert.deepEqual(
     [...dialog().querySelectorAll('.desk-choice')].map(b => b.textContent),
-    ['Passion fruit', 'Dried cassava chips', 'Cavendish bananas', 'Dragon fruit', 'Spices', 'Cashew nuts', 'Tapioca starch'],
+    // The seven catalogue products, then the way to a sourcing request for a product outside the catalogue.
+    ['Passion fruit', 'Dried cassava chips', 'Cavendish bananas', 'Dragon fruit', 'Spices', 'Cashew nuts', 'Tapioca starch', 'My product is not in this list'],
   );
   // No step indicator, no requirement form, no contact field before a route is chosen.
   assert.doesNotMatch(dialog().textContent, /Step|\d \/ 4|Complete requirements|still needs|Supply plan/i);
@@ -243,7 +244,7 @@ test('Vietnamese: the site language is the starting language', async () => {
   await open({ source: 'home_hero' });
   assert.deepEqual(thread(), ['HMV: Anh/chị đang tìm sản phẩm nào?']);
   const text = dialog().textContent;
-  for (const s of ['Trợ lý giao thương & cung ứng nông sản', 'THÔNG TIN YÊU CẦU'.toLowerCase(), 'Chanh dây', 'Đang làm rõ nhu cầu', 'Tiếp theo: Customer Service HMV']) {
+  for (const s of ['Trợ lý giao thương & tìm nguồn hàng', 'THÔNG TIN YÊU CẦU'.toLowerCase(), 'Chanh dây', 'Đang làm rõ nhu cầu', 'Tiếp theo: Customer Service HMV']) {
     assert.ok(text.toLowerCase().includes(s.toLowerCase()), s);
   }
   assert.equal(dialog().getAttribute('lang'), 'vi');

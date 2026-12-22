@@ -29,6 +29,11 @@ const origin = referrer => {
  */
 export function leadMessage(record, sheetId) {
   const consol = Boolean(record.service);
+  // A sourcing request outside the catalogue: its product group only. The buyer's description is free text (like the
+  // notes) and stays in the CRM.
+  const sourcing = !consol && record.kind === 'non-catalog';
+  const kind = consol ? 'logistics lead' : sourcing ? 'sourcing request (not in catalogue)' : 'agricultural lead';
+  const subject = consol ? `Service: ${clean(record.service.name)}` : sourcing ? `Category: ${clean(record.sourcing.category.name)}` : `Product: ${clean(record.product.name)}`;
   const { page, cta, utm = {}, referrer } = record.source;
   const attribution = [
     ['Page', page],
@@ -39,8 +44,9 @@ export function leadMessage(record, sheetId) {
     ['Referrer', origin(referrer)],
   ].filter(([, value]) => clean(value));
   return [
-    `New ${consol ? 'logistics' : 'agricultural'} lead ${clean(record.reference, 40)}`,
-    `${consol ? 'Service' : 'Product'}: ${clean(consol ? record.service.name : record.product.name)}`,
+    // A TEST record (record-type.js) says so first, so nobody in Sales takes it for a lead.
+    `${record.recordType === 'TEST' ? 'TEST — not a lead — ' : ''}New ${kind} ${clean(record.reference, 40)}`,
+    subject,
     `Company: ${clean(record.contact.company)}`,
     `Destination: ${clean(record.destination)}`,
     `Volume: ${clean(record.volume)}`,

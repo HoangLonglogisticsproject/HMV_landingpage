@@ -266,6 +266,8 @@ const content = {
       text: t('The request could not be sent. Your answers are kept.', 'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ.'),
       retry: t('Try again', 'Thử lại'),
       email: t('Prepare an email instead', 'Soạn email thay thế'),
+      // The request may be stored: a retry (same key) is safe; no other channel is offered.
+      unconfirmed: t('We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'),
     },
   },
 };

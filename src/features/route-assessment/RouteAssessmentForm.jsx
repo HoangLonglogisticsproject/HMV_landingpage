@@ -121,13 +121,19 @@ export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation'
     try {
       const response = await sendInquiry(request, { url: endpoint });
       if (response.status === 201 && typeof response.body.reference === 'string') {
-        track('generate_lead', { product: service.id, locale: lang, route, ...(trackSource && { source }) });
+        // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
+        if (response.body.test !== true) track('generate_lead', { product: service.id, locale: lang, route, ...(trackSource && { source }) });
         setReference(response.body.reference);
         setStatus('sent');
         return;
       }
       // 409: this key was used for other content; the next attempt takes a new one.
       if (response.status === 409) submission.current = null;
+      // The request may be stored: a retry (same key) is safe, an email could make a second lead.
+      if (response.body?.error === 'unconfirmed') {
+        setStatus('unconfirmed');
+        return;
+      }
       setStatus(response.status === 400 && showErrors(response.body.fields ?? [], true) ? 'idle' : 'failed');
     } catch {
       setStatus('failed');
@@ -214,15 +220,15 @@ export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation'
       </fieldset>
       {/* A field hidden from people: filled in, the request is accepted and never delivered. */}
       <input className="desk-hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={e => setWebsite(e.target.value)} />
-      {status === 'failed' && (
+      {(status === 'failed' || status === 'unconfirmed') && (
         <div role="alert" className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-50 p-4 text-sm text-ink">
-          <p>{copy.failed.text}</p>
+          <p>{status === 'unconfirmed' ? copy.failed.unconfirmed : copy.failed.text}</p>
           <div className="flex flex-wrap gap-3">
             <button type="submit" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
               <RotateCcw className="size-4" aria-hidden="true" />
               {copy.failed.retry}
             </button>
-            {hasEmailDraft() && (
+            {status === 'failed' && hasEmailDraft() && (
               <button type="button" onClick={mailto} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
                 <Mail className="size-4" aria-hidden="true" />
                 {copy.failed.email}
