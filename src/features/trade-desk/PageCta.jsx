@@ -9,8 +9,11 @@ import { TradeDeskButton } from './TradeDeskButton';
  */
 export function PageCta({ cta, source }) {
   if (cta.desk) {
+    // The shared Button keeps one line and never shrinks: a long label ("Request Vietnam & Cambodia Agricultural Supply")
+    // would widen a phone's page, so it may wrap there (one line from the sm width up, where the text beside it gives way); a
+    // one-line label keeps the button's 40 px.
     return (
-      <TradeDeskButton size="lg" source={source}>
+      <TradeDeskButton size="lg" source={source} className="h-auto min-h-10 shrink py-2 whitespace-normal sm:whitespace-nowrap">
         {cta.label}
         <ArrowRight className="size-4" aria-hidden="true" />
       </TradeDeskButton>

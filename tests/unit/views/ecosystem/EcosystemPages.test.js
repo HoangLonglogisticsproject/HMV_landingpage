@@ -87,6 +87,10 @@ test('a business line: what HMV does, what the HMV ecosystem operates, what inde
   assert.match(us.parentElement.textContent, /^Nguồn nông sản Hoa Kỳ cho Việt Nam.*Nhóm hàng đang nghiên cứu:.*HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/s);
   assert.match(container.querySelector('h1 + p').textContent, /HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/);
   assert.doesNotMatch(container.textContent, /xem xét theo từng yêu cầu/);
+  // The button names the supply the Trade Desk takes, beside the line's summary (U.S. sourcing in development).
+  const band = container.querySelector('section[aria-labelledby="cta-title"]');
+  assert.equal(band.querySelector('button').textContent, 'Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia');
+  assert.match(band.querySelector('p').textContent, /nguồn nông sản Hoa Kỳ cho nhà sản xuất tại Việt Nam đang trong giai đoạn phát triển/);
   assert.ok(!hrefs().includes('/vi/ecosystem/supply-chain/commerce-cargo'));
   assert.ok(container.querySelector('section[aria-labelledby="cta-title"] button'));
 });

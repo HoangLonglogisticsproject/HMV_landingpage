@@ -72,12 +72,20 @@ test('the header leads to every line, Commerce Cargo and every corridor; the men
 });
 
 test('calls to action: the Trade Desk on a trade page, the route assessment on Vietnam–Cambodia, a logistics inquiry on Supply Chain', async ({ page }) => {
-  await page.goto('/ecosystem/agri-trade');
   const cta = page.locator('section[aria-labelledby="cta-title"]');
+  // HMV Agri Trade: the button names the supply the desk takes (Vietnam & Cambodia), never U.S. sourcing.
+  await page.goto('/vi/ecosystem/agri-trade');
+  await expect(cta.getByRole('button')).toHaveText('Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia');
+  await page.goto('/ecosystem/agri-trade');
+  await expect(cta.getByRole('button')).toHaveText('Request Vietnam & Cambodia Agricultural Supply');
+  await expect(cta.getByRole('button')).not.toContainText(/U\.S\./);
   await expect(async () => {
-    await cta.getByRole('button', { name: 'Send a sourcing request' }).click();
+    await cta.getByRole('button', { name: 'Request Vietnam & Cambodia Agricultural Supply' }).click();
     await expect(page.getByRole('dialog', { name: 'HMV Trade Desk' })).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 20_000 });
+  // HMV Trade Services keeps its call to action.
+  await page.goto('/ecosystem/trade-services');
+  await expect(cta.getByRole('button')).toHaveText('Send a sourcing request');
 
   await page.goto('/corridors/vietnam-cambodia');
   await cta.getByRole('link', { name: 'Request a route assessment' }).click();
@@ -126,7 +134,7 @@ test('C1 (U.S. → Vietnam), in development: no call to action that could not be
 test('no horizontal overflow on the pages, from a 320 px phone to the desktop', async ({ page }) => {
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const key of ['/ecosystem', '/vi/ecosystem/supply-chain', '/ecosystem/supply-chain/commerce-cargo', '/vi/corridors', '/corridors/us-vietnam']) {
+    for (const key of ['/ecosystem', '/vi/ecosystem/supply-chain', '/ecosystem/supply-chain/commerce-cargo', '/vi/corridors', '/corridors/us-vietnam', '/ecosystem/agri-trade', '/vi/ecosystem/agri-trade']) {
       await page.goto(key);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${key} ${width}px`).toBeLessThanOrEqual(0);

@@ -221,6 +221,15 @@ test('the Trade Desk (the agricultural path) is the action of the trade pages on
   const c = ecosystem('en');
   const desk = pages => pages.filter(p => p.cta?.desk).map(p => p.id);
   assert.deepEqual(desk(c.lines), ['agri-trade', 'trade-services']);
+  // HMV Agri Trade presents U.S. sourcing in development too: its button names the supply the desk takes.
+  for (const [lang, label] of [['en', 'Request Vietnam & Cambodia Agricultural Supply'], ['vi', 'Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia']]) {
+    const lines = ecosystem(lang).lines;
+    assert.equal(lines.find(l => l.id === 'agri-trade').cta.label, label);
+    assert.doesNotMatch(label, /U\.S\.|Hoa Kỳ|Mỹ/);
+    // Every other call to action keeps its label.
+    assert.equal(lines.find(l => l.id === 'trade-services').cta.label, lang === 'en' ? 'Send a sourcing request' : 'Gửi yêu cầu nguồn hàng');
+  }
+  assert.equal(c.corridors.find(x => x.id === 'vietnam-cambodia-global').cta.label, 'Send a sourcing request');
   assert.deepEqual(desk(c.corridors), ['vietnam-cambodia-global']);
   assert.equal(c.lines.find(l => l.id === 'supply-chain').cta.to, '/contact?service=logistics');
   assert.equal(c.corridors.find(l => l.id === 'vietnam-cambodia').cta.to, '/logistics/vietnam-cambodia-consolidation#route-assessment');

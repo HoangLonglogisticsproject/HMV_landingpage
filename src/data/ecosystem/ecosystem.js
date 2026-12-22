@@ -55,7 +55,9 @@ const LINES = [
       link('/trade-solutions', t('Products & trade solutions', 'Sản phẩm & giải pháp thương mại')),
       link('/supply-chain', t('From origin to market', 'Từ vùng nguyên liệu đến thị trường')),
     ],
-    cta: { desk: true, label: t('Send a sourcing request', 'Gửi yêu cầu nguồn hàng') },
+    // The Trade Desk takes the catalog's Vietnamese and Cambodian products only: the label says which supply it is for, so
+    // the U.S. sourcing in development above is not read as one it takes.
+    cta: { desk: true, label: t('Request Vietnam & Cambodia Agricultural Supply', 'Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia') },
   },
   {
     id: 'trade-services',
