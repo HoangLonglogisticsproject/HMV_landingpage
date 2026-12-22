@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { CtaBand, LinkList, PageHero, ScopeColumns, Section } from '@/components/common/PageParts';
+import { CtaBand, LinkList, PageHero, ScopeColumns, Section, ServiceModes } from '@/components/common/PageParts';
 import { CARD, FOCUS, H3 } from '@/components/common/pageClasses';
 import { corridorPath, linePath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -7,8 +7,9 @@ import { PageCta } from '@/features/trade-desk/PageCta';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-// /ecosystem/<line>: what the line covers (by HMV, or through its partner network), the Commerce Cargo program under
-// HMV Supply Chain, the corridors it works on, the pages that go deeper, and its call to action.
+// /ecosystem/<line>: what the line covers, by who performs it (HMV, the HMV ecosystem, independent partners), the Commerce
+// Cargo program under HMV Supply Chain, its service modes, the corridors it works on, the pages that go deeper, and its
+// call to action.
 export function BusinessLineView({ lang, id }) {
   const c = ecosystem(lang);
   const { labels, commerceCargo: cargo } = c;
@@ -26,11 +27,18 @@ export function BusinessLineView({ lang, id }) {
               <span className="text-xs font-semibold text-brand">{labels.program}</span>
               <span className={H3}>{cargo.name}</span>
               <span className="text-sm leading-relaxed text-ink-muted">{cargo.summary}</span>
+              <span data-intake-note className="text-xs leading-relaxed text-ink-muted">{cargo.intakeNote}</span>
             </span>
             <ArrowRight className="size-5 shrink-0 text-brand" aria-hidden="true" />
           </Link>
         )}
       </Section>
+
+      {line.modes && (
+        <Section id="service-modes" title={line.modes.title} text={line.modes.text}>
+          <ServiceModes items={line.modes.items} note={line.modes.note} />
+        </Section>
+      )}
 
       <Section id="corridors" title={labels.corridors}>
         <LinkList links={corridors.map(corridor => ({ to: corridorPath(corridor.id), label: corridor.route }))} />

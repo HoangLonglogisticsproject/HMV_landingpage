@@ -1,4 +1,4 @@
-import { CtaBand, LinkCard, PageHero, Section } from '@/components/common/PageParts';
+import { CtaBand, LinkCard, PageHero, Section, StatusBadge } from '@/components/common/PageParts';
 import { corridorPath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { PageCta } from '@/features/trade-desk/PageCta';
@@ -17,6 +17,7 @@ export function CorridorsView({ lang }) {
         <ul className="grid gap-4 lg:grid-cols-3">
           {c.corridors.map(corridor => (
             <LinkCard key={corridor.id} eyebrow={corridor.route} title={corridor.name} text={corridor.summary} to={corridorPath(corridor.id)} more={labels.more}>
+              {corridor.status && <StatusBadge>{labels.proposed}</StatusBadge>}
               <p className="text-xs leading-relaxed text-ink-muted">
                 <span className="font-semibold text-ink">{labels.lines}:</span> {corridor.lines.map(lineName).join(' · ')}
               </p>

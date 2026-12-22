@@ -2,10 +2,14 @@
 // between Vietnam and Cambodia, for manufacturers, exporters, importers, traders and distributors whose recurring
 // shipments do not fill a dedicated truck. Rendered by views/consolidation/ConsolidationView.jsx; its form by
 // features/route-assessment/RouteAssessmentForm.jsx. /logistics stays the logistics capability hub and links here.
-// Operational wording is HMV's consolidator workflow and nothing more: receive, check and count, classify, consolidate,
-// pack, label and palletize where applicable, stage by trip, hand cargo and documents over to the border and partner
-// execution, follow status, confirm delivery. Not asserted: an HMV warehouse or CFS at the border, a departure
-// schedule, a transit time, DDP, a customs clearance time, a warehouse size or location, rates, customers.
+// Road LTL (less than truckload), never CFS–CFS, which is an LCL mode. The workflow is organised and carried out within the
+// HMV ecosystem (data/ecosystem/ecosystem.js, 'ecosystem'): receive, check and count, classify, consolidate, pack, label and
+// palletize where applicable, stage by trip, cross at the confirmed border gate, follow status, confirm delivery. The
+// Cambodian side, the border gate and the route conditions are confirmed for each shipment, with an independent party
+// where that side needs one; who contracts, invoices and operates is told apart (boundaries). Customs: HMV organises and
+// prepares the documents; the declarations are lodged by the party licensed to do so, confirmed per shipment. Not asserted: a warehouse
+// or CFS owned by HMV, a CFS in Phnom Penh, a departure schedule, a transit time, DDP, a customs clearance time, a
+// warehouse size or location, rates, customers.
 // Customs statements stay general: the procedures depend on the cargo and the rules in force, and the authorities clear.
 //
 // One content tree; only text leaves are localized, `t(en, vi)`, resolved per language.
@@ -30,8 +34,8 @@ const content = {
     eyebrow: t('HMV GLOBAL · SUPPLY-CHAIN EXECUTION', 'HMV GLOBAL · THỰC THI CHUỖI CUNG ỨNG'),
     h1: t('Vietnam–Cambodia Cross-Border Consolidation for B2B Shipments', 'Ghép hàng Việt Nam – Campuchia cho lô hàng B2B'),
     lead: t(
-      'For manufacturers, exporters, importers, traders and distributors whose recurring commercial shipments do not fill a dedicated truck. HMV consolidates cargo into planned cross-border trips between Vietnam and Cambodia and coordinates its hand-over to the border and partner execution.',
-      'Dành cho nhà sản xuất, doanh nghiệp xuất nhập khẩu, thương mại và phân phối có lô hàng thương mại định kỳ chưa đủ một xe riêng. HMV ghép hàng vào các chuyến xuyên biên giới Việt Nam – Campuchia đã lên kế hoạch và điều phối việc bàn giao hàng cho khâu thực hiện tại biên giới và đối tác.',
+      'For manufacturers, exporters, importers, traders and distributors whose recurring commercial shipments do not fill a dedicated truck. HMV arranges road-based LTL consolidation between Vietnam and Cambodia within the HMV ecosystem. Pickup, border formalities and delivery arrangements in Cambodia are confirmed for each shipment.',
+      'Dành cho nhà sản xuất, doanh nghiệp xuất nhập khẩu, thương mại và phân phối có lô hàng thương mại định kỳ chưa đủ một xe riêng. HMV tổ chức ghép hàng lẻ bằng đường bộ giữa Việt Nam và Campuchia trong hệ sinh thái HMV. Phương án nhận hàng, cửa khẩu, thủ tục hải quan và giao hàng tại Campuchia được xác nhận theo từng lô.',
     ),
     cta: t('Request a route assessment', 'Yêu cầu đánh giá tuyến'),
     secondary: t('All logistics capabilities', 'Toàn bộ năng lực logistics'),
@@ -95,8 +99,8 @@ const content = {
   workflow: {
     title: t('How the consolidation workflow works', 'Quy trình ghép hàng'),
     text: t(
-      'HMV coordinates each step with the receiving point, the border and the partners that execute the trip.',
-      'HMV điều phối từng bước với điểm nhận hàng, khâu biên giới và các đối tác thực hiện chuyến hàng.',
+      'The steps are organised and carried out within the HMV ecosystem. The Cambodian side, and any independent party it needs, is confirmed for each shipment.',
+      'Các bước do hệ sinh thái HMV tổ chức và thực hiện. Khâu phía Campuchia, và đơn vị độc lập nếu khâu đó cần, được xác nhận cho từng lô hàng.',
     ),
     steps: [
       item(['Receive', 'Cargo is received at the agreed receiving point.'], ['Nhận hàng', 'Hàng được nhận tại điểm nhận đã thống nhất.']),
@@ -105,7 +109,7 @@ const content = {
       item(['Consolidate', 'Shipments on the same route are combined into one trip.'], ['Ghép hàng', 'Các lô cùng tuyến được ghép vào một chuyến.']),
       item(['Pack, label, palletize', 'Where the cargo needs it.'], ['Đóng gói, dán nhãn, pallet', 'Khi hàng cần.']),
       item(['Stage by trip', 'Consolidated cargo is staged for its planned trip.'], ['Tập kết theo chuyến', 'Hàng đã ghép được tập kết cho chuyến đã lên kế hoạch.']),
-      item(['Hand over at the border', 'Cargo and documents go to the border and partner execution.'], ['Bàn giao tại biên giới', 'Hàng và chứng từ được bàn giao cho khâu thực hiện tại biên giới và đối tác.']),
+      item(['Cross the border', 'Cargo and documents move through the confirmed border gate; the Cambodian side is handled as confirmed for the shipment.'], ['Qua biên giới', 'Hàng và chứng từ đi qua cửa khẩu đã xác nhận; khâu phía Campuchia được thực hiện như đã xác nhận cho lô hàng.']),
       item(['Follow status', 'HMV follows the shipment and keeps the shipper informed.'], ['Theo dõi trạng thái', 'HMV theo dõi lô hàng và cập nhật cho chủ hàng.']),
       item(['Confirm delivery', 'Delivery is confirmed to the shipper.'], ['Xác nhận giao hàng', 'Việc giao hàng được xác nhận với chủ hàng.']),
     ],
@@ -156,6 +160,10 @@ const content = {
         'Thủ tục hải quan và chứng từ của lô hàng phụ thuộc vào loại hàng và quy định hiện hành; HMV xác nhận cho từng lô, và việc thông quan do cơ quan có thẩm quyền quyết định.',
       ),
       t('Rates are quoted after the assessment, for the cargo and route assessed.', 'Giá được báo sau khi đánh giá, theo loại hàng và tuyến đã đánh giá.'),
+      t(
+        'The service can involve more than one legal entity: the contracting party, the invoicing party and the operating service provider may differ, and each is to be identified in the commercial documents of the shipment.',
+        'Dịch vụ có thể có nhiều pháp nhân tham gia: bên ký hợp đồng, bên xuất hóa đơn và đơn vị vận hành dịch vụ có thể khác nhau, và từng bên cần được xác định trong chứng từ thương mại của lô hàng.',
+      ),
     ],
   },
   faq: {
@@ -164,8 +172,8 @@ const content = {
       {
         q: t('What is cross-border consolidation between Vietnam and Cambodia?', 'Ghép hàng đi Campuchia là gì?'),
         a: t(
-          'Consolidation combines shipments going the same way into one trip, so each shipper uses part of a truck rather than a whole one. HMV receives, checks and stages the cargo, then coordinates its hand-over to the border and partner execution.',
-          'Ghép hàng là gom các lô hàng cùng tuyến vào một chuyến, để mỗi chủ hàng chỉ sử dụng một phần xe thay vì cả xe. HMV nhận, kiểm đếm và tập kết hàng, sau đó điều phối việc bàn giao cho khâu thực hiện tại biên giới và đối tác.',
+          'Consolidation combines shipments going the same way into one trip, so each shipper uses part of a truck rather than a whole one. Within the HMV ecosystem, the cargo is received, checked, staged and carried on the planned trip; the border gate and the Cambodian side are confirmed for each shipment.',
+          'Ghép hàng là gom các lô hàng cùng tuyến vào một chuyến, để mỗi chủ hàng chỉ sử dụng một phần xe thay vì cả xe. Trong hệ sinh thái HMV, hàng được nhận, kiểm đếm, tập kết và vận chuyển theo chuyến đã lên kế hoạch; cửa khẩu và khâu phía Campuchia được xác nhận cho từng lô hàng.',
         ),
       },
       {
@@ -192,8 +200,8 @@ const content = {
       {
         q: t('Does HMV handle customs clearance?', 'HMV có làm thủ tục hải quan không?'),
         a: t(
-          'HMV coordinates the documents and the hand-over of the cargo to the border and partner execution. Which procedures and documents apply depends on the cargo and the rules in force; clearance itself is decided by the customs authorities.',
-          'HMV điều phối chứng từ và việc bàn giao hàng cho khâu thực hiện tại biên giới và đối tác. Thủ tục và chứng từ áp dụng phụ thuộc vào loại hàng và quy định hiện hành; việc thông quan do cơ quan hải quan quyết định.',
+          'HMV organises the shipment and prepares its documents with you. The customs declarations, on the Vietnamese and the Cambodian side, are lodged by the party licensed to do so, confirmed for each shipment. Which procedures and documents apply depends on the cargo and the rules in force; clearance itself is decided by the customs authorities.',
+          'HMV tổ chức lô hàng và cùng bạn chuẩn bị hồ sơ. Việc khai báo hải quan, phía Việt Nam và phía Campuchia, do đơn vị có chức năng thực hiện và được xác nhận cho từng lô. Thủ tục và chứng từ áp dụng phụ thuộc vào loại hàng và quy định hiện hành; việc thông quan do cơ quan hải quan quyết định.',
         ),
       },
       {

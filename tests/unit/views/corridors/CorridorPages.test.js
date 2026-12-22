@@ -37,6 +37,9 @@ test('/corridors: the three corridors, each linking to its page', async () => {
 test('a trade corridor opens the Trade Desk with its code as the source; no tariff rate is stated', async () => {
   await render('en', '/corridors/us-vietnam', h(CorridorView, { lang: 'en', id: 'us-vietnam' }));
   assert.equal(container.querySelector('h1').textContent, 'U.S. – Vietnam');
+  // Proposed: no U.S. supply source is presented as established.
+  assert.equal(container.querySelector('[data-status="proposed"]').textContent, 'In development');
+  assert.match(container.querySelector('#goods').textContent, /no U\.S\. supply source is established yet/);
   assert.match(container.querySelector('#goods').textContent, /this page states no tariff rate/);
   assert.doesNotMatch(container.textContent, /\d\s?%/);
   assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/ecosystem/agri-trade', '/ecosystem/trade-services']);
@@ -52,6 +55,10 @@ test('Vietnam–Cambodia: the route assessment form is its action, and only the 
   await render('vi', '/corridors/vietnam-cambodia', h(CorridorView, { lang: 'vi', id: 'vietnam-cambodia' }));
   assert.equal(cta().querySelector('a').getAttribute('href'), '/vi/logistics/vietnam-cambodia-consolidation#route-assessment');
   assert.match(container.textContent, /Mộc Bài \(Tây Ninh\) – Bavet/);
+  // Road LTL operated within the HMV ecosystem, never presented as CFS–CFS; not in development.
+  assert.match(container.querySelector('h1 + p').textContent, /^Ghép hàng lẻ bằng đường bộ \(LTL\) giữa Việt Nam và Campuchia cho lô hàng B2B chưa đủ một xe riêng, do hệ sinh thái HMV tổ chức\.$/);
+  assert.doesNotMatch(container.textContent, /CFS/);
+  assert.equal(container.querySelector('[data-status]'), null);
   // The other gates are a claim of the claim registry until verified.
   assert.doesNotMatch(container.textContent, /Bình Hiệp|Tân Nam|ba cửa khẩu|3 cửa khẩu/);
 });

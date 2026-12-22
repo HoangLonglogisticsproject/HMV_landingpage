@@ -1,5 +1,5 @@
 import { Check, FileCheck, Minus, Package, Wheat } from 'lucide-react';
-import { CtaBand, LinkCard, PageHero, Section } from '@/components/common/PageParts';
+import { CtaBand, LinkCard, PageHero, Section, StatusBadge } from '@/components/common/PageParts';
 import { FOCUS } from '@/components/common/pageClasses';
 import { corridorPath, linePath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -49,9 +49,12 @@ export function EcosystemView({ lang }) {
               {c.corridors.map(corridor => (
                 <tr key={corridor.id} className="border-t border-border/70">
                   <th scope="row" className="p-3 font-medium">
-                    <Link to={corridorPath(corridor.id)} className={cn('text-navy underline-offset-4 hover:text-brand hover:underline', FOCUS)}>
-                      {corridor.route}
-                    </Link>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Link to={corridorPath(corridor.id)} className={cn('text-navy underline-offset-4 hover:text-brand hover:underline', FOCUS)}>
+                        {corridor.route}
+                      </Link>
+                      {corridor.status && <StatusBadge>{labels.proposed}</StatusBadge>}
+                    </span>
                   </th>
                   {c.lines.map(line => (
                     <td key={line.id} className="p-3">

@@ -1,5 +1,5 @@
 import { Info } from 'lucide-react';
-import { CtaBand, LinkList, PageHero, Section } from '@/components/common/PageParts';
+import { CtaBand, LinkList, PageHero, Section, StatusBadge } from '@/components/common/PageParts';
 import { CARD, H3 } from '@/components/common/pageClasses';
 import { linePath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -17,6 +17,7 @@ export function CorridorView({ lang, id }) {
     <>
       <PageHero eyebrow={labels.corridorEyebrow} title={corridor.name} lead={corridor.summary}>
         <p className="text-base font-semibold text-navy">{corridor.route}</p>
+        {corridor.status && <StatusBadge>{labels.proposed}</StatusBadge>}
       </PageHero>
 
       <Section id="goods" title={labels.goods}>

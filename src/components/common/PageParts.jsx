@@ -1,10 +1,10 @@
-import { ArrowRight, Building2, Check, Handshake } from 'lucide-react';
+import { ArrowRight, Building2, Check, Handshake, Info, Network } from 'lucide-react';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { CARD, FOCUS, H1, H2, H3, WIDTH } from './pageClasses';
 
-// The building blocks of the ecosystem and corridor pages: a light hero, titled sections, the scope of a line split into
-// what HMV does and what runs through its partner network, link lists and the closing call to action. Presentational:
+// The building blocks of the ecosystem and corridor pages: a light hero, titled sections, the scope of a line by who
+// performs it, service modes, the "in development" badge, link lists and the closing call to action. Presentational:
 // the copy comes from the page, and an action that needs a feature (the Trade Desk) is passed in as a child.
 
 
@@ -39,36 +39,75 @@ export function Section({ id, title, text, children, className }) {
   );
 }
 
-/** The scope of a line or program: what HMV does, then what runs through its partner network, each under its label. */
+/** "In development": what is proposed, never shown as established. */
+export function StatusBadge({ children }) {
+  return (
+    <span data-status="proposed" className="inline-flex w-fit items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The scope of a line or program, by who performs it: HMV itself, the HMV ecosystem (with the note that more than one legal
+ * entity can take part, and the roles each may hold), then independent partners, each under its label.
+ */
 export function ScopeColumns({ items, labels }) {
   const groups = [
     { key: 'hmv', label: labels.hmv, Icon: Building2 },
+    { key: 'ecosystem', label: labels.ecosystem, Icon: Network },
     { key: 'partner', label: labels.partner, Icon: Handshake },
   ].map(group => ({ ...group, items: items.filter(entry => entry.delivery === group.key) })).filter(group => group.items.length);
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {groups.map(({ key, label, Icon, items: list }) => (
-        <div key={key} data-delivery={key} className={cn(CARD, 'flex flex-col gap-4 p-5 sm:p-6')}>
-          <h3 className={cn(H3, 'flex items-center gap-2')}>
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
-              <Icon className="size-4" aria-hidden="true" />
-            </span>
-            {label}
-          </h3>
-          <ul className="flex flex-col gap-3">
-            {list.map(entry => (
-              <li key={entry.title} className="flex gap-2.5">
-                <Check className="mt-1 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-semibold text-ink">{entry.title}</span>
-                  <span className="text-sm leading-relaxed text-ink-muted">{entry.text}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+    <>
+      <div className={cn('grid gap-4', groups.length > 2 ? 'lg:grid-cols-3' : 'lg:grid-cols-2')}>
+        {groups.map(({ key, label, Icon, items: list }) => (
+          <div key={key} data-delivery={key} className={cn(CARD, 'flex flex-col gap-4 p-5 sm:p-6')}>
+            <h3 className={cn(H3, 'flex items-center gap-2')}>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+              {label}
+            </h3>
+            <ul className="flex flex-col gap-3">
+              {list.map(entry => (
+                <li key={entry.title} className="flex gap-2.5">
+                  <Check className="mt-1 size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-semibold text-ink">{entry.title}</span>
+                    {entry.status && <StatusBadge>{labels.proposed}</StatusBadge>}
+                    <span className="text-sm leading-relaxed text-ink-muted">{entry.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {groups.some(group => group.key === 'ecosystem') && (
+        <p data-legal-note className="flex max-w-[860px] gap-2 text-sm leading-relaxed text-ink-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+          {labels.ecosystemNote}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The service modes of a line: each term with what it covers, kept apart, and a note on when one applies. */
+export function ServiceModes({ items, note }) {
+  return (
+    <>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {items.map(({ term, text }) => (
+          <div key={term} className={cn(CARD, 'flex flex-col gap-1 p-4 sm:p-5')}>
+            <dt className="text-sm font-semibold text-navy">{term}</dt>
+            <dd className="text-sm leading-relaxed text-ink-muted">{text}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="max-w-[860px] text-sm leading-relaxed text-ink-muted">{note}</p>
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import { Check, Database } from 'lucide-react';
-import { CtaBand, PageHero, ScopeColumns, Section } from '@/components/common/PageParts';
+import { CtaBand, PageHero, ScopeColumns, Section, StatusBadge } from '@/components/common/PageParts';
 import { CARD, H3 } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { PageCta } from '@/features/trade-desk/PageCta';
@@ -14,7 +14,9 @@ export function CommerceCargoView({ lang }) {
   const { labels, commerceCargo: cargo } = c;
   return (
     <>
-      <PageHero eyebrow={labels.cargoEyebrow} title={cargo.title} lead={cargo.lead} />
+      <PageHero eyebrow={labels.cargoEyebrow} title={cargo.title} lead={cargo.lead}>
+        {cargo.status && <StatusBadge>{labels.proposed}</StatusBadge>}
+      </PageHero>
 
       <Section id="audience" title={cargo.audience.title}>
         <ul className="flex max-w-[860px] flex-col gap-2.5 text-[15px] leading-relaxed text-ink">
