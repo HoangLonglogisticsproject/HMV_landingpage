@@ -1,10 +1,10 @@
 import { CtaBand, LinkCard, PageHero, Section, StatusBadge } from '@/components/common/PageParts';
 import { corridorPath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
-import { PageCta } from '@/features/trade-desk/PageCta';
+import { IntentCtas } from '@/features/trade-desk/PageCta';
 
 // /corridors (the "Markets" menu): the three trade corridors, each with its route, what moves on it and the business
-// lines that work on it.
+// lines that work on it, then one call to action per need.
 export function CorridorsView({ lang }) {
   const c = ecosystem(lang);
   const { labels } = c;
@@ -27,7 +27,7 @@ export function CorridorsView({ lang }) {
       </Section>
 
       <CtaBand title={labels.deskTitle} text={labels.deskText}>
-        <PageCta cta={{ desk: true, label: labels.desk }} source="corridors" />
+        <IntentCtas intents={c.intents} source="corridors" />
       </CtaBand>
     </>
   );

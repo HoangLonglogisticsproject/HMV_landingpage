@@ -1,10 +1,12 @@
-// Copy of the Trade Solutions page (/trade-solutions, /vi/trade-solutions; views/trade-solutions): what HMV Global brings to
-// an international agricultural trade, as an Integrated Agricultural Supply Chain & International Trading Company. Five
+// Copy of the Trade Solutions page (/trade-solutions, /vi/trade-solutions; views/trade-solutions), the page of the Sourcing &
+// International Trade line: what HMV Global brings to an international trade, as an Integrated Agricultural Supply Chain &
+// International Trading Company, and sourcing on request beyond its agricultural catalogue. Five
 // capabilities state the value; the seven steps show how they are applied, with what HMV does, what the buyer brings and
 // the expected output (an intended output, never a guaranteed one). Buyer groups are the intended audiences, not a list of
 // customers. HMV's commercial role, contractual responsibility and delivery commitments are defined for each trade; no
 // price, margin, pricing method, negotiation tactic, cargo category, client, office or contract is stated. The leadership
-// figures are the leaders' experience, not the company's age. Built by `t(en, vi)`; the view picks a language.
+// leadership's experience is the founding team's, never the company's age, and states no number until it is evidenced.
+// Built by `t(en, vi)`; the view picks a language.
 const t = (en, vi) => ({ en, vi });
 // A capability (the five-item band and the steps' labels): its key, name and one line of value.
 const capability = (key, nameEn, lineEn, nameVi, lineVi) => ({ key, name: t(nameEn, nameVi), line: t(lineEn, lineVi) });
@@ -21,16 +23,17 @@ const step = (capabilityKey, en, vi) => ({
 
 export const tradeSolutions = {
   hero: {
-    badge: t('AGRICULTURAL SUPPLY CHAIN & INTERNATIONAL TRADING', 'CHUỖI CUNG ỨNG NÔNG SẢN & THƯƠNG MẠI QUỐC TẾ'),
+    badge: t('SOURCING & INTERNATIONAL TRADE', 'TÌM NGUỒN & THƯƠNG MẠI QUỐC TẾ'),
     title: t(['From sourcing', 'to trade execution.'], ['Từ nguồn cung', 'đến thực hiện giao dịch.']),
     lead: t(
       "HMV Global combines agricultural sourcing, international commercial negotiation and supply chain coordination to develop supply arrangements around each buyer's business requirements.",
       'HMV Global kết hợp năng lực tổ chức nguồn cung nông sản, đàm phán thương mại quốc tế và điều phối chuỗi cung ứng để xây dựng phương án cung ứng phù hợp với nhu cầu của từng doanh nghiệp.',
     ),
-    primary: t('Discuss Your Supply Requirements', 'Trao đổi nhu cầu cung ứng'),
+    // A sourcing request opens the Trade Desk on a product of the buyer's own (outside the catalogue too).
+    primary: t('Send a sourcing request', 'Gửi yêu cầu tìm nguồn hàng'),
     secondary: t('See How We Organise a Trade', 'Xem cách HMV tổ chức giao dịch'),
-    figures: t('30 years customs · 25 years international trade · 16 years logistics · PhD in agriculture', '30 năm hải quan · 25 năm thương mại quốc tế · 16 năm logistics · Tiến sĩ nông nghiệp'),
-    figuresLabel: t("Experience of HMV Global's leadership team, not the age of the company.", 'Kinh nghiệm của đội ngũ lãnh đạo HMV Global, không phải số năm hoạt động của công ty.'),
+    figures: t('Founding team experience in customs, international trade, logistics and agronomy', 'Đội ngũ sáng lập có kinh nghiệm về hải quan, thương mại quốc tế, logistics và nông học'),
+    figuresLabel: t("The experience of HMV Global's founding team, not the age of the company.", 'Kinh nghiệm của đội ngũ sáng lập HMV Global, không phải số năm hoạt động của công ty.'),
     about: t('About our leadership', 'Về đội ngũ lãnh đạo'),
     photoAlt: t('HMV Global representatives in conversation beside a pile of dried cassava chips in a warehouse', 'Đại diện HMV Global trao đổi bên đống sắn lát khô trong nhà kho'),
     caption: t('On-site discussion · Photo supplied by HMV', 'Trao đổi tại cơ sở · Ảnh do HMV cung cấp'),
@@ -127,14 +130,16 @@ export const tradeSolutions = {
     ],
     note: t('Further documents can be discussed on request, where HMV is permitted to share them.', 'Các tài liệu khác có thể trao đổi theo yêu cầu, trong phạm vi HMV được phép chia sẻ.'),
   },
+  // Who performs each part of the line's work (the scope of data/ecosystem/ecosystem.js).
+  scope: {
+    title: t('Who does what', 'Ai thực hiện việc gì'),
+    text: t(
+      'Sourcing is not limited to HMV’s agricultural catalogue: a request for another B2B product is reviewed before any proposal. Nothing is confirmed until HMV makes one.',
+      'Việc tìm nguồn không giới hạn trong danh mục nông sản của HMV: yêu cầu cho sản phẩm B2B khác được xem xét trước khi đề xuất. Chưa có cam kết nào cho đến khi HMV đưa ra đề xuất.',
+    ),
+  },
   closing: {
     title: t('Discuss your requirement', 'Trao đổi nhu cầu của doanh nghiệp'),
-    text: t('Tell us what you need to source or ship. Your enquiry goes to the right team through our Contact page.', 'Cho chúng tôi biết doanh nghiệp cần tìm nguồn hay vận chuyển mặt hàng gì. Yêu cầu sẽ đến đúng bộ phận qua trang Liên hệ.'),
-    primary: t('Discuss Your Supply Requirements', 'Trao đổi nhu cầu cung ứng'),
-    logistics: t('Discuss a Logistics Requirement', 'Trao đổi nhu cầu logistics'),
+    text: t('Tell us what you need to source or ship: each request goes to the team that handles it.', 'Cho chúng tôi biết doanh nghiệp cần tìm nguồn hay vận chuyển mặt hàng gì: mỗi yêu cầu được chuyển đến bộ phận phụ trách.'),
   },
 };
-
-// The Contact page lanes the page's calls to action open (features/inquiries/contactParams.js): the default one is
-// Agricultural Sourcing; `?service=logistics` is the general logistics inquiry. Localized by the Link.
-export const TRADE_LANES = { agriculture: '/contact', logistics: '/contact?service=logistics' };

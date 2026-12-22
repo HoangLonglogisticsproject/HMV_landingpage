@@ -1,6 +1,6 @@
 import { lineRoute } from '@/next/ecosystemRoutes';
 
-// The three business lines (src/next/ecosystemRoutes.tsx).
+// The business line with its page under /ecosystem (src/next/ecosystemRoutes.tsx).
 const route = lineRoute('en');
 export const dynamicParams = false;
 export const generateStaticParams = route.generateStaticParams;

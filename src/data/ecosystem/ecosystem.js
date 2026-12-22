@@ -1,19 +1,20 @@
-// The copy of the brand architecture's pages (the ecosystem, the business lines, Commerce Cargo, the corridors), merged by id
-// with architecture.js (names, URLs, which line works on which corridor).
+// The copy of HMV Global's business architecture (the overview, the business lines, the supply-chain capability, the cargo
+// program, the corridors), merged by id with architecture.js (names, URLs, which line works on which corridor). The
+// Agricultural Trade line has its page under /ecosystem; Sourcing & International Trade and Logistics Services are their
+// service pages (/trade-solutions, /logistics), which show their scope from here.
 //
-// `delivery` of a scope item, who performs it:
+// `delivery` of a scope item or a capability step, who performs it:
 // - 'hmv': HMV Global itself manages or performs it;
-// - 'ecosystem': organised and operated within the HMV ecosystem, HMV's integrated logistics operation, which can involve
-//   more than one legal entity. The copy never names an entity, never states how entities are related and never presents
-//   them as one company; it tells the contracting party, the invoicing party and the operating service provider apart
+// - 'ecosystem': arranged through the HMV ecosystem, which can involve more than one legal entity. The copy never names an
+//   entity, never states how entities are related, never presents them as one company and claims no facility, vehicle or
+//   operating capacity; it tells the contracting party, the invoicing party and the operating service provider apart
 //   (labels.ecosystemNote). A step whose performing entity is not established stays at this level, never 'hmv';
-// - 'partner': an independent third party (a shipping line, an airline, a destination agent, a processing facility),
+// - 'partner': an independent third party (a shipping line, an airline, a destination agent, a processor, a laboratory),
 //   never presented as HMV's own.
-// `status: 'proposed'` marks what is in development (the U.S. corridor and its sourcing, Commerce Cargo): shown as such,
+// `status: 'proposed'` marks what is in development (the U.S. corridor and its sourcing, the cargo program): shown as such,
 // never as an established supply or operation. LTL (less than truckload, road) is never called CFS–CFS, an LCL mode
-// offered only where CFS operation at both ends of a route is confirmed. The copy names no company, asserts no ownership of a facility or vehicle,
-// states no figure (claims come from the claim registry) and no tariff rate: duties and requirements are checked per HS
-// code when quoting.
+// offered only where CFS operation at both ends of a route is confirmed. The copy states no figure (claims need evidence)
+// and no tariff rate: duties and requirements are checked per HS code when quoting.
 import { resolve } from '@/data/localized.js';
 import { architecture } from './architecture.js';
 
@@ -21,6 +22,18 @@ const t = (en, vi) => lang => ({ en, vi })[lang];
 const item = (delivery, title, text, status) => ({ delivery, title, text, ...(status && { status }) });
 const mode = (term, text) => ({ term, text });
 const link = (to, label) => ({ to, label });
+
+// The calls to action by need, shared by the pages that lead to more than one line.
+const INTENTS = [
+  { desk: true, label: t('Request agricultural supply', 'Gửi yêu cầu nguồn nông sản'), source: 'agri' },
+  { desk: true, mode: 'sourcing', label: t('Send a sourcing request', 'Gửi yêu cầu tìm nguồn hàng'), source: 'sourcing' },
+  { to: '/contact?service=logistics', label: t('Send a logistics inquiry', 'Gửi yêu cầu logistics'), source: 'logistics' },
+];
+
+const CUSTOMS = item('ecosystem', t('Customs clearance & cross-border handover', 'Thông quan & bàn giao xuyên biên giới'), t(
+  'Customs declarations and cross-border handovers organised for each shipment; the declarations are lodged by the party licensed to do so.',
+  'Khai báo hải quan và bàn giao xuyên biên giới được tổ chức theo từng lô hàng; việc khai báo do đơn vị có chức năng thực hiện.',
+));
 
 const LINES = [
   {
@@ -52,29 +65,30 @@ const LINES = [
       )),
     ],
     related: [
-      link('/trade-solutions', t('Products & trade solutions', 'Sản phẩm & giải pháp thương mại')),
-      link('/supply-chain', t('From origin to market', 'Từ vùng nguyên liệu đến thị trường')),
+      link('/products/dried-cassava-chips', t('Dried cassava chips', 'Sắn lát khô')),
+      link('/products/passion-fruit', t('Golden passion fruit', 'Chanh dây vàng')),
+      link('/supply-chain', t('Integrated supply chain', 'Chuỗi cung ứng tích hợp')),
     ],
-    // The Trade Desk takes the catalog's Vietnamese and Cambodian products only: the label says which supply it is for, so
-    // the U.S. sourcing in development above is not read as one it takes.
+    // The Trade Desk's catalogue path: the label says which supply it is for, so the U.S. sourcing in development above is
+    // not read as one it takes.
     cta: { desk: true, label: t('Request Vietnam & Cambodia Agricultural Supply', 'Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia') },
   },
   {
-    id: 'trade-services',
+    id: 'sourcing-trade',
     summary: t(
-      'Sourcing, HS codes, customs and documentation for cross-border B2B trade.',
-      'Tìm nguồn, mã HS, hải quan và chứng từ cho giao thương B2B xuyên biên giới.',
-    ),
-    lead: t(
-      'The trade work around a shipment: matching buyers and suppliers, checking HS codes and import requirements, and preparing the commercial documents. The customs know-how of HMV’s founding team is its foundation.',
-      'Phần việc thương mại quanh một lô hàng: kết nối người mua và nhà cung cấp, kiểm tra mã HS và yêu cầu nhập khẩu, chuẩn bị chứng từ thương mại. Kinh nghiệm hải quan của đội ngũ sáng lập HMV là nền tảng.',
+      'Sourcing on request across B2B product groups, commercial negotiation, contract coordination and trade documentation: each request reviewed before any proposal.',
+      'Tìm nguồn theo yêu cầu cho nhiều nhóm hàng B2B, đàm phán thương mại, điều phối hợp đồng và chứng từ thương mại: mỗi yêu cầu được xem xét trước khi đề xuất.',
     ),
     scope: [
-      item('hmv', t('Sourcing & buyer–supplier matching', 'Tìm nguồn & kết nối người mua – nhà cung cấp'), t(
-        'A buyer’s requirement matched with suitable suppliers, with HMV as the single commercial contact.',
-        'Yêu cầu của người mua được kết nối với nhà cung cấp phù hợp, HMV là đầu mối thương mại duy nhất.',
+      item('hmv', t('Sourcing on request', 'Tìm nguồn theo yêu cầu'), t(
+        'A buyer’s requirement, in HMV’s catalogue or outside it, assessed and matched with suitable suppliers, with HMV as the single commercial contact. Nothing is confirmed before HMV makes a proposal.',
+        'Yêu cầu của người mua, trong hay ngoài danh mục của HMV, được đánh giá và kết nối với nhà cung cấp phù hợp, HMV là đầu mối thương mại duy nhất. Chưa có cam kết nào trước khi HMV đưa ra đề xuất.',
       )),
-      item('hmv', t('HS code & customs advisory', 'Tư vấn mã HS & hải quan'), t(
+      item('hmv', t('Negotiation & contract coordination', 'Đàm phán & điều phối hợp đồng'), t(
+        'Commercial terms negotiated with suppliers, including in Chinese, and the contract coordinated between the parties; HMV’s role is stated in each proposal.',
+        'Điều kiện thương mại được đàm phán với nhà cung cấp, kể cả bằng tiếng Trung, và hợp đồng được điều phối giữa các bên; vai trò của HMV được nêu trong từng đề xuất.',
+      )),
+      item('hmv', t('HS code & import requirements', 'Mã HS & yêu cầu nhập khẩu'), t(
         'The HS code, import policy, quarantine and certificate-of-origin requirements of a product reviewed before it is quoted.',
         'Rà soát mã HS, chính sách mặt hàng, kiểm dịch và yêu cầu C/O của sản phẩm trước khi báo giá.',
       )),
@@ -82,36 +96,28 @@ const LINES = [
         'Commercial invoice, packing list and certificate of origin prepared and checked against the buyer’s requirements.',
         'Hóa đơn thương mại, phiếu đóng gói và C/O được chuẩn bị và đối chiếu với yêu cầu của người mua.',
       )),
-      item('ecosystem', t('Customs clearance & cross-border handover', 'Thông quan & bàn giao xuyên biên giới'), t(
-        'Customs declarations and cross-border handovers organised for each shipment; the declarations are lodged by the party licensed to do so.',
-        'Khai báo hải quan và bàn giao xuyên biên giới được tổ chức theo từng lô hàng; việc khai báo do đơn vị có chức năng thực hiện.',
+      CUSTOMS,
+      item('partner', t('Suppliers & inspection', 'Nhà cung cấp & giám định'), t(
+        'Producers, processors and inspection or testing laboratories are independent parties, confirmed for each transaction.',
+        'Nhà sản xuất, cơ sở chế biến và đơn vị giám định, kiểm nghiệm là các bên độc lập, được xác nhận theo từng giao dịch.',
       )),
     ],
-    related: [
-      link('/regulations', t('Regulations & circulars', 'Thông tư & quy định')),
-      link('/logistics#capabilities', t('Customs & port coordination', 'Hải quan & điều phối tại cảng')),
-      link('/insights', t('HMV Insights', 'Góc nhìn HMV')),
-    ],
-    cta: { desk: true, label: t('Send a sourcing request', 'Gửi yêu cầu nguồn hàng') },
+    cta: INTENTS[1],
   },
   {
-    id: 'supply-chain',
+    id: 'logistics',
     summary: t(
-      'Consolidation, freight and warehousing organised and operated within the HMV ecosystem, and a Cargo Program in development for fulfillment companies.',
-      'Gom hàng, vận tải và kho bãi do hệ sinh thái HMV tổ chức và vận hành, cùng Cargo Program đang phát triển cho doanh nghiệp fulfillment.',
-    ),
-    lead: t(
-      'Moving agricultural and B2B cargo across borders: consolidation, warehousing and road transport organised and operated within the HMV ecosystem, with the customs formalities organised for each shipment. Shipping lines, airlines and destination agents are independent partners.',
-      'Đưa hàng nông sản và hàng B2B qua biên giới: gom hàng, kho bãi và vận tải đường bộ do hệ sinh thái HMV tổ chức và vận hành, thủ tục hải quan được tổ chức theo từng lô hàng. Hãng tàu, hãng hàng không và đại lý tại điểm đến là đối tác độc lập.',
+      'Logistics for trade: customs and port coordination, Vietnam–Cambodia road consolidation, freight arrangements and export packing, quoted for each shipment.',
+      'Logistics phục vụ thương mại: điều phối hải quan và cảng, ghép hàng đường bộ Việt Nam – Campuchia, thu xếp vận tải và đóng gói xuất khẩu, báo giá theo từng lô.',
     ),
     scope: [
-      item('hmv', t('Supply-chain coordination', 'Điều phối chuỗi cung ứng'), t(
+      item('hmv', t('Shipment coordination', 'Điều phối lô hàng'), t(
         'The route, handovers and documents of a shipment planned together, with one point of contact from pickup to delivery.',
         'Tuyến, các điểm bàn giao và chứng từ của lô hàng được hoạch định cùng nhau, một đầu mối từ lúc nhận đến lúc giao.',
       )),
       item('ecosystem', t('Customs & trade facilitation', 'Hải quan & thuận lợi hóa thương mại'), t(
-        'Customs checks and the documents for declaration and clearance, prepared before the shipment moves.',
-        'Kiểm tra hải quan và hồ sơ khai báo, thông quan, chuẩn bị trước khi hàng đi.',
+        'Customs checks and the documents for declaration and clearance, prepared before the shipment moves; the declarations are lodged by the party licensed to do so.',
+        'Kiểm tra hải quan và hồ sơ khai báo, thông quan, chuẩn bị trước khi hàng đi; việc khai báo do đơn vị có chức năng thực hiện.',
       )),
       item('ecosystem', t('Vietnam–Cambodia consolidation', 'Gom hàng lẻ Việt Nam – Campuchia'), t(
         'HMV arranges road-based LTL consolidation between Vietnam and Cambodia for shipments that do not require a dedicated truck. Pickup, border formalities and delivery arrangements in Cambodia are confirmed for each shipment.',
@@ -148,26 +154,70 @@ const LINES = [
         'LTL (hàng lẻ ghép xe tải) là ghép hàng bằng đường bộ, như tuyến Việt Nam – Campuchia, và không phải dịch vụ CFS–CFS. CFS–CFS chỉ được cung cấp khi khả năng khai thác CFS tại hai đầu tuyến được xác nhận.',
       ),
     },
-    related: [
-      link('/logistics', t('Logistics hub', 'Trung tâm logistics')),
-      link('/logistics/vietnam-cambodia-consolidation', t('Vietnam–Cambodia consolidation', 'Gom hàng Việt Nam – Campuchia')),
-      link('/packaging-logistics', t('Packaging & freight', 'Đóng gói & vận chuyển')),
-    ],
-    cta: { to: '/contact?service=logistics', label: t('Send a logistics inquiry', 'Gửi yêu cầu logistics') },
+    cta: INTENTS[2],
   },
 ];
 
+// The integrated supply chain: how the lines work together. Not a service of its own and not logistics: each step names who
+// performs it and the line that serves it.
+const SUPPLY_CHAIN = {
+  eyebrow: t('HMV GLOBAL · INTEGRATED SUPPLY CHAIN', 'HMV GLOBAL · CHUỖI CUNG ỨNG TÍCH HỢP'),
+  title: t('Integrated supply chain: one point of contact, from sourcing to delivery', 'Chuỗi cung ứng tích hợp: một đầu mối, từ nguồn hàng đến giao hàng'),
+  summary: t(
+    'The coordination behind every HMV transaction: sourcing, quality, documents and logistics planned together, with one commercial point of contact.',
+    'Phần điều phối phía sau mọi giao dịch của HMV: nguồn hàng, chất lượng, chứng từ và logistics được hoạch định cùng nhau, với một đầu mối thương mại.',
+  ),
+  lead: t(
+    'Not a separate service: the way HMV’s business lines work together. Each step is carried out by HMV, through the HMV ecosystem or by an independent partner, as confirmed in each proposal.',
+    'Không phải một dịch vụ riêng: đó là cách các mảng kinh doanh của HMV phối hợp với nhau. Mỗi bước do HMV, qua hệ sinh thái HMV hoặc đối tác độc lập thực hiện, như được xác nhận trong từng đề xuất.',
+  ),
+  stepsTitle: t('The steps of a transaction', 'Các bước của một giao dịch'),
+  steps: [
+    { ...item('hmv', t('Sourcing & suppliers', 'Nguồn hàng & nhà cung cấp'), t(
+      'Supply matched to the buyer’s specification: from HMV’s agricultural catalogue, or sourced on request.',
+      'Nguồn hàng theo quy cách của người mua: từ danh mục nông sản của HMV, hoặc tìm nguồn theo yêu cầu.',
+    )), lines: ['agri-trade', 'sourcing-trade'] },
+    { ...item('hmv', t('Quality & specification', 'Chất lượng & quy cách'), t(
+      'Grades, sampling and testing agreed before any commitment; analyses are made by independent laboratories when the buyer or the market requires them.',
+      'Phân hạng, lấy mẫu và kiểm nghiệm được thống nhất trước mọi cam kết; phân tích do phòng thí nghiệm độc lập thực hiện khi người mua hoặc thị trường yêu cầu.',
+    )), lines: ['agri-trade', 'sourcing-trade'] },
+    { ...item('hmv', t('Documents & compliance', 'Chứng từ & tuân thủ'), t(
+      'Commercial documents prepared and import requirements reviewed for each product; customs declarations are lodged by the party licensed to do so.',
+      'Chứng từ thương mại được chuẩn bị và yêu cầu nhập khẩu được rà soát cho từng sản phẩm; việc khai báo hải quan do đơn vị có chức năng thực hiện.',
+    )), lines: ['sourcing-trade'] },
+    { ...item('ecosystem', t('Logistics coordination', 'Điều phối logistics'), t(
+      'Consolidation, transport and handovers arranged for each shipment, with independent carriers for sea and air legs.',
+      'Gom hàng, vận tải và bàn giao được bố trí theo từng lô hàng, với các hãng vận chuyển độc lập cho chặng biển và hàng không.',
+    )), lines: ['logistics'] },
+    { ...item('hmv', t('One commercial point of contact', 'Một đầu mối thương mại'), t(
+      'One team follows the transaction from the request to delivery; the responsibilities of each party are set in each contract.',
+      'Một đội ngũ theo dõi giao dịch từ khi nhận yêu cầu đến khi giao hàng; trách nhiệm của từng bên được xác định trong từng hợp đồng.',
+    )), lines: [] },
+  ],
+  linesTitle: t('The business lines it connects', 'Các mảng kinh doanh được kết nối'),
+  // How it differs from a distributor or a forwarder: the product and the trade on one side, the shipment on the other, one contact for both.
+  difference: t(
+    'A distributor sells what it holds; a forwarder moves what others sold. HMV works on both sides of a transaction, the product and its trade terms, and the documents and shipment, through one point of contact.',
+    'Nhà phân phối bán hàng mình có; đơn vị giao nhận vận chuyển hàng người khác đã bán. HMV làm việc ở cả hai phía của giao dịch, sản phẩm và điều kiện thương mại, chứng từ và lô hàng, qua một đầu mối.',
+  ),
+  ctaTitle: t('Start with what you need', 'Bắt đầu từ nhu cầu của bạn'),
+  ctaText: t(
+    'Agricultural products, a sourcing request for another product, or a shipment: each request goes to the team that handles it.',
+    'Nông sản, yêu cầu tìm nguồn cho sản phẩm khác, hay một lô hàng: mỗi yêu cầu được chuyển đến bộ phận phụ trách.',
+  ),
+};
+
 const COMMERCE_CARGO = {
-  // Proposed and on the roadmap: the logistics capability of the ecosystem does not make the program a commercial operation.
+  // Proposed and on the roadmap: the logistics services do not make the program a commercial operation.
   status: 'proposed',
   summary: t(
     'A B2B cargo program in development for fulfillment companies: recurring ePacket volume of their sellers moved to consolidated cargo.',
     'Chương trình cargo B2B đang phát triển cho doanh nghiệp fulfillment: chuyển phần sản lượng ePacket lặp lại của tệp seller sang cargo gom lô.',
   ),
-  title: t('Commerce Cargo: a cargo program for fulfillment companies', 'Commerce Cargo: chương trình cargo cho doanh nghiệp fulfillment'),
+  title: t('A cargo program for fulfillment companies', 'Chương trình cargo cho doanh nghiệp fulfillment'),
   lead: t(
-    'For fulfillment companies whose sellers ship recurring volumes by ePacket: HMV assesses which part of that volume suits consolidated cargo, to run it on a regular schedule within the HMV ecosystem while you keep your sellers and your margin.',
-    'Dành cho doanh nghiệp fulfillment có tệp seller gửi ePacket đều đặn: HMV đánh giá phần sản lượng phù hợp với cargo gom lô, để vận hành theo lịch định kỳ trong hệ sinh thái HMV trong khi bạn giữ nguyên quan hệ và biên lợi nhuận với seller.',
+    'For fulfillment companies whose sellers ship recurring volumes by ePacket: HMV is developing an assessment of which part of that volume suits consolidated cargo on a regular schedule, while you keep your sellers and your margin.',
+    'Dành cho doanh nghiệp fulfillment có tệp seller gửi ePacket đều đặn: HMV đang phát triển phương án đánh giá phần sản lượng phù hợp với cargo gom lô theo lịch định kỳ, trong khi bạn giữ nguyên quan hệ và biên lợi nhuận với seller.',
   ),
   audience: {
     title: t('Who it is for', 'Dành cho ai'),
@@ -180,8 +230,8 @@ const COMMERCE_CARGO = {
   assessment: {
     title: t('Cargo conversion assessment', 'Đánh giá chuyển đổi sang cargo'),
     text: t(
-      'From your aggregated volumes, HMV identifies the recurring, multi-SKU flows where consolidated cargo can lower your base cost.',
-      'Từ sản lượng tổng hợp của bạn, HMV xác định các dòng hàng lặp lại, nhiều SKU mà cargo gom lô có thể giảm basecost.',
+      'From your aggregated volumes, the assessment identifies the recurring, multi-SKU flows where consolidated cargo could lower your base cost.',
+      'Từ sản lượng tổng hợp của bạn, phần đánh giá xác định các dòng hàng lặp lại, nhiều SKU mà cargo gom lô có thể giảm basecost.',
     ),
     inputs: [
       t('Number of SKUs', 'Số lượng SKU'),
@@ -203,8 +253,8 @@ const COMMERCE_CARGO = {
       'Hàng của nhiều seller trong tệp của bạn được gom thành một lô cargo.',
     )),
     item('ecosystem', t('Export customs & documents', 'Hải quan & chứng từ xuất khẩu'), t(
-      'Customs declarations and export documents prepared for each consolidated lot.',
-      'Khai báo hải quan và chứng từ xuất khẩu được chuẩn bị cho từng lô gom.',
+      'Customs declarations and export documents prepared for each consolidated lot; the declarations are lodged by the party licensed to do so.',
+      'Khai báo hải quan và chứng từ xuất khẩu được chuẩn bị cho từng lô gom; việc khai báo do đơn vị có chức năng thực hiện.',
     )),
     item('ecosystem', t('A regular schedule', 'Lịch chạy định kỳ'), t('Weekly or monthly departures agreed with you.', 'Lịch chạy theo tuần hoặc tháng thống nhất với bạn.')),
     item('partner', t('International LCL legs', 'Chặng quốc tế LCL'), t(
@@ -213,14 +263,14 @@ const COMMERCE_CARGO = {
     )),
   ],
   note: t(
-    'In development: the program is not yet in commercial operation. Scope, lanes, volumes and schedule are agreed with each fulfillment partner.',
-    'Đang phát triển: chương trình chưa đi vào khai thác thương mại. Phạm vi, tuyến, sản lượng và lịch chạy được thống nhất với từng đối tác fulfillment.',
+    'In development: the program is not yet in commercial operation. Scope, lanes, volumes and schedule would be agreed with each fulfillment partner.',
+    'Đang phát triển: chương trình chưa đi vào khai thác thương mại. Phạm vi, tuyến, sản lượng và lịch chạy sẽ được thống nhất với từng đối tác fulfillment.',
   ),
   // No intake form on this page: the general logistics form takes free text, where seller details could be kept. The
-  // program's own assessment (aggregated volumes only) comes with the Trade Desk flows; until then it points to the line.
-  cta: { to: '/ecosystem/supply-chain', label: t('Explore HMV Supply Chain', 'Xem HMV Supply Chain') },
+  // program's own assessment (aggregated volumes only) comes when it launches; until then it points to the line.
+  cta: { to: '/logistics', label: t('Explore Logistics Services', 'Xem Dịch vụ logistics') },
   ctaTitle: t('Working with HMV on a cargo program', 'Hợp tác cùng HMV về chương trình cargo'),
-  // On HMV Supply Chain, beside its logistics inquiry: that form is not the program's intake (it takes free text).
+  // On Logistics Services, beside its logistics inquiry: that form is not the program's intake (it takes free text).
   intakeNote: t(
     'Not taken through the logistics inquiry: fulfillment partners are onboarded by HMV’s business development team, on aggregated volumes only.',
     'Không tiếp nhận qua yêu cầu logistics: đối tác fulfillment được đội phát triển kinh doanh của HMV làm việc trực tiếp, chỉ trên sản lượng tổng hợp.',
@@ -257,8 +307,7 @@ const CORRIDORS = [
       'Chưa có nguồn cung Hoa Kỳ được xác lập. Thuế, giấy phép, quy định GMO và kiểm dịch phụ thuộc mã HS của từng sản phẩm và cần được xác minh trước mọi giao dịch; trang này không nêu mức thuế nào.',
     ),
     related: [],
-    // No call to action: no intake on the site takes a product outside the catalog (the Trade Desk and the Quick RFQ
-    // recognise catalog products only, the general logistics form is for shipments), so the page says so instead.
+    // No call to action: HMV does not take U.S. sourcing requests through the site yet, so the page says so instead.
     notice: t(
       'This corridor is in development: HMV does not yet take U.S. sourcing requests through this website. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed.',
       'Hành lang này đang trong giai đoạn phát triển: HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này. Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch.',
@@ -285,13 +334,14 @@ const CORRIDORS = [
       link('/products/spices', t('Spices', 'Gia vị')),
       link('/products/dried-cassava-chips', t('Dried cassava chips', 'Sắn lát khô')),
     ],
-    cta: { desk: true, label: t('Send a sourcing request', 'Gửi yêu cầu nguồn hàng') },
+    // The corridor's goods are the catalogue's Vietnamese and Cambodian products: the Trade Desk's catalogue path.
+    cta: { desk: true, label: t('Request Vietnam & Cambodia Agricultural Supply', 'Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia') },
   },
   {
     id: 'vietnam-cambodia',
     summary: t(
-      'Road-based LTL consolidation between Vietnam and Cambodia for B2B shipments that do not require a dedicated truck, organised within the HMV ecosystem.',
-      'Ghép hàng lẻ bằng đường bộ (LTL) giữa Việt Nam và Campuchia cho lô hàng B2B chưa đủ một xe riêng, do hệ sinh thái HMV tổ chức.',
+      'Road-based LTL consolidation between Vietnam and Cambodia for B2B shipments that do not require a dedicated truck, arranged for each shipment.',
+      'Ghép hàng lẻ bằng đường bộ (LTL) giữa Việt Nam và Campuchia cho lô hàng B2B chưa đủ một xe riêng, bố trí theo từng lô hàng.',
     ),
     goods: [
       t('Less-than-truckload B2B cargo', 'Hàng lẻ B2B'),
@@ -311,17 +361,24 @@ const CORRIDORS = [
 
 const OVERVIEW = {
   ecosystemPage: {
-    eyebrow: t('HMV GLOBAL · ECOSYSTEM', 'HMV GLOBAL · HỆ SINH THÁI'),
-    title: t('The HMV Global ecosystem: three business lines, three trade corridors', 'Hệ sinh thái HMV Global: ba mảng kinh doanh, ba hành lang thương mại'),
+    eyebrow: t('HMV GLOBAL · BUSINESS', 'HMV GLOBAL · HOẠT ĐỘNG KINH DOANH'),
+    title: t('Three business lines, one integrated supply chain', 'Ba mảng kinh doanh, một chuỗi cung ứng tích hợp'),
     lead: t(
-      'HMV Global is a multi-service ecosystem: agricultural trade, the trade services around it and the supply chain that moves it, organised along the corridors where HMV trades.',
-      'HMV Global là hệ sinh thái đa dịch vụ: thương mại nông sản, các dịch vụ thương mại đi kèm và chuỗi cung ứng đưa hàng đi, tổ chức theo các hành lang HMV giao thương.',
+      'HMV Global is an international trading company: agricultural trade, sourcing and international trade, and logistics services, connected by one integrated supply chain and organised along the corridors where HMV trades.',
+      'HMV Global là doanh nghiệp thương mại quốc tế: thương mại nông sản, tìm nguồn và thương mại quốc tế, dịch vụ logistics, được kết nối bằng một chuỗi cung ứng tích hợp và tổ chức theo các hành lang HMV giao thương.',
     ),
     mantra: t(
       'Agriculture is our foundation. Global trade is our business. Supply chain is our advantage.',
       'Nông nghiệp là nền tảng. Thương mại toàn cầu là hoạt động kinh doanh. Chuỗi cung ứng là lợi thế.',
     ),
     lines: t('Business lines', 'Các mảng kinh doanh'),
+    capability: t('How the lines work together', 'Các mảng phối hợp với nhau như thế nào'),
+    program: t('In development', 'Đang phát triển'),
+    strategic: t(
+      'Strategic projects, such as advice and investor connections for wind and solar energy projects, are exploratory and kept apart from the business lines.',
+      'Các dự án chiến lược, như tư vấn và kết nối nhà đầu tư cho dự án điện gió, điện mặt trời, đang ở giai đoạn tìm hiểu và được trình bày tách biệt với các mảng kinh doanh.',
+    ),
+    strategicLink: t('Strategic projects', 'Dự án chiến lược'),
     matrix: t('Business lines by corridor', 'Mảng kinh doanh theo hành lang'),
     matrixText: t('Which lines work on each trade corridor.', 'Các mảng kinh doanh hoạt động trên từng hành lang thương mại.'),
   },
@@ -336,10 +393,11 @@ const OVERVIEW = {
   labels: {
     lineEyebrow: t('HMV GLOBAL · BUSINESS LINE', 'HMV GLOBAL · MẢNG KINH DOANH'),
     corridorEyebrow: t('HMV GLOBAL · TRADE CORRIDOR', 'HMV GLOBAL · HÀNH LANG THƯƠNG MẠI'),
-    cargoEyebrow: t('HMV SUPPLY CHAIN · COMMERCE CARGO', 'HMV SUPPLY CHAIN · COMMERCE CARGO'),
+    cargoEyebrow: t('LOGISTICS SERVICES · PROGRAM IN DEVELOPMENT', 'DỊCH VỤ LOGISTICS · CHƯƠNG TRÌNH ĐANG PHÁT TRIỂN'),
     scope: t('What it covers', 'Phạm vi'),
+    whoDoesWhat: t('Who does what', 'Ai thực hiện việc gì'),
     hmv: t('By HMV', 'HMV trực tiếp thực hiện'),
-    ecosystem: t('Operated within the HMV ecosystem', 'Vận hành trong hệ sinh thái HMV'),
+    ecosystem: t('Through the HMV ecosystem', 'Qua hệ sinh thái HMV'),
     partner: t('With independent partners', 'Cùng đối tác độc lập'),
     // More than one legal entity can take part: three roles told apart, none implied to be HMV, no process claimed as done.
     ecosystemNote: t(
@@ -349,6 +407,7 @@ const OVERVIEW = {
     proposed: t('In development', 'Đang phát triển'),
     corridors: t('Trade corridors', 'Hành lang thương mại'),
     lines: t('Business lines', 'Mảng kinh doanh'),
+    products: t('Agricultural products', 'Sản phẩm nông sản'),
     related: t('Related pages', 'Trang liên quan'),
     goods: t('What moves on this corridor', 'Hàng hóa trên hành lang'),
     audience: t('Who it serves', 'Đối tượng'),
@@ -358,22 +417,23 @@ const OVERVIEW = {
     no: t('Not on this corridor', 'Không hoạt động trên hành lang này'),
     deskTitle: t('Start with what you need', 'Bắt đầu từ nhu cầu của bạn'),
     deskText: t(
-      'Send a structured request to the HMV Trade Desk: product, volume, destination and requirements.',
-      'Gửi yêu cầu có cấu trúc tới HMV Trade Desk: mặt hàng, sản lượng, điểm đến và yêu cầu.',
+      'Agricultural products, a sourcing request for another product, or a shipment: each request goes to the team that handles it.',
+      'Nông sản, yêu cầu tìm nguồn cho sản phẩm khác, hay một lô hàng: mỗi yêu cầu được chuyển đến bộ phận phụ trách.',
     ),
-    desk: t('Open HMV Trade Desk', 'Mở HMV Trade Desk'),
   },
+  intents: INTENTS,
 };
 
 const byId = (list, copy) => list.map(entry => ({ ...entry, ...copy.find(c => c.id === entry.id) }));
 
-/** The pages' copy in `lang`, on the architecture: the lines, Commerce Cargo, the corridors and the shared labels. */
+/** The pages' copy in `lang`, on the architecture: the lines, the capability, the cargo program, the corridors, the labels. */
 export const ecosystem = lang => {
-  const copy = resolve({ ...OVERVIEW, lines: LINES, commerceCargo: COMMERCE_CARGO, corridors: CORRIDORS }, lang);
+  const copy = resolve({ ...OVERVIEW, lines: LINES, supplyChain: SUPPLY_CHAIN, commerceCargo: COMMERCE_CARGO, corridors: CORRIDORS }, lang);
   const arch = architecture(lang);
   return {
     ...copy,
     lines: byId(arch.lines, copy.lines),
+    supplyChain: { ...arch.supplyChain, ...copy.supplyChain },
     commerceCargo: { ...arch.commerceCargo, ...copy.commerceCargo },
     corridors: byId(arch.corridors, copy.corridors),
   };

@@ -21,16 +21,19 @@ afterEach(async () => {
 const render = lang => act(() => root.render(h(TestRouter, { path: lang === 'vi' ? '/vi/trade-solutions' : '/trade-solutions' }, h(TradeSolutionsView, { lang }))));
 const links = () => [...container.querySelectorAll('a')].map(a => [a.getAttribute('href'), a.textContent.trim()]);
 
-test('one h1, the approved headline, and the calls to action open the existing Contact lanes in the page\'s language', async () => {
+test('one h1, the approved headline; the calls to action: a sourcing request on the Trade Desk, the catalogue, the logistics lane', async () => {
   for (const [lang, prefix] of [['en', ''], ['vi', '/vi']]) {
     await render(lang);
     const h1s = container.querySelectorAll('h1');
     assert.equal(h1s.length, 1, lang);
     assert.equal(h1s[0].textContent, tradeSolutions.hero.title[lang].join(' '), lang);
     const hrefsOf = label => links().filter(([, text]) => text === label).map(([href]) => href);
-    // The agricultural lane twice (hero and closing), the logistics lane once (closing), and no form or Trade Desk band.
-    assert.deepEqual(hrefsOf(tradeSolutions.hero.primary[lang]), [`${prefix}/contact`, `${prefix}/contact`], lang);
-    assert.deepEqual(hrefsOf(tradeSolutions.closing.logistics[lang]), [`${prefix}/contact?service=logistics`], lang);
+    // A sourcing request is a Trade Desk button (hero and closing), never a link to the catalogue's Contact lane; the
+    // logistics inquiry is the closing's link; no form or Trade Desk band.
+    const buttons = [...container.querySelectorAll('button')].map(b => b.textContent.trim());
+    assert.equal(buttons.filter(text => text === tradeSolutions.hero.primary[lang]).length, 2, lang);
+    assert.deepEqual(hrefsOf(tradeSolutions.hero.primary[lang]), [], lang);
+    assert.deepEqual(links().filter(([href]) => href?.includes('/contact')).map(([href]) => href), [`${prefix}/contact?service=logistics`], lang);
     assert.equal(container.querySelectorAll('form, .contact-section').length, 0, lang);
     // The in-page link reaches the steps.
     assert.equal(hrefsOf(tradeSolutions.hero.secondary[lang])[0], '#how-we-organise', lang);

@@ -1,19 +1,20 @@
-import { Check, FileCheck, Minus, Package, Wheat } from 'lucide-react';
+import { ArrowRight, Check, Minus, Network, Package, Truck, Wheat } from 'lucide-react';
 import { CtaBand, LinkCard, PageHero, Section, StatusBadge } from '@/components/common/PageParts';
-import { FOCUS } from '@/components/common/pageClasses';
+import { CARD, FOCUS, H3 } from '@/components/common/pageClasses';
 import { corridorPath, linePath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { PageCta } from '@/features/trade-desk/PageCta';
+import { IntentCtas } from '@/features/trade-desk/PageCta';
 
-// /ecosystem: the three business lines, then which line works on which trade corridor, then the Trade Desk.
-// No cart anywhere: the supply chain line's icon is a package.
-const LINE_ICONS = { 'agri-trade': Wheat, 'trade-services': FileCheck, 'supply-chain': Package };
+// /ecosystem: HMV Global's business: the three business lines, the integrated supply chain that connects them (a
+// capability, not a fourth line), the cargo program in development, the strategic projects kept apart, which line works
+// on which corridor, then one call to action per need. No cart anywhere.
+const LINE_ICONS = { 'agri-trade': Wheat, 'sourcing-trade': Network, logistics: Truck };
 
 export function EcosystemView({ lang }) {
   const c = ecosystem(lang);
-  const { labels } = c;
+  const { labels, supplyChain, commerceCargo: cargo } = c;
   return (
     <>
       <PageHero eyebrow={c.ecosystemPage.eyebrow} title={c.ecosystemPage.title} lead={c.ecosystemPage.lead}>
@@ -23,15 +24,45 @@ export function EcosystemView({ lang }) {
       <Section id="business-lines" title={c.ecosystemPage.lines}>
         <ul className="grid gap-4 lg:grid-cols-3">
           {c.lines.map(line => (
-            <LinkCard key={line.id} icon={LINE_ICONS[line.id]} title={line.name} text={line.summary} to={linePath(line.id)} more={labels.more}>
-              {line.id === c.commerceCargo.line && (
-                <Link to={linePath(c.commerceCargo.id)} className={cn('text-sm font-medium text-brand underline-offset-4 hover:underline', FOCUS)}>
-                  {labels.program}: {c.commerceCargo.name}
-                </Link>
-              )}
-            </LinkCard>
+            <LinkCard key={line.id} icon={LINE_ICONS[line.id]} title={line.name} text={line.summary} to={linePath(line.id)} more={labels.more} />
           ))}
         </ul>
+      </Section>
+
+      <Section id="supply-chain" title={c.ecosystemPage.capability} text={supplyChain.summary}>
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {supplyChain.steps.map((step, i) => (
+            <li key={step.title} className={cn(CARD, 'flex flex-col gap-1.5 p-4')}>
+              <span className="text-xs font-semibold text-brand">{i + 1}</span>
+              <span className="text-sm font-semibold text-navy">{step.title}</span>
+              <span className="text-xs text-ink-muted">{labels[step.delivery]}</span>
+            </li>
+          ))}
+        </ol>
+        <Link to={linePath(supplyChain.id)} className={cn('inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-navy hover:text-brand', FOCUS)}>
+          {supplyChain.name}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </Section>
+
+      <Section id="program" title={c.ecosystemPage.program}>
+        <Link to={linePath(cargo.id)} className={cn(CARD, 'flex flex-col gap-2 p-5 hover:border-brand/50 sm:flex-row sm:items-center sm:justify-between', FOCUS)}>
+          <span className="flex gap-3">
+            <Package className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
+            <span className="flex flex-col gap-1">
+              <span className={H3}>{cargo.name}</span>
+              <StatusBadge>{labels.proposed}</StatusBadge>
+              <span className="text-sm leading-relaxed text-ink-muted">{cargo.summary}</span>
+            </span>
+          </span>
+          <ArrowRight className="size-5 shrink-0 text-brand" aria-hidden="true" />
+        </Link>
+        <p className="max-w-[860px] text-sm leading-relaxed text-ink-muted">
+          {c.ecosystemPage.strategic}{' '}
+          <Link to="/about/strategic-projects" className={cn('font-semibold text-navy underline-offset-4 hover:text-brand hover:underline', FOCUS)}>
+            {c.ecosystemPage.strategicLink}
+          </Link>
+        </p>
       </Section>
 
       <Section id="corridors" title={c.ecosystemPage.matrix} text={c.ecosystemPage.matrixText}>
@@ -73,7 +104,7 @@ export function EcosystemView({ lang }) {
       </Section>
 
       <CtaBand title={labels.deskTitle} text={labels.deskText}>
-        <PageCta cta={{ desk: true, label: labels.desk }} source="ecosystem" />
+        <IntentCtas intents={c.intents} source="ecosystem" />
       </CtaBand>
     </>
   );

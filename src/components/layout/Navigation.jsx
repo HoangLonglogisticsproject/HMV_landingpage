@@ -10,9 +10,10 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { openTradeDesk } from '@/features/trade-desk/open';
 import { insightsName } from '@/data/articles/insights';
 
-// The site header, in the order of the brand architecture: Home | HMV Ecosystem ▾ (the three business lines, Commerce Cargo
-// under HMV Supply Chain) | Products ▾ | Markets ▾ (the three trade corridors) | HMV Insights | About HMV ▾ | language |
-// HMV Trade Desk. Strategic Ventures is in no menu. Sticky on scroll; a drawer up to the tablet width.
+// The site header, in the order of the business architecture: Home | HMV Ecosystem ▾ (the three business lines, the cargo
+// program under Logistics Services, then the integrated supply chain) | Products ▾ | Markets ▾ (the three trade corridors) |
+// HMV Insights | About HMV ▾ | language | HMV Trade Desk. Strategic projects are in no menu. Sticky on scroll; a drawer up
+// to the tablet width.
 const LABELS = {
   en: { ecosystem: 'Ecosystem', products: 'Products', markets: 'Markets', allProducts: 'All products' },
   vi: { ecosystem: 'Hệ sinh thái HMV', products: 'Sản phẩm', markets: 'Thị trường', allProducts: 'Tất cả sản phẩm' },
@@ -77,18 +78,23 @@ export function Navigation({ lang = 'en' }) {
       id: 'ecosystem',
       label: label.ecosystem,
       to: '/ecosystem',
-      sections: ['/ecosystem', '/supply-chain', '/logistics', '/packaging-logistics'],
-      links: arch.lines.flatMap(line => [
-        { to: linePath(line.id), label: line.name },
-        ...(line.id === arch.commerceCargo.line ? [{ to: linePath(arch.commerceCargo.id), label: arch.commerceCargo.name, sub: true }] : []),
-      ]),
+      sections: ['/ecosystem', '/trade-solutions', '/supply-chain', '/logistics', '/packaging-logistics'],
+      // The three business lines (the cargo program in development under Logistics Services), then the integrated supply
+      // chain that connects them: a capability, listed after the lines.
+      links: [
+        ...arch.lines.flatMap(line => [
+          { to: linePath(line.id), label: line.name },
+          ...(line.id === arch.commerceCargo.line ? [{ to: linePath(arch.commerceCargo.id), label: arch.commerceCargo.name, sub: true }] : []),
+        ]),
+        { to: linePath(arch.supplyChain.id), label: arch.supplyChain.name },
+      ],
     },
     {
       id: 'products',
       label: label.products,
-      to: '/trade-solutions',
-      sections: ['/products', '/trade-solutions'],
-      links: [...products.map(p => ({ to: `/products/${p.id}`, label: p[lang] })), { to: '/trade-solutions', label: label.allProducts }],
+      to: linePath('agri-trade'),
+      sections: ['/products'],
+      links: [...products.map(p => ({ to: `/products/${p.id}`, label: p[lang] })), { to: linePath('agri-trade'), label: label.allProducts }],
     },
     {
       id: 'markets',

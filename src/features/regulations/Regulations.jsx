@@ -69,8 +69,10 @@ export function Regulations({ lang, limit }) {
         ))}
         <p className="commercial-note reg-note">{c.note}</p>
         {!limit && (
+          // Documents and quarantine questions go to the free-text logistics lane (customs & documentation), never the
+          // agricultural catalogue's form.
           <Button asChild size="lg" variant="brand">
-            <Link to="/contact">
+            <Link to="/contact?service=logistics">
               {c.ask}
               <ArrowUpRight />
             </Link>

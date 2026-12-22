@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { tradeSolutions, TRADE_LANES } from '@/data/tradeSolutions.js';
+import { tradeSolutions } from '@/data/tradeSolutions.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
 import { localizePath, PAGES, PRODUCT_PATHS } from '@/i18n/routes.js';
 import { findArticle } from '@/data/articles/articles.js';
@@ -23,9 +23,12 @@ test('the owner-approved headline, lead and calls to action', () => {
   assert.deepEqual(hero.title.vi, ['Từ nguồn cung', 'đến thực hiện giao dịch.']);
   assert.equal(hero.lead.en, "HMV Global combines agricultural sourcing, international commercial negotiation and supply chain coordination to develop supply arrangements around each buyer's business requirements.");
   assert.equal(hero.lead.vi, 'HMV Global kết hợp năng lực tổ chức nguồn cung nông sản, đàm phán thương mại quốc tế và điều phối chuỗi cung ứng để xây dựng phương án cung ứng phù hợp với nhu cầu của từng doanh nghiệp.');
-  assert.deepEqual([hero.primary.en, hero.primary.vi], ['Discuss Your Supply Requirements', 'Trao đổi nhu cầu cung ứng']);
-  assert.deepEqual(TRADE_LANES, { agriculture: '/contact', logistics: '/contact?service=logistics' });
+  // The page of the Sourcing & International Trade line: its main action is a sourcing request (any product).
+  assert.deepEqual([hero.badge.en, hero.badge.vi], ['SOURCING & INTERNATIONAL TRADE', 'TÌM NGUỒN & THƯƠNG MẠI QUỐC TẾ']);
+  assert.deepEqual([hero.primary.en, hero.primary.vi], ['Send a sourcing request', 'Gửi yêu cầu tìm nguồn hàng']);
   assert.match(hero.figuresLabel.en, /not the age of the company/);
+  // The founding team's experience, never a number until it is evidenced (claim register P3).
+  assert.doesNotMatch(`${hero.figures.en} ${hero.figures.vi}`, /\d/);
 });
 
 test('five capabilities state the value; seven steps apply them, with the expected (not guaranteed) outputs', () => {
@@ -68,7 +71,7 @@ test('every destination is a page of the route contract or a published article, 
   const paths = [
     ...tradeSolutions.audiences.items.map(a => a.href),
     ...tradeSolutions.evidence.links.map(l => l.href.split('#')[0]),
-    TRADE_LANES.agriculture, TRADE_LANES.logistics.split('?')[0], '/about',
+    '/contact', '/about',
   ];
   for (const path of paths) {
     assert.ok(known.has(path) || findArticle(path.replace('/blog/', '')), path);

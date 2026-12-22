@@ -3,12 +3,13 @@ import { test, expect } from '@playwright/test';
 import { abs, head, tags } from './html.js';
 
 /**
- * Trade Solutions (PR #49): the server HTML and its SEO, the calls to action into the existing Contact lanes (no new
- * form, no inquiry request), the in-page link to the steps, the Chinese procurement page, and the layout from 320 px.
+ * Sourcing & International Trade (/trade-solutions, one of the three business lines): the server HTML and its SEO, the
+ * calls to action (a sourcing request on the Trade Desk, the catalogue, the logistics lane of the Contact page; no request
+ * is sent by opening them), the in-page link to the steps, the Chinese procurement page, and the layout from 320 px.
  */
 const PAGES = [
-  { lang: 'en', path: '/trade-solutions', h1: 'From sourcing to trade execution.', title: 'Agricultural Trade Solutions: From Sourcing to Trade Execution', primary: 'Discuss Your Supply Requirements', logistics: 'Discuss a Logistics Requirement', agriRadio: /Agricultural Sourcing/, logisticsRadio: /Logistics Solutions/ },
-  { lang: 'vi', path: '/vi/trade-solutions', h1: 'Từ nguồn cung đến thực hiện giao dịch.', title: 'Giải pháp thương mại nông sản: từ nguồn cung đến giao dịch', primary: 'Trao đổi nhu cầu cung ứng', logistics: 'Trao đổi nhu cầu logistics', agriRadio: /Thu mua nông sản/, logisticsRadio: /Giải pháp Logistics/ },
+  { lang: 'en', path: '/trade-solutions', h1: 'From sourcing to trade execution.', title: 'Sourcing & International Trade: From Sourcing to Trade Execution', primary: 'Send a sourcing request', description: 'Product description', logistics: 'Send a logistics inquiry', logisticsRadio: /Logistics Solutions/ },
+  { lang: 'vi', path: '/vi/trade-solutions', h1: 'Từ nguồn cung đến thực hiện giao dịch.', title: 'Tìm nguồn & Thương mại quốc tế: từ nguồn cung đến giao dịch', primary: 'Gửi yêu cầu tìm nguồn hàng', description: 'Mô tả sản phẩm', logistics: 'Gửi yêu cầu logistics', logisticsRadio: /Giải pháp Logistics/ },
 ];
 
 for (const p of PAGES) {
@@ -21,24 +22,28 @@ for (const p of PAGES) {
     expect(h.description.length).toBeLessThanOrEqual(160);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(h.hreflang).toEqual({ en: abs('/trade-solutions'), vi: abs('/vi/trade-solutions'), 'x-default': abs('/trade-solutions') });
-    for (const id of ['capabilities', 'who-we-work-with', 'how-we-organise']) expect(html).toContain(`id="${id}"`);
-    // The page's own calls to action, in <main> (the site footer has its own Contact link).
+    for (const id of ['capabilities', 'who-we-work-with', 'how-we-organise', 'who-does-what']) expect(html).toContain(`id="${id}"`);
+    // The page's own calls to action, in <main> (the site footer has its own Contact link): the sourcing request and the
+    // catalogue are Trade Desk buttons, never the catalogue's Contact lane; the logistics inquiry is a link.
     const hrefs = tags(html.slice(html.indexOf('<main'), html.indexOf('</main>')), 'a').map(a => a.href);
     const prefix = p.lang === 'vi' ? '/vi' : '';
-    expect(hrefs.filter(href => href === `${prefix}/contact`)).toHaveLength(2);
+    expect(hrefs.filter(href => href === `${prefix}/contact`)).toHaveLength(0);
     expect(hrefs).toContain(`${prefix}/contact?service=logistics`);
     expect(hrefs).toContain('/zh-cn/cassava-chips');
     // No Chinese characters until HMV's Chinese-speaking team has reviewed the proposed sentence.
     expect(html.slice(html.indexOf('<main'), html.indexOf('</main>'))).not.toMatch(/[㐀-鿿]/);
   });
 
-  test(`${p.path}: the calls to action open the agricultural and logistics lanes of the Contact page`, async ({ page }) => {
+  test(`${p.path}: the hero opens a sourcing request on the Trade Desk; the closing's logistics link opens the logistics lane`, async ({ page }) => {
     const inquiries = [];
     page.on('request', r => { if (/\/api\/(inquiry|logistics-inquiry|route-assessment)/.test(r.url())) inquiries.push(r.url()); });
     await page.goto(p.path);
-    await page.locator('section').first().getByRole('link', { name: p.primary }).click();
-    await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact$`));
-    await expect(page.getByRole('radio', { name: p.agriRadio })).toBeChecked();
+    // A click before hydration does nothing: retry until the desk opens.
+    await expect(async () => {
+      await page.locator('section').first().getByRole('button', { name: p.primary }).click();
+      await expect(page.getByRole('dialog')).toBeVisible({ timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByRole('dialog').getByLabel(p.description)).toBeVisible();
     await page.goto(p.path);
     await page.getByRole('link', { name: p.logistics }).click();
     await expect(page).toHaveURL(/\/contact\?service=logistics$/);

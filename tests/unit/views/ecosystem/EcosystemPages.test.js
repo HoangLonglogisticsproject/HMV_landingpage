@@ -4,14 +4,20 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
-import { LINE_IDS, linePath } from '@/data/ecosystem/architecture.js';
+import { linePath } from '@/data/ecosystem/architecture.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { localizePath } from '@/i18n/routes.js';
 import { BusinessLineView } from '@/views/ecosystem/BusinessLineView.jsx';
 import { CommerceCargoView } from '@/views/ecosystem/CommerceCargoView.jsx';
 import { EcosystemView } from '@/views/ecosystem/EcosystemView.jsx';
-import { ecosystemMeta, lineMeta } from '@/views/meta.js';
+import { LogisticsView } from '@/views/logistics/LogisticsView.jsx';
+import { SupplyChainView } from '@/views/supply-chain/SupplyChainView.jsx';
+import { StrategicProjectsView } from '@/views/about/StrategicProjectsView.jsx';
+import { TradeSolutionsView } from '@/views/trade-solutions/TradeSolutionsView.jsx';
+import { ecosystemMeta, lineMeta, strategicProjectsMeta, supplyChainMeta, tradeSolutionsMeta } from '@/views/meta.js';
 
+// The business architecture's pages: the overview, the Agricultural Trade line, who does what on the two other lines'
+// pages (/trade-solutions, /logistics), the cargo program, the integrated supply chain and the strategic projects.
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root, container;
@@ -27,57 +33,47 @@ afterEach(async () => {
 const render = (lang, path, view) => act(() => root.render(h(TestRouter, { path: localizePath(path, lang) }, view)));
 const $$ = selector => [...container.querySelectorAll(selector)];
 const hrefs = () => $$('a').map(a => a.getAttribute('href'));
-
-test('/ecosystem: one heading, the three lines with Commerce Cargo under Supply Chain, the corridor matrix, the Trade Desk', async () => {
-  for (const lang of ['en', 'vi']) {
-    await render(lang, '/ecosystem', h(EcosystemView, { lang }));
-    assert.equal($$('h1').length, 1, lang);
-    assert.deepEqual($$('#business-lines h3').map(e => e.textContent), ['HMV Agri Trade', 'HMV Trade Services', 'HMV Supply Chain']);
-    for (const path of [...LINE_IDS.map(linePath), linePath('commerce-cargo'), '/corridors/us-vietnam']) assert.ok(hrefs().includes(localizePath(path, lang)), `${lang} ${path}`);
-    // Corridors × lines: 3 × 3 cells, 7 of them a line working on the corridor.
-    assert.equal($$('#corridors tbody td').length, 9);
-    assert.equal($$('#corridors tbody td svg.lucide-check').length, 7);
-    // The proposed corridor is marked in the matrix too, never shown like an operating one.
-    assert.deepEqual($$('#corridors tbody th').map(th => Boolean(th.querySelector('[data-status="proposed"]'))), [true, false, false]);
-    // No cart anywhere: the supply chain line's icon is a package.
-    assert.equal($$('svg.lucide-shopping-cart, svg.lucide-shopping-bag').length, 0);
-  }
+/** What the band's Trade Desk buttons open, in order. */
+async function deskOpens(selector) {
   const opened = [];
   const onOpen = e => opened.push(e.detail);
   window.addEventListener(OPEN_TRADE_DESK, onOpen);
-  await act(() => $$('section[aria-labelledby="cta-title"] button')[0].click());
+  for (const button of $$(`${selector} button`)) await act(() => button.click());
   window.removeEventListener(OPEN_TRADE_DESK, onOpen);
-  assert.deepEqual(opened, [{ source: 'ecosystem' }]);
+  return opened;
+}
+const BAND = 'section[aria-labelledby="cta-title"]';
+
+test('/ecosystem: three lines, the supply chain that connects them, the program, the corridor matrix, one action per need', async () => {
+  for (const [lang, names] of [['en', ['Agricultural Trade', 'Sourcing & International Trade', 'Logistics Services']], ['vi', ['Thương mại nông sản', 'Tìm nguồn & Thương mại quốc tế', 'Dịch vụ logistics']]]) {
+    await render(lang, '/ecosystem', h(EcosystemView, { lang }));
+    assert.equal($$('h1').length, 1, lang);
+    assert.deepEqual($$('#business-lines h3').map(e => e.textContent), names);
+    for (const id of ['agri-trade', 'sourcing-trade', 'logistics', 'commerce-cargo', 'supply-chain']) assert.ok(hrefs().includes(localizePath(linePath(id), lang)), `${lang} ${id}`);
+    assert.ok(hrefs().includes(localizePath('/about/strategic-projects', lang)), lang);
+    assert.ok(hrefs().includes(localizePath('/corridors/us-vietnam', lang)), lang);
+    // The supply chain: five steps, each by who performs it.
+    assert.equal($$('#supply-chain ol li').length, 5);
+    // The program is in development.
+    assert.ok(container.querySelector('#program [data-status="proposed"]'), lang);
+    // Corridors × lines: 3 × 3 cells, 7 of them a line working on the corridor; the proposed corridor marked.
+    assert.equal($$('#corridors tbody td').length, 9);
+    assert.equal($$('#corridors tbody td svg.lucide-check').length, 7);
+    assert.deepEqual($$('#corridors tbody th').map(th => Boolean(th.querySelector('[data-status="proposed"]'))), [true, false, false]);
+    assert.equal($$('svg.lucide-shopping-cart, svg.lucide-shopping-bag').length, 0);
+  }
+  // One action per need: the catalogue, a sourcing request (the desk's sourcing mode), a logistics inquiry.
+  assert.deepEqual(await deskOpens(BAND), [{ source: 'ecosystem_agri' }, { source: 'ecosystem_sourcing', mode: 'sourcing' }]);
+  assert.equal(container.querySelector(`${BAND} a`).getAttribute('href'), '/vi/contact?service=logistics');
 });
 
-test('a business line: what HMV does, what the HMV ecosystem operates, what independent partners do; modes, corridors, action', async () => {
-  await render('en', '/ecosystem/supply-chain', h(BusinessLineView, { lang: 'en', id: 'supply-chain' }));
-  const group = key => container.querySelector(`[data-delivery="${key}"]`);
-  assert.deepEqual($$('[data-delivery]').map(e => e.dataset.delivery), ['hmv', 'ecosystem', 'partner']);
-  assert.match(group('hmv').querySelector('h3').textContent, /^By HMV$/);
-  assert.match(group('ecosystem').querySelector('h3').textContent, /^Operated within the HMV ecosystem$/);
-  assert.match(group('partner').querySelector('h3').textContent, /^With independent partners$/);
-  // Consolidation, warehousing and road transport are the ecosystem's; carriers and destination agents are partners.
-  assert.match(group('ecosystem').textContent, /Vietnam–Cambodia consolidation.*HMV arranges road-based LTL consolidation/s);
-  assert.doesNotMatch(group('ecosystem').textContent, /CFS/);
-  assert.match(group('ecosystem').textContent, /Warehousing & road transport/);
-  assert.match(group('partner').textContent, /Sea & air freight.*Destination agents/s);
-  assert.doesNotMatch(group('hmv').textContent, /consolidation|Warehousing/);
-  // Wherever the ecosystem's work is shown: more than one legal entity can take part, three roles told apart.
-  assert.match(container.querySelector('[data-legal-note]').textContent, /more than one legal entity.*contracting party, the invoicing party and the operating service provider/s);
-  // The page publishes no ownership structure and no "trade house" position.
-  assert.doesNotMatch(container.textContent, /same owner|chủ sở hữu|trade house/i);
-  assert.deepEqual($$('#service-modes dt').map(e => e.textContent), ['CFS–CFS', 'Port-to-port', 'Warehouse-to-warehouse', 'Door-to-door']);
-  // The program, the corridors it works on, and a logistics inquiry rather than the (agricultural) Trade Desk.
-  assert.ok(hrefs().includes('/ecosystem/supply-chain/commerce-cargo'));
-  // The page's logistics inquiry is not Commerce Cargo's intake: the program card says so.
-  assert.match(container.querySelector('[data-intake-note]').textContent, /^Not taken through the logistics inquiry/);
-  assert.deepEqual($$('#corridors a').map(a => a.getAttribute('href')), ['/corridors/vietnam-cambodia-global', '/corridors/vietnam-cambodia']);
-  assert.equal(container.querySelector('section[aria-labelledby="cta-title"] a').getAttribute('href'), '/contact?service=logistics');
-  assert.equal(container.querySelector('section[aria-labelledby="cta-title"] button'), null);
+test('Agricultural Trade: by who performs it, U.S. sourcing in development, the catalogue on the Trade Desk', async () => {
+  await render('en', '/ecosystem/agri-trade', h(BusinessLineView, { lang: 'en', id: 'agri-trade' }));
+  assert.equal(container.querySelector('h1').textContent, 'Agricultural Trade');
+  assert.deepEqual(await deskOpens(BAND), [{ source: 'line_agri-trade' }]);
 
   await render('vi', '/ecosystem/agri-trade', h(BusinessLineView, { lang: 'vi', id: 'agri-trade' }));
-  assert.equal(container.querySelector('h1').textContent, 'HMV Agri Trade');
+  assert.equal(container.querySelector('h1').textContent, 'Thương mại nông sản');
   assert.ok(container.querySelector('[data-delivery="partner"]').textContent.includes('Cùng đối tác độc lập'));
   // No ecosystem step on this line: no legal-entity note, no service modes. U.S. sourcing is in development, and the page
   // says, in its lead and its item, that no U.S. request is taken through the website.
@@ -86,31 +82,86 @@ test('a business line: what HMV does, what the HMV ecosystem operates, what inde
   assert.equal(us.textContent, 'Đang phát triển');
   assert.match(us.parentElement.textContent, /^Nguồn nông sản Hoa Kỳ cho Việt Nam.*Nhóm hàng đang nghiên cứu:.*HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/s);
   assert.match(container.querySelector('h1 + p').textContent, /HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/);
-  assert.doesNotMatch(container.textContent, /xem xét theo từng yêu cầu/);
-  // The button names the supply the Trade Desk takes, beside the line's summary (U.S. sourcing in development).
-  const band = container.querySelector('section[aria-labelledby="cta-title"]');
+  const band = container.querySelector(BAND);
   assert.equal(band.querySelector('button').textContent, 'Gửi yêu cầu nguồn nông sản Việt Nam & Campuchia');
   assert.match(band.querySelector('p').textContent, /nguồn nông sản Hoa Kỳ cho nhà sản xuất tại Việt Nam đang trong giai đoạn phát triển/);
-  assert.ok(!hrefs().includes('/vi/ecosystem/supply-chain/commerce-cargo'));
-  assert.ok(container.querySelector('section[aria-labelledby="cta-title"] button'));
 });
 
-test('Commerce Cargo: for fulfillment companies, partner-level data, no intake form (it leads back to HMV Supply Chain)', async () => {
-  await render('vi', '/ecosystem/supply-chain/commerce-cargo', h(CommerceCargoView, { lang: 'vi' }));
+test('Logistics Services (/logistics): who does what, the four service modes, the cargo program; a logistics inquiry', async () => {
+  await render('en', '/logistics', h(LogisticsView, { lang: 'en' }));
+  const group = key => container.querySelector(`#who-does-what [data-delivery="${key}"]`);
+  assert.deepEqual($$('#who-does-what [data-delivery]').map(e => e.dataset.delivery), ['hmv', 'ecosystem', 'partner']);
+  assert.match(group('hmv').querySelector('h3').textContent, /^By HMV$/);
+  assert.match(group('ecosystem').querySelector('h3').textContent, /^Through the HMV ecosystem$/);
+  assert.match(group('partner').querySelector('h3').textContent, /^With independent partners$/);
+  assert.match(group('ecosystem').textContent, /Vietnam–Cambodia consolidation.*HMV arranges road-based LTL consolidation/s);
+  assert.doesNotMatch(group('ecosystem').textContent, /CFS/);
+  assert.match(group('partner').textContent, /Sea & air freight.*Destination agents/s);
+  assert.doesNotMatch(group('hmv').textContent, /consolidation|Warehousing/);
+  assert.match(container.querySelector('[data-legal-note]').textContent, /more than one legal entity.*contracting party, the invoicing party and the operating service provider/s);
+  assert.deepEqual($$('#service-modes dt').map(e => e.textContent), ['CFS–CFS', 'Port-to-port', 'Warehouse-to-warehouse', 'Door-to-door']);
+  // The program card: in development, and its intake is not the logistics inquiry.
+  assert.ok(hrefs().includes('/logistics/commerce-cargo'));
+  assert.match(container.querySelector('[data-intake-note]').textContent, /^Not taken through the logistics inquiry/);
+  assert.ok(hrefs().includes('/contact?service=logistics'));
+  assert.doesNotMatch(container.textContent, /same owner|chủ sở hữu|trade house|operated within the HMV ecosystem/i);
+});
+
+test('Sourcing & International Trade (/trade-solutions): who does what, and a sourcing request on the Trade Desk', async () => {
+  await render('en', '/trade-solutions', h(TradeSolutionsView, { lang: 'en' }));
+  assert.deepEqual($$('#who-does-what [data-delivery]').map(e => e.dataset.delivery), ['hmv', 'ecosystem', 'partner']);
+  assert.match(container.querySelector('#who-does-what [data-delivery="hmv"]').textContent, /Sourcing on request.*in HMV’s catalogue or outside it/s);
+  assert.match(container.querySelector('#who-does-what [data-delivery="partner"]').textContent, /Suppliers & inspection/);
+  assert.match(container.querySelector('#who-does-what').textContent, /Nothing is confirmed until HMV makes one/);
+  // Every button that invites a sourcing request opens the desk's sourcing mode, never the catalogue-only path.
+  const opened = await deskOpens('main, section');
+  assert.ok(opened.length >= 2);
+  for (const detail of opened.filter(d => /sourcing/.test(d.source))) assert.equal(detail.mode, 'sourcing', detail.source);
+  assert.deepEqual(opened.find(d => d.source === 'trade_solutions_hero'), { source: 'trade_solutions_hero', mode: 'sourcing' });
+});
+
+test('the cargo program: for fulfillment companies, in development, partner-level data, no intake form', async () => {
+  await render('vi', '/logistics/commerce-cargo', h(CommerceCargoView, { lang: 'vi' }));
   assert.match(container.querySelector('h1').textContent, /doanh nghiệp fulfillment/);
-  // Still proposed: the ecosystem's logistics capability does not make the program a commercial operation.
   assert.equal(container.querySelector('section[aria-labelledby="page-title"] [data-status="proposed"]').textContent, 'Đang phát triển');
   assert.match(container.querySelector('#scope').textContent, /chưa đi vào khai thác thương mại/);
   assert.match(container.querySelector('#audience').textContent, /HMV không nhận seller trực tiếp/);
   assert.match(container.querySelector('#assessment').textContent, /không lưu danh sách seller/);
-  assert.equal(container.querySelector('section[aria-labelledby="cta-title"] a').getAttribute('href'), '/vi/ecosystem/supply-chain');
+  assert.equal(container.querySelector(`${BAND} a`).getAttribute('href'), '/vi/logistics');
   assert.ok(!hrefs().some(href => href.includes('/contact')), 'no inquiry form is reached from the program page');
   assert.equal(container.querySelectorAll('form, button').length, 0);
 });
 
+test('the integrated supply chain: a capability across the lines, each step by who performs it, no claim beyond the evidence', async () => {
+  for (const [lang, unsupported] of [
+    ['en', /guarantee|100%|24\/7|24–35|days|Autonomous|full control|certified|Net Zero|wind|turbine|years|fleet|warehouses? of HMV|end-to-end/i],
+    ['vi', /đảm bảo|bảo chứng|tuyệt đối|100%|24\/7|24–35|ngày|chứng nhận|Net Zero|điện gió|tuabin|năm kinh nghiệm|đội xe|khép kín|toàn diện/i],
+  ]) {
+    await render(lang, '/supply-chain', h(SupplyChainView, { lang }));
+    assert.equal($$('h1').length, 1, lang);
+    assert.deepEqual($$('#steps li').map(li => li.dataset.delivery), ['hmv', 'hmv', 'hmv', 'ecosystem', 'hmv'], lang);
+    assert.ok(container.querySelector('[data-legal-note]'), lang);
+    // It leads to the three lines' pages, never presents itself as a line or a service.
+    for (const id of ['agri-trade', 'sourcing-trade', 'logistics']) assert.ok(hrefs().includes(localizePath(linePath(id), lang)), `${lang} ${id}`);
+    assert.doesNotMatch(container.querySelector('#steps').textContent, unsupported, lang);
+    assert.doesNotMatch(container.querySelector('section[aria-labelledby="page-title"]').textContent, unsupported, lang);
+  }
+  assert.deepEqual(await deskOpens(BAND), [{ source: 'supply_chain_agri' }, { source: 'supply_chain_sourcing', mode: 'sourcing' }]);
+});
+
+test('strategic projects: exploratory, within the company profile’s scope, no service, no intake', async () => {
+  await render('en', '/about/strategic-projects', h(StrategicProjectsView, { lang: 'en' }));
+  assert.equal(container.querySelector('[data-status="proposed"]').textContent, 'Exploratory');
+  assert.match(container.textContent, /advice on project opportunities and connections between investors and project developers/i);
+  assert.match(container.textContent, /not one of HMV Global’s business lines/);
+  assert.doesNotMatch(container.textContent, /Net Zero|turbine (supply|components)|towers, blades|nacelles|we coordinate/i);
+  assert.equal(container.querySelectorAll('form, button').length, 0);
+  assert.deepEqual(hrefs().filter(href => href !== null), ['/ecosystem']);
+});
+
 test('titles and descriptions: each page its own, descriptions within 160 characters', () => {
   for (const lang of ['en', 'vi']) {
-    const metas = [ecosystemMeta(lang), ...[...LINE_IDS, 'commerce-cargo'].map(id => lineMeta(lang, id))];
+    const metas = [ecosystemMeta(lang), lineMeta(lang, 'agri-trade'), lineMeta(lang, 'commerce-cargo'), supplyChainMeta(lang), tradeSolutionsMeta(lang), strategicProjectsMeta(lang)];
     assert.equal(new Set(metas.map(m => m.title)).size, metas.length);
     for (const { title, description } of metas) {
       assert.ok(title && description.length <= 160, `${lang} ${title}: ${description.length}`);

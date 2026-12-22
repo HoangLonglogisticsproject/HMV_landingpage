@@ -5,10 +5,10 @@ import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { PageCta } from '@/features/trade-desk/PageCta';
 import { cn } from '@/lib/utils';
 
-// /ecosystem/supply-chain/commerce-cargo: the cargo program for fulfillment companies, HMV's only customers in it. Who it
-// is for (sellers stay the partner's), the cargo conversion assessment on aggregated volumes, the partner-level data rule,
-// the scope, then HMV Supply Chain: no intake form here (the general logistics form takes free text), the program's own
-// assessment on aggregated volumes comes with the Trade Desk flows.
+// /logistics/commerce-cargo: the cargo program for fulfillment companies, in development under Logistics Services; HMV's
+// only customers in it are fulfillment companies. Who it is for (sellers stay the partner's), the cargo conversion
+// assessment on aggregated volumes, the partner-level data rule, the scope, then Logistics Services: no intake form here
+// (the general logistics form takes free text); the program's own assessment, on aggregated volumes, comes when it launches.
 export function CommerceCargoView({ lang }) {
   const c = ecosystem(lang);
   const { labels, commerceCargo: cargo } = c;

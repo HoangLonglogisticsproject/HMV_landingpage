@@ -29,15 +29,11 @@ function idRoute(lang: Lang, key: string, ids: string[], path: (id: string) => s
   };
 }
 
-export const lineRoute = (lang: Lang) => idRoute(lang, 'line', LINE_IDS, linePath, lineMeta, BusinessLineView);
+export const lineRoute = (lang: Lang) => idRoute(lang, 'line', LINE_IDS, id => linePath(id), lineMeta, BusinessLineView);
 export const corridorRoute = (lang: Lang) => idRoute(lang, 'corridor', CORRIDOR_IDS, corridorPath, corridorMeta, CorridorView);
 
-/** Commerce Cargo, a program of HMV Supply Chain: under that line only; any other line is the 404. */
+/** The cargo program for fulfillment companies (in development), a page of Logistics Services: /logistics/commerce-cargo. */
 export const commerceCargoRoute = (lang: Lang) => ({
-  generateStaticParams: () => [{ line: 'supply-chain' }],
   metadata: pageMetadata({ lang, path: linePath('commerce-cargo'), ...lineMeta(lang, 'commerce-cargo') }),
-  Page: async ({ params }: Props) => {
-    if ((await params).line !== 'supply-chain') notFound();
-    return <CommerceCargoView lang={lang} />;
-  },
+  Page: () => <CommerceCargoView lang={lang} />,
 });

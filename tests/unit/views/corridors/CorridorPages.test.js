@@ -52,7 +52,7 @@ test('C1, in development: no action that could not be completed, its notice inst
   assert.match(container.querySelector('#goods').textContent, /Chưa có nguồn cung Hoa Kỳ được xác lập/);
   // The goods are product groups under study: nothing "moves on this corridor" yet.
   assert.equal(container.querySelector('#goods h2').textContent, 'Nhóm hàng đang nghiên cứu');
-  assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/ecosystem/trade-services']);
+  assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/trade-solutions']);
 });
 
 test('C2, a trade corridor of catalog products, opens the Trade Desk with its code as the source', async () => {
@@ -71,7 +71,7 @@ test('Vietnam–Cambodia: the route assessment form is its action, and only the 
   assert.equal(cta().querySelector('a').getAttribute('href'), '/vi/logistics/vietnam-cambodia-consolidation#route-assessment');
   assert.match(container.textContent, /Mộc Bài \(Tây Ninh\) – Bavet/);
   // Road LTL operated within the HMV ecosystem, never presented as CFS–CFS; not in development.
-  assert.match(container.querySelector('h1 + p').textContent, /^Ghép hàng lẻ bằng đường bộ \(LTL\) giữa Việt Nam và Campuchia cho lô hàng B2B chưa đủ một xe riêng, do hệ sinh thái HMV tổ chức\.$/);
+  assert.match(container.querySelector('h1 + p').textContent, /^Ghép hàng lẻ bằng đường bộ \(LTL\) giữa Việt Nam và Campuchia cho lô hàng B2B chưa đủ một xe riêng, bố trí theo từng lô hàng\.$/);
   assert.doesNotMatch(container.textContent, /CFS/);
   assert.equal(container.querySelector('[data-status]'), null);
   // The other gates are a claim of the claim registry until verified.

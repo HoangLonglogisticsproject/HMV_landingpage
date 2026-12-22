@@ -7,9 +7,9 @@ import { PageCta } from '@/features/trade-desk/PageCta';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-// /ecosystem/<line>: what the line covers, by who performs it (HMV, the HMV ecosystem, independent partners), the Commerce
-// Cargo program under HMV Supply Chain, its service modes, the corridors it works on, the pages that go deeper, and its
-// call to action.
+// /ecosystem/<line> (Agricultural Trade): what the line covers, by who performs it (HMV, the HMV ecosystem, independent
+// partners), a program or service modes when the line has them, the corridors it works on, the pages that go deeper, and
+// its call to action.
 export function BusinessLineView({ lang, id }) {
   const c = ecosystem(lang);
   const { labels, commerceCargo: cargo } = c;

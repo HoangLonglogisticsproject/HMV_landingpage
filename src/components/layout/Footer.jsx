@@ -13,17 +13,18 @@ const mapSrc =
 export function Footer({ lang }) {
   const t = copy[lang];
   const { legalName, taxId, operatingOffice, registeredAddress, managementContact } = companyFacts;
+  // The business lines (data/ecosystem/architecture.js) and the capability that connects them, then the company pages.
+  const vi = lang === 'vi';
   const links = [
-    ['ecosystem', lang === 'vi' ? 'Hệ sinh thái HMV' : 'HMV Ecosystem'],
-    ['corridors', lang === 'vi' ? 'Thị trường' : 'Markets'],
-    ['logistics', 'Logistics'],
-    [
-      'packaging-logistics',
-      lang === 'vi' ? 'Đóng gói & Vận chuyển' : 'Packaging & Freight',
-    ],
-    ['supply-chain', t.supply],
-    ['trade-solutions', lang === 'vi' ? 'Sản phẩm' : 'Products'],
+    ['ecosystem', vi ? 'Hệ sinh thái HMV' : 'HMV Ecosystem'],
+    ['ecosystem/agri-trade', vi ? 'Thương mại nông sản' : 'Agricultural Trade'],
+    ['trade-solutions', vi ? 'Tìm nguồn & Thương mại quốc tế' : 'Sourcing & International Trade'],
+    ['logistics', vi ? 'Dịch vụ logistics' : 'Logistics Services'],
+    ['packaging-logistics', vi ? 'Đóng gói & Vận chuyển' : 'Packaging & Freight'],
+    ['supply-chain', vi ? 'Chuỗi cung ứng tích hợp' : 'Integrated Supply Chain'],
+    ['corridors', vi ? 'Thị trường' : 'Markets'],
     ['about', t.about],
+    ['about/strategic-projects', vi ? 'Dự án chiến lược' : 'Strategic Projects'],
     ['activities', t.activities],
     ['insights', insightsName[lang]],
     ['regulations', regulationCopy[lang].nav],

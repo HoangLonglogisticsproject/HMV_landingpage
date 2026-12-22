@@ -7,11 +7,12 @@ import { hasOwn, own } from '../lib/own.js';
 export const LOCALES = ['en', 'vi'];
 
 // Every page's English key path. Products and articles add one key path per item (/products/<id>, /blog/<slug>).
-// The brand architecture: the ecosystem (three business lines, Commerce Cargo under HMV Supply Chain) and the three trade
-// corridors (data/ecosystem/architecture.js, whose ids these paths spell).
+// The business architecture (data/ecosystem/architecture.js, whose ids these paths spell): the overview, the Agricultural
+// Trade line (Sourcing & International Trade is /trade-solutions, Logistics Services /logistics, the integrated supply chain
+// /supply-chain), the cargo program under Logistics Services, the strategic projects, and the three trade corridors.
 export const PAGES = ['/', '/about', '/supply-chain', '/trade-solutions', '/activities', '/contact', '/insights',
   '/regulations', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/packaging-logistics', '/privacy',
-  '/ecosystem', '/ecosystem/agri-trade', '/ecosystem/trade-services', '/ecosystem/supply-chain', '/ecosystem/supply-chain/commerce-cargo',
+  '/ecosystem', '/ecosystem/agri-trade', '/logistics/commerce-cargo', '/about/strategic-projects',
   '/corridors', '/corridors/us-vietnam', '/corridors/vietnam-cambodia-global', '/corridors/vietnam-cambodia'];
 
 // English product id (unchanged URLs) → Vietnamese slug, transliterated from the names in data/hmv.js.
@@ -71,7 +72,8 @@ export const SCOPED_CONTENT_PAGES = [
 const CONTENT_PAGE = new Set(SCOPED_CONTENT_PAGES.map(page => page.path));
 
 // Collection URLs without a page of their own, keyed by English path.
-export const INDEX_ALIASES = { '/products': '/trade-solutions', '/blog': '/insights' };
+// /products: the product catalogue is the Agricultural Trade line's page (/trade-solutions is Sourcing & International Trade).
+export const INDEX_ALIASES = { '/products': '/ecosystem/agri-trade', '/blog': '/insights' };
 
 export const localeOf = pathname => (pathname === '/vi' || pathname.startsWith('/vi/') ? 'vi' : 'en');
 

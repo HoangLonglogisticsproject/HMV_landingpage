@@ -46,9 +46,9 @@ test('browser back and forward keep the page identity', async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('a hash deep link reaches its section: /supply-chain#commodities', async ({ page }) => {
-  await page.goto('/supply-chain#commodities');
-  const section = page.locator('#commodities');
+test('a hash deep link reaches its section: /supply-chain#steps', async ({ page }) => {
+  await page.goto('/supply-chain#steps');
+  const section = page.locator('#steps');
   await expect(section).toBeAttached();
   await expect(page.locator('h1').first()).toBeAttached();
   // The browser scrolls to the anchor on load: its section is in or near the first viewport after the jump.
