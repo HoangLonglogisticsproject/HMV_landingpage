@@ -79,9 +79,14 @@ test('a business line: what HMV does, what the HMV ecosystem operates, what inde
   await render('vi', '/ecosystem/agri-trade', h(BusinessLineView, { lang: 'vi', id: 'agri-trade' }));
   assert.equal(container.querySelector('h1').textContent, 'HMV Agri Trade');
   assert.ok(container.querySelector('[data-delivery="partner"]').textContent.includes('Cùng đối tác độc lập'));
-  // No ecosystem step on this line: no legal-entity note, no service modes. The U.S. requests are in development.
+  // No ecosystem step on this line: no legal-entity note, no service modes. U.S. sourcing is in development, and the page
+  // says, in its lead and its item, that no U.S. request is taken through the website.
   assert.equal(container.querySelector('[data-legal-note], #service-modes'), null);
-  assert.equal(container.querySelector('[data-delivery="hmv"] [data-status="proposed"]').textContent, 'Đang phát triển');
+  const us = container.querySelector('[data-delivery="hmv"] [data-status="proposed"]');
+  assert.equal(us.textContent, 'Đang phát triển');
+  assert.match(us.parentElement.textContent, /^Nguồn nông sản Hoa Kỳ cho Việt Nam.*Nhóm hàng đang nghiên cứu:.*HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/s);
+  assert.match(container.querySelector('h1 + p').textContent, /HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/);
+  assert.doesNotMatch(container.textContent, /xem xét theo từng yêu cầu/);
   assert.ok(!hrefs().includes('/vi/ecosystem/supply-chain/commerce-cargo'));
   assert.ok(container.querySelector('section[aria-labelledby="cta-title"] button'));
 });

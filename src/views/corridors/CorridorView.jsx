@@ -21,7 +21,7 @@ export function CorridorView({ lang, id }) {
         {corridor.status && <StatusBadge>{labels.proposed}</StatusBadge>}
       </PageHero>
 
-      <Section id="goods" title={labels.goods}>
+      <Section id="goods" title={corridor.goodsTitle ?? labels.goods}>
         <div className="grid gap-4 lg:grid-cols-2">
           <ul className={cn(CARD, 'flex flex-col gap-2 p-5 text-sm leading-relaxed text-ink sm:p-6')}>
             {corridor.goods.map(good => (

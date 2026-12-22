@@ -109,6 +109,18 @@ test('C1 (U.S. → Vietnam), in development: no call to action that could not be
   await expect(card.locator('[data-status="proposed"]')).toBeVisible();
   await expect(card.locator('a')).toHaveCount(1);
   await expect(card.locator('a')).toHaveAttribute('href', '/corridors/us-vietnam');
+
+  // HMV Agri Trade says the same: U.S. sourcing in development, no U.S. request taken through the website.
+  for (const [path, notTaken, old] of [
+    ['/ecosystem/agri-trade', 'HMV does not yet take U.S. sourcing requests through this website', /reviewed request by request|reviewed case by case/],
+    ['/vi/ecosystem/agri-trade', 'HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này', /xem xét theo từng yêu cầu|xem xét theo từng trường hợp/],
+  ]) {
+    await page.goto(path);
+    const us = page.locator('[data-delivery="hmv"] li').filter({ has: page.locator('[data-status="proposed"]') });
+    await expect(us).toContainText(notTaken);
+    await expect(page.locator('h1 + p')).toContainText(notTaken);
+    await expect(page.locator('main')).not.toContainText(old);
+  }
 });
 
 test('no horizontal overflow on the pages, from a 320 px phone to the desktop', async ({ page }) => {

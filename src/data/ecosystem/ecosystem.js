@@ -26,12 +26,12 @@ const LINES = [
   {
     id: 'agri-trade',
     summary: t(
-      'Agricultural products from Vietnam and Cambodia for international buyers, and U.S. agricultural requests for manufacturers in Vietnam.',
-      'Nông sản Việt Nam và Campuchia cho người mua quốc tế, và các yêu cầu nông sản Hoa Kỳ cho nhà sản xuất tại Việt Nam.',
+      'Agricultural products from Vietnam and Cambodia for international buyers; U.S. agricultural sourcing for manufacturers in Vietnam is in development.',
+      'Nông sản Việt Nam và Campuchia cho người mua quốc tế; nguồn nông sản Hoa Kỳ cho nhà sản xuất tại Việt Nam đang trong giai đoạn phát triển.',
     ),
     lead: t(
-      'B2B trade of agricultural products, sourced against the buyer’s specification: Vietnamese and Cambodian produce for importers and distributors abroad, and U.S. food-grade ingredients for food manufacturers in Vietnam, reviewed request by request.',
-      'Giao thương B2B nông sản, tìm nguồn theo quy cách của người mua: nông sản Việt Nam và Campuchia cho nhà nhập khẩu, nhà phân phối nước ngoài, và nguyên liệu thực phẩm Hoa Kỳ cho nhà máy thực phẩm tại Việt Nam, xem xét theo từng yêu cầu.',
+      'B2B trade of agricultural products, sourced against the buyer’s specification: Vietnamese and Cambodian produce for importers and distributors abroad. U.S. food-grade ingredients for food manufacturers in Vietnam are a line in development: HMV does not yet take U.S. sourcing requests through this website.',
+      'Giao thương B2B nông sản, tìm nguồn theo quy cách của người mua: nông sản Việt Nam và Campuchia cho nhà nhập khẩu, nhà phân phối nước ngoài. Nguyên liệu thực phẩm Hoa Kỳ cho nhà máy thực phẩm tại Việt Nam là hướng đang phát triển: HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này.',
     ),
     scope: [
       item('hmv', t('Vietnam & Cambodia agricultural sourcing', 'Tìm nguồn nông sản Việt Nam & Campuchia'), t(
@@ -42,9 +42,9 @@ const LINES = [
         'Grades, testing and lot documents are agreed for each inquiry and tied to the actual product and lot.',
         'Phân hạng, kiểm nghiệm và hồ sơ lô hàng được thống nhất theo từng yêu cầu, gắn với sản phẩm và lô hàng thực tế.',
       )),
-      item('hmv', t('U.S. agricultural requests for Vietnam', 'Yêu cầu nông sản Hoa Kỳ cho Việt Nam'), t(
-        'Non-GMO food-grade soybeans and corn, nuts and dried fruit for food manufacturers in Vietnam. No U.S. supply source is established yet: each request is reviewed case by case, with HS code and document checks before any quotation.',
-        'Đậu nành, ngô Non-GMO food-grade, hạt và trái cây sấy cho nhà máy thực phẩm tại Việt Nam. Chưa có nguồn cung Hoa Kỳ được xác lập: mỗi yêu cầu được xem xét theo từng trường hợp, kiểm tra mã HS và chứng từ trước khi báo giá.',
+      item('hmv', t('U.S. agricultural sourcing for Vietnam', 'Nguồn nông sản Hoa Kỳ cho Việt Nam'), t(
+        'Product groups under study: Non-GMO food-grade soybeans and corn, nuts and dried fruit for food manufacturers in Vietnam. No U.S. supply source is established, and HMV does not yet take U.S. sourcing requests through this website. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed.',
+        'Nhóm hàng đang nghiên cứu: đậu nành, ngô Non-GMO food-grade, hạt và trái cây sấy cho nhà máy thực phẩm tại Việt Nam. Chưa có nguồn cung Hoa Kỳ được xác lập, và HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này. Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch.',
       ), 'proposed'),
       item('partner', t('Processing and export packing', 'Sơ chế và đóng gói xuất khẩu'), t(
         'Sorting, processing and packing at independent processing facilities, confirmed for each proposal.',
@@ -235,9 +235,11 @@ const CORRIDORS = [
     // Proposed: no U.S. supply source is established, and the import rules stay to be validated per HS code.
     status: 'proposed',
     summary: t(
-      'Non-GMO food-grade soybeans and corn, nuts, dried fruit and food ingredients for manufacturers in Vietnam.',
-      'Đậu nành, ngô Non-GMO food-grade, hạt dinh dưỡng, trái cây sấy và nguyên liệu thực phẩm cho nhà sản xuất tại Việt Nam.',
+      'Product groups under study for manufacturers in Vietnam: Non-GMO food-grade soybeans and corn, nuts, dried fruit and food ingredients.',
+      'Nhóm hàng đang nghiên cứu cho nhà sản xuất tại Việt Nam: đậu nành, ngô Non-GMO food-grade, hạt dinh dưỡng, trái cây sấy và nguyên liệu thực phẩm.',
     ),
+    // Not "what moves on this corridor": nothing moves yet.
+    goodsTitle: t('Product groups under study', 'Nhóm hàng đang nghiên cứu'),
     goods: [
       t('Non-GMO food-grade soybeans and corn', 'Đậu nành và ngô Non-GMO food-grade'),
       t('Nuts and dried fruit', 'Hạt dinh dưỡng và trái cây sấy'),
@@ -245,12 +247,12 @@ const CORRIDORS = [
       t('Selected animal feed ingredients', 'Nguyên liệu thức ăn chăn nuôi chọn lọc'),
     ],
     audience: [
-      { label: t('Buyers', 'Người mua'), text: t('Food factories and F&B businesses in Vietnam', 'Nhà máy thực phẩm và doanh nghiệp F&B tại Việt Nam') },
+      { label: t('Buyers targeted', 'Người mua hướng tới'), text: t('Food factories and F&B businesses in Vietnam', 'Nhà máy thực phẩm và doanh nghiệp F&B tại Việt Nam') },
       { label: t('Suppliers sought', 'Nhà cung cấp hướng tới'), text: t('U.S. cooperatives and suppliers of Non-GMO and identity-preserved grain', 'Hợp tác xã và nhà cung cấp ngũ cốc Non-GMO, IP tại Hoa Kỳ') },
     ],
     note: t(
-      'A corridor in development: no U.S. supply source is established yet. Duties, licences, GMO rules and quarantine are checked for the product’s HS code when it is quoted; this page states no tariff rate.',
-      'Hành lang đang phát triển: chưa có nguồn cung Hoa Kỳ được xác lập. Thuế, giấy phép, quy định GMO và kiểm dịch được kiểm tra theo mã HS của sản phẩm khi báo giá; trang này không nêu mức thuế nào.',
+      'No U.S. supply source is established yet. Duties, licences, GMO rules and quarantine depend on each product’s HS code and must be verified before any transaction; this page states no tariff rate.',
+      'Chưa có nguồn cung Hoa Kỳ được xác lập. Thuế, giấy phép, quy định GMO và kiểm dịch phụ thuộc mã HS của từng sản phẩm và cần được xác minh trước mọi giao dịch; trang này không nêu mức thuế nào.',
     ),
     related: [],
     // No call to action: no intake on the site takes a product outside the catalog (the Trade Desk and the Quick RFQ

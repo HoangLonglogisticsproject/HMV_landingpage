@@ -49,7 +49,9 @@ test('C1, in development: no action that could not be completed, its notice inst
       ? /HMV does not yet take U\.S\. sourcing requests through this website\. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed\./
       : /HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này\. Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch\./);
   }
-  assert.match(container.querySelector('#goods').textContent, /chưa có nguồn cung Hoa Kỳ được xác lập/);
+  assert.match(container.querySelector('#goods').textContent, /Chưa có nguồn cung Hoa Kỳ được xác lập/);
+  // The goods are product groups under study: nothing "moves on this corridor" yet.
+  assert.equal(container.querySelector('#goods h2').textContent, 'Nhóm hàng đang nghiên cứu');
   assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/ecosystem/trade-services']);
 });
 

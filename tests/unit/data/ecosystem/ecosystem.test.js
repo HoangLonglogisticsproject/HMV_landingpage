@@ -79,7 +79,7 @@ test('the pages state no figure, no unsupported claim, no partner or customer na
 // legal entity) or an independent partner. A regression lock: a change of classification is a reviewed change of this table.
 const CLASSIFICATION = {
   'agri-trade': {
-    hmv: ['Vietnam & Cambodia agricultural sourcing', 'Specifications agreed with the buyer', 'U.S. agricultural requests for Vietnam'],
+    hmv: ['Vietnam & Cambodia agricultural sourcing', 'Specifications agreed with the buyer', 'U.S. agricultural sourcing for Vietnam'],
     partner: ['Processing and export packing'],
   },
   'trade-services': {
@@ -195,12 +195,12 @@ test('what is in development is shown as such, never as established: the U.S. co
     const c = ecosystem(lang);
     const scope = [...c.lines, c.commerceCargo].flatMap(p => p.scope);
     const proposed = [...c.corridors.filter(x => x.status).map(x => x.id), ...(c.commerceCargo.status ? ['commerce-cargo'] : []), ...scope.filter(s => s.status).map(s => s.title)];
-    assert.deepEqual(proposed, ['us-vietnam', 'commerce-cargo', lang === 'en' ? 'U.S. agricultural requests for Vietnam' : 'Yêu cầu nông sản Hoa Kỳ cho Việt Nam'], lang);
+    assert.deepEqual(proposed, ['us-vietnam', 'commerce-cargo', lang === 'en' ? 'U.S. agricultural sourcing for Vietnam' : 'Nguồn nông sản Hoa Kỳ cho Việt Nam'], lang);
     assert.ok([c.corridors[0], c.commerceCargo, ...scope.filter(s => s.status)].every(x => x.status === 'proposed'));
   }
   const c = ecosystem('en');
-  assert.match(c.corridors[0].note, /no U\.S\. supply source is established yet/);
-  assert.match(c.lines[0].scope.find(s => s.status).text, /No U\.S\. supply source is established yet/);
+  assert.match(c.corridors[0].note, /^No U\.S\. supply source is established yet\./);
+  assert.match(c.lines[0].scope.find(s => s.status).text, /No U\.S\. supply source is established/);
   assert.match(c.commerceCargo.note, /not yet in commercial operation/);
   assert.match(ecosystem('vi').commerceCargo.note, /chưa đi vào khai thác thương mại/);
 });
@@ -224,6 +224,42 @@ test('the Trade Desk (the agricultural path) is the action of the trade pages on
   assert.deepEqual(desk(c.corridors), ['vietnam-cambodia-global']);
   assert.equal(c.lines.find(l => l.id === 'supply-chain').cta.to, '/contact?service=logistics');
   assert.equal(c.corridors.find(l => l.id === 'vietnam-cambodia').cta.to, '/logistics/vietnam-cambodia-consolidation#route-assessment');
+});
+
+// The two sentences of C1's notice: what stands for U.S. sourcing, wherever it is mentioned.
+const US_NOT_TAKEN = {
+  en: 'HMV does not yet take U.S. sourcing requests through this website',
+  vi: 'HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này',
+};
+const US_VERIFY = {
+  en: 'Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed',
+  vi: 'Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch',
+};
+
+test('U.S. sourcing is a line in development everywhere: never taken, reviewed or quoted, and said the same way as on C1', () => {
+  for (const lang of LANGS) {
+    const c = ecosystem(lang);
+    const agri = c.lines.find(l => l.id === 'agri-trade');
+    const us = agri.scope.find(s => s.status === 'proposed');
+    const c1 = c.corridors.find(x => x.id === 'us-vietnam');
+    // The same statements on HMV Agri Trade (its lead and its U.S. item) and on C1.
+    for (const text of [c1.notice, us.text]) {
+      assert.ok(text.includes(US_NOT_TAKEN[lang]), `${lang}: ${text}`);
+      assert.ok(text.includes(US_VERIFY[lang]), `${lang}: ${text}`);
+    }
+    assert.ok(agri.lead.includes(US_NOT_TAKEN[lang]), lang);
+    assert.match(agri.summary, lang === 'en' ? /U\.S\. agricultural sourcing for manufacturers in Vietnam is in development/ : /nguồn nông sản Hoa Kỳ cho nhà sản xuất tại Việt Nam đang trong giai đoạn phát triển/);
+    // The target goods are product groups under study, not an established supply.
+    assert.match(us.text, lang === 'en' ? /^Product groups under study:/ : /^Nhóm hàng đang nghiên cứu:/);
+    assert.match(c1.summary, lang === 'en' ? /^Product groups under study/ : /^Nhóm hàng đang nghiên cứu/);
+    assert.equal(c1.goodsTitle, lang === 'en' ? 'Product groups under study' : 'Nhóm hàng đang nghiên cứu');
+    // No sentence about the U.S. says a request is taken, reviewed, assessed or quoted.
+    for (const [at, text] of strings(c)) {
+      for (const sentence of text.split(/(?<=[.:;])\s+/).filter(x => /U\.S\.|Hoa Kỳ|Non-GMO/.test(x))) {
+        assert.doesNotMatch(sentence, /request by request|case by case|reviewed|assessed|quot(e|ed|ation)|xem xét|đánh giá|báo giá|theo từng yêu cầu/i, `${lang}${at}: ${sentence}`);
+      }
+    }
+  }
 });
 
 test('C1, in development, has no call to action: no intake on the site can take a product outside the catalog', () => {
