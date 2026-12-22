@@ -27,13 +27,16 @@ const origin = referrer => {
  * attribution that exists and the link to the restricted CRM spreadsheet. No email address, phone number, name or notes:
  * those stay in the CRM. Sent as plain text (no parse mode), so nothing in it is interpreted as markup.
  */
-export function leadMessage(record, sheetId) {
-  const consol = Boolean(record.service);
+function kindOf(record) {
+  if (record.service) return ['logistics lead', `Service: ${clean(record.service.name)}`];
   // A sourcing request outside the catalogue: its product group only. The buyer's description is free text (like the
   // notes) and stays in the CRM.
-  const sourcing = !consol && record.kind === 'non-catalog';
-  const kind = consol ? 'logistics lead' : sourcing ? 'sourcing request (not in catalogue)' : 'agricultural lead';
-  const subject = consol ? `Service: ${clean(record.service.name)}` : sourcing ? `Category: ${clean(record.sourcing.category.name)}` : `Product: ${clean(record.product.name)}`;
+  if (record.kind === 'non-catalog') return ['sourcing request (not in catalogue)', `Category: ${clean(record.sourcing.category.name)}`];
+  return ['agricultural lead', `Product: ${clean(record.product.name)}`];
+}
+
+export function leadMessage(record, sheetId) {
+  const [kind, subject] = kindOf(record);
   const { page, cta, utm = {}, referrer } = record.source;
   const attribution = [
     ['Page', page],

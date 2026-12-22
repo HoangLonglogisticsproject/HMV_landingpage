@@ -91,6 +91,23 @@ function checkOrigin(value, product, { fail }) {
   return origin;
 }
 
+const given = value => value !== undefined && value !== null && value !== '';
+
+/**
+ * The volume: an amount and a unit `allowed` accepts. The values of a request are of the type the contract says, else they
+ * are errors (a number is not an amount, a list or an object is not a unit): never coerced into a name, never dropped, never
+ * read as another value. A unit that is given must be allowed: anything else is an error, never read as containers ("5 kg"
+ * must not become "5 containers"). No unit at all is the default, for a client that omits it.
+ */
+function checkVolume(volume, allowed, { fail, typed }) {
+  const { amount: rawAmount, unit } = volume ?? {};
+  const amount = typed('volume.amount', rawAmount);
+  if ((amount && !isQuantityText(amount)) || (rawAmount != null && typeof rawAmount !== 'string')) fail('volume.amount');
+  const usable = given(unit) && allowed(unit);
+  if (given(unit) && !usable) fail('volume.unit');
+  return { amount, unit: usable ? unit : 'containers' };
+}
+
 /** The product and its supply plan. Every inquiry is for one product. */
 function checkPlan(body, check) {
   const { fail, typed } = check;
@@ -99,21 +116,12 @@ function checkPlan(body, check) {
   const origin = checkOrigin(body.origin, product, check);
   const destination = typed('destination', body.destination);
   const notes = typed('notes', body.notes);
-  // The values of a request are of the type the contract says, else they are errors (a number is not an amount, a list or an
-  // object is not a unit): never coerced into a name, never dropped, never read as another value.
-  const { amount: rawAmount, unit } = body.volume ?? {};
-  const amount = typed('volume.amount', rawAmount);
-  if ((amount && !isQuantityText(amount)) || (rawAmount != null && typeof rawAmount !== 'string')) fail('volume.amount');
-  // A unit that is given must be one the contract has, and one this product may carry: anything else is an error, never read
-  // as containers ("5 kg" must not become "5 containers"). No unit at all is the default, for a client that omits it.
-  const given = unit !== undefined && unit !== null && unit !== '';
-  const usable = unitAllowed(product, unit);
-  if (given && !usable) fail('volume.unit');
   return {
     product,
     origin,
     destination,
-    volume: { amount, unit: given && usable ? unit : 'containers' },
+    // A unit this product may carry.
+    volume: checkVolume(body.volume, unit => unitAllowed(product, unit), check),
     application: hasOwn(own(APPLICATIONS, product), body.application) ? body.application : '',
     transport: hasOwn(TRANSPORT, body.transport) ? body.transport : '',
     notes,
@@ -133,8 +141,9 @@ export const KINDS = ['catalog', 'non-catalog'];
  * product-specific lists (origin, application, transport, requirements). HMV reviews it by hand: nothing here states
  * that it can be supplied.
  */
-function checkSourcing(body, { fail, typed }) {
-  if (body.product !== undefined && body.product !== null && body.product !== '') fail('product');
+function checkSourcing(body, check) {
+  const { fail, typed } = check;
+  if (given(body.product)) fail('product');
   const sourcing = body.sourcing && typeof body.sourcing === 'object' ? body.sourcing : {};
   const description = typed('sourcing.description', sourcing.description);
   if (description.length < MIN_DESCRIPTION) fail('sourcing.description');
@@ -143,17 +152,13 @@ function checkSourcing(body, { fail, typed }) {
   const destination = typed('destination', body.destination);
   if (!destination) fail('destination');
   const notes = typed('notes', body.notes);
-  const { amount: rawAmount, unit } = body.volume ?? {};
-  const amount = typed('volume.amount', rawAmount);
-  if ((amount && !isQuantityText(amount)) || (rawAmount != null && typeof rawAmount !== 'string')) fail('volume.amount');
-  const given = unit !== undefined && unit !== null && unit !== '';
-  if (given && !hasOwn(VOLUME_UNITS, unit)) fail('volume.unit');
   return {
     product: null,
     sourcing: { description, category },
     origin: '',
     destination,
-    volume: { amount, unit: given && hasOwn(VOLUME_UNITS, unit) ? unit : 'containers' },
+    // Any unit of the contract.
+    volume: checkVolume(body.volume, unit => hasOwn(VOLUME_UNITS, unit), check),
     application: '',
     transport: '',
     notes,

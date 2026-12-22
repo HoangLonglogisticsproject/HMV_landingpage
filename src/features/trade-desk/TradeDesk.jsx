@@ -35,6 +35,25 @@ const LANGUAGES = [['en', 'EN', 'English'], ['vi', 'VI', 'Tiếng Việt']];
 const emptyContact = () => ({ company: '', email: '', name: '', phone: '' });
 
 /**
+ * Whether an open request starts a new conversation: after a sent inquiry, once the buyer has seen it; for a sourcing request,
+ * unless one is already under way; otherwise for a known product with a requirement of its own (destination or volume),
+ * another segment's page, or another product.
+ */
+function startsFresh({ request, reference, acknowledged, sourcingMode, brief, segment }) {
+  if (reference) return acknowledged;
+  if (request.mode === 'sourcing') return !(sourcingMode && !brief.product);
+  const opened = segmentOf(request.segment);
+  const carried = Boolean(request.destination || request.volume);
+  // Another buyer segment's page asks its own question in its own units: a new conversation.
+  const elsewhere = Boolean(opened) && opened !== segment;
+  const product = request.product ?? null;
+  return Boolean(productById(product)) && (carried || elsewhere || product !== brief.product);
+}
+
+/** What analytics may know of the brief: the catalogue product, or a sourcing request's category (never its description). */
+const factsOf = brief => (brief.sourcing ? { product: 'non-catalog', category: brief.sourcing.category } : { product: brief.product ?? undefined });
+
+/**
  * @param {{ lang: 'en' | 'vi', request: { product?: string, destination?: string, volume?: { amount: string, unit: string }, source?: string } }} props
  * `lang`: the site's language; `request`: the open request (open.js)
  */
@@ -119,16 +138,10 @@ export function TradeDesk({ lang: siteLang, request }) {
   if (request !== handled) {
     setHandled(request);
     const { product = null, destination, volume, openedOn } = request;
-    const opened = segmentOf(request.segment);
-    const carried = Boolean(destination || volume);
-    // Another buyer segment's page asks its own question in its own units: a new conversation.
-    const elsewhere = Boolean(opened) && opened !== segment;
-    // Opened for a sourcing request (Sourcing & International Trade): a new conversation that starts with the description,
-    // unless one is already under way.
-    const wantsSourcing = request.mode === 'sourcing';
-    const sameSourcing = sourcingMode && !brief.product;
-    const fresh = reference ? acknowledged : wantsSourcing ? !sameSourcing : Boolean(productById(product)) && (carried || elsewhere || product !== brief.product);
-    if (fresh) startConversation({ product, destination, volume, segment: opened, page: openedOn, sourcing: wantsSourcing });
+    // Opened for a sourcing request (Sourcing & International Trade): the conversation starts with the description.
+    if (startsFresh({ request, reference, acknowledged, sourcingMode, brief, segment })) {
+      startConversation({ product, destination, volume, segment: segmentOf(request.segment), page: openedOn, sourcing: request.mode === 'sourcing' });
+    }
     setOpen(true);
   }
   const openChange = next => {
@@ -139,7 +152,7 @@ export function TradeDesk({ lang: siteLang, request }) {
   const stage = stageOf(brief, { exploring, sourcing: sourcingMode });
   const route = routeOf(brief);
   // Analytics facts: the product id, or for a sourcing request the fixed slug and the product group's id (never its words).
-  const facts = brief.sourcing ? { product: 'non-catalog', category: brief.sourcing.category } : { product: brief.product ?? undefined };
+  const facts = factsOf(brief);
 
   // Focus follows the conversation: the control that answers HMV's question, the route's action, the contact card's
   // first field, or the result. Focusing it also scrolls it, under the newest message, into view. On open, in place of

@@ -21,38 +21,35 @@ const confidentialReply = (words, t) => {
   return asksForTraceability(words) ? t.traceability : null;
 };
 
-/** The conversation so far: HMV's questions and the buyer's answers, from the requirement and the buyer's choices. */
-function conversation({ brief, preselected, unclear, exploring, segment, sourcing }, t, lang) {
-  const known = summarize(brief, lang);
-  const lines = [];
-  const hmv = (id, text) => lines.push({ id, from: 'hmv', text });
-  const you = (id, text) => lines.push({ id, from: 'you', text });
-  if (!preselected) {
-    hmv('ask-product', t.askProduct);
-    unclear.forEach((words, i) => {
-      you(`unclear-${i}`, words);
-      hmv(`unclear-${i}-reply`, [confidentialReply(words, t), t.productUnclear].filter(Boolean));
-    });
-    if (sourcing || brief.sourcing) {
-      you('not-listed', t.notListed);
-      hmv('ask-sourcing', t.askSourcing);
-      if (brief.sourcing) you('sourcing', known.product);
-    } else if (brief.product) {
-      you('product', brief.notes || known.product);
-      const reply = confidentialReply(brief.notes, t);
-      if (reply) hmv('product-reply', reply);
-    }
+/** The product question and the buyer's answers to it: unrecognised words, a catalogue product or a sourcing request. */
+function productLines({ brief, unclear, sourcing }, t, known, { hmv, you }) {
+  hmv('ask-product', t.askProduct);
+  unclear.forEach((words, i) => {
+    you(`unclear-${i}`, words);
+    hmv(`unclear-${i}-reply`, [confidentialReply(words, t), t.productUnclear].filter(Boolean));
+  });
+  if (sourcing || brief.sourcing) {
+    you('not-listed', t.notListed);
+    hmv('ask-sourcing', t.askSourcing);
+    if (brief.sourcing) you('sourcing', known.product);
+  } else if (brief.product) {
+    you('product', brief.notes || known.product);
+    const reply = confidentialReply(brief.notes, t);
+    if (reply) hmv('product-reply', reply);
   }
-  if (!brief.product && !brief.sourcing) return lines;
-  hmv('ask-destination', t.askDestination);
-  if (known.destination) {
-    you('destination', known.destination);
-    // Golden passion fruit's pages ask in their buyer's words; a sourcing request says the volume may be skipped; every
-    // other opener asks the general question.
-    const askVolume = brief.sourcing ? t.askVolumeSourcing : (brief.product === 'passion-fruit' && own(t.askVolumeFor, segment)) || t.askVolume;
-    hmv('ask-volume', askVolume);
-    if (known.volume) you('volume', known.volume);
-  }
+}
+
+/**
+ * The volume question: golden passion fruit's pages ask in their buyer's words; a sourcing request says the volume may be
+ * skipped; every other opener asks the general question.
+ */
+function volumeQuestion(brief, segment, t) {
+  if (brief.sourcing) return t.askVolumeSourcing;
+  return (brief.product === 'passion-fruit' && own(t.askVolumeFor, segment)) || t.askVolume;
+}
+
+/** Where the conversation stands: a sourcing request to review, a ready RFQ, or a requirement being explored. */
+function closingLines({ brief, exploring }, t, known, { hmv, you }) {
   if (brief.sourcing) {
     if (exploring) you('exploring', t.skipVolume);
     if (exploring || known.volume) hmv('sourcing-review', t.sourcingReview);
@@ -61,6 +58,23 @@ function conversation({ brief, preselected, unclear, exploring, segment, sourcin
     you('exploring', t.exploring);
     hmv('discovery', t.discovery);
   }
+}
+
+/** The conversation so far: HMV's questions and the buyer's answers, from the requirement and the buyer's choices. */
+function conversation(state, t, lang) {
+  const { brief, preselected, segment } = state;
+  const known = summarize(brief, lang);
+  const lines = [];
+  const say = { hmv: (id, text) => lines.push({ id, from: 'hmv', text }), you: (id, text) => lines.push({ id, from: 'you', text }) };
+  if (!preselected) productLines(state, t, known, say);
+  if (!brief.product && !brief.sourcing) return lines;
+  say.hmv('ask-destination', t.askDestination);
+  if (known.destination) {
+    say.you('destination', known.destination);
+    say.hmv('ask-volume', volumeQuestion(brief, segment, t));
+    if (known.volume) say.you('volume', known.volume);
+  }
+  closingLines(state, t, known, say);
   return lines;
 }
 
