@@ -253,7 +253,12 @@ const CORRIDORS = [
       'Hành lang đang phát triển: chưa có nguồn cung Hoa Kỳ được xác lập. Thuế, giấy phép, quy định GMO và kiểm dịch được kiểm tra theo mã HS của sản phẩm khi báo giá; trang này không nêu mức thuế nào.',
     ),
     related: [],
-    cta: { desk: true, label: t('Send a sourcing request', 'Gửi yêu cầu nguồn hàng') },
+    // No call to action: no intake on the site takes a product outside the catalog (the Trade Desk and the Quick RFQ
+    // recognise catalog products only, the general logistics form is for shipments), so the page says so instead.
+    notice: t(
+      'This corridor is in development: HMV does not yet take U.S. sourcing requests through this website. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed.',
+      'Hành lang này đang trong giai đoạn phát triển: HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này. Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch.',
+    ),
   },
   {
     id: 'vietnam-cambodia-global',

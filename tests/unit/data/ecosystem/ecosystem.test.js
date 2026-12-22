@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CORRIDOR_IDS, LINE_IDS, architecture, corridorPath, linePath } from '@/data/ecosystem/architecture.js';
 import { ecosystem } from '@/data/ecosystem/ecosystem.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
+import { recognizeProduct } from '@/features/trade-desk/rules.js';
 import { PAGES, PRODUCT_PATHS } from '@/i18n/routes.js';
 
 const LANGS = ['en', 'vi'];
@@ -218,11 +219,28 @@ test('Commerce Cargo serves fulfillment companies only: no seller lead, partner-
 
 test('the Trade Desk (the agricultural path) is the action of the trade pages only; logistics pages link to their own forms', () => {
   const c = ecosystem('en');
-  const desk = pages => pages.filter(p => p.cta.desk).map(p => p.id);
+  const desk = pages => pages.filter(p => p.cta?.desk).map(p => p.id);
   assert.deepEqual(desk(c.lines), ['agri-trade', 'trade-services']);
-  assert.deepEqual(desk(c.corridors), ['us-vietnam', 'vietnam-cambodia-global']);
+  assert.deepEqual(desk(c.corridors), ['vietnam-cambodia-global']);
   assert.equal(c.lines.find(l => l.id === 'supply-chain').cta.to, '/contact?service=logistics');
   assert.equal(c.corridors.find(l => l.id === 'vietnam-cambodia').cta.to, '/logistics/vietnam-cambodia-consolidation#route-assessment');
+});
+
+test('C1, in development, has no call to action: no intake on the site can take a product outside the catalog', () => {
+  for (const lang of LANGS) {
+    const c1 = ecosystem(lang).corridors.find(x => x.id === 'us-vietnam');
+    assert.equal(c1.status, 'proposed');
+    assert.equal(c1.cta, undefined, lang);
+    // Its notice says what stands, and promises no tool of the roadmap.
+    assert.match(c1.notice, lang === 'en'
+      ? /^This corridor is in development: HMV does not yet take U\.S\. sourcing requests through this website\. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed\.$/
+      : /^Hành lang này đang trong giai đoạn phát triển: HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này\. Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch\.$/);
+    assert.doesNotMatch(c1.notice, /import readiness|trade-desk|trade desk|readiness check/i);
+  }
+  // Any corridor without an intake that can take its goods is in development, and every action-less corridor says why.
+  for (const corridor of ecosystem('en').corridors) assert.ok(corridor.cta || (corridor.status === 'proposed' && corridor.notice), corridor.id);
+  // The catalog stays the Product Master's: no U.S. commodity was added to make the desk accept it.
+  for (const name of ['soybeans', 'corn', 'đậu nành', 'ngô']) assert.equal(recognizeProduct(name), null, name);
 });
 
 test('every related link is a page of the site', () => {

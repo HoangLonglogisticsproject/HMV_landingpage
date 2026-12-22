@@ -89,6 +89,28 @@ test('calls to action: the Trade Desk on a trade page, the route assessment on V
   await expect(page).toHaveURL(/\/vi\/contact\?service=logistics$/);
 });
 
+test('C1 (U.S. → Vietnam), in development: no call to action that could not be completed, its notice instead', async ({ page }) => {
+  for (const [path, notice] of [
+    ['/corridors/us-vietnam', 'HMV does not yet take U.S. sourcing requests through this website.'],
+    ['/vi/corridors/us-vietnam', 'HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này.'],
+  ]) {
+    await page.goto(path);
+    const main = page.locator('main');
+    const cta = page.locator('section[aria-labelledby="cta-title"]');
+    await expect(cta).toContainText(notice);
+    await expect(cta.locator('a, button')).toHaveCount(0);
+    // Nothing on the page opens the Trade Desk or leads to an inquiry form.
+    await expect(main.locator('button, form')).toHaveCount(0);
+    await expect(main.locator('a[href*="contact"], a[href*="trade-desk"], a[href*="#route-assessment"]')).toHaveCount(0);
+  }
+  // The corridor overview's C1 card leads to the corridor page only.
+  await page.goto('/corridors');
+  const card = page.locator('#corridors li').first();
+  await expect(card.locator('[data-status="proposed"]')).toBeVisible();
+  await expect(card.locator('a')).toHaveCount(1);
+  await expect(card.locator('a')).toHaveAttribute('href', '/corridors/us-vietnam');
+});
+
 test('no horizontal overflow on the pages, from a 320 px phone to the desktop', async ({ page }) => {
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });

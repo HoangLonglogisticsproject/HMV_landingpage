@@ -7,7 +7,8 @@ import { PageCta } from '@/features/trade-desk/PageCta';
 import { cn } from '@/lib/utils';
 
 // /corridors/<corridor>: what moves on the corridor, who it serves, the business lines that work on it, the pages that go
-// deeper, and its call to action (the Trade Desk for trade, the route assessment for Vietnam–Cambodia consolidation).
+// deeper, and its call to action (the Trade Desk for trade, the route assessment for Vietnam–Cambodia consolidation; none
+// for the U.S. corridor in development, which has no intake yet: its notice instead).
 export function CorridorView({ lang, id }) {
   const c = ecosystem(lang);
   const { labels } = c;
@@ -59,9 +60,14 @@ export function CorridorView({ lang, id }) {
         </Section>
       )}
 
-      <CtaBand title={labels.deskTitle} text={corridor.summary}>
-        <PageCta cta={corridor.cta} source={`corridor_${corridor.code.toLowerCase()}`} />
-      </CtaBand>
+      {corridor.cta ? (
+        <CtaBand title={labels.deskTitle} text={corridor.summary}>
+          <PageCta cta={corridor.cta} source={`corridor_${corridor.code.toLowerCase()}`} />
+        </CtaBand>
+      ) : (
+        // A corridor without an intake that can take its requests: what stands, and no action that could not be completed.
+        <CtaBand title={labels.proposed} text={corridor.notice} />
+      )}
     </>
   );
 }

@@ -149,7 +149,10 @@ export function LinkList({ links }) {
   );
 }
 
-/** The closing band: a title, a line of text and the page's action (a link, or the Trade Desk button the page passes in). */
+/**
+ * The closing band: a title, a line of text and the page's action (a link, or the Trade Desk button the page passes in);
+ * without an action, the band is the text alone.
+ */
 export function CtaBand({ title, text, children }) {
   return (
     <section aria-labelledby="cta-title" className="bg-surface">
@@ -160,7 +163,7 @@ export function CtaBand({ title, text, children }) {
           </h2>
           <p className="text-[15px] leading-relaxed text-ink-muted">{text}</p>
         </div>
-        <div className="flex flex-wrap gap-3">{children}</div>
+        {children && <div className="flex flex-wrap gap-3">{children}</div>}
       </div>
     </section>
   );

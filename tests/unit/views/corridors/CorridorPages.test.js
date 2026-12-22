@@ -34,21 +34,34 @@ test('/corridors: the three corridors, each linking to its page', async () => {
   }
 });
 
-test('a trade corridor opens the Trade Desk with its code as the source; no tariff rate is stated', async () => {
-  await render('en', '/corridors/us-vietnam', h(CorridorView, { lang: 'en', id: 'us-vietnam' }));
-  assert.equal(container.querySelector('h1').textContent, 'U.S. – Vietnam');
-  // Proposed: no U.S. supply source is presented as established.
-  assert.equal(container.querySelector('[data-status="proposed"]').textContent, 'In development');
-  assert.match(container.querySelector('#goods').textContent, /no U\.S\. supply source is established yet/);
-  assert.match(container.querySelector('#goods').textContent, /this page states no tariff rate/);
-  assert.doesNotMatch(container.textContent, /\d\s?%/);
-  assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/ecosystem/agri-trade', '/ecosystem/trade-services']);
+test('C1, in development: no action that could not be completed, its notice instead; no tariff rate is stated', async () => {
+  for (const lang of ['en', 'vi']) {
+    await render(lang, '/corridors/us-vietnam', h(CorridorView, { lang, id: 'us-vietnam' }));
+    assert.equal(container.querySelector('h1').textContent, lang === 'en' ? 'U.S. – Vietnam' : 'Hoa Kỳ – Việt Nam');
+    // Proposed: no U.S. supply source is presented as established.
+    assert.ok(container.querySelector('section[aria-labelledby="page-title"] [data-status="proposed"]'));
+    assert.doesNotMatch(container.textContent, /\d\s?%/);
+    // No Trade Desk, no form, no inquiry link: neither intake on the site takes a product outside the catalog.
+    assert.equal(container.querySelectorAll('button, form').length, 0, lang);
+    assert.ok(![...container.querySelectorAll('a')].some(a => /contact|trade-desk|#route-assessment/.test(a.getAttribute('href'))), lang);
+    assert.equal(cta().querySelector('h2').textContent, lang === 'en' ? 'In development' : 'Đang phát triển');
+    assert.match(cta().textContent, lang === 'en'
+      ? /HMV does not yet take U\.S\. sourcing requests through this website\. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed\./
+      : /HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này\. Nguồn cung, điều kiện nhập khẩu, mã HS và thuế cần được xác minh trước khi có thể xác nhận giao dịch\./);
+  }
+  assert.match(container.querySelector('#goods').textContent, /chưa có nguồn cung Hoa Kỳ được xác lập/);
+  assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/ecosystem/trade-services']);
+});
+
+test('C2, a trade corridor of catalog products, opens the Trade Desk with its code as the source', async () => {
+  await render('en', '/corridors/vietnam-cambodia-global', h(CorridorView, { lang: 'en', id: 'vietnam-cambodia-global' }));
+  assert.equal(container.querySelector('[data-status]'), null);
   const opened = [];
   const onOpen = e => opened.push(e.detail);
   window.addEventListener(OPEN_TRADE_DESK, onOpen);
   await act(() => cta().querySelector('button').click());
   window.removeEventListener(OPEN_TRADE_DESK, onOpen);
-  assert.deepEqual(opened, [{ source: 'corridor_c1' }]);
+  assert.deepEqual(opened, [{ source: 'corridor_c2' }]);
 });
 
 test('Vietnam–Cambodia: the route assessment form is its action, and only the Moc Bai – Bavet crossing is named', async () => {
