@@ -20,7 +20,10 @@ function testRecord(kind) {
   return {
     reference: createReference(),
     createdAt: new Date().toISOString(),
+    // The Record Type column marks these rows TEST: never counted as leads (record-type.js).
+    recordType: 'TEST',
     locale: 'en',
+    kind: consol ? 'logistics' : 'catalog',
     product: consol ? { id: SERVICE.id, name: SERVICE.name } : { id: 'dried-cassava-chips', name: 'Dried cassava chips' },
     ...(consol ? { service: SERVICE } : {}),
     origin: 'TEST origin',

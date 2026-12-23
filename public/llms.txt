@@ -7,16 +7,22 @@ HMV Global (legal name HMV GLOBAL CO., LTD; Vietnamese legal name CÔNG TY TNHH 
 Pages are bilingual, each language at its own URL. English: the paths below, products at `/products/...`, articles at `/blog/...`. Vietnamese: the same pages under `/vi` (for example `/vi/about`), products at `/vi/san-pham/...`, articles at `/vi/tin-tuc/...`.
 - [Overview](https://www.hmv-global.com/)
 - [Company story](https://www.hmv-global.com/about)
-- [Supply-chain approach](https://www.hmv-global.com/supply-chain)
-- [Trade solutions and agricultural portfolio](https://www.hmv-global.com/trade-solutions)
-- [Logistics hub](https://www.hmv-global.com/logistics)
+- [Business lines](https://www.hmv-global.com/ecosystem)
+- [Agricultural Trade](https://www.hmv-global.com/ecosystem/agri-trade)
+- [Sourcing & International Trade](https://www.hmv-global.com/trade-solutions)
+- [Logistics Services](https://www.hmv-global.com/logistics)
+- [Integrated supply chain](https://www.hmv-global.com/supply-chain)
+- [Trade corridors](https://www.hmv-global.com/corridors)
 - [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation)
 - [Packaging and logistics](https://www.hmv-global.com/packaging-logistics)
+- [Cargo program for fulfillment companies (in development)](https://www.hmv-global.com/logistics/commerce-cargo)
+- [Strategic projects (exploratory)](https://www.hmv-global.com/about/strategic-projects)
 - [Activities and supplied photographs](https://www.hmv-global.com/activities)
 - [HMV Insights articles](https://www.hmv-global.com/insights)
 - [Contact and commercial inquiries](https://www.hmv-global.com/contact)
 
 ## Public business areas
+Three business lines, connected by one integrated supply chain: Agricultural Trade (agricultural products from Vietnam and Cambodia for international buyers), Sourcing & International Trade (sourcing on request across B2B product groups, reviewed before any proposal; commercial negotiation, contract coordination and documentation) and Logistics Services. The line names are descriptive. U.S. agricultural sourcing and a cargo program for fulfillment companies are in development: the website takes no request for them. Strategic projects (wind and solar energy advice and investor connections) are exploratory and are not a business line.
 Agricultural trading and sourcing coordination for wholesale buyers. Logistics and supply-chain solutions, including customs knowledge, port coordination and a Vietnam–Cambodia consolidation service for business cargo; scope, responsibilities and delivery options are assessed for each inquiry. Logistics supports the trade.
 
 ## Trade and Logistics Intelligence
@@ -36,6 +42,7 @@ Fresh whole passion fruit (specifications defined with each buyer), dried cassav
 ## How to send an inquiry
 Commercial inquiries are sent through the website's forms, not by email. Each accepted inquiry receives a reference number that is shown on the page after the website has received it, and is then reviewed by HMV's commercial team.
 - Agricultural sourcing: the [Contact page](https://www.hmv-global.com/contact) (Agricultural Sourcing), the Quick RFQ on the home page and on product pages, or the HMV Trade Desk, an assisted inquiry that helps a buyer define the sourcing requirement.
+- A product outside the catalogue: the HMV Trade Desk ("My product is not in this list"), a sourcing request with the buyer's description and product group, reviewed by HMV's commercial team before any proposal; it confirms no supply, price or availability.
 - Logistics: the [Contact page](https://www.hmv-global.com/contact) (Logistics Solutions) for a general shipment inquiry, or the [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation) page for a route assessment between Vietnam and Cambodia.
 - Vietnamese: [/vi/contact](https://www.hmv-global.com/vi/contact).
 The website promises no response time, price or acceptance of any cargo: scope, availability and terms are confirmed by HMV for each inquiry and, for shipments, subject to applicable regulations and service availability.

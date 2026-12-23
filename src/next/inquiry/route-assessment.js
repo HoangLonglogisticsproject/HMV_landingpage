@@ -1,10 +1,11 @@
-import { GENERAL_LOGISTICS, SERVICE, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation';
+import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, SERVICE, validateCommerceCargo, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation';
 import { deliveryAdapterFromEnv } from './adapters';
 import { createInquiryService } from './service';
 
-// Shipment inquiries of two services: the Vietnam–Cambodia consolidation route assessment behind POST /api/route-assessment
-// and the general logistics inquiry behind POST /api/logistics-inquiry. Each is the inquiry service with its own validation
-// and record, through the delivery adapter the Trade Desk uses (no new configuration). Both records carry `service`, which
+// Shipment inquiries of three services: the Vietnam–Cambodia consolidation route assessment behind POST /api/route-assessment,
+// the general logistics inquiry behind POST /api/logistics-inquiry and the cargo program's assessment behind POST
+// /api/commerce-cargo. Each is the inquiry service with its own validation
+// and record, through the delivery adapter the Trade Desk uses (no new configuration). Every record carries `service`, which
 // routes them to the logistics sheet and its Telegram channel (sheets.js, telegram.js); the service's name tells them apart there.
 
 /**
@@ -14,7 +15,7 @@ import { createInquiryService } from './service';
  * says the same explicitly; n8n routes on `service.id` to the Consol pipeline and its own sheet
  * (docs/inbound/TRADE_DESK_DELIVERY.md).
  */
-const shipmentRecord = service => (value, { reference, createdAt }) => {
+const shipmentRecord = service => (value, { reference, createdAt, recordType = 'PRODUCTION' }) => {
   const requirements = [
     { key: 'cargo', label: 'Cargo description', value: value.cargo },
     { key: 'frequency', label: 'Expected frequency', value: value.frequency },
@@ -22,7 +23,9 @@ const shipmentRecord = service => (value, { reference, createdAt }) => {
   return {
     reference,
     createdAt,
+    recordType,
     locale: value.locale,
+    kind: 'logistics',
     product: { id: service.id, name: service.name },
     service: { id: service.id, name: service.name },
     origin: value.origin,
@@ -41,6 +44,24 @@ const shipmentRecord = service => (value, { reference, createdAt }) => {
 
 export const routeAssessmentRecord = shipmentRecord(SERVICE);
 const generalLogisticsRecord = shipmentRecord(GENERAL_LOGISTICS);
+
+/**
+ * A cargo program assessment as a shipment record, written by the server from the validated aggregates only: the partner's
+ * SKUs, kilograms and CBM a month, the frequency and the lane by name. No text of the request but the partner's own contact
+ * reaches the record, so none reaches the sheet's Raw Payload or the notification.
+ */
+export const commerceCargoRecord = (value, meta) => {
+  const name = field => CARGO_CHOICES[field][value[field]].en;
+  return shipmentRecord(COMMERCE_CARGO)({
+    ...value,
+    origin: name('origin'),
+    destination: name('destination'),
+    volume: [`${value.monthlyKg} kg/month`, value.monthlyCbm && `${value.monthlyCbm} CBM/month`].filter(Boolean).join(', '),
+    cargo: `Fulfillment parcels, ${value.skus} SKUs (partner aggregate)`,
+    frequency: name('frequency'),
+    notes: '',
+  }, meta);
+};
 
 /**
  * The service of one shipment endpoint for `adapter` (deliveryAdapterFromEnv). The CMS ingestion contract takes commodity
@@ -64,3 +85,4 @@ export const logisticsAdapterFromEnv = env => (LOGISTICS_MODES.has(env.INQUIRY_D
 
 export const createRouteAssessmentService = shipmentService(validateRouteAssessment, routeAssessmentRecord);
 export const createGeneralLogisticsService = shipmentService(validateGeneralLogistics, generalLogisticsRecord);
+export const createCommerceCargoService = shipmentService(validateCommerceCargo, commerceCargoRecord);

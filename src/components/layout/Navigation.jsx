@@ -2,33 +2,62 @@
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { useState, useEffect } from 'react';
 import { Link, useRoutePath } from '@/lib/navigation';
-import {
-  ChevronDown,
-  Menu,
-  X,
-  ArrowUpRight,
-  ClipboardList,
-} from 'lucide-react';
+import { ChevronDown, Menu, X, ArrowUpRight, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { copy } from '@/data/hmv';
+import { copy, products } from '@/data/hmv';
+import { architecture, corridorPath, linePath } from '@/data/ecosystem/architecture';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
-import { SupplyChainMenu } from '@/components/layout/SupplyChainMenu';
 import { openTradeDesk } from '@/features/trade-desk/open';
-import { regulationCopy } from '@/data/regulations';
 import { insightsName } from '@/data/articles/insights';
 
+// The site header, in the order of the business architecture: Home | HMV Ecosystem ▾ (the three business lines, the cargo
+// program under Logistics Services, then the integrated supply chain) | Products ▾ | Markets ▾ (the three trade corridors) |
+// HMV Insights | About HMV ▾ | language | HMV Trade Desk. Strategic projects are in no menu. Sticky on scroll; a drawer up
+// to the tablet width.
+const LABELS = {
+  en: { ecosystem: 'Ecosystem', products: 'Products', markets: 'Markets', allProducts: 'All products' },
+  vi: { ecosystem: 'Hệ sinh thái HMV', products: 'Sản phẩm', markets: 'Thị trường', allProducts: 'Tất cả sản phẩm' },
+};
+
 // 'nav-active' when the page is in one of the sections.
-const activeIn = (pathname, ...sections) => (sections.some(s => pathname.startsWith(s)) ? 'nav-active' : '');
+const activeIn = (pathname, sections) => (sections.some(s => pathname.startsWith(s)) ? 'nav-active' : '');
+
+/** A top-level entry with a menu: its label links to the section, the chevron opens the menu (hover opens it on desktop). */
+function NavDropdown({ id, label, to, sections, links, pathname, drop, setDrop, close }) {
+  const open = drop === id;
+  return (
+    <div className="nav-dropdown" onMouseEnter={() => setDrop(id)} onMouseLeave={() => setDrop(null)}>
+      <div className="nav-group">
+        <Link className={activeIn(pathname, sections)} to={to} onClick={close}>
+          {label}
+        </Link>
+        <Button variant="ghost" size="icon-xs" aria-label={`${label} submenu`} aria-expanded={open} onClick={() => setDrop(open ? null : id)}>
+          <ChevronDown />
+        </Button>
+      </div>
+
+      {open && (
+        <div className="dropdown-panel">
+          {links.map(l => (
+            <Link key={l.to} to={l.to} onClick={close} className={l.sub ? 'dropdown-sub' : undefined}>
+              {l.label}
+              <ArrowUpRight size={15} />
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function Navigation({ lang = 'en' }) {
   const t = copy[lang];
+  const label = LABELS[lang];
   const vi = lang === 'vi';
   const [menu, setMenu] = useState(false);
-  const [drop, setDrop] = useState(/** @type {'supply-chain' | 'about' | null} */ (null));
-  // Which supply chain menu groups are open; kept here so they reopen as the visitor left them.
-  const [groups, setGroups] = useState({});
-  const toggleGroup = key => setGroups(g => ({ ...g, [key]: !g[key] }));
+  const [drop, setDrop] = useState(/** @type {string | null} */ (null));
   const pathname = useRoutePath();
+  const arch = architecture(lang);
 
   const close = () => {
     setMenu(false);
@@ -44,30 +73,59 @@ export function Navigation({ lang = 'en' }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const aboutLinks = [
-    { path: 'about', label: t.storyLabel },
-    { path: 'activities', label: t.activities },
+  const menus = [
+    {
+      id: 'ecosystem',
+      label: label.ecosystem,
+      to: '/ecosystem',
+      sections: ['/ecosystem', '/trade-solutions', '/supply-chain', '/logistics', '/packaging-logistics'],
+      // The three business lines (the cargo program in development under Logistics Services), then the integrated supply
+      // chain that connects them: a capability, listed after the lines.
+      links: [
+        ...arch.lines.flatMap(line => [
+          { to: linePath(line.id), label: line.name },
+          ...(line.id === arch.commerceCargo.line ? [{ to: linePath(arch.commerceCargo.id), label: arch.commerceCargo.name, sub: true }] : []),
+        ]),
+        { to: linePath(arch.supplyChain.id), label: arch.supplyChain.name },
+      ],
+    },
+    {
+      id: 'products',
+      label: label.products,
+      to: linePath('agri-trade'),
+      sections: ['/products'],
+      links: [...products.map(p => ({ to: `/products/${p.id}`, label: p[lang] })), { to: linePath('agri-trade'), label: label.allProducts }],
+    },
+    {
+      id: 'markets',
+      label: label.markets,
+      to: '/corridors',
+      sections: ['/corridors'],
+      links: arch.corridors.map(c => ({ to: corridorPath(c.id), label: c.route })),
+    },
   ];
+  const about = {
+    id: 'about',
+    label: t.about,
+    to: '/about',
+    sections: ['/about', '/activities'],
+    links: [
+      { to: '/about', label: t.storyLabel },
+      { to: '/activities', label: t.activities },
+    ],
+  };
+  const dropdown = m => <NavDropdown key={m.id} {...m} pathname={pathname} drop={drop} setDrop={setDrop} close={close} />;
 
   return (
-    <nav
-      className="site-nav"
-      aria-label={vi ? 'Điều hướng chính' : 'Main navigation'}
-    >
+    <nav className="site-nav" aria-label={vi ? 'Điều hướng chính' : 'Main navigation'}>
       <div className="nav-inner">
-        {/* LEFT: BRAND LOGO */}
         <div className="nav-left">
-          <Link
-            to="/"
-            className="wordmark"
-            onClick={close}
-            aria-label="HMV Global home"
-          >
+          <Link to="/" className="wordmark" onClick={close} aria-label="HMV Global home">
             <BrandLogo />
           </Link>
         </div>
 
-        {/* MOBILE TOGGLE (hidden on desktop) */}
+        {/* Hidden on desktop */}
         <Button
           className="mobile-toggle"
           variant="ghost"
@@ -79,107 +137,19 @@ export function Navigation({ lang = 'en' }) {
           {menu ? <X /> : <Menu />}
         </Button>
 
-        {/* MAIN NAVIGATION WRAPPER (Centered on desktop, drawer on mobile) */}
+        {/* Centred on desktop, the drawer on tablets and phones */}
         <div className={`nav-links-wrap ${menu ? 'nav-open' : ''}`}>
-          {/* CENTER: CORE MENU LINKS */}
           <div className="nav-center">
-            {/* 1. Trang chủ */}
-            <Link
-              className={pathname === '/' ? 'nav-active' : ''}
-              aria-current={pathname === '/' ? 'page' : undefined}
-              to="/"
-              onClick={close}
-            >
+            <Link className={pathname === '/' ? 'nav-active' : ''} aria-current={pathname === '/' ? 'page' : undefined} to="/" onClick={close}>
               {t.home}
             </Link>
-
-            {/* 2. Chuỗi cung ứng (Mega dropdown containing Products, Wind Energy, and Logistics Solutions) */}
-            <div
-              className="nav-dropdown nav-dropdown-supply"
-              onMouseEnter={() => setDrop('supply-chain')}
-              onMouseLeave={() => setDrop(null)}
-            >
-              <div className="nav-group">
-                <Link
-                  className={activeIn(pathname, '/supply-chain', '/products', '/logistics', '/packaging-logistics')}
-                  to="/supply-chain"
-                  onClick={close}
-                >
-                  {t.supply}
-                </Link>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`${t.supply} submenu`}
-                  aria-expanded={drop === 'supply-chain'}
-                  onClick={() =>
-                    setDrop(drop === 'supply-chain' ? null : 'supply-chain')
-                  }
-                >
-                  <ChevronDown />
-                </Button>
-              </div>
-
-              {drop === 'supply-chain' && <SupplyChainMenu lang={lang} close={close} groups={groups} toggleGroup={toggleGroup} />}
-            </div>
-
-            {/* 4. HMV Insights */}
-            <Link
-              className={activeIn(pathname, '/insights', '/blog')}
-              to="/insights"
-              onClick={close}
-            >
+            {menus.map(dropdown)}
+            <Link className={activeIn(pathname, ['/insights', '/blog'])} to="/insights" onClick={close}>
               {insightsName[lang]}
             </Link>
-
-            {/* 5. Thông tư & Quy định */}
-            <Link
-              className={activeIn(pathname, '/regulations')}
-              to="/regulations"
-              onClick={close}
-            >
-              {regulationCopy[lang].nav}
-            </Link>
-
-            {/* 6. Về HMV / About Us (Dropdown) */}
-            <div
-              className="nav-dropdown"
-              onMouseEnter={() => setDrop('about')}
-              onMouseLeave={() => setDrop(null)}
-            >
-              <div className="nav-group">
-                <Link
-                  className={activeIn(pathname, '/about', '/activities')}
-                  to="/about"
-                  onClick={close}
-                >
-                  {t.about}
-                </Link>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={`${t.about} submenu`}
-                  aria-expanded={drop === 'about'}
-                  onClick={() => setDrop(drop === 'about' ? null : 'about')}
-                >
-                  <ChevronDown />
-                </Button>
-              </div>
-
-              {drop === 'about' && (
-                <div className="dropdown-panel">
-                  {aboutLinks.map(l => (
-                    <Link key={l.path} to={`/${l.path}`} onClick={close}>
-                      {l.label}
-                      <ArrowUpRight size={15} />
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
+            {dropdown(about)}
           </div>
 
-          {/* RIGHT: ACTIONS (Language Switcher & HMV Trade Desk) */}
           <div className="nav-right">
             <LanguageSwitcher currentLang={lang} onSelect={close} />
 
@@ -190,11 +160,7 @@ export function Navigation({ lang = 'en' }) {
                 close();
                 openTradeDesk({ source: 'nav' });
               }}
-              title={
-                vi
-                  ? 'Gửi yêu cầu giao thương có cấu trúc tới HMV'
-                  : 'Send HMV a structured trade inquiry'
-              }
+              title={vi ? 'Gửi yêu cầu giao thương có cấu trúc tới HMV' : 'Send HMV a structured trade inquiry'}
               type="button"
             >
               <ClipboardList size={15} />

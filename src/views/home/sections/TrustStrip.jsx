@@ -7,8 +7,8 @@ import styles from './HomeSections.module.css';
 // already states (they were the list under the map, GlobalReach), and the way to the photographs of the real work. The
 // heading is the site's own (copy.businessTitle). No figure, certification, name or promise is added.
 const PILLARS = [
-  { icon: Route, en: 'End-to-End Supply Chain', vi: 'Chuỗi cung ứng xuyên suốt' },
-  { icon: ShieldCheck, en: 'Strict Quality Control', vi: 'Kiểm soát chất lượng chặt chẽ' },
+  { icon: Route, en: 'Coordinated Supply Chain', vi: 'Chuỗi cung ứng được điều phối' },
+  { icon: ShieldCheck, en: 'Quality to Your Specification', vi: 'Chất lượng theo quy cách người mua' },
   { icon: FileCheck, en: 'Export Documentation Coordination', vi: 'Điều phối chứng từ xuất khẩu' },
   { icon: Handshake, en: 'One Commercial Point of Contact', vi: 'Một đầu mối thương mại' },
 ];

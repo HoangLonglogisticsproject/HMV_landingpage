@@ -39,10 +39,10 @@ const LEGACY = [
   ['/vi/products/nuts?utm_source=x', '/vi/san-pham/hat-dieu?utm_source=x'],
   ['/products/nuts?lang=vi', '/vi/san-pham/hat-dieu'],
   ['/en/products/nuts?lang=vi', '/vi/san-pham/hat-dieu'],
-  ['/products?lang=vi', '/vi/trade-solutions'],
-  ['/products', '/trade-solutions'],
-  ['/vi/san-pham', '/vi/trade-solutions'],
-  ['/vi/products', '/vi/trade-solutions'],
+  ['/products?lang=vi', '/vi/ecosystem/agri-trade'],
+  ['/products', '/ecosystem/agri-trade'],
+  ['/vi/san-pham', '/vi/ecosystem/agri-trade'],
+  ['/vi/products', '/vi/ecosystem/agri-trade'],
   ['/blog', '/insights'],
   ['/vi/tin-tuc', '/vi/insights'],
   ['/vi/blog/xuat-khau-chanh-day-eu', '/vi/tin-tuc/xuat-khau-chanh-day-eu'],
@@ -217,7 +217,7 @@ test('unknown products and segments, wrong-form segments and ?lang= keep their U
   assert.deepEqual(pageLocales('/products/dried-cassava-chips'), ['zh-CN', 'ko']);
   assert.equal(localizePath('/products/dried-cassava-chips', 'zh-CN'), '/zh-cn/cassava-chips');
   assert.equal(delocalizePath('/ko/tapioca-chips').path, '/products/dried-cassava-chips');
-  assert.equal(legacyRedirect('/products'), '/trade-solutions');
+  assert.equal(legacyRedirect('/products'), '/ecosystem/agri-trade');
 });
 
 test('the segment of a page: the product’s own URL is export, a segment page its segment, in both languages; nothing else has one', () => {

@@ -104,13 +104,13 @@ The ranges were drawn at `main` b29652f. #30 then fixed 17 lines in place (below
 | `21-home-daylight` | Daylight homepage, glass header, editorial hero, RFQ form | 3140–3755 |
 | `22-mobile-insights-footer` | Phone polish, the phone drawer background, RFQ states, insights cards, premium footer | 3757–4081 |
 | `30-articles` | Article reading layout, CMS rich content | 4083–4301 |
-| `31-living-logistics` | The animated logistics map | 4303–4576 |
+| `31-living-logistics` | The animated logistics map (removed with the homepage map, PR #59) | 4303–4576 |
 | `40-header-navigation` | Site header, language menu, dropdowns, tablet and phone drawer, mega menu columns, Trade Desk button | 4578–5370 |
 | `41-privacy-contact` | Privacy notice, Trade Desk card on Contact | 5372–5423 |
-| `50-supply-chain` | Supply chain pillars, compliance banner | 5425–5984 |
+| `50-supply-chain` | Supply chain pillars, compliance banner (removed with the pillars, PR #59: `/supply-chain` is Tailwind) | 5425–5984 |
 | `51-compliance` | Compliance documentation layout | 5986–6869 |
 | `52-packaging-logistics` | The Packaging page's photo preview (the page itself is Tailwind, PR #50) | 6871–7429 |
-| `53-logistics-dropdown` | The header's logistics text dropdown | 7431–7557 |
+| ~~`53-logistics-dropdown`~~ | The header's logistics text dropdown; deleted with the supply chain mega menu when the header took the brand architecture's menus | 7431–7557 |
 | `54-logistics-hub` | Logistics hub page | 7561–8282 |
 | `60-about` | About: vision, mission, values, leadership | 8284–8720 |
 | `61-logistics-in-action` | Logistics photo grid, supply chain stage photo | 8722–8825 |

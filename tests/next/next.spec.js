@@ -47,13 +47,13 @@ for (const { key, lang, path } of URLS) {
 
 // Spot checks of the visible copy (the full check compares every page).
 const COPY = [
-  { path: '/', h1: 'Rooted in the land.Connecting the world.', title: 'Vietnam Agricultural Sourcing & Supply Chain for Wholesale Buyers | HMV Global' },
-  { path: '/vi', h1: 'Bám rễ từ đất lành.Vươn tầm ra thế giới.', title: 'Nguồn hàng nông sản Việt Nam & chuỗi cung ứng cho khách hàng B2B | HMV Global' },
+  { path: '/', h1: 'Rooted in the land.Connecting the world.', title: 'Agricultural Trade, International Sourcing & Logistics from Vietnam | HMV Global' },
+  { path: '/vi', h1: 'Bám rễ từ đất lành.Vươn tầm ra thế giới.', title: 'Thương mại nông sản, tìm nguồn quốc tế & logistics từ Việt Nam | HMV Global' },
   { path: '/about', h1: 'About HMV', title: 'About HMV | HMV Global' },
   { path: '/vi/about', h1: 'Về HMV', title: 'Về HMV | HMV Global' },
   { path: '/contact', h1: 'Your next trade starts here.', title: 'Contact – Agricultural Trading & Logistics Inquiries | HMV Global' },
   { path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', title: 'Liên hệ – Thu mua nông sản và Logistics | HMV Global' },
-  { path: '/vi/supply-chain', h1: 'Chuỗi cung ứng', title: 'Thực thi chuỗi cung ứng nông sản từ Việt Nam | HMV Global' },
+  { path: '/vi/supply-chain', h1: 'Chuỗi cung ứng tích hợp: một đầu mối, từ nguồn hàng đến giao hàng', title: 'Chuỗi cung ứng tích hợp: từ nguồn hàng đến giao hàng | HMV Global' },
   { path: '/vi/san-pham/hat-dieu', h1: 'Hạt điều', title: 'Hạt điều Việt Nam cho nhu cầu thu mua B2B | HMV Global' },
   { path: '/products/nuts', h1: 'Cashew nuts', title: 'Vietnam Cashew Nuts Sourcing for Wholesale Buyers | HMV Global' },
   { path: '/products/passion-fruit', h1: 'Vietnam Golden Passion Fruit Supplier', title: 'Golden Passion Fruit Supplier from Vietnam | HMV Global' },
@@ -90,7 +90,7 @@ test('articles carry Article structured data in their language', async ({ reques
 test('the home page HTML contains every section, client components included', async ({ request }) => {
   const html = await (await request.get('/')).text();
   for (const heading of ['THE VALUE JOURNEY', 'CORE COMMODITIES', 'HMV GLOBAL IN ACTION',
-    'GLOBAL REACH', 'HMV INSIGHTS', 'Tell us what you need']) {
+    'WHAT HMV GLOBAL DOES', 'TRADE CORRIDORS', 'HMV INSIGHTS', 'Tell us what you need']) {
     expect(html, heading).toContain(heading);
   }
   // The HMV Insights section, a client component, lists the three agricultural articles that lead the bundled order.
@@ -167,16 +167,16 @@ const CHAINS = [
   ['/en/about/?lang=vi', ['/en/about?lang=vi', '/vi/about']],
   ['/en/about/', ['/en/about', '/about']],
   ['/about/?lang=vi', ['/about?lang=vi', '/vi/about']],
-  ['/products/?lang=vi', ['/products?lang=vi', '/vi/trade-solutions']],
+  ['/products/?lang=vi', ['/products?lang=vi', '/vi/ecosystem/agri-trade']],
   ['/blog', ['/insights']],
   ['/vi/tin-tuc', ['/vi/insights']],
   ['/vi/blog', ['/vi/insights']],
-  ['/vi/products', ['/vi/trade-solutions']],
+  ['/vi/products', ['/vi/ecosystem/agri-trade']],
   ['/index.html', ['/']],
   ['/contact?product=Passion%20fruit&utm_source=li&lang=vi', ['/vi/contact?product=Passion+fruit&utm_source=li']],
-  ['/products?lang=vi', ['/vi/trade-solutions']],
-  ['/products', ['/trade-solutions']],
-  ['/vi/san-pham', ['/vi/trade-solutions']],
+  ['/products?lang=vi', ['/vi/ecosystem/agri-trade']],
+  ['/products', ['/ecosystem/agri-trade']],
+  ['/vi/san-pham', ['/vi/ecosystem/agri-trade']],
   ['/vi/products/passion-fruit', ['/vi/san-pham/chanh-day']],
   ['/vi/products/passion-fruit/retail', ['/vi/san-pham/chanh-day/doi-tac-ban-le']],
   ['/products/passion-fruit/foodservice?lang=vi', ['/vi/san-pham/chanh-day/khach-san-nha-hang']],

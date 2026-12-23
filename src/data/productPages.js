@@ -75,14 +75,14 @@ export const productPages = {
         seeAlso: { id: 'tapioca-starch', text: t('Looking for tapioca starch? It is a separate product.', 'Bạn cần tinh bột sắn? Đó là một sản phẩm riêng.') },
       },
       figures: {
-        eyebrow: t('HMV GLOBAL NETWORK CAPACITY', 'NĂNG LỰC MẠNG LƯỚI HMV GLOBAL'),
-        title: t('Capacity across our network', 'Năng lực trong mạng lưới của chúng tôi'),
+        eyebrow: t('HMV GLOBAL · DRIED CASSAVA CHIPS', 'HMV GLOBAL · SẮN LÁT KHÔ'),
+        title: t('Supply from Vietnam and Cambodia', 'Nguồn cung từ Việt Nam và Campuchia'),
+        // No network figure until each is evidenced (cassavaDossier.js): volumes are the proposal's.
         items: CASSAVA_FIGURES,
-        // The hero panel's qualification; the full one is in the supply network section.
-        short: t('A network capability reference, not a supply commitment to any single buyer.', 'Tham chiếu năng lực mạng lưới, không phải cam kết cung ứng cho từng khách hàng.'),
+        short: t('The volume for your order is confirmed in the supply proposal and contract.', 'Sản lượng cho đơn hàng của bạn được xác nhận trong phương án cung ứng và hợp đồng.'),
         note: t(
-          'HMV Global network and capability figures, not a guaranteed output for every buyer. The volume for your order is confirmed in the supply proposal and contract.',
-          'Số liệu năng lực của mạng lưới HMV Global, không phải sản lượng cam kết cho mọi khách hàng. Sản lượng cho đơn hàng của bạn được xác nhận trong phương án cung ứng và hợp đồng.',
+          'The volume for your order is confirmed in the supply proposal and contract.',
+          'Sản lượng cho đơn hàng của bạn được xác nhận trong phương án cung ứng và hợp đồng.',
         ),
       },
       intertek: {
@@ -147,18 +147,17 @@ export const productPages = {
         },
       },
       network: {
-        title: t('Supply network and capacity', 'Mạng lưới và năng lực cung ứng'),
+        title: t('Supply network', 'Mạng lưới cung ứng'),
         text: t(
-          "HMV's supply network includes sourcing capabilities in Vietnam and Cambodia. The applicable origin, specification, availability and commercial terms are confirmed for each proposal and shipment. HMV coordinates the network as a sourcing and supply-chain partner, not as the manufacturer: the figures describe the network's capabilities, not facilities owned by HMV.",
-          'Mạng lưới cung ứng của HMV bao gồm khả năng huy động nguồn hàng tại Việt Nam và Campuchia. Xuất xứ áp dụng, thông số, khả năng cung ứng và điều kiện thương mại được xác nhận theo từng phương án và lô hàng. HMV điều phối mạng lưới với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất: các số liệu mô tả năng lực của mạng lưới, không phải cơ sở thuộc sở hữu của HMV.',
+          'HMV coordinates dried cassava chip supply from Vietnam and Cambodia as a sourcing and supply-chain partner, not as the manufacturer, and owns no facility here. The applicable origin, specification, availability, volume and commercial terms are confirmed for each proposal and shipment.',
+          'HMV điều phối nguồn sắn lát khô từ Việt Nam và Campuchia với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất, và không sở hữu cơ sở nào tại đây. Xuất xứ, thông số, khả năng cung ứng, sản lượng và điều kiện thương mại được xác nhận theo từng phương án và lô hàng.',
         ),
-        // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
+        // The origins, not a map: no route, distance, facility or customer.
         regions: {
           label: t('Supply network overview (not a map)', 'Sơ đồ mạng lưới cung ứng (không phải bản đồ)'),
           items: [
             [t('Cambodia', 'Campuchia'), t('Sourcing & consolidation', 'Nguồn hàng & gom hàng')],
-            [t('Vietnam', 'Việt Nam'), t('Sourcing & factory supply', 'Nguồn hàng & cung ứng nhà máy')],
-            [t('China · Guangxi', 'Trung Quốc · Quảng Tây'), t('Delivery reference', 'Tham chiếu giao hàng')],
+            [t('Vietnam', 'Việt Nam'), t('Sourcing', 'Nguồn hàng')],
           ],
         },
         role: {
@@ -227,8 +226,8 @@ export const productPages = {
           {
             q: t('Can HMV support recurring monthly supply?', 'HMV có hỗ trợ cung ứng định kỳ hằng tháng không?'),
             a: t(
-              'HMV coordinates recurring bulk supply around the destination and expected monthly volume in your requirement. The network figures on this page are a capability reference, not a supply commitment to any single buyer; the volume for your order is confirmed in the supply proposal and contract.',
-              'HMV điều phối nguồn cung định kỳ số lượng lớn theo điểm đến và sản lượng dự kiến hằng tháng trong yêu cầu của bạn. Số liệu mạng lưới trên trang này là tham chiếu năng lực, không phải cam kết cung ứng cho từng khách hàng; sản lượng cho đơn hàng của bạn được xác nhận trong phương án cung ứng và hợp đồng.',
+              'HMV coordinates recurring bulk supply around the destination and expected monthly volume in your requirement. The volume for your order is confirmed in the supply proposal and contract.',
+              'HMV điều phối nguồn cung định kỳ số lượng lớn theo điểm đến và sản lượng dự kiến hằng tháng trong yêu cầu của bạn. Sản lượng cho đơn hàng của bạn được xác nhận trong phương án cung ứng và hợp đồng.',
             ),
             link: ['#capability', t('View supply capacity', 'Xem năng lực cung ứng')],
           },

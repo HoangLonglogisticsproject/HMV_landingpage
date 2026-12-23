@@ -26,7 +26,12 @@ export const COLUMNS = new Map(Object.entries({
   'Reference': r => r.reference,
   'Language': r => r.locale,
   'Service': r => r.service?.name ?? '',
-  'Product': r => r.product.name,
+  // A sourcing request names no catalogue product: the buyer's own description, marked as such.
+  'Product': r => (r.kind === 'non-catalog' ? `Not in catalogue: ${r.sourcing.description}` : r.product.name),
+  'Inquiry Kind': r => (r.service ? 'Logistics' : { 'non-catalog': 'Non-catalog' }[r.kind] ?? 'Catalog'),
+  'Sourcing Category': r => r.sourcing?.category.name ?? '',
+  // Decided on the server (record-type.js): TEST rows are never leads and are left out of every KPI.
+  'Record Type': r => r.recordType ?? 'PRODUCTION',
   'Origin': r => r.origin,
   'Destination': r => r.destination,
   'Volume': r => r.volume,
@@ -171,6 +176,7 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
   const token = tokenSource({ email, privateKey, fetchImpl, now });
   return {
     name: 'sheets',
+    kinds: ['catalog', 'non-catalog'],
     async deliver(record, inquiry) {
       const kind = record.service ? 'consol' : 'leads';
       const target = targets[kind];
@@ -226,11 +232,16 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const written = await sheet.append(row).catch(error => { throw flagged(error, !error.status || error.status >= 500); });
       if (written.updates?.updatedRows !== 1) throw flagged(new Error('Sheets did not confirm the row'), true);
 
-      // Persistence is the read-back; and the check for a simultaneous delivery of the same key.
-      const after = await lookup().catch(error => { throw flagged(error, true); });
-      if (!after.rows.length) throw flagged(new Error(`the row Sheets confirmed is not in "${target.tab}"`), true);
+      // Persistence is the read-back; and the check for a simultaneous delivery of the same key. Sheets has confirmed the
+      // row: a read-back that cannot be made (a timeout, a quota error) does not turn a stored lead into an error for the
+      // buyer, who would send it again (and, edited, as a second lead). It is logged for the duplicate check by key.
+      const after = await lookup().catch(error => {
+        console.error(`inquiry ${key}: stored in "${target.tab}", read-back not made (${error instanceof Error ? error.message : error}): check duplicates by Idempotency Key`);
+        return null;
+      });
+      if (after && !after.rows.length) throw flagged(new Error(`the row Sheets confirmed is not in "${target.tab}"`), true);
       let receipt;
-      if (after.rows.length > 1) {
+      if (after && after.rows.length > 1) {
         console.error(`inquiry ${key}: the key is in ${after.rows.length} rows of "${target.tab}": reconcile by Idempotency Key (nothing was deleted)`);
         receipt = await existing(after);
       }

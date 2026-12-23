@@ -32,79 +32,88 @@ const render = (lang, path = '/') =>
 const $ = selector => container.querySelector(selector);
 const button = label => container.querySelector(`button[aria-label="${label}"]`);
 const click = el => act(() => el.click());
-const menu = () => $('.logistics-text-dropdown');
-const links = el => [...el.querySelectorAll(':scope > a')].map(a => a.textContent);
+const panel = () => $('.dropdown-panel');
+const linksOf = el => [...el.querySelectorAll(':scope > a')].map(a => [a.textContent, a.getAttribute('href'), a.classList.contains('dropdown-sub')]);
+const openMenu = label => click(button(`${label} submenu`));
 
 test('the section of the current page is marked active, and only it', async () => {
-  for (const [path, active] of [['/logistics', '/supply-chain'], ['/blog/x', '/insights'], ['/regulations', '/regulations'], ['/activities', '/about'], ['/', '/']]) {
+  for (const [path, active] of [
+    // The business lines' pages (the overview, Agricultural Trade, Sourcing & International Trade, Logistics Services and its
+    // cargo program, the integrated supply chain) are the Ecosystem's; the product pages are the Products menu's.
+    ['/ecosystem', '/ecosystem'], ['/ecosystem/agri-trade', '/ecosystem'], ['/trade-solutions', '/ecosystem'], ['/logistics', '/ecosystem'],
+    ['/logistics/commerce-cargo', '/ecosystem'], ['/supply-chain', '/ecosystem'],
+    ['/products/bananas', '/ecosystem/agri-trade'], ['/corridors/us-vietnam', '/corridors'],
+    ['/blog/x', '/insights'], ['/activities', '/about'], ['/', '/'],
+  ]) {
     await render('en', path);
     const marked = [...container.querySelectorAll('.nav-center a.nav-active')].map(a => a.getAttribute('href'));
     assert.deepEqual(marked, [active], path);
   }
+  // Regulations left the header (its page is in the footer): nothing is marked.
+  await render('en', '/regulations');
+  assert.equal(container.querySelectorAll('.nav-center a.nav-active').length, 0);
 });
 
-test('the supply chain menu: each group toggles its links; groups reopen as they were left', async () => {
+test('the header follows the brand architecture: Home, Ecosystem, Products, Markets, Insights, About, then the Trade Desk', async () => {
   await render('en');
-  const t = copy.en;
-  assert.equal(menu(), null);
-  await click(button(`${t.supply} submenu`));
-  assert.equal(menu().getAttribute('role'), 'menu');
-  const farming = button('Toggle Farming Commodities menu');
-  assert.equal(farming.getAttribute('aria-expanded'), 'false');
-  await click(farming);
-  assert.equal(farming.getAttribute('aria-expanded'), 'true');
-  assert.ok(farming.classList.contains('is-open'));
-  assert.ok(farming.parentElement.classList.contains('is-active-dropdown'));
-  assert.deepEqual(links(farming.closest('.log-text-group').querySelector('.log-text-sublist')), [...products.map(p => p.en), 'All products & specifications']);
+  const top = [...container.querySelectorAll('.nav-center > a, .nav-center .nav-group > a')].map(a => [a.textContent, a.getAttribute('href')]);
+  assert.deepEqual(top, [['Home', '/'], ['Ecosystem', '/ecosystem'], ['Products', '/ecosystem/agri-trade'], ['Markets', '/corridors'], ['HMV Insights', '/insights'], ['About HMV', '/about']]);
+  assert.equal($('.nav-center a[href="/regulations"]'), null);
+  assert.equal(panel(), null);
 
-  // Logistics holds three groups: its capabilities, the consolidation pointer and the Trade & Logistics Intelligence guides.
-  assert.equal(button('Toggle Cross Border menu'), null);
-  await click(button('Toggle Logistics menu'));
-  const services = ['Toggle Customs and Port Coordination menu', 'Toggle Cross Border menu', 'Toggle Trade Intelligence menu'];
-  assert.ok(services.every(label => button(label)?.getAttribute('aria-expanded') === 'false'));
-  await click(button('Toggle Cross Border menu'));
-  assert.deepEqual(links(button('Toggle Cross Border menu').closest('.log-text-group').querySelector('.log-text-sublist')), [
-    'Consolidation service',
-    'Packaging & logistics',
+  // Three business lines, each on its one page; the cargo program in development right below Logistics Services; then the
+  // integrated supply chain that connects them, listed after the lines.
+  await openMenu('Ecosystem');
+  assert.deepEqual(linksOf(panel()), [
+    ['Agricultural Trade', '/ecosystem/agri-trade', false],
+    ['Sourcing & International Trade', '/trade-solutions', false],
+    ['Logistics Services', '/logistics', false],
+    ['Cargo program for fulfillment companies', '/logistics/commerce-cargo', true],
+    ['Integrated Supply Chain', '/supply-chain', false],
   ]);
-  await click(button('Toggle Trade Intelligence menu'));
-  assert.deepEqual(links(button('Toggle Trade Intelligence menu').closest('.log-text-group').querySelector('.log-text-sublist')), [
-    'Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?',
-    'Demurrage, Detention and Storage Charges: What Is the Difference?',
-    'FOB vs CIF in B2B Trade: Comparing Costs, Risk and Procurement Offers',
-    'How to Compare Agricultural Supplier Quotations: 10 Points to Check',
-    'How to Negotiate a Long-Term Agricultural Supply Agreement',
+  // One menu at a time.
+  await openMenu('Products');
+  assert.equal(container.querySelectorAll('.dropdown-panel').length, 1);
+  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [...products.map(p => [p.en, `/products/${p.id}`]), ['All products', '/ecosystem/agri-trade']]);
+  await openMenu('Markets');
+  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [
+    ['U.S. → Vietnam', '/corridors/us-vietnam'],
+    ['Vietnam & Cambodia → Global', '/corridors/vietnam-cambodia-global'],
+    ['Vietnam ↔ Cambodia', '/corridors/vietnam-cambodia'],
   ]);
+  await openMenu(copy.en.about);
+  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [[copy.en.storyLabel, '/about'], [copy.en.activities, '/activities']]);
 
-  // Closing the menu keeps which groups are open; a second toggle collapses one.
-  await click(button(`${t.supply} submenu`));
-  assert.equal(menu(), null);
-  await click(button(`${t.supply} submenu`));
-  for (const label of ['Toggle Farming Commodities menu', 'Toggle Logistics menu', 'Toggle Cross Border menu']) {
-    assert.equal(button(label).getAttribute('aria-expanded'), 'true', label);
+  // Strategic Ventures is in no menu, and no menu is a cart.
+  for (const label of ['Ecosystem', 'Products', 'Markets']) {
+    await openMenu(label);
+    assert.doesNotMatch(container.textContent, /wind|strategic|venture|cart/i, label);
   }
-  await click(button('Toggle Farming Commodities menu'));
-  assert.equal(button('Toggle Farming Commodities menu').getAttribute('aria-expanded'), 'false');
 
   // Escape closes the menu; a link closes it too.
   await act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
-  assert.equal(menu(), null);
-  await click(button(`${t.supply} submenu`));
-  await click(menu().querySelector('a[href="/supply-chain"]'));
-  assert.equal(menu(), null);
+  assert.equal(panel(), null);
+  await openMenu('Ecosystem');
+  await click(panel().querySelector('a[href="/supply-chain"]'));
+  assert.equal(panel(), null);
 });
 
-test('Vietnamese: the menu and its groups in Vietnamese', async () => {
+test('Vietnamese: the entries, the menus and their links in Vietnamese, at the Vietnamese URLs', async () => {
   await render('vi');
-  await click(button(`${copy.vi.supply} submenu`));
-  await click(button('Toggle Wind Energy menu'));
-  assert.ok(menu().textContent.includes('Nông nghiệp & Nông sản xuất khẩu'));
-  assert.ok(menu().textContent.includes('Tổng quan chuỗi cung ứng HMV'));
-  assert.deepEqual(links(button('Toggle Wind Energy menu').closest('.log-text-group').querySelector('.log-text-sublist')), [
-    'Dự án điện gió trên bờ & ngoài khơi',
-    'Chuỗi vật tư & cấu kiện tuabin',
-    'Chuyển đổi xanh & Tiêu chuẩn CBAM',
+  const top = [...container.querySelectorAll('.nav-center > a, .nav-center .nav-group > a')].map(a => a.textContent);
+  assert.deepEqual(top, ['Trang chủ', 'Hệ sinh thái HMV', 'Sản phẩm', 'Thị trường', 'Góc nhìn HMV', 'Về HMV']);
+  await openMenu('Hệ sinh thái HMV');
+  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [
+    ['Thương mại nông sản', '/vi/ecosystem/agri-trade'],
+    ['Tìm nguồn & Thương mại quốc tế', '/vi/trade-solutions'],
+    ['Dịch vụ logistics', '/vi/logistics'],
+    ['Chương trình cargo cho doanh nghiệp fulfillment', '/vi/logistics/commerce-cargo'],
+    ['Chuỗi cung ứng tích hợp', '/vi/supply-chain'],
   ]);
+  await openMenu('Thị trường');
+  assert.deepEqual(linksOf(panel()).map(([label]) => label), ['Hoa Kỳ → Việt Nam', 'Việt Nam & Campuchia → Toàn cầu', 'Việt Nam ↔ Campuchia']);
+  await openMenu('Sản phẩm');
+  assert.deepEqual(linksOf(panel()).at(-1).slice(0, 2), ['Tất cả sản phẩm', '/vi/ecosystem/agri-trade']);
 });
 
 test('the phone drawer opens and closes; the Trade Desk button closes it and opens the desk', async () => {

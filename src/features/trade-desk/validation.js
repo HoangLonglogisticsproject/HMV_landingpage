@@ -4,11 +4,12 @@
 // error for that field, never a silently shortened value. The contact, visit-context and key rules are shared with the
 // route assessment (features/route-assessment/validation.js).
 import { hasOwn, own } from '@/lib/own';
-import { APPLICATIONS, TRANSPORT, originsFor, productById, requirementsFor, unitAllowed } from './rules';
+import { APPLICATIONS, SOURCING_CATEGORIES, TRANSPORT, VOLUME_UNITS, originsFor, productById, requirementsFor, unitAllowed } from './rules';
 import { isQuantityText } from './quantity';
 
 /** Character limits of the buyer's text fields (DeskSteps and TradeDesk use them as maxLength). */
 export const LIMITS = {
+  'sourcing.description': 300,
   destination: 120,
   'volume.amount': 20,
   requirement: 200,
@@ -90,6 +91,23 @@ function checkOrigin(value, product, { fail }) {
   return origin;
 }
 
+const given = value => value !== undefined && value !== null && value !== '';
+
+/**
+ * The volume: an amount and a unit `allowed` accepts. The values of a request are of the type the contract says, else they
+ * are errors (a number is not an amount, a list or an object is not a unit): never coerced into a name, never dropped, never
+ * read as another value. A unit that is given must be allowed: anything else is an error, never read as containers ("5 kg"
+ * must not become "5 containers"). No unit at all is the default, for a client that omits it.
+ */
+function checkVolume(volume, allowed, { fail, typed }) {
+  const { amount: rawAmount, unit } = volume ?? {};
+  const amount = typed('volume.amount', rawAmount);
+  if ((amount && !isQuantityText(amount)) || (rawAmount != null && typeof rawAmount !== 'string')) fail('volume.amount');
+  const usable = given(unit) && allowed(unit);
+  if (given(unit) && !usable) fail('volume.unit');
+  return { amount, unit: usable ? unit : 'containers' };
+}
+
 /** The product and its supply plan. Every inquiry is for one product. */
 function checkPlan(body, check) {
   const { fail, typed } = check;
@@ -98,23 +116,51 @@ function checkPlan(body, check) {
   const origin = checkOrigin(body.origin, product, check);
   const destination = typed('destination', body.destination);
   const notes = typed('notes', body.notes);
-  // The values of a request are of the type the contract says, else they are errors (a number is not an amount, a list or an
-  // object is not a unit): never coerced into a name, never dropped, never read as another value.
-  const { amount: rawAmount, unit } = body.volume ?? {};
-  const amount = typed('volume.amount', rawAmount);
-  if ((amount && !isQuantityText(amount)) || (rawAmount != null && typeof rawAmount !== 'string')) fail('volume.amount');
-  // A unit that is given must be one the contract has, and one this product may carry: anything else is an error, never read
-  // as containers ("5 kg" must not become "5 containers"). No unit at all is the default, for a client that omits it.
-  const given = unit !== undefined && unit !== null && unit !== '';
-  const usable = unitAllowed(product, unit);
-  if (given && !usable) fail('volume.unit');
   return {
     product,
     origin,
     destination,
-    volume: { amount, unit: given && usable ? unit : 'containers' },
+    // A unit this product may carry.
+    volume: checkVolume(body.volume, unit => unitAllowed(product, unit), check),
     application: hasOwn(own(APPLICATIONS, product), body.application) ? body.application : '',
     transport: hasOwn(TRANSPORT, body.transport) ? body.transport : '',
+    notes,
+  };
+}
+
+/** Shortest product description a sourcing request accepts: enough to name something ("tea"). */
+export const MIN_DESCRIPTION = 3;
+
+/** The two kinds of inquiry: a catalogue product, or a sourcing request for a product outside the catalogue. */
+export const KINDS = ['catalog', 'non-catalog'];
+
+/**
+ * A sourcing request for a product outside the catalogue: the buyer's own description and a product group, the destination
+ * (required: the commercial team cannot assess a request without it) and, optionally, a volume in any unit of the contract.
+ * It names no catalogue product (a request that does is an error, never read as either kind), and it carries none of the
+ * product-specific lists (origin, application, transport, requirements). HMV reviews it by hand: nothing here states
+ * that it can be supplied.
+ */
+function checkSourcing(body, check) {
+  const { fail, typed } = check;
+  if (given(body.product)) fail('product');
+  const sourcing = body.sourcing && typeof body.sourcing === 'object' ? body.sourcing : {};
+  const description = typed('sourcing.description', sourcing.description);
+  if (description.length < MIN_DESCRIPTION) fail('sourcing.description');
+  const category = typeof sourcing.category === 'string' && hasOwn(SOURCING_CATEGORIES, sourcing.category) ? sourcing.category : '';
+  if (!category) fail('sourcing.category');
+  const destination = typed('destination', body.destination);
+  if (!destination) fail('destination');
+  const notes = typed('notes', body.notes);
+  return {
+    product: null,
+    sourcing: { description, category },
+    origin: '',
+    destination,
+    // Any unit of the contract.
+    volume: checkVolume(body.volume, unit => hasOwn(VOLUME_UNITS, unit), check),
+    application: '',
+    transport: '',
     notes,
   };
 }
@@ -173,9 +219,12 @@ export function sourceContext(context) {
 export function validateInquiry(input) {
   const body = input && typeof input === 'object' ? input : {};
   const check = errorList();
+  // A request without `kind` is a catalogue inquiry (the Trade Desk and the Quick RFQ before sourcing requests existed).
+  const kind = body.kind === undefined || body.kind === null ? 'catalog' : body.kind;
+  if (!KINDS.includes(kind)) check.fail('kind');
   // The checks run in this order, which is the order of the errors: plan, requirements, contact, then the key.
-  const { notes, ...plan } = checkPlan(body, check);
-  const requirements = checkRequirements(body, plan.product, check);
+  const { notes, ...plan } = kind === 'non-catalog' ? checkSourcing(body, check) : { ...checkPlan(body, check), sourcing: null };
+  const requirements = kind === 'non-catalog' ? {} : checkRequirements(body, plan.product, check);
   const contact = checkContact(body, check);
   const idempotencyKey = text(body.idempotencyKey);
   if (!KEY.test(idempotencyKey)) check.fail('idempotencyKey');
@@ -188,6 +237,7 @@ export function validateInquiry(input) {
     value: {
       idempotencyKey,
       locale: body.locale === 'vi' ? 'vi' : 'en',
+      kind,
       ...plan,
       requirements,
       notes,

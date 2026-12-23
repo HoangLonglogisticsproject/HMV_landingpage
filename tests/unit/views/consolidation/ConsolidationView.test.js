@@ -53,6 +53,28 @@ for (const lang of ['en', 'vi']) {
     }
     assert.ok($('label[for$="-frequency"]').textContent.includes(c.form.optional));
   });
+
+  test(`${lang}: road LTL arranged within the HMV ecosystem; Cambodia confirmed per shipment; customs lodged by the licensed party; three roles told apart`, async () => {
+    await render(lang);
+    const text = container.textContent;
+    // Not a CFS–CFS service, and no HMV warehouse or CFS is asserted.
+    assert.match(text, /LTL/);
+    assert.doesNotMatch(text, /\bCFS\b/);
+    // The approved wording of the service; nothing is handed to an unnamed "partner execution".
+    assert.match(text, lang === 'en'
+      ? /HMV arranges road-based LTL consolidation between Vietnam and Cambodia within the HMV ecosystem\. Pickup, border formalities and delivery arrangements in Cambodia are confirmed for each shipment\./
+      : /HMV tổ chức ghép hàng lẻ bằng đường bộ giữa Việt Nam và Campuchia trong hệ sinh thái HMV\. Phương án nhận hàng, cửa khẩu, thủ tục hải quan và giao hàng tại Campuchia được xác nhận theo từng lô\./);
+    assert.doesNotMatch(text, /partner execution|partners that execute|đối tác thực hiện|khâu thực hiện tại biên giới và đối tác/i);
+    // Customs: HMV organises and prepares the documents; the declarations are lodged by the party licensed to do so.
+    assert.match($('#faq').textContent, lang === 'en'
+      ? /HMV organises the shipment and prepares its documents with you\. The customs declarations, on the Vietnamese and the Cambodian side, are lodged by the party licensed to do so/
+      : /HMV tổ chức lô hàng và cùng bạn chuẩn bị hồ sơ\. Việc khai báo hải quan, phía Việt Nam và phía Campuchia, do đơn vị có chức năng thực hiện/);
+    assert.doesNotMatch(text, /formalities are prepared and carried out within the HMV ecosystem|do hệ sinh thái HMV chuẩn bị và thực hiện/);
+    assert.match($('#boundaries').textContent, lang === 'en'
+      ? /the contracting party, the invoicing party and the operating service provider may differ/
+      : /bên ký hợp đồng, bên xuất hóa đơn và đơn vị vận hành dịch vụ có thể khác nhau/);
+    assert.doesNotMatch(text, /same owner|chủ sở hữu|hoang ?long|hoàng long/i);
+  });
 }
 
 /** Types into a field the way a person does: React sees the input event. */

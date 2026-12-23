@@ -32,7 +32,7 @@ test('home: the hero’s assisted lane opens the desk at the product question; E
   await page.goto('/');
   await page.getByRole('button', { name: 'Need guidance? Ask HMV Trade Desk' }).click();
   await expect(desk(page)).toBeVisible();
-  await expect(desk(page)).toContainText('B2B Agricultural Supply Desk');
+  await expect(desk(page)).toContainText('B2B Supply & Sourcing Desk');
   await expect(desk(page).getByRole('img', { name: 'HMV Global' })).toBeVisible();
   await expect(thread(page)).toHaveText('HMVWhat product are you looking for?');
   await expect(desk(page).getByLabel('Product', { exact: true })).toBeFocused();
@@ -51,7 +51,7 @@ test('home: the hero’s assisted lane opens the desk at the product question; E
 test('Vietnamese home: the desk opens in Vietnamese; a typed product is recognized', async ({ page }) => {
   await page.goto('/vi');
   await page.getByRole('button', { name: 'Cần tư vấn? Trao đổi với HMV Trade Desk' }).click();
-  await expect(desk(page)).toContainText('Trợ lý giao thương & cung ứng nông sản');
+  await expect(desk(page)).toContainText('Trợ lý giao thương & tìm nguồn hàng');
   await expect(desk(page)).toContainText('THÔNG TIN YÊU CẦU', { ignoreCase: true });
   await expect(desk(page).getByRole('button', { name: 'Chanh dây' })).toBeVisible();
   await say(page, 'Sản phẩm', 'Bên tôi đang tìm sắn lát giao về Đồng Nai');
@@ -250,7 +250,7 @@ test('the existing RFQs remain as the fallback, except on the cassava procuremen
 function deskCodeLoads(page) {
   const loaded = { desk: false };
   page.on('response', async res => {
-    if (/\/_next\/static\/chunks\/.+\.js$/.test(res.url()) && (await res.text().catch(() => '')).includes('B2B Agricultural Supply Desk')) loaded.desk = true;
+    if (/\/_next\/static\/chunks\/.+\.js$/.test(res.url()) && (await res.text().catch(() => '')).includes('B2B Supply & Sourcing Desk')) loaded.desk = true;
   });
   return loaded;
 }

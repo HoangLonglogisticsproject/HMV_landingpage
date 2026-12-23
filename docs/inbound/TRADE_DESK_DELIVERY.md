@@ -68,7 +68,9 @@ changed: the adapter only appends rows .
 Known headers: `Received At`, `Reference`, `Language`, `Service`, `Product`, `Origin`, `Destination`, `Volume`,
 `Application`, `Transport`, `Requirements`, `Cargo`, `Frequency`, `Company`, `Contact Name`, `Business Email`,
 `WhatsApp / Phone`, `Source Page`, `Landing Page`, `CTA Source`, `Referrer`, `UTM Source`, `UTM Medium`,
-`UTM Campaign`, `Notes`, `Consent At`, `Idempotency Key`, `Raw Payload` (the whole record as JSON).
+`UTM Campaign`, `Notes`, `Consent At`, `Idempotency Key`, `Raw Payload` (the whole record as JSON), and the optional
+`Inquiry Kind` (`Catalog` / `Non-catalog` / `Logistics`), `Sourcing Category` and `Record Type` (`PRODUCTION` / `TEST`),
+filled when the sheet has them (see "Sourcing requests and Record Type" below).
 
 **Required headers, otherwise the delivery fails and nothing is written** (so no essential field disappears because
 its column was named differently):
@@ -140,7 +142,8 @@ of the sheet, or a database).
 | What happens | The buyer | The lead |
 | --- | --- | --- |
 | Google or the network fails **before** the append (token, header, lookup), or refuses the write (4xx) | 502 "could not be sent": answers kept, **Try again** (same key), email draft | Not stored. With `sheets+webhook`: sent to the n8n webhook instead |
-| The write gets no answer, a timeout, a 5xx, or is not confirmed or not found on read-back | 502, as above | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
+| The write gets no answer, a timeout, a 5xx, or is not confirmed, or confirmed but not found on read-back | 502 `unconfirmed`: "could not confirm that your request was recorded", **Try again** (same key), **no** email draft (it could make a second lead) | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
+| Google confirms the write, but the read-back cannot be made (timeout, quota) | Accepted, with its reference | Stored. The missed duplicate check is logged by key (`stored in "<tab>", read-back not made`): run `--duplicates` |
 | A stored row needs repair (no valid `Reference`), or the key is used for another inquiry | 502 / 409 | Left as it is; fix the row by hand |
 
 **Google's quota.** The Sheets API allows 60 reads per minute per user; a delivery makes three reads and one write
@@ -494,13 +497,59 @@ phone, company or free text. Nothing is sent automatically; there is no WhatsApp
 They name no privacy mailbox (requests go through the Contact page) and claim no legal certification. Business/legal
 review before launch.
 
+## Sourcing requests and Record Type
+
+**Sourcing requests (products outside the catalogue).** `POST /api/inquiry` takes two kinds of inquiry. A catalogue
+inquiry is unchanged (`product` is a catalogue id; a request without `kind` is one). A sourcing request has
+`kind: "non-catalog"`, no `product`, `sourcing: { description (3–300 characters), category }` (one of
+`SOURCING_CATEGORIES`, src/features/trade-desk/rules.js), a required `destination` and an optional `volume`. An unknown
+product is a 400 on `product`: it never becomes a sourcing request. It is always reviewed by hand (never the quotation
+route) and nothing in the answer confirms supply, price or availability. Delivery:
+
+| Destination | Sourcing request |
+| --- | --- |
+| `sheets` | One row in Inbound Leads: `Product` = `Not in catalogue: <description>` (written RAW: text, never a formula), `Inquiry Kind` = `Non-catalog`, `Sourcing Category` = the group's English name |
+| `sheets+webhook` | The sheet only: it never falls back to the webhook (n8n routes on the catalogue product) |
+| `webhook`, `cms` | **503 before anything is sent**: no row, no reference, no mislabelled product. The CMS contract names a catalogue product; it takes sourcing requests once it has `kind`, a nullable `productId`, the description and the group |
+
+Telegram announces a sourcing request with its **group only**: the description is the buyer's free text and, like the
+notes, stays in the sheet. Analytics carry `product: "non-catalog"` and the group's id, never the description.
+
+**Record Type (`PRODUCTION` / `TEST`), decided by the server only** (src/next/inquiry/record-type.js). A request cannot
+set it (a `recordType` in the body is dropped).
+
+| Where | Record Type |
+| --- | --- |
+| Vercel Preview / any non-Production deployment (`VERCEL_ENV` ≠ `production`) | `TEST` |
+| Production | `PRODUCTION`, unless the browser has a **test session** |
+| Outside Vercel (local, the E2E build) | `PRODUCTION` (delivery is the local `log` adapter) |
+
+A TEST record fills `Record Type` = `TEST` (add the header to both sheets), its Telegram message starts with
+`TEST — not a lead —`, and the response carries `test: true`, so the page sends no `generate_lead`. Sales reports count
+`Record Type = PRODUCTION` only.
+
+### Production smoke test
+
+1. Vercel (Production, server-only): `INQUIRY_TEST_SECRET` = a random string of 32+ characters (e.g.
+   `openssl rand -hex 32`). Redeploy. Without it, the test session URL does not exist (404). Never share it in chat.
+2. In the browser used for the test, open `https://www.hmv-global.com/api/test-session`: the browser asks for a user
+   name (anything) and a password (the secret). The answer says the test session is active for two hours: a signed,
+   HttpOnly cookie that only the server can produce.
+3. Send each form with labelled test data: company `HMV TEST – release check`, an HMV-controlled role mailbox (never a
+   person's own address), destination `TEST - ignore`, no real names or numbers. Forms: Trade Desk (a catalogue
+   product, and "My product is not in this list"), the Quick RFQ, the Contact page's logistics lane, the route assessment.
+4. Check: each row in the right sheet with `Record Type` = `TEST` and the reference the page showed; the Telegram messages
+   start with `TEST — not a lead —` (the sourcing one shows its group, never the description); `--duplicates` lists none.
+5. Open `https://www.hmv-global.com/api/test-session?end` to end the session.
+
 ## Rate limiting
 
-**Edge rate limiting on all three POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
+**Edge rate limiting on all four POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
 caller can send valid requests with fresh idempotency keys, and each one is a write at the destination (a sheet row
 today; a CMS write and a notification email with the CMS). Keep a Vercel Firewall (WAF) rate-limit rule per client IP
 (for example a few requests per minute, then deny or challenge) covering `POST /api/inquiry`,
-`POST /api/route-assessment` **and** `POST /api/logistics-inquiry`, and verify it on a preview. The firewall rule is the owner's
+`POST /api/route-assessment`, `POST /api/logistics-inquiry` **and** `POST /api/commerce-cargo`, and `GET /api/test-session` (a password check), and
+verify it on a preview. The firewall rule is the owner's
 Vercel setting: the code does not create or change it. The site has no in-memory limiter by design: serverless
 instances do not share memory, so one would not limit anything.
 
@@ -528,6 +577,21 @@ destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets`
 column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
+
+## Cargo program assessments (fulfillment companies)
+
+The form of `/logistics/commerce-cargo` posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
+`{ id: "commerce-cargo-assessment", name: "Commerce Cargo Assessment" }`. The program's customers are fulfillment companies;
+their sellers stay theirs, and **HMV records no seller data**. The contract (`validateCommerceCargo`,
+`src/features/route-assessment/validation.js`) therefore has **no free text**: SKUs and kilograms a month (whole numbers),
+CBM a month (optional), the frequency, origin and main destination as fixed choices, and the partner's own business contact.
+**Any other key — at the top of the request or in `contact` (a seller list, a description, notes) — is a 400
+(`fields: ["unexpected"]`) before any delivery**; text where a number or a choice belongs is that field's 400. The record is
+written by the server from those values only (`commerceCargoRecord`, `src/next/inquiry/route-assessment.js`), so the sheet's
+Raw Payload and the Telegram message hold nothing else. Delivery modes, sheet and channel: those of the general logistics
+inquiry (below) — a row of the logistics sheet with `Service` = `Commerce Cargo Assessment`. The general logistics inquiry
+refuses this service, and this endpoint refuses that one. Tests: `tests/unit/features/route-assessment/validation.test.js`,
+`tests/unit/next/inquiry/sheets.test.js`, `route.test.js`, `tests/next/ecosystem.spec.js`.
 
 ## Route assessments (Vietnam–Cambodia consolidation)
 

@@ -69,7 +69,8 @@ test('a page not published in a language: 200, noindex, no canonical, the not-pu
   expect(head(await html(request, '/about')).hreflang).toEqual({});
   const sitemap = await html(request, '/sitemap.xml');
   expect(sitemap).toContain('<loc>https://www.hmv-global.com/about</loc>');
-  expect(sitemap).not.toContain('https://www.hmv-global.com/vi/about');
+  // Neither as a URL nor as an alternate; /vi/about/strategic-projects is a page of its own, not CMS content.
+  expect(sitemap).not.toMatch(/https:\/\/www\.hmv-global\.com\/vi\/about[<"]/);
 });
 
 test('more than 100 published articles per locale: every one in the sitemap, and served', async ({ request }) => {

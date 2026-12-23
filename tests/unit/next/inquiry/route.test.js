@@ -169,6 +169,48 @@ test('general logistics endpoint: 201 with a reference, 400 with its fields, 409
   assert.deepEqual([wrong.status, await wrong.json()], [400, { error: 'invalid', fields: ['service'] }]);
 });
 
+// POST /api/commerce-cargo: the cargo program's assessment, aggregated volumes only, through the logistics delivery modes.
+async function cargoRoute(env = {}) {
+  vi.resetModules();
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  return import('../../../../app/api/commerce-cargo/route.ts');
+}
+const cargoPost = body => new Request('http://localhost/api/commerce-cargo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+test('cargo program endpoint: 201 for aggregates, 400 for seller data sent straight to the API, each logistics contract on its own endpoint, 503 without the logistics modes', async () => {
+  const { cargoRequest, sellerAdditions } = await import('../../../fixtures/route-assessment/cargo.js');
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  const { POST } = await cargoRoute({ INQUIRY_DELIVERY: 'log', NODE_ENV: 'test' });
+  const res = await POST(cargoPost(cargoRequest));
+  assert.equal(res.status, 201);
+  assert.match((await res.json()).reference, /^HMV-\d{4}-[A-Z0-9]{6}$/);
+  for (const addition of sellerAdditions) {
+    const refused = await POST(cargoPost({ ...cargoRequest, ...addition, idempotencyKey: 'seller-data-0001' }));
+    assert.equal(refused.status, 400);
+    assert.ok((await refused.json()).fields.includes('unexpected'));
+  }
+  // The general logistics endpoint does not take the program's request, nor the program's endpoint a free-text inquiry.
+  const { assessment } = await import('../../../fixtures/route-assessment/assessment.js');
+  const general = { ...assessment, service: 'general-logistics-inquiry', destination: 'Rotterdam, Netherlands', idempotencyKey: 'general-key-0001' };
+  const freeText = await POST(cargoPost(general));
+  assert.equal(freeText.status, 400);
+  assert.ok((await freeText.json()).fields.includes('unexpected'));
+  vi.unstubAllEnvs();
+  const logistics = await logisticsRoute({ INQUIRY_DELIVERY: 'log', NODE_ENV: 'test' });
+  const wrong = await logistics.POST(logisticsPost({ ...cargoRequest, idempotencyKey: 'cargo-key-0002' }));
+  assert.equal(wrong.status, 400);
+  assert.ok((await wrong.json()).fields.includes('service'));
+  vi.unstubAllEnvs();
+  const fetchImpl = vi.fn();
+  vi.stubGlobal('fetch', fetchImpl);
+  for (const env of [{ INQUIRY_DELIVERY: '' }, { INQUIRY_DELIVERY: 'webhook', INQUIRY_WEBHOOK_URL: 'https://n8n.example/webhook/x' }]) {
+    assert.equal((await (await cargoRoute(env)).POST(cargoPost(cargoRequest))).status, 503);
+    vi.unstubAllEnvs();
+  }
+  assert.equal(fetchImpl.mock.calls.length, 0);
+  vi.unstubAllGlobals();
+});
+
 test('general logistics endpoint: webhook, sheets+webhook and cms answer 503 and call nothing; /api/inquiry and /api/route-assessment keep those modes', async () => {
   const { assessment } = await import('../../../fixtures/route-assessment/assessment.js');
   const logistics = { ...assessment, service: 'general-logistics-inquiry', destination: 'Rotterdam, Netherlands' };

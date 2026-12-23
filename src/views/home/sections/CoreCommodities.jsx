@@ -1,5 +1,6 @@
 import { Link } from '@/lib/navigation';
 import { ArrowUpRight } from 'lucide-react';
+import { linePath } from '@/data/ecosystem/architecture';
 import { productPhotos } from '@/data/productPhotos';
 import Image from '@/lib/image';
 import styles from './HomeSections.module.css';
@@ -17,7 +18,7 @@ export function CoreCommodities({ lang }) {
       <div className="content-width">
         <div className="section-heading">
           <div><p className="eyebrow">{lang === 'vi' ? 'NÔNG SẢN CHỦ LỰC' : 'CORE COMMODITIES'}</p><h2>{lang === 'vi' ? 'Ít hơn. Nhưng đúng.' : 'Fewer products. Done right.'}</h2></div>
-          <Link className="text-link" to="/trade-solutions">{lang === 'vi' ? 'Tất cả sản phẩm' : 'All products'}<ArrowUpRight size={18} /></Link>
+          <Link className="text-link" to={linePath('agri-trade')}>{lang === 'vi' ? 'Tất cả sản phẩm' : 'All products'}<ArrowUpRight size={18} /></Link>
         </div>
         <div className="commodity-grid">
           {commodities.map((c) => {

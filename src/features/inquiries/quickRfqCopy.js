@@ -47,6 +47,8 @@ const COPY = {
     'Your inquiry could not be sent. Your information has been retained. Please try again.',
     'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ. Vui lòng thử lại.',
   ],
+  // The request may be stored: a retry (same key) is safe; no other channel is offered.
+  unconfirmed: ['We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'],
   retry: ['Try again', 'Thử lại'],
   mailto: ['Send by email instead', 'Gửi bằng email thay thế'],
 

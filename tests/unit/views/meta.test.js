@@ -52,12 +52,13 @@ test('product metadata: an unknown product falls back to the not-found heading',
   }
 });
 
-// Logistics is an operational capability of HMV Global, never a second brand or a standalone service offer.
-const STANDALONE_LOGISTICS = ['HMV Logistics', 'Dịch Vụ Logistics Chuyên Biệt', 'Specialized Logistics Solutions',
-  'Contact Logistics Desk', 'Explore logistics services'];
+// Logistics Services is one of HMV Global's three business lines (owner decision, 2026-12), never a second brand: no
+// "HMV Logistics" company, no separate desk.
+const STANDALONE_LOGISTICS = ['HMV Logistics', 'Dịch Vụ Logistics Chuyên Biệt', 'Specialized Logistics Solutions', 'Contact Logistics Desk'];
 
 test('HMV Global is the only entity on the logistics pages', () => {
-  for (const file of ['./logistics/LogisticsView.jsx', '../data/logistics/logisticsServices.js', './supply-chain/SupplyChainPillars.jsx']) {
+  for (const file of ['./logistics/LogisticsView.jsx', '../data/logistics/logisticsServices.js', './supply-chain/SupplyChainView.jsx',
+    '../data/ecosystem/ecosystem.js', '../data/ecosystem/architecture.js']) {
     const source = readFileSync(new URL(file, new URL('../../../src/views/', import.meta.url)), 'utf8');
     for (const phrase of STANDALONE_LOGISTICS) assert.ok(!source.includes(phrase), `${file}: ${phrase}`);
   }

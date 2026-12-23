@@ -37,9 +37,7 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
     '木薯干片供应格局变化与采购新机遇', '2026年木薯干片市场观察', '为工业采购增加货源选择', '43.39%', '924,460吨', '2026年前三季度',
     '仅统计木薯干片（HS 07141020），为国家层面贸易统计，并非 HMV 数据。', '查看市场分析', '提交木薯干片采购需求',
     '月度批量供应', '按买方要求协调质量', '区域供应网络',
-    'HMV GLOBAL 供应网络能力', 'HMV 供应网络能力参考', '50,000 吨/月', '10,000 吨/月', '150 集装箱/月', '250 集装箱/月',
-    '过境出口组织能力', '砂和二氧化硅（Sand & silica）',
-    '并非对每一位买方的供货承诺', '并非对单一买方的供货承诺',
+    'HMV GLOBAL 供应网络', 'HMV 供应网络', '您订单的供货量以双方确认的供应方案及合同为准。', '砂和二氧化硅（Sand & silica）',
     '主要应用领域', '生物乙醇生产', '饲料原料', '淀粉加工', '取决于买方的配方设计与原料策略',
     '为什么选择 HMV Global', '多产地组织', '灵活的月度供应', '质量匹配', '出口与交付执行',
     '集货与出运实景',
@@ -47,7 +45,7 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
     'Intertek 越南 · 2026年10月', '如何理解本次样品结果？',
     '第三方实验室分析', 'Third-party laboratory analysis', '检测机构', 'Intertek 越南', '分析时间', '2026年10月', '分析对象', '送检样品',
     '索取产品质量检测资料', '如需详细检测资料，HMV 可向有意向的采购方提供。',
-    'HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：所列数据反映网络能力，并非 HMV 自有设施。',
+    'HMV 以货源与供应链合作伙伴的身份协调该网络，并非生产商：不拥有相关设施。',
     '71.1%', '11.55%', '2.99%', '1.86%', '0.45%', '未检出', '0.17 mg/kg', '0.28 mg/kg', '<0.02 mg/kg',
     '供应能力与网络',
     'HMV 的区域供应网络覆盖越南及柬埔寨。具体原产地、规格、可供数量及商务条件均按每个供应方案和批次确认。',
@@ -62,8 +60,9 @@ test('server HTML: a zh-CN document with the Chinese title, description, heading
   expect(hero).toContain('带皮切片、自然日晒干燥的方式，不采用机械烘干');
   expect(hero).toContain('依托越南及柬埔寨的区域货源网络');
   expect(body.indexOf('出口与交付执行')).toBeLessThan(body.indexOf('覆盖越南及柬埔寨'));
-  // No specification limits beyond the sample results.
+  // No specification limits beyond the sample results; no network figure or delivery region until evidenced.
   expect(body).not.toMatch(/[≤≥]/);
+  expect(body).not.toMatch(/\d[\d,]*\s*(吨|集装箱)\/月|广西|供应网络能力/);
 });
 
 test('server HTML: the sections in page order, each a labelled section with one h2; the strip and FAQ answers in it', async ({ request }) => {

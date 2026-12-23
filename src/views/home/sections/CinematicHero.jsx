@@ -8,18 +8,20 @@ import macroOcean from '@/assets/hmv-macro-ocean.webp';
 import fruitFarmPhoto from '@/assets/fruitFarm.webp';
 import Image from '@/lib/image';
 
-// The hero: what HMV is, its photography, and the buyer's first move, two lanes. The primary one (I know what I need)
-// takes the buyer to the Quick RFQ, which is the section right below (views/home/HomeView, features/inquiries/
-// HomeQuickRfq: never over the photograph); the secondary (I need help) opens the HMV Trade Desk.
+// The hero: what HMV is (its approved positioning and its three business lines), its photography, and the buyer's first
+// move. The primary lane (I know what I need) takes the buyer to the Quick RFQ, the section right below (views/home/HomeView,
+// features/inquiries/HomeQuickRfq: never over the photograph); the HMV Trade Desk is the assisted one (a catalogue product
+// or a sourcing request). Two lanes only, so the photograph stays on a phone's first screen: the logistics inquiry is in
+// the business lines below and in the closing call to action.
 export function CinematicHero({ lang }) {
   const vi = lang === 'vi';
   return (
     <header className="day-hero">
       <div className="content-width day-grid">
         <div className="day-copy min-[901px]:self-start">
-          <p className="day-kicker">HMV GLOBAL · VIETNAM → EUROPE & USA</p>
+          <p className="day-kicker">{vi ? 'HMV GLOBAL · THƯƠNG MẠI QUỐC TẾ' : 'HMV GLOBAL · INTERNATIONAL TRADING'}</p>
           {vi ? <h1>Bám rễ từ đất lành.<span>Vươn tầm ra thế giới.</span></h1> : <h1>Rooted in the land.<span>Connecting the world.</span></h1>}
-          <p className="day-sub">{vi ? 'Nông sản cao cấp. Chuỗi cung ứng tích hợp liền mạch.' : 'Premium Agri-Commodities. Seamless Integrated Supply Chain.'}</p>
+          <p className="day-sub">{vi ? 'Nông sản, tìm nguồn và logistics. Một đầu mối.' : 'Agri trade, sourcing and logistics. One point of contact.'}</p>
           {/* The primary lane (I know what I need) takes the buyer to the Quick RFQ; the secondary (I need help) opens the HMV Trade Desk. */}
           <div className="day-actions">
             <Button type="button" size="lg" className="day-cta" onClick={() => { track('home_supply_plan_click', { source: 'hero', locale: lang }); focusQuickRfq(); }}>{vi ? 'Nhận phương án cung ứng' : 'Get Supply Proposal'}<ArrowRight size={18} /></Button>

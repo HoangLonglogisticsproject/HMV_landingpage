@@ -15,6 +15,8 @@ import { telegramFromEnv } from './telegram';
 export function webhookAdapter({ url, secret, fetchImpl = fetch, timeoutMs = 8000 }) {
   return {
     name: 'webhook',
+    // The retired n8n workflow routes on the product: a sourcing request (no catalogue product) is not sent to it.
+    kinds: ['catalog'],
     async deliver(record, inquiry) {
       const body = JSON.stringify(record);
       const headers = { 'content-type': 'application/json', 'idempotency-key': inquiry.idempotencyKey };
@@ -74,6 +76,9 @@ export function cmsPayload(inquiry, consentAt) {
 export function cmsAdapter({ url, secret, fetchImpl = fetch, timeoutMs = 8000, now = Date.now }) {
   return {
     name: 'cms',
+    // The CMS ingestion contract names a catalogue product (productId): sourcing requests are refused before any request
+    // (service.js), until the CMS has a contract for them.
+    kinds: ['catalog'],
     async deliver(record, inquiry) {
       const key = inquiry.idempotencyKey;
       const timestamp = String(Math.floor(now() / 1000));
@@ -102,7 +107,7 @@ export function cmsAdapter({ url, secret, fetchImpl = fetch, timeoutMs = 8000, n
 /** Keeps records in memory: tests, and local development through the `log` setting. */
 export function memoryAdapter() {
   const records = [];
-  return { name: 'memory', records, async deliver(record) { records.push(record); } };
+  return { name: 'memory', kinds: ['catalog', 'non-catalog'], records, async deliver(record) { records.push(record); } };
 }
 
 /**
@@ -128,6 +133,7 @@ const FAILOVER_TIMEOUT_MS = 6_000;
 export function failoverAdapter(primary, secondary) {
   return {
     name: primary.name,
+    kinds: primary.kinds,
     async deliver(record, inquiry) {
       try {
         return await primary.deliver(record, inquiry);
@@ -135,6 +141,8 @@ export function failoverAdapter(primary, secondary) {
         // An unanswered write may have been stored: a second delivery elsewhere could be a second lead. The buyer's retry
         // (same key) reaches the primary again, which finds the row.
         if (error?.possiblyDelivered) throw error;
+        // A kind the second path cannot carry (a sourcing request and the webhook) has no fallback.
+        if (!(secondary.kinds ?? ['catalog']).includes(inquiry.kind ?? 'catalog')) throw error;
         // The idempotency key and the cause only: never contact details.
         console.error(`inquiry ${inquiry.idempotencyKey}: ${primary.name} failed (${error instanceof Error ? error.message : error}), trying ${secondary.name}`);
         return secondary.deliver(record, inquiry);

@@ -101,7 +101,7 @@ export function RequirementStep({ c, lang, id, error, values, unit, units, locke
   );
 }
 
-const submitLabel = (c, status) => ({ sending: c.sending, failed: c.retry })[status] ?? c.submit;
+const submitLabel = (c, status) => ({ sending: c.sending, failed: c.retry, unconfirmed: c.retry })[status] ?? c.submit;
 
 /** Step 2: company, work email, the optional details folded away, consent, the send and, after a failure, the retry. */
 export function ContactStep({ c, lang, id, error, values, summary, more, status, strip, onChange, onToggleMore, onEdit, onMailto }) {
@@ -160,10 +160,10 @@ export function ContactStep({ c, lang, id, error, values, summary, more, status,
         </label>
         {error('consent.contact') && <ErrorText id={id('consent.contact')}>{error('consent.contact')}</ErrorText>}
       </div>
-      {status === 'failed' && (
+      {(status === 'failed' || status === 'unconfirmed') && (
         <div id={id('failed')} tabIndex={-1} role="alert" className={`grid justify-items-start gap-1 rounded-[10px] border border-destructive/30 bg-destructive/5 px-3.5 py-3 text-sm text-ink outline-none ${wide}`}>
-          <p>{onMailto ? c.failed : c.failedRetry}</p>
-          {onMailto && <button type="button" className={TEXT_BUTTON} onClick={onMailto}>{c.mailto}</button>}
+          {status === 'unconfirmed' ? <p>{c.unconfirmed}</p> : <p>{onMailto ? c.failed : c.failedRetry}</p>}
+          {status === 'failed' && onMailto && <button type="button" className={TEXT_BUTTON} onClick={onMailto}>{c.mailto}</button>}
         </div>
       )}
       <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${wide}`}>

@@ -115,11 +115,11 @@ export const cassavaKorea = {
   },
   network: {
     title: '지역 공급 네트워크',
-    text: 'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다. 실제 원산지, 규격, 공급 가능 물량 및 상업 조건은 각 공급 제안과 선적별로 확인됩니다. HMV는 제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율하며, 수치는 네트워크의 역량을 나타낼 뿐 HMV 소유 시설을 의미하지 않습니다.',
-    // Where each figure comes from, not a map: no route, distance or location beyond the figures' own labels.
+    text: 'HMV의 지역 공급 네트워크는 베트남과 캄보디아의 공급 역량을 연계합니다. 실제 원산지, 규격, 공급 가능 물량 및 상업 조건은 각 공급 제안과 선적별로 확인됩니다. HMV는 제조사가 아닌 소싱 및 공급망 파트너로서 네트워크를 조율합니다.',
+    // The origins, not a map: no route, distance, facility or customer.
     regions: {
       label: '공급 네트워크 개요 (지도 아님)',
-      items: [['캄보디아', '공급원 및 집하'], ['베트남', '공급원 및 공장 공급'], ['중국 · 광시', '납품 참고']],
+      items: [['캄보디아', '공급원 및 집하'], ['베트남', '공급원']],
     },
     role: {
       title: 'HMV의 조율 역할',
@@ -128,7 +128,8 @@ export const cassavaKorea = {
   },
   figures: {
     items: dossier.figures,
-    note: '위 수치는 HMV Global 공급 네트워크 전체의 역량 참고 자료이며, 모든 구매사에 대한 공급 확약이 아닙니다. 주문별 공급 물량은 양측이 확정한 공급안과 계약에 따릅니다.',
+    // No network figure until each is evidenced (cassavaDossier.js): volumes are the proposal's.
+    note: '주문별 공급 물량은 양측이 확정한 공급안과 계약에 따릅니다.',
   },
   // The EN/VI workflow (data/productPages.js), led by the buyer brief of its RFQ; field inspection and sampling are
   // one step here, as on the Chinese page.
@@ -168,7 +169,7 @@ export const cassavaKorea = {
       },
       {
         q: '월 단위 정기 대량 구매가 가능한가요?',
-        a: '가능합니다. HMV는 정기적인 월간 대량 구매를 위해 공급원, 집하 및 선적을 조율합니다. 이 페이지의 공급 네트워크 수치는 역량 참고 자료이며 개별 구매사에 대한 공급 확약이 아닙니다. 주문별 공급 물량은 양측이 확정한 공급안과 계약에 따릅니다.',
+        a: '가능합니다. HMV는 정기적인 월간 대량 구매를 위해 공급원, 집하 및 선적을 조율합니다. 주문별 공급 물량은 양측이 확정한 공급안과 계약에 따릅니다.',
         link: ['#capability', '공급 역량 보기'],
       },
       {

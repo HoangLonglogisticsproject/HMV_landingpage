@@ -16,17 +16,17 @@ const PAGES = {
     h1: 'Bulk Dried Cassava Chips Supply Managed by HMV Global',
     headings: [
       'Cassava chips for feed, starch and bioethanol', 'Why buyers work with HMV', 'Real supply evidence', 'Quality reference',
-      'Supply network and capacity', 'New Opportunities in Dried Cassava Chips Sourcing', 'Supply workflow', 'Frequently asked questions', 'Build Your Cassava Supply Plan with HMV',
+      'Supply network', 'New Opportunities in Dried Cassava Chips Sourcing', 'Supply workflow', 'Frequently asked questions', 'Build Your Cassava Supply Plan with HMV',
     ],
     strip: 'On this page',
     evidence: ['Third-party laboratory analysis', 'How to read this sample result'],
     copy: [
       'Laboratory', 'Intertek Vietnam', 'Analysis date', 'October 2026', 'Analysed', 'Submitted sample',
       'Request Product Quality Information', 'HMV shares the detailed test analysis with interested buyers on request.',
-      'HMV GLOBAL · AGRICULTURAL SOURCING & SUPPLY CHAIN PARTNER', 'HMV coordinates the network as a sourcing and supply-chain partner, not as the manufacturer',
+      'HMV GLOBAL · AGRICULTURAL SOURCING & SUPPLY CHAIN PARTNER', 'as a sourcing and supply-chain partner, not as the manufacturer, and owns no facility here',
       'Not a fixed specification for every lot or shipment.',
       'Source: Intertek Vietnam analysis of a submitted sample, October 2026. The reported values apply to the analyzed sample.',
-      '50,000 MT/month', '150 containers/month', 'not a guaranteed output for every buyer',
+      'The volume for your order is confirmed in the supply proposal and contract.',
       'Is the 71.1% starch result a fixed specification?',
       'No. 71.1% is the result of one sample analysed by Intertek, not a fixed specification for every shipment.',
       'Looking for tapioca starch? It is a separate product.',
@@ -47,7 +47,7 @@ const PAGES = {
     h1: 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối',
     headings: [
       'Sắn lát cho thức ăn chăn nuôi, tinh bột và bioethanol', 'Vì sao người mua chọn HMV', 'Hình ảnh nguồn hàng thực tế',
-      'Tham chiếu chất lượng', 'Mạng lưới và năng lực cung ứng', 'Cơ hội mới trong chuỗi cung ứng sắn lát khô', 'Quy trình cung ứng', 'Câu hỏi thường gặp',
+      'Tham chiếu chất lượng', 'Mạng lưới cung ứng', 'Cơ hội mới trong chuỗi cung ứng sắn lát khô', 'Quy trình cung ứng', 'Câu hỏi thường gặp',
       'Xây dựng phương án cung ứng sắn lát cùng HMV',
     ],
     strip: 'Trên trang này',
@@ -55,10 +55,10 @@ const PAGES = {
     copy: [
       'Phòng thí nghiệm', 'Intertek Việt Nam', 'Thời điểm phân tích', 'tháng 10 năm 2026', 'Đối tượng phân tích',
       'Yêu cầu thông tin chất lượng sản phẩm', 'HMV chia sẻ bản phân tích chi tiết với người mua quan tâm khi có yêu cầu.',
-      'HMV GLOBAL · ĐỐI TÁC NGUỒN CUNG & CHUỖI CUNG ỨNG NÔNG SẢN', 'HMV điều phối mạng lưới với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất',
+      'HMV GLOBAL · ĐỐI TÁC NGUỒN CUNG & CHUỖI CUNG ỨNG NÔNG SẢN', 'với vai trò đối tác nguồn cung và chuỗi cung ứng, không phải nhà sản xuất, và không sở hữu cơ sở nào tại đây',
       'Mẫu gửi phân tích', 'Third-party laboratory analysis', 'Không phải thông số cố định cho mọi lô hàng.',
       'Nguồn: Intertek Việt Nam phân tích một mẫu gửi kiểm, tháng 10 năm 2026. Các giá trị áp dụng cho mẫu được phân tích.',
-      '50.000 tấn/tháng', '150 container/tháng', 'không phải sản lượng cam kết cho mọi khách hàng',
+      'Sản lượng cho đơn hàng của bạn được xác nhận trong phương án cung ứng và hợp đồng.',
       'Kết quả tinh bột 71,1% có phải thông số cố định không?',
       'Không. 71,1% là kết quả của một mẫu do Intertek phân tích, không phải thông số cố định cho mọi lô hàng.',
       'Bạn cần tinh bột sắn? Đó là một sản phẩm riêng.',
@@ -73,8 +73,9 @@ const PAGES = {
 };
 const SECTIONS = ['overview', 'applications', 'why-hmv', 'supply-evidence', 'quality', 'capability', 'market', 'workflow', 'faq', 'rfq'];
 // One submitted sample analysed by Intertek: no certification or guarantee of the product, the supplier or a shipment.
-// The one guarantee named is denied: the network figures' "not a guaranteed output".
+// No network figure (a volume per month, a delivery region) until each is evidenced.
 const CLAIMS = /certif|guarant|accredit|chứng nhận|bảo đảm|đảm bảo/i;
+const FIGURES = /\d[\d,.]*\s*(MT|containers|tấn|container)\/(month|tháng)|Guangxi|Quảng Tây/;
 
 const get = async (request, path) => {
   const res = await request.get(path, { maxRedirects: 0 });
@@ -121,7 +122,8 @@ for (const [lang, p] of Object.entries(PAGES)) {
     expect(quality).not.toMatch(/<(a|dialog|img)\b/);
     expect(quality.match(/<button\b/g)).toHaveLength(1);
     expect(quality).not.toMatch(/AGRIVIETNAM|\.pdf/);
-    expect(text(html).replaceAll('not a guaranteed output', '')).not.toMatch(CLAIMS);
+    expect(text(html)).not.toMatch(CLAIMS);
+    expect(text(html)).not.toMatch(FIGURES);
     // No legacy RFQ form or email draft on this page: its calls to action are the Trade Desk.
     expect(html).not.toMatch(/<form\b|name="product"/);
   });

@@ -29,11 +29,11 @@ src/
                        validation, follow-up channels (+ tests); delivery: docs/inbound/TRADE_DESK_DELIVERY.md
   components/
     layout/            site chrome: SiteShell, Navigation, Footer, LanguageSwitcher, PremiumLanguageMenu, DetailLayout
-    common/            BrandLogo, Lightbox
+    common/            BrandLogo, Lightbox, PageParts (+ pageClasses: the ecosystem and corridor pages' hero, sections, scope columns, links, CTA band)
     ui/                shadcn primitives: business-agnostic, regenerate with the shadcn CLI
   i18n/                the route contract (routes.js: locales, localized paths, redirects, hreflang sets)
   data/                static bilingual content and photo registries: cassava/, passion-fruit/, articles/, logistics/,
-                       company/, and at the root what belongs to no one domain (Domains)
+                       company/, ecosystem/ (the brand architecture), and at the root what belongs to no one domain (Domains)
   lib/                 generic helpers (cn), the CMS public-API contract and mappers (cms.js)
   styles/              index.css (Tailwind + tokens), hmv.css (imports hmv/*.css, the layout/editorial CSS; architecture/CSS_ARCHITECTURE.md)
   assets/              bundled images (assets/passion-fruit/production/ tracked; private-sources/ local only, never imported)
@@ -61,7 +61,8 @@ Inside shared code: `views` → `features` → `components` → `lib`; `data` an
 
 Code that belongs to one product or business line sits in a folder named after it, in each layer side by side, not in one tree per domain (a domain tree would make the shared data, such as `data/hmv.js`, imported by about 30 files, a deep import from one feature into another).
 
-- The names, spelled the same everywhere: `cassava`, `passion-fruit`, `logistics`, `articles`, `company`.
+- The names, spelled the same everywhere: `cassava`, `passion-fruit`, `logistics`, `articles`, `company`, `ecosystem`.
+- `ecosystem` is the public brand architecture: `data/ecosystem/architecture.js` (the three business lines with the internal pillars they group and their URLs, the integrated supply chain capability, the cargo program under Logistics Services, the three trade corridors, their names and URLs; small enough for the header) and `data/ecosystem/ecosystem.js` (the pages' copy, merged by id). Its pages are the routes `views/ecosystem/` and `views/corridors/`.
 - `views/products/<product>/`: the product's pages and their parts (`ProductView.jsx` stays at the root of `views/products/` and picks the page). `data/<domain>/`: its copy and registers. `features/<domain>/`: its functionality used by more than one page.
 - A route keeps its own folder in `views/<route>/` (`tapioca-market`, `logistics`, `consolidation`, `packaging-logistics`).
 - Today golden passion fruit (`views/products/passion-fruit/`, `data/passion-fruit/`) and cassava (`views/products/cassava/`, `features/cassava/`, `data/cassava/`) follow it, and the data of `articles`, `logistics` and `company` is in its folder.
@@ -86,8 +87,7 @@ Each route has a route file in `app/` (English under `app/(en)`, Vietnamese unde
 |---|---|---|
 | `/` | `views/home/HomeView` | Section order is defined in `HomeView.jsx`, and is the buyer's journey (the "Homepage journey" note under Behavior). `#initiate-trade` is the Quick RFQ, the strip directly below the hero. |
 | `/about` | `views/about/AboutView` | DetailLayout. Copy from `features/pages` (`data/company/about.js`, or the CMS in CMS mode). |
-| `/supply-chain` | `views/supply-chain/SupplyChainView` | DetailLayout. Deep links: `#commodities`, `#wind-energy`, `#logistics-capacity`, stage ids. |
-| `/trade-solutions` | `views/trade-solutions/TradeSolutionsView` | DetailLayout |
+| `/trade-solutions` | `views/trade-solutions/TradeSolutionsView` | Sourcing & International Trade, one of the three business lines (see `/ecosystem/:line` below). DetailLayout |
 | `/activities` | `views/activities/ActivitiesView` | DetailLayout |
 | `/contact` | `views/contact/ContactView` | DetailLayout with no trailing CTA. `?product=` preselects the product. |
 | `/insights` | `views/insights/InsightsView` | DetailLayout. EcoNews list (`features/articles`) plus the first 3 regulations, in data order. |
@@ -101,6 +101,12 @@ Each route has a route file in `app/` (English under `app/(en)`, Vietnamese unde
 | `/logistics` | `views/logistics/LogisticsView` | Its own hero. Adds its own delayed smooth `#hash` scroll on top of the framework's. |
 | `/logistics/vietnam-cambodia-consolidation` | `views/consolidation/ConsolidationView` | B2B less-than-truckload consolidation between Vietnam and Cambodia (copy in `data/logistics/vnCambodiaConsolidation.js`, EN/VI; Vietnamese at `/vi/logistics/vietnam-cambodia-consolidation`): who it is for, when consolidation fits, the consolidator workflow, the corridor and route assessment, the information needed, operational boundaries, FAQ (no FAQPage data), then its route assessment form (`features/route-assessment/RouteAssessmentForm`, the client island, shared with the Contact page's general logistics inquiry). `/logistics` stays the logistics hub and links here from its cross-border section. |
 | `/packaging-logistics` | `views/packaging-logistics/PackagingView` | Its own hero |
+| `/ecosystem` | `views/ecosystem/EcosystemView` | The three business lines (Agricultural Trade, Sourcing & International Trade, Logistics Services), the integrated supply chain as the capability that connects them, the cargo program in development, a note on the strategic projects, which line works on which corridor, one call to action per need. Copy in `data/ecosystem/`. |
+| `/ecosystem/:line` | `views/ecosystem/BusinessLineView` (`app/(en)/(site)/ecosystem/[line]`, `src/next/ecosystemRoutes.tsx`) | `agri-trade` only (`dynamicParams = false`): Agricultural Trade, the catalogue's line. The two other lines keep their established pages, `/trade-solutions` (Sourcing & International Trade) and `/logistics` (Logistics Services), each with its "Who does what" section. The scope by who performs it: "By HMV", "Through the HMV ecosystem" (the note says more than one legal entity can take part and that the contracting party, the invoicing party and the operating service provider may differ, never naming an entity or how entities are related) and "With independent partners". What is in development (the U.S. corridor and its sourcing, the cargo program) carries an "In development" badge (`status: 'proposed'`). Calls to action: the Trade Desk's catalogue on Agricultural Trade, a sourcing request (the desk's non-catalogue mode) on Sourcing & International Trade, a logistics inquiry (`/contact?service=logistics`) or the route assessment on Logistics Services. |
+| `/supply-chain` | `views/supply-chain/SupplyChainView` | The integrated supply chain: a capability across the lines, not a line or a service. The steps of a transaction with who performs each and the line that serves it, how an agricultural trade runs (`Operations`), the three lines, then the three intakes. |
+| `/logistics/commerce-cargo` | `views/ecosystem/CommerceCargoView` (`src/next/ecosystemRoutes.tsx` `commerceCargoRoute`) | The cargo program for fulfillment companies, under Logistics Services, HMV's only customers in it: no seller is a lead or contacted, data at partner level only. In development ("In development" badge). No intake: the page leads to Logistics Services, whose program card says the general logistics inquiry (free text) is not the program's intake. |
+| `/about/strategic-projects` | `views/about/StrategicProjectsView` | Renewable-energy projects (advice and investor connections), exploratory, kept apart from the business lines: no project, capacity or commitment stated, no intake. |
+| `/corridors`, `/corridors/:corridor` | `views/corridors/CorridorsView`, `CorridorView` | The "Markets" menu: `us-vietnam`, `vietnam-cambodia-global`, `vietnam-cambodia` only. The Trade Desk on the two trade corridors, the route assessment of the consolidation page on Vietnam–Cambodia. No tariff rate, no figure: claims come from the claim registry. |
 | `/privacy` | `views/privacy/PrivacyView` | DetailLayout, no trailing CTA. Privacy notice for inquiries (`data/company/privacy.js`); Next.js: `/privacy` and `/vi/privacy`. Linked next to the Trade Desk consent checkbox. |
 | `/blog/:slug` | `views/article/ArticleView` (`src/next/article.tsx`, `app/(en)/blog/[slug]`) | Outside the `(site)` layout (see below). A bundled article with a `tradeDesk` source (the dried cassava chips buyer guides) opens the HMV Trade Desk from its call to action with that source (`en_ethanol_guide`…) instead of the quotation link; bundled copy links inline with `[text](path)`. Static mode: a Vietnamese slug redirects to the English canonical slug; an unknown slug goes to `/insights`. CMS mode: slugs are per locale and resolved through `alternates`; unknown slugs show a not-found state (noindex). |
 | `/en/*`, `/vi/*` (legacy prefixes) | `proxy.ts`, `i18n/routes.js` | One 308 hop to the canonical URL; see `docs/architecture/URL_MIGRATION_MATRIX.md` (history) and `tests/next/next.spec.js` (the redirect chains). |
@@ -114,7 +120,7 @@ English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnames
 |---|---|
 | Root layouts, `<html lang>` and fonts | `app/(en)/layout.tsx`, `app/(vi)/layout.tsx`, ... with `src/next/Document.tsx` |
 | Shared chrome (nav + footer) | `app/(en)/(site)/layout.tsx`, `app/(vi)/vi/(site)/layout.tsx` → `components/layout/SiteShell` |
-| Navigation (desktop + mobile) | `components/layout/Navigation` |
+| Navigation (desktop + mobile) | `components/layout/Navigation`: Home, HMV Ecosystem ▾ (the three lines, Commerce Cargo under Supply Chain), Products ▾, Markets ▾ (the three corridors), HMV Insights, About HMV ▾, the language menu and HMV Trade Desk; the drawer up to 1239 px |
 | Footer | `components/layout/Footer` |
 | Language switcher | `components/layout/LanguageSwitcher` resolves the site header's languages; `components/layout/PremiumLanguageMenu` (Radix DropdownMenu) draws the menu: flag, self-name, the current language checked |
 | Inner-page layout (hero + body + CTA) | `components/layout/DetailLayout` (shared, no head tags); the route file adds the head tags (`generateMetadata`, `src/next/seo.ts`) |

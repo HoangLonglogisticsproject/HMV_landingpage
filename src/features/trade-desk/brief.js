@@ -1,7 +1,7 @@
 // The buyer's requirement: the state the Trade Desk conversation fills, and the source of truth for the summary, the
 // route and the inquiry. The desk asks three things, product, destination and volume; nothing else is asked, inferred
 // or filled in. Pure functions only.
-import { VOLUME_UNITS, defaultUnit, productById, unitsFor } from './rules';
+import { SOURCING_CATEGORIES, VOLUME_UNITS, defaultUnit, productById, unitsFor } from './rules';
 import { LIMITS, isAmount } from './validation';
 
 /**
@@ -31,6 +31,8 @@ export function emptyBrief({ product = null, notes = '', destination = '', volum
   const place = typeof destination === 'string' ? destination.trim() : '';
   return {
     product: known,
+    // A sourcing request for a product outside the catalogue: { description, category } once the buyer has described it.
+    sourcing: null,
     destination: place.length <= LIMITS.destination ? place : '',
     volume: carriedVolume(volume, known, segment),
     notes,
@@ -39,8 +41,11 @@ export function emptyBrief({ product = null, notes = '', destination = '', volum
 
 const filled = value => String(value ?? '').trim() !== '';
 
-/** Product, destination and volume are known: enough to open a commercial inquiry for quotation. */
-export const isRfqReady = brief => Boolean(brief.product) && filled(brief.destination) && filled(brief.volume.amount);
+/**
+ * Product, destination and volume are known: enough to open a commercial inquiry for quotation. Never for a sourcing
+ * request: HMV first reviews whether it can source the product.
+ */
+export const isRfqReady = brief => !brief.sourcing && Boolean(brief.product) && filled(brief.destination) && filled(brief.volume.amount);
 
 /**
  * Who continues with the buyer: HMV Sales ('rfq') for a ready requirement, HMV Customer Service ('discovery')
@@ -48,17 +53,26 @@ export const isRfqReady = brief => Boolean(brief.product) && filled(brief.destin
  */
 export const routeOf = brief => (isRfqReady(brief) ? 'rfq' : 'discovery');
 
-/** Where the conversation is: the next question, or the route decision once ready or while the buyer is exploring. */
-export function stageOf(brief, { exploring }) {
-  if (!brief.product) return 'product';
+/**
+ * Where the conversation is: the next question, or the route decision once ready or while the buyer is exploring.
+ * `sourcing`: the buyer chose to describe a product outside the catalogue and has not yet. A sourcing request needs its
+ * destination (the commercial team cannot assess it without one); its volume may be skipped.
+ */
+export function stageOf(brief, { exploring, sourcing = false }) {
+  if (brief.sourcing) {
+    if (!filled(brief.destination)) return 'destination';
+    return exploring || filled(brief.volume.amount) ? 'decision' : 'volume';
+  }
+  if (!brief.product) return sourcing ? 'sourcing' : 'product';
   if (exploring || isRfqReady(brief)) return 'decision';
   return filled(brief.destination) ? 'volume' : 'destination';
 }
 
 /** The requirement in the buyer's language; '' for what is not known yet. */
 export function summarize(brief, lang) {
+  const sourced = brief.sourcing && `${brief.sourcing.description} · ${SOURCING_CATEGORIES[brief.sourcing.category][lang]}`;
   return {
-    product: productById(brief.product)?.[lang] ?? '',
+    product: sourced || (productById(brief.product)?.[lang] ?? ''),
     destination: brief.destination.trim(),
     volume: filled(brief.volume.amount) ? `${brief.volume.amount.trim()} ${VOLUME_UNITS[brief.volume.unit][lang]}` : '',
   };
@@ -69,6 +83,22 @@ export function summarize(brief, lang) {
  * requirements stay empty: the desk does not ask them, and nothing is filled in for them.
  */
 export function toInquiry(brief, { contact, consent, locale, context, idempotencyKey, website = '' }) {
+  if (brief.sourcing) {
+    // A sourcing request names no catalogue product; nothing product-specific is sent (validation.js checkSourcing).
+    return {
+      idempotencyKey,
+      locale,
+      kind: 'non-catalog',
+      sourcing: { description: brief.sourcing.description, category: brief.sourcing.category },
+      destination: brief.destination,
+      volume: brief.volume,
+      notes: '',
+      contact,
+      consent: { contact: consent === true },
+      context,
+      website,
+    };
+  }
   return {
     idempotencyKey,
     locale,

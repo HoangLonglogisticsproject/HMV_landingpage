@@ -15,10 +15,6 @@ const quantity = (n, unit, prefix = '') => lang =>
   `${prefix}${n.toLocaleString(LOCALES[lang])}${typeof unit === 'function' ? unit(lang) : unit}`;
 
 // Dried cassava chips facts from the HMV cassava dossier.
-const PER_MONTH = {
-  tons: t(' MT/month', ' tấn/tháng', ' 吨/月', ' 톤/월'),
-  containers: t(' containers/month', ' container/tháng', ' 集装箱/月', ' 컨테이너/월'),
-};
 // The one quality reference: an Intertek Vietnam analysis of a submitted sample, shown by its laboratory and month. The
 // report's identification numbers, the report itself and its images are never published: HMV Sales gives the detailed
 // test analysis to interested buyers on request (`evidence.request`, the HMV Trade Desk).
@@ -33,12 +29,9 @@ const mgPerKg = (n, prefix) => quantity(n, ' mg/kg', prefix);
 export const STARCH = [t('Starch', 'Tinh bột', '淀粉', '전분'), percent(71.1)];
 export const MOISTURE = [t('Moisture', 'Độ ẩm', '水分', '수분'), percent(11.55)];
 // HMV network figures and the full Intertek results: shared by the EN/VI page and the page-scoped pages.
-export const CASSAVA_FIGURES = [
-  { value: quantity(50000, PER_MONTH.tons), label: t('Consolidation capacity at the Cambodia warehouse', 'Năng lực gom hàng tại kho Campuchia', '柬埔寨仓库集货能力', '캄보디아 창고 집하 역량') },
-  { value: quantity(10000, PER_MONTH.tons), label: t('Supply to a factory in Long An', 'Cung ứng cho nhà máy tại Long An', '供应越南隆安省一家工厂', '베트남 롱안성 소재 공장 공급') },
-  { value: quantity(150, PER_MONTH.containers), label: t('Delivery to an importer in Guangxi', 'Giao cho nhà nhập khẩu tại Quảng Tây', '交付广西一家进口商', '중국 광시 소재 수입업체 납품') },
-  { value: quantity(250, PER_MONTH.containers), label: t('Transit-export capacity', 'Năng lực xuất khẩu quá cảnh', '过境出口组织能力', '경유 수출 조율 역량') },
-];
+// The network figures (volumes, a warehouse, named customers' regions) are withheld until each is evidenced (a contract,
+// an operator's confirmation, the period measured): no volume is published. The pages show none while the list is empty.
+export const CASSAVA_FIGURES = [];
 export const CASSAVA_RESULTS = [
   STARCH,
   MOISTURE,

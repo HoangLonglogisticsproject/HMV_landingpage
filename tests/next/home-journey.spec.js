@@ -213,7 +213,8 @@ test('the products stay reachable: the commodity links and their destinations ar
   await page.goto('/', { waitUntil: 'networkidle' });
   const hrefs = await page.locator('#featured-products a.commodity').evaluateAll(els => els.map(el => el.getAttribute('href')));
   expect(hrefs).toEqual(['/products/passion-fruit', '/products/bananas', '/products/spices', '/products/dried-cassava-chips']);
-  await expect(page.locator('#featured-products a[href="/trade-solutions"]')).toContainText('All products');
+  // All products: the catalogue, the Agricultural Trade line's page (Sourcing & International Trade is /trade-solutions).
+  await expect(page.locator('#featured-products a[href="/ecosystem/agri-trade"]')).toContainText('All products');
   await page.goto('/vi', { waitUntil: 'networkidle' });
   const vi = await page.locator('#featured-products a.commodity').evaluateAll(els => els.map(el => el.getAttribute('href')));
   expect(vi).toContain('/vi/san-pham/chanh-day');
@@ -223,14 +224,14 @@ test('the products stay reachable: the commodity links and their destinations ar
 test('server-rendered: the sections, the form and the calls to action are in the HTML, not made by the browser', async ({ request }) => {
   const html = await (await request.get('/')).text();
   for (const text of ['Get Supply Proposal', 'Need guidance? Ask HMV Trade Desk', 'Tell us what you need', 'CORE COMMODITIES', 'Built around the buyer.',
-    'THE VALUE JOURNEY', 'HMV GLOBAL IN ACTION', 'GLOBAL REACH', 'HMV INSIGHTS', 'Ready to discuss your sourcing requirement?']) {
+    'THE VALUE JOURNEY', 'HMV GLOBAL IN ACTION', 'WHAT HMV GLOBAL DOES', 'TRADE CORRIDORS', 'HMV INSIGHTS', 'Ready to discuss your sourcing requirement?']) {
     expect(html, text).toContain(text);
   }
   expect(html.match(/<h1[ >]/g)).toHaveLength(1);
   expect(html).not.toMatch(SAMPLE_REVIEWS);
   expect(html.match(/id="initiate-trade"/g)).toHaveLength(1);
   // The order in the HTML is the buyer's.
-  const at = ['Rooted in the land', 'id="initiate-trade"', 'id="featured-products"', 'Built around the buyer.', 'id="value-journey"', 'Ready to discuss'].map(t => html.indexOf(t));
+  const at = ['Rooted in the land', 'id="initiate-trade"', 'id="featured-products"', 'WHAT HMV GLOBAL DOES', 'Built around the buyer.', 'id="value-journey"', 'Ready to discuss'].map(t => html.indexOf(t));
   expect(at.every(i => i > -1)).toBe(true);
   expect([...at].sort((a, b) => a - b)).toEqual(at);
   // The sticky bar is closed in the HTML: nothing for a crawler or a screen reader before the browser decides.

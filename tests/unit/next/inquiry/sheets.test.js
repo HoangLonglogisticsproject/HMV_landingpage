@@ -2,9 +2,10 @@ import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
+import { SELLER, cargoRequest, sellerAdditions } from '../../../fixtures/route-assessment/cargo.js';
 import { validateInquiry } from '@/features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from '@/next/inquiry/service.js';
-import { createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from '@/next/inquiry/route-assessment.js';
+import { createCommerceCargoService, createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from '@/next/inquiry/route-assessment.js';
 import { emptyBrief, toInquiry } from '@/features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from '@/next/inquiry/adapters.js';
 import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from '@/next/inquiry/telegram.js';
@@ -188,11 +189,13 @@ test('once the key is seen, a failure reading the stored row or its payload neve
   const unreadable = vi.fn(async (url, init) => { if (String(url).includes('UNFORMATTED_VALUE')) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
   const failure = await failoverAdapter(adapter(unreadable), net).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }).catch(e => e);
   assert.deepEqual([failure.message, failure.possiblyDelivered, net.records.length], ['socket closed', true, 0]);
-  // The read-back after an append fails: the row is stored.
+  // The read-back after a confirmed append cannot be made: the row is stored, so the buyer is not told it failed (a resend,
+  // edited, would be a second lead); the safety net takes nothing and the missed check is logged by key.
   let reads = 0;
   const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
-  const lost = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' }).catch(e => e);
-  assert.deepEqual([lost.possiblyDelivered, net.records.length, data[LEADS.id][LEADS.tab].length], [true, 0, 3]);
+  const stored = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' });
+  assert.deepEqual([stored, net.records.length, data[LEADS.id][LEADS.tab].length], [undefined, 0, 3]);
+  assert.match(String(console.error.mock.calls.at(-1)?.[0]), /another-key: stored in "Inbound Leads", read-back not made/);
   // A payload that is not JSON cannot be compared: the key counts as the same inquiry and the stored reference is returned.
   data[LEADS.id][LEADS.tab][1][HEADER.indexOf('Raw Payload')] = '{not json';
   assert.deepEqual(await adapter(sheet.fetchImpl).deliver(record(), { idempotencyKey: inquiry().idempotencyKey }), { reference: 'HMV-2026-ABCDEF' });
@@ -502,6 +505,53 @@ test('a general logistics inquiry: the logistics sheet with its own Service, the
   assert.equal(cell(data[CONSOL.id][CONSOL.tab], CONSOL_HEADER, 'Service', 2), 'Vietnam–Cambodia Consolidation');
 });
 
+// The cargo program for fulfillment companies: what reaches the sheet and the channel is partner-level only.
+test('a cargo program request: a logistics sheet row written from the aggregates, the partner contact the only text, the logistics channel', async () => {
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data);
+  const result = await createCommerceCargoService(sheet, { now })(cargoRequest);
+  assert.equal(result.status, 'accepted');
+  assert.equal(data[LEADS.id][LEADS.tab].length, 1);
+  const rows = data[CONSOL.id][CONSOL.tab];
+  const columns = {
+    Service: 'Commerce Cargo Assessment', Origin: 'Vietnam', Destination: 'North America', Volume: '800 kg/month, 4.5 CBM/month',
+    Cargo: 'Fulfillment parcels, 120 SKUs (partner aggregate)', Frequency: 'Weekly', Company: 'Fulfillment Co', 'CTA Source': 'commerce_cargo',
+  };
+  for (const [name, value] of Object.entries(columns)) assert.equal(cell(rows, CONSOL_HEADER, name), value, name);
+  // The Raw Payload: the shipment record's keys, and no text but the partner's own contact.
+  const payload = JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload'));
+  const memory = memoryAdapter();
+  assert.equal((await createGeneralLogisticsService(memory, { now })(generalLogistics())).status, 'accepted');
+  assert.deepEqual(Object.keys(payload).sort(), Object.keys(memory.records[0]).sort());
+  assert.deepEqual([payload.service.id, payload.notes, payload.requirements.map(r => r.key)], ['commerce-cargo-assessment', '', ['cargo', 'frequency']]);
+  assert.deepEqual(payload.contact, { company: 'Fulfillment Co', email: 'ops@fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' });
+  assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
+  assert.match(bot.sent[0].body.text, new RegExp(`^New logistics lead ${result.reference}\\nService: Commerce Cargo Assessment\\nCompany: Fulfillment Co\\nDestination: North America\\n`));
+});
+
+test('a cargo program request with seller data is refused before any delivery, sent straight to the service: no Google call, no row, no message', async () => {
+  const data = books();
+  const { fetchImpl } = google(data);
+  const bot = telegram();
+  const sheet = sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, fetchImpl, notify: telegramNotifier({ token: BOT, chats: CHATS, fetchImpl: bot.fetchImpl }) });
+  for (const addition of sellerAdditions) {
+    const result = await createCommerceCargoService(sheet, { now })({ ...cargoRequest, ...addition, idempotencyKey: `seller-${Object.keys(addition)[0]}-1` });
+    assert.equal(result.status, 'invalid', JSON.stringify(addition));
+    assert.ok(result.errors.includes('unexpected'));
+  }
+  assert.equal(fetchImpl.mock.calls.length, 0);
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 1);
+  assert.equal(bot.sent.length, 0);
+  // What the contract does not read (inside the consent and the visit context) never reaches the record.
+  const extras = { consent: { contact: true, seller: SELLER }, context: { ...cargoRequest.context, seller: SELLER, utm: { source: 'google', seller: SELLER } } };
+  assert.equal((await createCommerceCargoService(sheet, { now })({ ...cargoRequest, ...extras })).status, 'accepted');
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
+  assert.ok(fetchImpl.mock.calls.some(([url]) => new URL(url).pathname.endsWith(':append')));
+  assert.ok(!JSON.stringify(fetchImpl.mock.calls).includes(SELLER));
+  assert.ok(!JSON.stringify(data[CONSOL.id][CONSOL.tab]).includes(SELLER));
+  assert.ok(!JSON.stringify(bot.sent).includes(SELLER));
+});
+
 test('a general logistics inquiry whose Telegram notification fails is still stored and accepted', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
@@ -709,4 +759,52 @@ test('the verification runs its requests one after the other, never more than th
 test('the private key: real line breaks and the escaped "\n" Vercel stores both become the same PEM', () => {
   assert.equal(privateKeyFrom(privateKey), privateKey);
   assert.equal(privateKeyFrom(privateKey.replaceAll('\n', String.raw`\n`)), privateKey);
+});
+
+// Sourcing requests for a product outside the catalogue, and the Record Type (contract v2).
+const sourcing = overrides => {
+  const { product: _product, ...rest } = inquiry();
+  return { ...rest, kind: 'non-catalog', sourcing: { description: '=1+1 recycled PET flakes', category: 'industrial-materials' }, ...overrides };
+};
+const KIND_HEADER = [...HEADER, 'Inquiry Kind', 'Sourcing Category', 'Record Type'];
+
+test('a sourcing request is one row: its description as text, its kind, product group and Record Type', async () => {
+  const data = { [LEADS.id]: { [LEADS.tab]: [KIND_HEADER] }, [CONSOL.id]: { [CONSOL.tab]: [CONSOL_HEADER] } };
+  const { fetchImpl } = google(data);
+  const submit = createInquiryService({ adapter: adapter(fetchImpl), now });
+  const result = await submit(sourcing(), { recordType: 'TEST' });
+  assert.equal(result.status, 'accepted');
+  const rows = data[LEADS.id][LEADS.tab];
+  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type', 'Destination'].map(h => cell(rows, KIND_HEADER, h)),
+    ['Not in catalogue: =1+1 recycled PET flakes', 'Non-catalog', 'Industrial raw materials', 'TEST', 'Singapore']);
+  const payload = JSON.parse(cell(rows, KIND_HEADER, 'Raw Payload'));
+  assert.deepEqual([payload.kind, payload.product, payload.sourcing.category.id, payload.recordType], ['non-catalog', null, 'industrial-materials', 'TEST']);
+  // A catalogue inquiry in the same sheet: kind Catalog, no group, PRODUCTION.
+  await submit(inquiry({ idempotencyKey: 'catalog-key-123' }));
+  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type'].map(h => cell(rows, KIND_HEADER, h, 2)),
+    ['Dried cassava chips', 'Catalog', '', 'PRODUCTION']);
+  // A sheet without the new (optional) headers still takes a sourcing request.
+  const plain = books();
+  assert.equal((await createInquiryService({ adapter: adapter(google(plain).fetchImpl), now })(sourcing())).status, 'accepted');
+  assert.equal(cell(plain[LEADS.id][LEADS.tab], HEADER, 'Product'), 'Not in catalogue: =1+1 recycled PET flakes');
+});
+
+test('a sourcing request sent again from another server instance: the stored reference; with another description, a conflict', async () => {
+  const data = books();
+  const { fetchImpl } = google(data);
+  const first = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing());
+  const again = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing());
+  assert.deepEqual(again, first);
+  const changed = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing({ sourcing: { description: 'Recycled PET flakes, green', category: 'industrial-materials' } }));
+  assert.deepEqual(changed, { status: 'conflict' });
+  assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+});
+
+test('Telegram: a sourcing request names its group, never its description, notes or contact; a TEST record says so first', () => {
+  const at = { reference: 'HMV-2026-ABCDEF', createdAt: '2026-12-23T08:00:00.000Z' };
+  const text = leadMessage(toRecord(validateInquiry(sourcing()).value, { ...at, recordType: 'TEST' }), LEADS.id);
+  assert.match(text, /^TEST — not a lead — New sourcing request \(not in catalogue\) HMV-2026-ABCDEF\nCategory: Industrial raw materials\nCompany: Example Co\n/);
+  for (const secret of ['PET', '=1+1', 'buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!text.includes(secret), secret);
+  const live = leadMessage(toRecord(validateInquiry(inquiry()).value, { ...at, recordType: 'PRODUCTION' }), LEADS.id);
+  assert.match(live, /^New agricultural lead HMV-2026-ABCDEF\nProduct: Dried cassava chips\n/);
 });

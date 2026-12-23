@@ -9,7 +9,7 @@ import { assetSrc } from '@/lib/utils';
 import Image from '@/lib/image';
 
 const steps = [
-  { src: fruitFarmPhoto, w: 1280, h: 960, en: ['Origins', 'Direct, farm-level connections with Vietnamese growers.'], vi: ['Vùng trồng', 'Kết nối trực tiếp với người trồng tại vùng nguyên liệu.'] },
+  { src: fruitFarmPhoto, w: 1280, h: 960, en: ['Origins', 'Sourcing coordinated with growers and supply partners.'], vi: ['Vùng trồng', 'Phối hợp nguồn hàng cùng nhà vườn và đối tác cung ứng.'] },
   { src: journeyWeighing, w: 960, h: 1280, en: ['Quality Control', 'Products checked against the buyer’s specification.'], vi: ['Kiểm soát chất lượng', 'Kiểm tra sản phẩm theo quy cách của người mua.'] },
   { src: journeyFactory, w: 838, h: 739, en: ['Global Trade', 'Processing partners, documentation and delivery coordinated for export.'], vi: ['Thương mại toàn cầu', 'Điều phối đối tác chế biến, chứng từ và giao hàng xuất khẩu.'] },
 ];

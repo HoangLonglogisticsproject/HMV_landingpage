@@ -1,16 +1,19 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, Globe2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { Link } from '@/lib/navigation';
 import Image from '@/lib/image';
 import { photos } from '@/data/hmv';
-import { TRADE_LANES, tradeSolutions } from '@/data/tradeSolutions';
+import { tradeSolutions } from '@/data/tradeSolutions';
+import { ecosystem } from '@/data/ecosystem/ecosystem';
+import { ScopeColumns, Section } from '@/components/common/PageParts';
+import { IntentCtas } from '@/features/trade-desk/PageCta';
+import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
 import { ProductPortfolio } from './ProductPortfolio';
 import { TradeProcess } from './TradeProcess';
 import styles from './TradeSolutions.module.css';
 
 const H2 = `${styles.heading} font-['Plus_Jakarta_Sans'] text-2xl leading-tight font-bold min-[901px]:text-3xl`;
 
-// The hero: the value proposition, the two ways on (the agricultural Contact lane, the steps below), the leadership's
+// The hero: the value proposition, the two ways on (a sourcing request on the Trade Desk, the steps below), the leadership's
 // experience and an approved documentary photograph (HMV's own, already on the home page). On a wide screen the photograph
 // is the largest element above the fold, so it loads first; on a phone it follows the calls to action.
 function Hero({ lang }) {
@@ -31,12 +34,10 @@ function Hero({ lang }) {
           <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-ink-muted">{h.lead[lang]}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
             {/* The label wraps below about 340 px instead of widening the column (it is 306 px on one line). */}
-            <Button asChild size="lg" variant="brand" className="h-auto min-h-10 shrink py-2 text-center whitespace-normal">
-              <Link to={TRADE_LANES.agriculture}>
-                {h.primary[lang]}
-                <ArrowUpRight size={17} />
-              </Link>
-            </Button>
+            <TradeDeskButton size="lg" variant="brand" mode="sourcing" source="trade_solutions_hero" className="h-auto min-h-10 shrink py-2 text-center whitespace-normal">
+              {h.primary[lang]}
+              <ArrowUpRight size={17} />
+            </TradeDeskButton>
             <a href="#how-we-organise" className="inline-flex items-center gap-1.5 font-semibold text-brand hover:text-brand-dark">
               {h.secondary[lang]}
               <ArrowDown size={16} aria-hidden="true" />
@@ -165,9 +166,23 @@ function RoleAndEvidence({ lang }) {
   );
 }
 
-// The closing: the two existing lanes of the Contact page (agricultural sourcing, logistics); no other form.
+// Who performs each part of the line's work: HMV, the HMV ecosystem, independent partners (data/ecosystem/ecosystem.js).
+function Scope({ lang }) {
+  const e = ecosystem(lang);
+  const line = e.lines.find(entry => entry.id === 'sourcing-trade');
+  const s = tradeSolutions.scope;
+  return (
+    <Section id="who-does-what" title={s.title[lang]} text={s.text[lang]}>
+      <ScopeColumns items={line.scope} labels={e.labels} />
+    </Section>
+  );
+}
+
+// The closing: one call to action per need, each to the intake that takes it: a sourcing request (any product), the
+// agricultural catalogue, a logistics inquiry.
 function Closing({ lang }) {
   const c = tradeSolutions.closing;
+  const { intents } = ecosystem(lang);
   return (
     <section aria-labelledby="trade-closing-title" className="border-t border-navy/10 bg-brand/5 py-14">
       <div className="content-width flex flex-col gap-6 min-[901px]:flex-row min-[901px]:items-center min-[901px]:justify-between">
@@ -175,32 +190,23 @@ function Closing({ lang }) {
           <h2 id="trade-closing-title" className={`${H2} text-navy`}>{c.title[lang]}</h2>
           <p className="mt-3 max-w-[60ch] text-ink-muted">{c.text[lang]}</p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild size="lg" variant="brand">
-            <Link to={TRADE_LANES.agriculture}>
-              {c.primary[lang]}
-              <ArrowUpRight size={17} />
-            </Link>
-          </Button>
-          <Button asChild size="lg" variant="outline">
-            <Link to={TRADE_LANES.logistics}>
-              {c.logistics[lang]}
-              <ArrowUpRight size={17} />
-            </Link>
-          </Button>
+        <div className="flex flex-wrap gap-3">
+          <IntentCtas intents={[intents[1], intents[0], intents[2]]} source="trade_solutions" />
         </div>
       </div>
     </section>
   );
 }
 
-// Trade Solutions page body, shared by both builds: what HMV brings to an international agricultural trade and how a
-// trade is organised (copy: data/tradeSolutions.js), then the existing agricultural portfolio.
+// Trade Solutions page body, shared by both builds: the Sourcing & International Trade line: what HMV brings to an
+// international trade, who does what, how a trade is organised (copy: data/tradeSolutions.js), then the agricultural
+// portfolio.
 export function TradeSolutionsView({ lang }) {
   return (
     <>
       <Hero lang={lang} />
       <Capabilities lang={lang} />
+      <Scope lang={lang} />
       <Audiences lang={lang} />
       <TradeProcess lang={lang} />
       <ChineseNegotiation lang={lang} />

@@ -2,9 +2,10 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * PR #50: the pages that share the Vietnamese sentence-case pass with the Packaging page. The Supply Chain page's closing button
- * ("View Real Packaging & Container Freight Protocols", 420 px on one line) used to widen the page past a phone's width; it wraps
- * now. Neither page scrolls sideways from 320 px, in both languages, and the headings read in natural Vietnamese.
+ * PR #50: the pages that share the Vietnamese sentence-case pass with the Packaging page. The Supply Chain page is now the
+ * integrated supply chain capability (the steps of a transaction, the lines it connects, one call to action per need):
+ * its calls to action wrap on a phone, neither page scrolls sideways from 320 px, in both languages, and the headings read
+ * in natural Vietnamese.
  */
 const PAGES = ['/supply-chain', '/vi/supply-chain', '/about', '/vi/about'];
 
@@ -18,24 +19,26 @@ for (const path of PAGES) {
   });
 }
 
-test('the Supply Chain page: the Packaging link wraps inside its button and stays on the page', async ({ page }) => {
-  for (const [path, label] of [['/supply-chain', /View Real Packaging & Container Freight Protocols/], ['/vi/supply-chain', /Xem tiêu chuẩn thực tế đóng gói và đóng container/]]) {
+test('the Supply Chain page: its three calls to action stay on a 320 px page', async ({ page }) => {
+  for (const path of ['/supply-chain', '/vi/supply-chain']) {
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(path);
-    const link = page.getByRole('link', { name: label });
-    await expect(link).toHaveAttribute('href', path === '/vi/supply-chain' ? '/vi/packaging-logistics' : '/packaging-logistics');
-    const box = await link.boundingBox();
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, path).toBeLessThanOrEqual(320);
-    expect(box.height, `${path}: wrapped onto more than one line`).toBeGreaterThan(40);
+    const ctas = page.locator('section[aria-labelledby="cta-title"]').locator('a, button');
+    await expect(ctas).toHaveCount(3);
+    for (const box of await ctas.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()))) {
+      expect(box.x, path).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, path).toBeLessThanOrEqual(320);
+    }
   }
 });
 
 test('the Vietnamese Supply Chain and About headings are in sentence case', async ({ page }) => {
   await page.goto('/vi/supply-chain');
-  await expect(page.locator('.supply-pillars-wrapper h2')).toHaveText([
-    'Năng lực vùng trồng và nông sản xuất khẩu', 'Dự án điện gió và chuyển đổi năng lượng xanh', 'Năng lực vận hành logistics khép kín',
+  await expect(page.locator('main h2')).toHaveText([
+    'Các bước của một giao dịch', 'Mỗi mắt xích đều quan trọng.', 'Các mảng kinh doanh được kết nối', 'Bắt đầu từ nhu cầu của bạn',
   ]);
+  // No wind energy, no "closed-loop" operation: the strategic projects have their own page, the lines are coordinated.
+  await expect(page.locator('main')).not.toContainText(/điện gió|khép kín|Net Zero/);
   await page.goto('/vi/about');
   for (const heading of ['Tầm nhìn, sứ mệnh và giá trị cốt lõi', '4 giá trị cốt lõi', 'Hội đồng sáng lập HMV Global']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();

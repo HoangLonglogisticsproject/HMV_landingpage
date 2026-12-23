@@ -192,12 +192,6 @@
   max-width: 700px
 }
 
-.reach-note {
-  margin-top: 28px;
-  font-size: 12px;
-  opacity: .55
-}
-
 @media(max-width:900px) {
   .journey-grid {
     grid-template-columns: 1fr;

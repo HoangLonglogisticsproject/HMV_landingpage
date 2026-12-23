@@ -103,7 +103,8 @@ test('the record delivered to the webhook (n8n, the sheet) carries the volume as
   assert.equal((await submit(inquiry())).status, 'accepted');
   const [record] = adapter.records;
   assert.equal(record.volume, '50 kg / week');
-  assert.deepEqual(Object.keys(record).sort(), ['application', 'consent', 'contact', 'createdAt', 'destination', 'locale', 'notes', 'origin', 'product', 'reference', 'requirements', 'source', 'transport', 'volume']);
+  // `kind` and `recordType` are the contract's (catalogue vs sourcing request; TEST vs PRODUCTION), not the volume's.
+  assert.deepEqual(Object.keys(record).sort(), ['application', 'consent', 'contact', 'createdAt', 'destination', 'kind', 'locale', 'notes', 'origin', 'product', 'recordType', 'reference', 'requirements', 'source', 'transport', 'volume']);
   // The segment is the page the inquiry came from.
   assert.equal(record.source.page, '/products/passion-fruit/foodservice');
 });

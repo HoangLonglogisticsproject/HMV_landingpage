@@ -29,7 +29,7 @@ test('the hub, in both languages: the brief hero, the expertise strip, four capa
     await render(lang);
     assert.equal(container.querySelectorAll('h1').length, 1, lang);
     assert.equal(container.querySelector('h1').textContent, h1, lang);
-    assert.deepEqual([...container.querySelectorAll('section[id]')].map(s => s.id), ['capabilities', 'cross-border', 'trade-intelligence'], lang);
+    assert.deepEqual([...container.querySelectorAll('section[id]')].map(s => s.id), ['capabilities', 'who-does-what', 'service-modes', 'cross-border', 'trade-intelligence'], lang);
     assert.deepEqual([...container.querySelectorAll('.log-cap-card h2')].map(e => e.textContent), logisticsHub.capabilities.map(c => c.title[lang]), lang);
     assert.equal(container.querySelectorAll('.log-cap-card').length, 4);
     const strip = container.querySelector('.log-expertise');

@@ -7,7 +7,7 @@ const t = (en, vi) => ({ en, vi });
 const capability = (icon, titleEn, textEn, titleVi, textVi) => ({ icon, title: t(titleEn, titleVi), text: t(textEn, textVi) });
 
 export const logisticsHub = {
-  eyebrow: t('LOGISTICS · CUSTOMS · INTERNATIONAL TRADE', 'LOGISTICS · HẢI QUAN · THƯƠNG MẠI QUỐC TẾ'),
+  eyebrow: t('LOGISTICS SERVICES · CUSTOMS · INTERNATIONAL TRADE', 'DỊCH VỤ LOGISTICS · HẢI QUAN · THƯƠNG MẠI QUỐC TẾ'),
   title: t(['Logistics that supports', 'international trade.'], ['Logistics đồng hành cùng', 'thương mại quốc tế.']),
   lead: t(
     'HMV Global combines customs knowledge, port coordination and commercial experience to help businesses plan cross-border shipments and agricultural supply chains. Requirements, responsibilities and delivery options are assessed for each inquiry.',
@@ -15,8 +15,9 @@ export const logisticsHub = {
   ),
   cta: t('Request Shipment Assessment', 'Gửi yêu cầu đánh giá vận chuyển'),
   expertise: {
-    figures: t('30 years customs experience · 25 years international trade · 16 years logistics', '30 năm kinh nghiệm hải quan · 25 năm thương mại quốc tế · 16 năm logistics'),
-    label: t('Experience of the leadership team, not the age of HMV Global.', 'Kinh nghiệm của đội ngũ lãnh đạo, không phải số năm hoạt động của HMV Global.'),
+    // The founding team's experience, never the company's age, and no number until it is evidenced.
+    figures: t('Founding team experience in customs, international trade and logistics', 'Đội ngũ sáng lập có kinh nghiệm về hải quan, thương mại quốc tế và logistics'),
+    label: t('The experience of the founding team, not the age of HMV Global.', 'Kinh nghiệm của đội ngũ sáng lập, không phải số năm hoạt động của HMV Global.'),
     link: t('About HMV Global', 'Về HMV Global'),
   },
   capabilities: [

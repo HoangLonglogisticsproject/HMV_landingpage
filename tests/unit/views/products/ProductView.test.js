@@ -156,24 +156,26 @@ for (const lang of ['en', 'vi']) {
 const CASSAVA_FACTS = {
   en: {
     results: ['71.1%', '11.55%', '2.99%', '1.86%', '0.45%', 'Not detected', '0.17 mg/kg', '0.28 mg/kg', '<0.02 mg/kg'],
-    figures: ['50,000 MT/month', '10,000 MT/month', '150 containers/month', '250 containers/month'],
+    // The network volumes are withheld until evidenced (claim register P1/P2): no capacity figure on the page.
+    figures: [],
     source: 'Source: Intertek Vietnam analysis of a submitted sample, October 2026. The reported values apply to the analyzed sample.',
   },
   vi: {
     results: ['71,1%', '11,55%', '2,99%', '1,86%', '0,45%', 'Không phát hiện', '0,17 mg/kg', '0,28 mg/kg', '<0,02 mg/kg'],
-    figures: ['50.000 tấn/tháng', '10.000 tấn/tháng', '150 container/tháng', '250 container/tháng'],
+    figures: [],
     source: 'Nguồn: Intertek Việt Nam phân tích một mẫu gửi kiểm, tháng 10 năm 2026. Các giá trị áp dụng cho mẫu được phân tích.',
   },
 };
 
-test('cassava page: the Intertek results, report and capacity figures exactly, with their notes', async () => {
+test('cassava page: the Intertek results and report exactly, no capacity figure, with their notes', async () => {
   for (const lang of ['en', 'vi']) {
     await renderProduct(lang, 'dried-cassava-chips');
     const { quality, figures } = productPages['dried-cassava-chips'][lang];
     const texts = selector => [...container.querySelectorAll(selector)].map(e => e.textContent);
     assert.deepEqual(texts('#quality tbody td'), CASSAVA_FACTS[lang].results, lang);
     assert.deepEqual(texts('#capability dd'), CASSAVA_FACTS[lang].figures, lang);
-    // The hero panel: the same figures, then the Intertek reference's starch and moisture.
+    // The hero panel: the same figures (none), then the Intertek reference's starch and moisture.
+    assert.doesNotMatch(container.textContent, /MT\/month|containers\/month|tấn\/tháng|container\/tháng/, lang);
     assert.deepEqual(texts('#overview dd'), [...CASSAVA_FACTS[lang].figures, ...CASSAVA_FACTS[lang].results.slice(0, 2)], lang);
     assert.ok(container.textContent.includes(CASSAVA_FACTS[lang].source), lang);
     assert.ok(container.textContent.includes(quality.note), lang);

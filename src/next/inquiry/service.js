@@ -1,14 +1,43 @@
-import { APPLICATIONS, ORIGINS, TRANSPORT, VOLUME_UNITS, productById, requirementsFor } from '@/features/trade-desk/rules';
+import { APPLICATIONS, ORIGINS, SOURCING_CATEGORIES, TRANSPORT, VOLUME_UNITS, productById, requirementsFor } from '@/features/trade-desk/rules';
 import { validateInquiry } from '@/features/trade-desk/validation';
 import { inquiryFingerprint } from '@/features/trade-desk/fingerprint';
 import { createReference } from './reference';
 
 // Inquiry service behind POST /api/inquiry: validation → record → delivery adapter. Results:
-// { status: 'accepted', reference } | 'invalid' (with `errors`) | 'unavailable' (no adapter) | 'failed' (delivery) |
-// 'conflict' (an idempotency key already used for a different inquiry).
+// { status: 'accepted', reference } | 'invalid' (with `errors`) | 'unavailable' (no adapter, or one that cannot
+// carry this kind of inquiry) | 'failed' (delivery; `unconfirmed` when the inquiry may have been stored) | 'conflict' (an
+// idempotency key already used for a different inquiry).
 
-/** The record a delivery adapter receives: the validated inquiry with English labels for the commercial team. */
-export function toRecord(value, { reference, createdAt }) {
+/** The kinds of inquiry an adapter carries: its own list, or catalogue inquiries only (fail closed for an unknown one). */
+export const kindsOf = adapter => adapter?.kinds ?? ['catalog'];
+
+/**
+ * The record a delivery adapter receives: the validated inquiry with English labels for the commercial team, and the
+ * Record Type the server decided (record-type.js). A catalogue inquiry names its product; a sourcing request names no
+ * product (`product: null`) and carries the buyer's description and the product group instead.
+ */
+export function toRecord(value, { reference, createdAt, recordType = 'PRODUCTION' }) {
+  const shared = { reference, createdAt, recordType, locale: value.locale };
+  const volume = value.volume.amount ? `${value.volume.amount} ${VOLUME_UNITS[value.volume.unit].en}` : '';
+  if (value.kind === 'non-catalog') {
+    const { description, category } = value.sourcing;
+    return {
+      ...shared,
+      kind: 'non-catalog',
+      product: null,
+      sourcing: { description, category: { id: category, name: SOURCING_CATEGORIES[category].en } },
+      origin: '',
+      destination: value.destination,
+      volume,
+      application: '',
+      transport: '',
+      requirements: [],
+      notes: value.notes,
+      contact: value.contact,
+      source: value.context,
+      consent: { contactAcceptedAt: createdAt },
+    };
+  }
   const requirements = requirementsFor(value).filter(r => value.requirements[r.key]).map(r => ({
     key: r.key,
     label: r.label.en,
@@ -16,13 +45,12 @@ export function toRecord(value, { reference, createdAt }) {
   }));
   const product = productById(value.product);
   return {
-    reference,
-    createdAt,
-    locale: value.locale,
+    ...shared,
+    kind: 'catalog',
     product: { id: product.id, name: product.en },
     origin: ORIGINS[value.origin]?.en ?? '',
     destination: value.destination,
-    volume: value.volume.amount ? `${value.volume.amount} ${VOLUME_UNITS[value.volume.unit].en}` : '',
+    volume,
     application: APPLICATIONS[value.product]?.[value.application]?.en ?? '',
     transport: TRANSPORT[value.transport]?.en ?? '',
     requirements,
@@ -44,11 +72,11 @@ export function toRecord(value, { reference, createdAt }) {
  */
 export function createInquiryService({ adapter, now = () => new Date(), newReference = createReference, cache = new Map(), ttlMs = 15 * 60_000,
   validate = validateInquiry, record = toRecord }) {
-  async function deliver(value) {
+  async function deliver(value, recordType) {
     const date = now();
     const reference = newReference(date);
     try {
-      const receipt = await adapter.deliver(record(value, { reference, createdAt: date.toISOString() }), value);
+      const receipt = await adapter.deliver(record(value, { reference, createdAt: date.toISOString(), recordType }), value);
       // A destination that issues references (the CMS) is authoritative: the buyer quotes the one it stored.
       return { status: 'accepted', reference: receipt?.reference ?? reference };
     } catch (error) {
@@ -57,14 +85,27 @@ export function createInquiryService({ adapter, now = () => new Date(), newRefer
       if (error?.conflict) return { status: 'conflict' };
       // The idempotency key and the cause only: never contact details.
       console.error(`inquiry ${value.idempotencyKey} not delivered: ${error instanceof Error ? error.message : error}`);
-      return { status: 'failed' };
+      // The inquiry may be stored (an unanswered write): the buyer is told so, and that a retry (same key) is safe, rather
+      // than invited to send it another way and create a second lead.
+      return { status: 'failed', ...(error?.possiblyDelivered && { unconfirmed: true }) };
     }
   }
 
-  return async function submit(input) {
+  /**
+   * @param {unknown} input the request body
+   * @param {{ recordType?: 'TEST' | 'PRODUCTION' }} [context] what the server decided about the request (record-type.js)
+   */
+  return async function submit(input, { recordType = 'PRODUCTION' } = {}) {
     const result = validate(input);
     if (!result.ok) return { status: 'invalid', errors: result.errors };
     if (!adapter) return { status: 'unavailable' };
+    // A kind of inquiry the destination cannot carry (a sourcing request with the CMS, whose contract names a catalogue
+    // product) is refused before anything is sent: no mislabelled product, no row, no reference.
+    const kind = result.value.kind ?? 'catalog';
+    if (!kindsOf(adapter).includes(kind)) {
+      console.error(`inquiry ${result.value.idempotencyKey}: ${adapter.name} does not carry ${kind} inquiries`);
+      return { status: 'unavailable' };
+    }
     if (result.spam) return { status: 'accepted', reference: newReference(now()) };
 
     // Duplicate submits (double click, retry after a lost response) share one delivery and one reference. A key is
@@ -73,11 +114,11 @@ export function createInquiryService({ adapter, now = () => new Date(), newRefer
     // ponytail: per server instance; across instances the CMS's unique idempotency key makes it durable (a webhook
     // destination must deduplicate on its own).
     const key = result.value.idempotencyKey;
-    const fingerprint = inquiryFingerprint(result.value);
+    const fingerprint = inquiryFingerprint({ ...result.value, recordType });
     const clock = now().getTime();
     const prior = cache.get(key);
     if (prior && prior.expires > clock) return prior.fingerprint === fingerprint ? prior.result : { status: 'conflict' };
-    const pending = deliver(result.value).then(outcome => {
+    const pending = deliver(result.value, recordType).then(outcome => {
       if (outcome.status !== 'accepted' && cache.get(key)?.result === pending) cache.delete(key);
       return outcome;
     });

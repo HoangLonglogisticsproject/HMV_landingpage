@@ -38,7 +38,9 @@ test('an accepted inquiry is delivered once as a labelled record with a public r
     {
       reference: undefined,
       createdAt: '2026-11-12T08:00:00.000Z',
+      recordType: 'PRODUCTION',
       locale: 'en',
+      kind: 'catalog',
       product: { id: 'passion-fruit', name: 'Passion fruit' },
       origin: 'Vietnam',
       destination: 'Rotterdam',

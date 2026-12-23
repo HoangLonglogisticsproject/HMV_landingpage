@@ -106,6 +106,8 @@ const form = {
     ),
     retry: pair('Try again', 'Thử lại'),
     email: pair('Prepare an email instead', 'Soạn email thay thế'),
+    // The request may be stored: a retry (same key) is safe; no other channel is offered.
+    unconfirmed: pair('We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'),
   },
 };
 

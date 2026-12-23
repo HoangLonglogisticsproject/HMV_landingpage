@@ -5,6 +5,7 @@
 // search intent.
 import { baseUrl, copy } from '@/data/hmv';
 import { companyFacts } from '@/data/company/companyFacts';
+import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { insightsName } from '@/data/articles/insights';
 import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passion-fruit/passionFruitPages';
 import { productPages } from '@/data/productPages';
@@ -15,12 +16,12 @@ import { articleCopy } from './article/copy';
 
 const HOME = {
   en: {
-    title: 'Vietnam Agricultural Sourcing & Supply Chain for Wholesale Buyers',
-    description: 'HMV Global connects wholesale buyers, importers and distributors with Vietnamese agricultural sourcing, quality coordination, trade requirements and supply-chain execution.',
+    title: 'Agricultural Trade, International Sourcing & Logistics from Vietnam',
+    description: 'HMV Global: agricultural supply from Vietnam and Cambodia, sourcing on request and logistics services, coordinated through one commercial point of contact.',
   },
   vi: {
-    title: 'Nguồn hàng nông sản Việt Nam & chuỗi cung ứng cho khách hàng B2B',
-    description: 'HMV Global kết nối khách hàng B2B, nhà nhập khẩu và nhà phân phối với nguồn nông sản Việt Nam, yêu cầu chất lượng, thương mại và thực thi chuỗi cung ứng.',
+    title: 'Thương mại nông sản, tìm nguồn quốc tế & logistics từ Việt Nam',
+    description: 'HMV Global: nguồn nông sản Việt Nam và Campuchia, tìm nguồn theo yêu cầu và dịch vụ logistics, điều phối qua một đầu mối thương mại.',
   },
 };
 export const homeMeta = lang => HOME[lang];
@@ -48,26 +49,37 @@ const CONTACT = {
 export const contactMeta = lang => CONTACT[lang];
 const SUPPLY_CHAIN = {
   en: {
-    title: 'Agricultural Supply Chain Execution from Vietnam',
-    description: 'See how HMV Global coordinates sourcing, quality requirements, product readiness, trade documentation and delivery planning for international wholesale buyers.',
+    title: 'Integrated Supply Chain: From Sourcing to Delivery',
+    description: 'How HMV Global connects agricultural trade, sourcing and logistics: sourcing, quality, documents and shipment coordinated through one point of contact.',
   },
   vi: {
-    title: 'Thực thi chuỗi cung ứng nông sản từ Việt Nam',
-    description: 'Tìm hiểu cách HMV Global phối hợp nguồn hàng, yêu cầu chất lượng, hoàn thiện sản phẩm, chứng từ thương mại và kế hoạch giao hàng cho khách hàng B2B quốc tế.',
+    title: 'Chuỗi cung ứng tích hợp: từ nguồn hàng đến giao hàng',
+    description: 'Cách HMV Global kết nối thương mại nông sản, tìm nguồn và logistics: nguồn hàng, chất lượng, chứng từ và lô hàng được điều phối qua một đầu mối thương mại.',
   },
 };
 export const supplyChainMeta = lang => SUPPLY_CHAIN[lang];
 const TRADE_SOLUTIONS = {
   en: {
-    title: 'Agricultural Trade Solutions: From Sourcing to Trade Execution',
-    description: 'How HMV Global organises agricultural trade from Vietnam: sourcing, commercial negotiation, contract coordination and trade execution.',
+    title: 'Sourcing & International Trade: From Sourcing to Trade Execution',
+    description: 'HMV Global sources on request across B2B product groups and organises the trade: commercial negotiation, contract coordination, documentation and execution.',
   },
   vi: {
-    title: 'Giải pháp thương mại nông sản: từ nguồn cung đến giao dịch',
-    description: 'Cách HMV Global tổ chức giao dịch nông sản từ Việt Nam: nguồn cung, đàm phán thương mại, điều phối hợp đồng và thực hiện giao dịch.',
+    title: 'Tìm nguồn & Thương mại quốc tế: từ nguồn cung đến giao dịch',
+    description: 'HMV Global tìm nguồn theo yêu cầu cho nhiều nhóm hàng B2B và tổ chức giao dịch: đàm phán thương mại, điều phối hợp đồng, chứng từ và thực hiện.',
   },
 };
 export const tradeSolutionsMeta = lang => TRADE_SOLUTIONS[lang];
+const STRATEGIC_PROJECTS = {
+  en: {
+    title: 'Strategic Projects: Wind & Solar Energy (Exploratory)',
+    description: 'Renewable-energy projects in Vietnam: advice on project opportunities and investor connections, exploratory and kept apart from HMV’s business lines.',
+  },
+  vi: {
+    title: 'Dự án chiến lược: điện gió & điện mặt trời (đang tìm hiểu)',
+    description: 'Dự án năng lượng tái tạo tại Việt Nam: tư vấn cơ hội dự án và kết nối nhà đầu tư, đang ở giai đoạn tìm hiểu, tách biệt với các mảng kinh doanh của HMV.',
+  },
+};
+export const strategicProjectsMeta = lang => STRATEGIC_PROJECTS[lang];
 export const activitiesMeta = lang => ({ title: copy[lang].activities, description: copy[lang].fieldText });
 export const regulationsMeta = lang => ({ title: regulationCopy[lang].title, description: regulationCopy[lang].intro });
 export const privacyMeta = lang => ({ title: privacyCopy[lang].title, description: privacyCopy[lang].intro });
@@ -128,6 +140,39 @@ export const productMeta = (lang, product, segment) => {
 };
 
 export const notFoundMeta = { title: 'Page not found', description: 'Return to HMV Global.' };
+
+// The brand architecture's pages (data/ecosystem/ecosystem.js): the titles target search intent, the descriptions are
+// the pages' own summaries where they fit the 160 characters.
+const ECOSYSTEM_TITLES = {
+  en: {
+    ecosystem: 'HMV Global Business Lines: Agricultural Trade, Sourcing & Logistics',
+    'agri-trade': 'Agricultural Trade: Vietnam & Cambodia Supply for B2B Buyers',
+    'commerce-cargo': 'Cargo Program for Fulfillment Companies (in Development)',
+    corridors: 'Trade Corridors: U.S., Vietnam & Cambodia',
+  },
+  vi: {
+    ecosystem: 'Các mảng kinh doanh HMV Global: nông sản, tìm nguồn & logistics',
+    'agri-trade': 'Thương mại nông sản: nguồn hàng Việt Nam & Campuchia cho B2B',
+    'commerce-cargo': 'Chương trình cargo cho doanh nghiệp fulfillment (đang phát triển)',
+    corridors: 'Hành lang thương mại: Hoa Kỳ, Việt Nam & Campuchia',
+  },
+};
+const ECOSYSTEM_DESCRIPTION = {
+  en: 'HMV Global’s three business lines, agricultural trade, sourcing and international trade, and logistics services, connected by one integrated supply chain.',
+  vi: 'Ba mảng kinh doanh của HMV Global: thương mại nông sản, tìm nguồn và thương mại quốc tế, dịch vụ logistics, kết nối bằng một chuỗi cung ứng tích hợp.',
+};
+export const ecosystemMeta = lang => ({ title: ECOSYSTEM_TITLES[lang].ecosystem, description: ECOSYSTEM_DESCRIPTION[lang] });
+/** The business line with its page under /ecosystem (Agricultural Trade), or the cargo program (`commerce-cargo`). */
+export const lineMeta = (lang, id) => {
+  const c = ecosystem(lang);
+  const page = id === c.commerceCargo.id ? c.commerceCargo : c.lines.find(line => line.id === id);
+  return { title: ECOSYSTEM_TITLES[lang][id], description: page.summary };
+};
+export const corridorsMeta = lang => ({ title: ECOSYSTEM_TITLES[lang].corridors, description: ecosystem(lang).corridorsPage.lead });
+export const corridorMeta = (lang, id) => {
+  const corridor = ecosystem(lang).corridors.find(entry => entry.id === id);
+  return { title: lang === 'vi' ? `Hành lang thương mại ${corridor.name}` : `${corridor.name} Trade Corridor`, description: corridor.summary };
+};
 
 // `state` is an article resolution; without an article the title is the status message (CMS mode).
 /** @param {'en' | 'vi'} lang @param {{ status: string, article?: object }} state */
