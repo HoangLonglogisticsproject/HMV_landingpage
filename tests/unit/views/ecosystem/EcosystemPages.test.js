@@ -120,16 +120,25 @@ test('Sourcing & International Trade (/trade-solutions): who does what, and a so
   assert.deepEqual(opened.find(d => d.source === 'trade_solutions_hero'), { source: 'trade_solutions_hero', mode: 'sourcing' });
 });
 
-test('the cargo program: for fulfillment companies, in development, partner-level data, no intake form', async () => {
+test('the cargo program: for fulfillment companies, in development, partner-level data, its own form with no free text', async () => {
   await render('vi', '/logistics/commerce-cargo', h(CommerceCargoView, { lang: 'vi' }));
   assert.match(container.querySelector('h1').textContent, /doanh nghiệp fulfillment/);
   assert.equal(container.querySelector('section[aria-labelledby="page-title"] [data-status="proposed"]').textContent, 'Đang phát triển');
   assert.match(container.querySelector('#scope').textContent, /chưa đi vào khai thác thương mại/);
   assert.match(container.querySelector('#audience').textContent, /HMV không nhận seller trực tiếp/);
   assert.match(container.querySelector('#assessment').textContent, /không lưu danh sách seller/);
-  assert.equal(container.querySelector(`${BAND} a`).getAttribute('href'), '/vi/logistics');
-  assert.ok(!hrefs().some(href => href.includes('/contact')), 'no inquiry form is reached from the program page');
-  assert.equal(container.querySelectorAll('form, button').length, 0);
+  // The program's own assessment request: aggregated volumes as numbers, choices as selects, the partner's own contact; no
+  // text area and no other inquiry form reached from the page.
+  const form = container.querySelector('#request form');
+  assert.deepEqual([...form.querySelectorAll('[name]')].map(e => e.name),
+    ['skus', 'monthlyKg', 'monthlyCbm', 'frequency', 'origin', 'destination', 'company', 'name', 'email', 'phone', 'website']);
+  assert.deepEqual([...form.querySelectorAll('select')].map(s => s.name), ['frequency', 'origin', 'destination']);
+  assert.equal(form.querySelectorAll('textarea').length, 0);
+  // CBM alone is optional among the volumes.
+  assert.deepEqual(['skus', 'monthlyKg', 'monthlyCbm', 'frequency'].map(f => form.querySelector(`label[for$="-${f}"]`).textContent.includes('(không bắt buộc)')), [false, false, true, false]);
+  assert.equal(container.querySelectorAll('form').length, 1);
+  assert.match(container.querySelector('#request').textContent, /không nhận tên hay thông tin liên hệ của seller/);
+  assert.ok(!hrefs().some(href => href.includes('/contact') || href.endsWith('/logistics')), 'no other inquiry form is reached from the program page');
 });
 
 test('the integrated supply chain: a capability across the lines, each step by who performs it, no claim beyond the evidence', async () => {

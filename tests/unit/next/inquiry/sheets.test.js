@@ -2,9 +2,10 @@ import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
+import { SELLER, cargoRequest, sellerAdditions } from '../../../fixtures/route-assessment/cargo.js';
 import { validateInquiry } from '@/features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from '@/next/inquiry/service.js';
-import { createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from '@/next/inquiry/route-assessment.js';
+import { createCommerceCargoService, createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from '@/next/inquiry/route-assessment.js';
 import { emptyBrief, toInquiry } from '@/features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from '@/next/inquiry/adapters.js';
 import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from '@/next/inquiry/telegram.js';
@@ -502,6 +503,53 @@ test('a general logistics inquiry: the logistics sheet with its own Service, the
   assert.equal(bot.sent.length, 1);
   assert.equal((await createRouteAssessmentService(sheet, { now })(route())).status, 'accepted');
   assert.equal(cell(data[CONSOL.id][CONSOL.tab], CONSOL_HEADER, 'Service', 2), 'Vietnam–Cambodia Consolidation');
+});
+
+// The cargo program for fulfillment companies: what reaches the sheet and the channel is partner-level only.
+test('a cargo program request: a logistics sheet row written from the aggregates, the partner contact the only text, the logistics channel', async () => {
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data);
+  const result = await createCommerceCargoService(sheet, { now })(cargoRequest);
+  assert.equal(result.status, 'accepted');
+  assert.equal(data[LEADS.id][LEADS.tab].length, 1);
+  const rows = data[CONSOL.id][CONSOL.tab];
+  const columns = {
+    Service: 'Commerce Cargo Assessment', Origin: 'Vietnam', Destination: 'North America', Volume: '800 kg/month, 4.5 CBM/month',
+    Cargo: 'Fulfillment parcels, 120 SKUs (partner aggregate)', Frequency: 'Weekly', Company: 'Fulfillment Co', 'CTA Source': 'commerce_cargo',
+  };
+  for (const [name, value] of Object.entries(columns)) assert.equal(cell(rows, CONSOL_HEADER, name), value, name);
+  // The Raw Payload: the shipment record's keys, and no text but the partner's own contact.
+  const payload = JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload'));
+  const memory = memoryAdapter();
+  assert.equal((await createGeneralLogisticsService(memory, { now })(generalLogistics())).status, 'accepted');
+  assert.deepEqual(Object.keys(payload).sort(), Object.keys(memory.records[0]).sort());
+  assert.deepEqual([payload.service.id, payload.notes, payload.requirements.map(r => r.key)], ['commerce-cargo-assessment', '', ['cargo', 'frequency']]);
+  assert.deepEqual(payload.contact, { company: 'Fulfillment Co', email: 'ops@fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' });
+  assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
+  assert.match(bot.sent[0].body.text, new RegExp(`^New logistics lead ${result.reference}\\nService: Commerce Cargo Assessment\\nCompany: Fulfillment Co\\nDestination: North America\\n`));
+});
+
+test('a cargo program request with seller data is refused before any delivery, sent straight to the service: no Google call, no row, no message', async () => {
+  const data = books();
+  const { fetchImpl } = google(data);
+  const bot = telegram();
+  const sheet = sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, fetchImpl, notify: telegramNotifier({ token: BOT, chats: CHATS, fetchImpl: bot.fetchImpl }) });
+  for (const addition of sellerAdditions) {
+    const result = await createCommerceCargoService(sheet, { now })({ ...cargoRequest, ...addition, idempotencyKey: `seller-${Object.keys(addition)[0]}-1` });
+    assert.equal(result.status, 'invalid', JSON.stringify(addition));
+    assert.ok(result.errors.includes('unexpected'));
+  }
+  assert.equal(fetchImpl.mock.calls.length, 0);
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 1);
+  assert.equal(bot.sent.length, 0);
+  // What the contract does not read (inside the consent and the visit context) never reaches the record.
+  const extras = { consent: { contact: true, seller: SELLER }, context: { ...cargoRequest.context, seller: SELLER, utm: { source: 'google', seller: SELLER } } };
+  assert.equal((await createCommerceCargoService(sheet, { now })({ ...cargoRequest, ...extras })).status, 'accepted');
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
+  assert.ok(fetchImpl.mock.calls.some(([url]) => new URL(url).pathname.endsWith(':append')));
+  assert.ok(!JSON.stringify(fetchImpl.mock.calls).includes(SELLER));
+  assert.ok(!JSON.stringify(data[CONSOL.id][CONSOL.tab]).includes(SELLER));
+  assert.ok(!JSON.stringify(bot.sent).includes(SELLER));
 });
 
 test('a general logistics inquiry whose Telegram notification fails is still stored and accepted', async () => {

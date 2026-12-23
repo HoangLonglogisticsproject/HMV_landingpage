@@ -1,14 +1,14 @@
 import { Check, Database } from 'lucide-react';
-import { CtaBand, PageHero, ScopeColumns, Section, StatusBadge } from '@/components/common/PageParts';
+import { PageHero, ScopeColumns, Section, StatusBadge } from '@/components/common/PageParts';
 import { CARD, H3 } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
-import { PageCta } from '@/features/trade-desk/PageCta';
+import { RouteAssessmentForm } from '@/features/route-assessment/RouteAssessmentForm';
 import { cn } from '@/lib/utils';
 
 // /logistics/commerce-cargo: the cargo program for fulfillment companies, in development under Logistics Services; HMV's
 // only customers in it are fulfillment companies. Who it is for (sellers stay the partner's), the cargo conversion
-// assessment on aggregated volumes, the partner-level data rule, the scope, then Logistics Services: no intake form here
-// (the general logistics form takes free text); the program's own assessment, on aggregated volumes, comes when it launches.
+// assessment on aggregated volumes, the partner-level data rule, the scope, then the program's own assessment request
+// (POST /api/commerce-cargo): aggregated volumes and choices only, never the general logistics form, which takes free text.
 export function CommerceCargoView({ lang }) {
   const c = ecosystem(lang);
   const { labels, commerceCargo: cargo } = c;
@@ -50,9 +50,11 @@ export function CommerceCargoView({ lang }) {
         <ScopeColumns items={cargo.scope} labels={labels} />
       </Section>
 
-      <CtaBand title={cargo.ctaTitle} text={cargo.ctaText}>
-        <PageCta cta={cargo.cta} source="commerce_cargo" />
-      </CtaBand>
+      <Section id="request" title={cargo.form.title} text={cargo.form.lead} className="pb-14 lg:pb-16">
+        <div className="max-w-[760px]">
+          <RouteAssessmentForm lang={lang} copy={cargo.form} source="commerce_cargo" kind="cargo" />
+        </div>
+      </Section>
     </>
   );
 }

@@ -544,11 +544,11 @@ A TEST record fills `Record Type` = `TEST` (add the header to both sheets), its 
 
 ## Rate limiting
 
-**Edge rate limiting on all three POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
+**Edge rate limiting on all four POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
 caller can send valid requests with fresh idempotency keys, and each one is a write at the destination (a sheet row
 today; a CMS write and a notification email with the CMS). Keep a Vercel Firewall (WAF) rate-limit rule per client IP
 (for example a few requests per minute, then deny or challenge) covering `POST /api/inquiry`,
-`POST /api/route-assessment` **and** `POST /api/logistics-inquiry`, and `GET /api/test-session` (a password check), and
+`POST /api/route-assessment`, `POST /api/logistics-inquiry` **and** `POST /api/commerce-cargo`, and `GET /api/test-session` (a password check), and
 verify it on a preview. The firewall rule is the owner's
 Vercel setting: the code does not create or change it. The site has no in-memory limiter by design: serverless
 instances do not share memory, so one would not limit anything.
@@ -577,6 +577,21 @@ destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets`
 column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
+
+## Cargo program assessments (fulfillment companies)
+
+The form of `/logistics/commerce-cargo` posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
+`{ id: "commerce-cargo-assessment", name: "Commerce Cargo Assessment" }`. The program's customers are fulfillment companies;
+their sellers stay theirs, and **HMV records no seller data**. The contract (`validateCommerceCargo`,
+`src/features/route-assessment/validation.js`) therefore has **no free text**: SKUs and kilograms a month (whole numbers),
+CBM a month (optional), the frequency, origin and main destination as fixed choices, and the partner's own business contact.
+**Any other key — at the top of the request or in `contact` (a seller list, a description, notes) — is a 400
+(`fields: ["unexpected"]`) before any delivery**; text where a number or a choice belongs is that field's 400. The record is
+written by the server from those values only (`commerceCargoRecord`, `src/next/inquiry/route-assessment.js`), so the sheet's
+Raw Payload and the Telegram message hold nothing else. Delivery modes, sheet and channel: those of the general logistics
+inquiry (below) — a row of the logistics sheet with `Service` = `Commerce Cargo Assessment`. The general logistics inquiry
+refuses this service, and this endpoint refuses that one. Tests: `tests/unit/features/route-assessment/validation.test.js`,
+`tests/unit/next/inquiry/sheets.test.js`, `route.test.js`, `tests/next/ecosystem.spec.js`.
 
 ## Route assessments (Vietnam–Cambodia consolidation)
 

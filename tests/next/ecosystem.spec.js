@@ -144,6 +144,59 @@ test('C1 (U.S. → Vietnam), in development: no call to action that could not be
   }
 });
 
+// The cargo program's own intake (POST /api/commerce-cargo): aggregated volumes and choices, never free text, so no seller name
+// or contact can be entered; the generic logistics form is not reached from the page.
+test('the cargo program: its assessment form posts aggregates and the partner contact only, the reference after a 201, a lead without personal data', async ({ page }) => {
+  const posted = [];
+  await page.route('**/api/commerce-cargo', async route => {
+    posted.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ reference: 'HMV-2026-7KQ4XM' }) });
+  });
+  await page.goto('/vi/logistics/commerce-cargo', { waitUntil: 'networkidle' });
+  const form = page.locator('#request form');
+  await expect(form.locator('textarea')).toHaveCount(0);
+  await expect(page.locator('main a[href*="/contact"]')).toHaveCount(0);
+  await form.getByRole('button', { name: 'Gửi yêu cầu đánh giá' }).click();
+  await expect(form.locator('p[id$="-error"]').first()).toBeVisible();
+  expect(posted).toEqual([]);
+  await form.getByLabel('Số lượng SKU').fill('120');
+  await form.getByLabel(/^Số kg mỗi tháng/).fill('800');
+  await form.getByLabel(/^Số CBM mỗi tháng/).fill('4,5');
+  await form.getByLabel('Tần suất gửi hàng').selectOption('weekly');
+  await form.getByLabel('Nơi đi').selectOption('vietnam');
+  await form.getByLabel('Điểm đến chính').selectOption('north-america');
+  await form.getByLabel(/^Công ty/).fill('Fulfillment Co');
+  await form.getByLabel(/^Email doanh nghiệp/).fill('ops@fulfillment.example');
+  await form.getByRole('checkbox').check();
+  await form.getByRole('button', { name: 'Gửi yêu cầu đánh giá' }).click();
+  await expect(page.getByText('HMV-2026-7KQ4XM')).toBeVisible();
+  expect(posted).toHaveLength(1);
+  expect(Object.keys(posted[0]).sort()).toEqual(['consent', 'contact', 'context', 'destination', 'frequency', 'idempotencyKey', 'locale', 'monthlyCbm',
+    'monthlyKg', 'origin', 'service', 'skus', 'source', 'website']);
+  expect(posted[0]).toMatchObject({ service: 'commerce-cargo-assessment', source: 'commerce_cargo', skus: '120', monthlyKg: '800', monthlyCbm: '4,5', frequency: 'weekly', origin: 'vietnam', destination: 'north-america' });
+  const events = await page.evaluate(() => /** @type {any} */ (window).dataLayer ?? []);
+  expect(events).toEqual([{ event: 'generate_lead', product: 'commerce-cargo-assessment', locale: 'vi', route: 'commerce_cargo_assessment' }]);
+});
+
+// No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates first. Seller data sent
+// straight to the API is a 400 before any delivery question; a valid request is then a 503.
+test('the real cargo program endpoint: seller data refused (400), the general logistics contract refused, a valid request 503 without delivery', async ({ request }) => {
+  const valid = {
+    idempotencyKey: '6e3d9f21-4b5c-4d7e-8f90-2b3c4d5e6f70', locale: 'en', service: 'commerce-cargo-assessment', source: 'commerce_cargo',
+    skus: 120, monthlyKg: 800, frequency: 'weekly', origin: 'vietnam', destination: 'europe',
+    contact: { company: 'Fulfillment Co', email: 'ops@fulfillment.example' }, consent: { contact: true },
+  };
+  for (const seller of [{ sellers: [{ name: 'Nguyen Van A', email: 'seller@example.com' }] }, { notes: 'Seller: Nguyen Van A' }, { contact: { ...valid.contact, sellerName: 'Nguyen Van A' } }]) {
+    const refused = await request.post('/api/commerce-cargo', { data: { ...valid, ...seller } });
+    expect([refused.status(), (await refused.json()).fields]).toEqual([400, ['unexpected']]);
+  }
+  const text = await request.post('/api/commerce-cargo', { data: { ...valid, skus: '120 SKUs of Nguyen Van A' } });
+  expect([text.status(), (await text.json()).fields]).toEqual([400, ['skus']]);
+  const general = await request.post('/api/logistics-inquiry', { data: { ...valid, idempotencyKey: '6e3d9f21-4b5c-4d7e-8f90-2b3c4d5e6f71' } });
+  expect(general.status()).toBe(400);
+  expect((await request.post('/api/commerce-cargo', { data: valid })).status()).toBe(503);
+});
+
 test('no horizontal overflow on the pages, from a 320 px phone to the desktop', async ({ page }) => {
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });

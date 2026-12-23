@@ -11,16 +11,26 @@ import { sendInquiry } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-// The shipment form, in two configurations (FORMS): the route assessment of the Vietnam–Cambodia consolidation page
-// (POST /api/route-assessment) and the general logistics inquiry of the Contact page (POST /api/logistics-inquiry). Through the
+// The shipment form, in three configurations (FORMS): the route assessment of the Vietnam–Cambodia consolidation page
+// (POST /api/route-assessment), the general logistics inquiry of the Contact page (POST /api/logistics-inquiry) and the cargo
+// program's assessment (POST /api/commerce-cargo: aggregated volumes and choices, no free text). Through the
 // inquiry port (`@/lib/inquiry`), with the Trade Desk's discipline: the server's validation checked here first, one idempotency
 // key per exact content (an exact retry reuses it), "sent" and its reference only after a 201, otherwise the answers
 // kept with a retry, and an email draft only where a commercial mailbox is configured. The commodity Trade Desk is untouched.
 const CONTACT = ['company', 'name', 'email', 'phone'];
-const REQUIRED = new Set(['origin', 'destination', 'cargo', 'volume', 'company', 'email']);
+// The required fields of a configuration (`required`, else the shipment's), with the contact's.
+const requiredOf = fields => new Set([...(fields ?? ['origin', 'destination', 'cargo', 'volume']), 'company', 'email']);
 const MULTILINE = new Set(['cargo', 'notes']);
-const INPUT = { email: { type: 'email', autoComplete: 'email' }, phone: { type: 'tel', autoComplete: 'tel' }, company: { autoComplete: 'organization' }, name: { autoComplete: 'name' } };
-const EMPTY = Object.fromEntries([...SHIPMENT, ...CONTACT].map(field => [field, '']));
+const INPUT = {
+  email: { type: 'email', autoComplete: 'email' },
+  phone: { type: 'tel', autoComplete: 'tel' },
+  company: { autoComplete: 'organization' },
+  name: { autoComplete: 'name' },
+  skus: { inputMode: 'numeric' },
+  monthlyKg: { inputMode: 'numeric' },
+  monthlyCbm: { inputMode: 'decimal' },
+};
+const emptyOf = fields => Object.fromEntries([...fields, ...CONTACT].map(field => [field, '']));
 // randomUUID needs a secure context; getRandomValues does not (plain-http previews).
 const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 /** The validation's name for a form field: contact fields are nested in the request. */
@@ -30,7 +40,25 @@ const LEGEND = 'float-left w-full text-xs font-semibold tracking-wide text-(--fa
 const FIELD_CLASS =
   'w-full rounded-lg border border-border bg-white px-3 text-[15px] text-ink placeholder:text-ink-muted/70 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand aria-invalid:border-red-600';
 
-function Field({ uid, field, copy, value, error, onChange }) {
+/** The field's control: a select of the configuration's `choices` (names in `lang`), a text area or an input. */
+function Control({ field, choices, lang, copy, props }) {
+  if (choices) {
+    return (
+      <select {...props}>
+        <option value="">{copy.choose}</option>
+        {Object.entries(choices).map(([id, name]) => (
+          <option key={id} value={id}>
+            {name[lang]}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (MULTILINE.has(field)) return <textarea rows={3} {...props} />;
+  return <input type="text" {...INPUT[field]} {...props} />;
+}
+
+function Field({ uid, field, copy, value, error, onChange, choices, lang, required }) {
   const id = `${uid}-${field}`;
   const hint = copy.hints[field];
   const props = {
@@ -39,7 +67,7 @@ function Field({ uid, field, copy, value, error, onChange }) {
     value,
     maxLength: LIMITS[errorKey(field)],
     placeholder: hint,
-    'aria-required': REQUIRED.has(field) || undefined,
+    'aria-required': required || undefined,
     'aria-invalid': error ? true : undefined,
     'aria-describedby': error ? `${id}-error` : undefined,
     'data-field': errorKey(field),
@@ -50,9 +78,9 @@ function Field({ uid, field, copy, value, error, onChange }) {
     <div className={cn('flex flex-col gap-1.5', MULTILINE.has(field) && 'sm:col-span-2')}>
       <label htmlFor={id} className="text-sm font-medium text-navy">
         {copy.labels[field]}
-        {!REQUIRED.has(field) && <span className="font-normal text-ink-muted"> ({copy.optional})</span>}
+        {!required && <span className="font-normal text-ink-muted"> ({copy.optional})</span>}
       </label>
-      {MULTILINE.has(field) ? <textarea rows={3} {...props} /> : <input type="text" {...INPUT[field]} {...props} />}
+      <Control field={field} choices={choices} lang={lang} copy={copy} props={props} />
       {error && (
         <p id={`${id}-error`} className="text-xs text-red-700">
           {copy.errors[errorKey(field)]}
@@ -64,12 +92,13 @@ function Field({ uid, field, copy, value, error, onChange }) {
 
 /** @param {{ lang: 'en' | 'vi', copy: any, source: string, kind?: keyof typeof FORMS }} props `copy`: the page copy's `form`; `source`: the call to action's slug; `kind`: the form's configuration */
 export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation' }) {
-  const { service, endpoint, validate, route, trackSource } = FORMS[kind];
+  const { service, endpoint, validate, route, trackSource, fields = SHIPMENT, choices, emailDraft = true } = FORMS[kind];
+  const required = requiredOf(FORMS[kind].required);
   const uid = useId();
   const form = useRef(null);
   // The last submission: its content fingerprint and idempotency key.
   const submission = useRef(null);
-  const [values, setValues] = useState(EMPTY);
+  const [values, setValues] = useState(() => emptyOf(fields));
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
   const [errors, setErrors] = useState([]);
@@ -155,7 +184,7 @@ export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation'
   };
 
   const restart = () => {
-    setValues(EMPTY);
+    setValues(emptyOf(fields));
     setConsent(false);
     setReference('');
     setStatus('idle');
@@ -179,13 +208,15 @@ export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation'
     );
   }
 
-  const field = name => <Field key={name} uid={uid} field={name} copy={copy} value={values[name]} error={errors.includes(errorKey(name))} onChange={change} />;
+  const field = name => (
+    <Field key={name} uid={uid} field={name} copy={copy} value={values[name]} error={errors.includes(errorKey(name))} onChange={change} choices={choices?.[name]} lang={lang} required={required.has(name)} />
+  );
   const consentError = errors.includes('consent.contact');
   return (
     <form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-5 rounded-2xl border border-border/70 bg-white p-5 shadow-[0_24px_48px_-36px_rgb(0_29_89/0.6)] sm:p-7">
       <fieldset disabled={status === 'sending'} className="flex min-w-0 flex-col gap-3">
         <legend className={LEGEND}>{copy.groups.shipment}</legend>
-        <div className="grid gap-4 sm:grid-cols-2">{SHIPMENT.map(field)}</div>
+        <div className="grid gap-4 sm:grid-cols-2">{fields.map(field)}</div>
       </fieldset>
       <fieldset disabled={status === 'sending'} className="flex min-w-0 flex-col gap-3">
         <legend className={cn(LEGEND, 'border-t border-border/60 pt-5')}>{copy.groups.contact}</legend>
@@ -228,7 +259,7 @@ export function RouteAssessmentForm({ lang, copy, source, kind = 'consolidation'
               <RotateCcw className="size-4" aria-hidden="true" />
               {copy.failed.retry}
             </button>
-            {status === 'failed' && hasEmailDraft() && (
+            {status === 'failed' && emailDraft && hasEmailDraft() && (
               <button type="button" onClick={mailto} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline">
                 <Mail className="size-4" aria-hidden="true" />
                 {copy.failed.email}

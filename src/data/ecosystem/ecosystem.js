@@ -266,19 +266,65 @@ const COMMERCE_CARGO = {
     'In development: the program is not yet in commercial operation. Scope, lanes, volumes and schedule would be agreed with each fulfillment partner.',
     'Đang phát triển: chương trình chưa đi vào khai thác thương mại. Phạm vi, tuyến, sản lượng và lịch chạy sẽ được thống nhất với từng đối tác fulfillment.',
   ),
-  // No intake form on this page: the general logistics form takes free text, where seller details could be kept. The
-  // program's own assessment (aggregated volumes only) comes when it launches; until then it points to the line.
-  cta: { to: '/logistics', label: t('Explore Logistics Services', 'Xem Dịch vụ logistics') },
-  ctaTitle: t('Working with HMV on a cargo program', 'Hợp tác cùng HMV về chương trình cargo'),
-  // On Logistics Services, beside its logistics inquiry: that form is not the program's intake (it takes free text).
+  // On Logistics Services, beside its logistics inquiry: that form takes free text, where seller details could be kept, so it
+  // is not the program's intake.
   intakeNote: t(
-    'Not taken through the logistics inquiry: fulfillment partners are onboarded by HMV’s business development team, on aggregated volumes only.',
-    'Không tiếp nhận qua yêu cầu logistics: đối tác fulfillment được đội phát triển kinh doanh của HMV làm việc trực tiếp, chỉ trên sản lượng tổng hợp.',
+    'Not taken through the logistics inquiry: the program has its own assessment request, on aggregated volumes only.',
+    'Không tiếp nhận qua yêu cầu logistics: chương trình có yêu cầu đánh giá riêng, chỉ trên sản lượng tổng hợp.',
   ),
-  ctaText: t(
-    'Fulfillment partners are onboarded by HMV’s business development team, on aggregated volumes only.',
-    'Đối tác fulfillment được đội phát triển kinh doanh của HMV làm việc trực tiếp, chỉ trên sản lượng tổng hợp.',
-  ),
+  // The program's intake (POST /api/commerce-cargo): aggregated volumes and choices, no free text, so no field can carry a
+  // seller's name or contact; the server refuses any other key.
+  form: {
+    title: t('Request a cargo conversion assessment', 'Yêu cầu đánh giá chuyển đổi sang cargo'),
+    lead: t(
+      'For fulfillment companies. HMV’s business development team reviews your aggregated volumes and replies; the request confirms no service while the program is in development. The form takes your company’s totals and your own contact only: no seller names or contact details.',
+      'Dành cho doanh nghiệp fulfillment. Đội phát triển kinh doanh của HMV xem xét sản lượng tổng hợp của bạn và phản hồi; yêu cầu này chưa xác nhận dịch vụ khi chương trình còn đang phát triển. Biểu mẫu chỉ nhận số liệu tổng của doanh nghiệp và thông tin liên hệ của chính bạn: không nhận tên hay thông tin liên hệ của seller.',
+    ),
+    groups: { shipment: t('Aggregated volumes', 'Sản lượng tổng hợp'), contact: t('Your company’s contact', 'Liên hệ của doanh nghiệp bạn') },
+    labels: {
+      skus: t('Number of SKUs', 'Số lượng SKU'),
+      monthlyKg: t('Kilograms per month', 'Số kg mỗi tháng'),
+      monthlyCbm: t('CBM per month', 'Số CBM mỗi tháng'),
+      frequency: t('Shipping frequency', 'Tần suất gửi hàng'),
+      origin: t('Origin', 'Nơi đi'),
+      destination: t('Main destination', 'Điểm đến chính'),
+      company: t('Company', 'Công ty'),
+      name: t('Contact name', 'Người liên hệ'),
+      email: t('Business email', 'Email doanh nghiệp'),
+      phone: t('WhatsApp / phone', 'WhatsApp / điện thoại'),
+    },
+    // No example figure: the pages state none (a figure is a claim).
+    hints: { skus: t('Digits only', 'Chỉ nhập chữ số'), monthlyKg: t('Digits only', 'Chỉ nhập chữ số'), monthlyCbm: t('Digits only', 'Chỉ nhập chữ số') },
+    choose: t('Select', 'Chọn'),
+    optional: t('optional', 'không bắt buộc'),
+    consent: t('HMV may contact me about this request.', 'Tôi đồng ý để HMV liên hệ về yêu cầu này.'),
+    privacy: t('Privacy notice', 'Thông báo quyền riêng tư'),
+    submit: t('Request assessment', 'Gửi yêu cầu đánh giá'),
+    sending: t('Sending…', 'Đang gửi…'),
+    errors: {
+      skus: t('Enter the number of SKUs, in digits.', 'Nhập số lượng SKU bằng chữ số.'),
+      monthlyKg: t('Enter the kilograms per month, in digits.', 'Nhập số kg mỗi tháng bằng chữ số.'),
+      monthlyCbm: t('Enter the CBM per month in digits, or leave it empty.', 'Nhập số CBM mỗi tháng bằng chữ số, hoặc để trống.'),
+      frequency: t('Select a frequency.', 'Chọn tần suất.'),
+      origin: t('Select the origin.', 'Chọn nơi đi.'),
+      destination: t('Select the main destination.', 'Chọn điểm đến chính.'),
+      'contact.company': t('Enter your company name.', 'Nhập tên công ty.'),
+      'contact.email': t('Enter a valid business email.', 'Nhập email doanh nghiệp hợp lệ.'),
+      'contact.name': t('Shorten this answer.', 'Rút gọn câu trả lời này.'),
+      'contact.phone': t('Use digits, spaces and + ( ) - only.', 'Chỉ dùng chữ số, khoảng trắng và + ( ) -.'),
+      'consent.contact': t('Confirm that HMV may contact you.', 'Xác nhận HMV có thể liên hệ với bạn.'),
+    },
+    sent: {
+      title: t('Request sent to HMV', 'Đã gửi yêu cầu đến HMV'),
+      text: t('HMV’s business development team reviews your volumes, then follows up. Your reference:', 'Đội phát triển kinh doanh của HMV sẽ xem xét sản lượng, sau đó liên hệ lại. Mã tham chiếu của bạn:'),
+      another: t('Send another request', 'Gửi yêu cầu khác'),
+    },
+    failed: {
+      text: t('The request could not be sent. Your answers are kept.', 'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ.'),
+      retry: t('Try again', 'Thử lại'),
+      unconfirmed: t('We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'),
+    },
+  },
 };
 
 const CORRIDORS = [

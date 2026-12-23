@@ -4,6 +4,7 @@ import { CORRIDOR_IDS, LINE_IDS, architecture, corridorPath, linePath } from '@/
 import { ecosystem } from '@/data/ecosystem/ecosystem.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
 import { recognizeProduct } from '@/features/trade-desk/rules.js';
+import { CARGO_FIELDS } from '@/features/route-assessment/validation.js';
 import { PAGES, PRODUCT_PATHS } from '@/i18n/routes.js';
 
 const LANGS = ['en', 'vi'];
@@ -239,12 +240,14 @@ test('what is in development is shown as such, never as established: the U.S. co
   assert.match(ecosystem('vi').commerceCargo.note, /chưa đi vào khai thác thương mại/);
 });
 
-test('the cargo program serves fulfillment companies only: no seller lead, partner-level data, no intake form and no Trade Desk', () => {
+test('the cargo program serves fulfillment companies only: no seller lead, partner-level data, its own aggregate form and no Trade Desk', () => {
   for (const lang of LANGS) {
     const cargo = ecosystem(lang).commerceCargo;
-    // The general logistics form takes free text, where seller details could be kept: the page leads to its line instead.
-    assert.equal(cargo.cta.to, '/logistics');
-    assert.ok(!cargo.cta.desk);
+    // The general logistics form takes free text, where seller details could be kept: no call to action leads there or to
+    // the desk; the program's form labels the contract's fields and the partner's contact, nothing else.
+    assert.equal(cargo.cta, undefined);
+    assert.deepEqual(Object.keys(cargo.form.labels), [...CARGO_FIELDS, 'company', 'name', 'email', 'phone']);
+    assert.deepEqual(Object.keys(cargo.form.errors).filter(k => !k.includes('.')), CARGO_FIELDS);
   }
   const cargo = ecosystem('en').commerceCargo;
   assert.match(cargo.audience.items.join(' '), /does not sell to, quote or contact your sellers/);

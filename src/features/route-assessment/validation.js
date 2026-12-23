@@ -60,3 +60,105 @@ const shipmentValidator = service => function validate(input) {
 
 export const validateRouteAssessment = shipmentValidator(SERVICE);
 export const validateGeneralLogistics = shipmentValidator(GENERAL_LOGISTICS);
+
+/**
+ * The cargo program for fulfillment companies (/logistics/commerce-cargo): a request for its assessment. HMV's customer is the
+ * fulfillment company; its sellers stay the partner's, and HMV records none of their data. The contract therefore has no free
+ * text at all: the partner's aggregated volumes as numbers, the frequency and the lane as controlled choices, and the partner's
+ * own business contact. A key the contract does not have (a seller list, a cargo description, notes) is refused before any
+ * delivery, never stored and never silently dropped, so a client cannot believe it was sent.
+ */
+export const COMMERCE_CARGO = { id: 'commerce-cargo-assessment', name: 'Commerce Cargo Assessment' };
+
+/** The program's choices: id → the English name (the record) and the Vietnamese one (the form). */
+export const CARGO_CHOICES = {
+  frequency: {
+    daily: { en: 'Daily', vi: 'Hằng ngày' },
+    weekly: { en: 'Weekly', vi: 'Hằng tuần' },
+    monthly: { en: 'Monthly', vi: 'Hằng tháng' },
+  },
+  origin: { vietnam: { en: 'Vietnam', vi: 'Việt Nam' }, cambodia: { en: 'Cambodia', vi: 'Campuchia' } },
+  destination: {
+    'north-america': { en: 'North America', vi: 'Bắc Mỹ' },
+    europe: { en: 'Europe', vi: 'Châu Âu' },
+    'east-asia': { en: 'East Asia', vi: 'Đông Á' },
+    'southeast-asia': { en: 'Southeast Asia', vi: 'Đông Nam Á' },
+    oceania: { en: 'Oceania', vi: 'Châu Đại Dương' },
+    other: { en: 'Other', vi: 'Khác' },
+  },
+};
+
+/** The aggregated volumes: whole SKUs and kilograms a month, CBM a month (two decimals at most, optional). */
+const CARGO_AMOUNTS = {
+  skus: { max: 100_000, integer: true, required: true },
+  monthlyKg: { max: 10_000_000, integer: true, required: true },
+  monthlyCbm: { max: 100_000, integer: false, required: false },
+};
+/** The program's fields, in form order. */
+export const CARGO_FIELDS = ['skus', 'monthlyKg', 'monthlyCbm', 'frequency', 'origin', 'destination'];
+const CARGO_KEYS = new Set(['service', ...CARGO_FIELDS, 'contact', 'consent', 'context', 'idempotencyKey', 'locale', 'source', 'website']);
+const CONTACT_KEYS = new Set(['company', 'email', 'name', 'phone']);
+// Digits, with up to two decimals (a point or a Vietnamese comma): a number, never a word.
+const NUMBER = /^\d{1,9}([.,]\d{1,2})?$/;
+
+/** An aggregated amount: a JSON number or the form's digits, within its limit; null when absent. */
+function cargoAmount(field, value, { max, integer, required }, { fail }) {
+  if (value === undefined || value === null || value === '') {
+    if (required) fail(field);
+    return null;
+  }
+  const digits = typeof value === 'number' ? String(value) : value;
+  const amount = typeof digits === 'string' && NUMBER.test(digits.trim()) ? Number(digits.trim().replace(',', '.')) : Number.NaN;
+  if (!(amount > 0 && amount <= max) || (integer && !Number.isInteger(amount))) {
+    fail(field);
+    return null;
+  }
+  return amount;
+}
+
+const keysOf = value => (value && typeof value === 'object' ? Object.keys(value) : []);
+
+/** Partner-level data only: whether the request has a key outside the contract, at the top or in the contact. */
+const outsideContract = body => keysOf(body).some(k => !CARGO_KEYS.has(k)) || keysOf(body.contact).some(k => !CONTACT_KEYS.has(k));
+
+/** The program's choices of the request, by id; an id the choice does not have is that field's error. */
+function cargoChoices(body, { fail }) {
+  const chosen = {};
+  for (const [field, choices] of Object.entries(CARGO_CHOICES)) {
+    chosen[field] = typeof body[field] === 'string' && Object.hasOwn(choices, body[field]) ? body[field] : '';
+    if (!chosen[field]) fail(field);
+  }
+  return chosen;
+}
+
+/**
+ * @param {any} input the request body
+ * @returns {{ ok: true, value: object, spam: boolean } | { ok: false, errors: string[] }}
+ */
+export function validateCommerceCargo(input) {
+  const body = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
+  const check = errorList();
+  if (body.service !== COMMERCE_CARGO.id) check.fail('service');
+  if (outsideContract(body)) check.fail('unexpected');
+  const amounts = Object.fromEntries(Object.entries(CARGO_AMOUNTS).map(([field, rule]) => [field, cargoAmount(field, body[field], rule, check)]));
+  const choices = cargoChoices(body, check);
+  const contact = checkContact(body, check);
+  const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
+  if (!KEY.test(idempotencyKey)) check.fail('idempotencyKey');
+
+  if (check.errors.length) return { ok: false, errors: [...new Set(check.errors)] };
+  return {
+    ok: true,
+    spam: typeof body.website === 'string' && body.website.trim() !== '',
+    value: {
+      idempotencyKey,
+      locale: body.locale === 'vi' ? 'vi' : 'en',
+      service: COMMERCE_CARGO.id,
+      source: typeof body.source === 'string' && SOURCE.test(body.source) ? body.source : '',
+      ...amounts,
+      ...choices,
+      contact,
+      context: sourceContext(body.context),
+    },
+  };
+}
