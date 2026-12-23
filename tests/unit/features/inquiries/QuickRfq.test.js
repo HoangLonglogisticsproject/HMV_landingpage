@@ -7,7 +7,7 @@ import { sendInquiry } from '@/lib/inquiry';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
 import { QuickRfq } from '@/features/inquiries/QuickRfq.jsx';
-import { HomeQuickRfq } from '@/features/inquiries/HomeQuickRfq.jsx';
+import { QuickRfqStrip } from '@/features/inquiries/QuickRfqStrip.jsx';
 import { FOCUS_QUICK_RFQ, focusQuickRfq } from '@/features/inquiries/focus.js';
 import { quickRfqCopy } from '@/features/inquiries/quickRfqCopy.js';
 
@@ -34,7 +34,7 @@ const events = () => (window.dataLayer ?? []).map(e => e.event);
 const assertFocus = el => assert.ok(el && document.activeElement === el, `focus is on ${document.activeElement?.outerHTML.slice(0, 120)}`);
 
 async function render(lang = 'en', props = {}) {
-  await act(async () => root.render(h(HomeQuickRfq, { lang, ...props })));
+  await act(async () => root.render(h(QuickRfqStrip, { lang, ...props })));
 }
 /** Step 1 answered and continued: the contact step is on screen. */
 async function toContact({ product = 'dried-cassava-chips', destination = 'Busan, South Korea', amount = '500' } = {}) {
@@ -66,12 +66,11 @@ afterEach(async () => {
   container.remove();
 });
 
-test('step 1: the fast lane label, the three questions and one button; nothing of the contact step, no mailto flow', async () => {
+test('step 1: its heading, the three questions and one button; nothing of the contact step, no mailto flow', async () => {
   await render();
   const section = container.querySelector('section#initiate-trade');
   assert.equal(section.getAttribute('aria-label'), 'Quick RFQ');
-  assert.equal(container.querySelector('form p').textContent, 'QUICK RFQ · FAST LANE');
-  assert.equal(container.querySelector('h2#rfq-title').textContent, 'Tell us what you need');
+  assert.equal(container.querySelector('h2#rfq-title').textContent, 'Quick quotation request');
   assert.ok(section.textContent.includes('Share the basics. HMV will review the sourcing requirement and follow up with you.'));
   assert.deepEqual([...fields().querySelectorAll('label')].map(l => l.textContent), ['Product', 'Destination', 'Estimated volume']);
   assert.ok(button('Continue'));
@@ -147,13 +146,13 @@ test('step 1 → step 2: the requirement is kept in one line, the step’s headi
 test('step 2: company, work email and consent are required; name, phone and notes are optional and folded away', async () => {
   await render();
   await toContact();
-  assert.deepEqual([...fields().querySelectorAll('label')].map(l => l.textContent.replace(/\s+/g, ' ').trim()), ['Company', 'Work email', 'Name optional', 'WhatsApp / phone optional', 'Additional information optional', 'HMV may contact me about this inquiry. Privacy notice']);
+  const labels = () => [...fields().querySelectorAll('label')].map(l => l.textContent.replace(/\s+/g, ' ').trim());
+  assert.deepEqual(labels(), ['Company', 'Work email', 'HMV may contact me about this inquiry. Privacy notice']);
   const more = button('Add more details');
   assert.equal(more.getAttribute('aria-expanded'), 'false');
-  assert.equal(document.getElementById(more.getAttribute('aria-controls')).hidden, true);
-  assert.equal(field('consent.contact').checked, false);
+  assert.equal(field('consent.contact').ariaChecked, 'false');
   // Required for assistive technology before any send; the form's own error messages, not the browser's, say what is missing.
-  assert.equal(field('consent.contact').required, true);
+  assert.equal(field('consent.contact').ariaRequired, 'true');
   assert.equal(fields().noValidate, true);
 
   await click(button('Send Request'));
@@ -167,7 +166,8 @@ test('step 2: company, work email and consent are required; name, phone and note
 
   await click(more);
   assert.equal(more.getAttribute('aria-expanded'), 'true');
-  assert.equal(document.getElementById(more.getAttribute('aria-controls')).hidden, false);
+  assert.ok(document.getElementById(more.getAttribute('aria-controls')).contains(field('contact.name')));
+  assert.deepEqual(labels(), ['Company', 'Work email', 'Name optional', 'WhatsApp / phone optional', 'Additional information optional', 'HMV may contact me about this inquiry. Privacy notice']);
   await type(field('contact.phone'), 'call me');
   await click(button('Send Request'));
   assert.equal(sendInquiry.mock.calls.length, 0);
@@ -237,7 +237,7 @@ test('accepted: the form is replaced by the received state with the reference, n
   assert.equal(field('product').value, '');
   await toContact();
   assert.equal(field('contact.company').value, '');
-  assert.equal(field('consent.contact').checked, false);
+  assert.equal(field('consent.contact').ariaChecked, 'false');
 });
 
 test('the reference can be copied', async () => {
@@ -401,7 +401,7 @@ test('going back after a failed send clears the failure; the changed requirement
   await click(submit());
   assert.equal(container.querySelector('[role="alert"]'), null);
   assert.equal(field('contact.email').value, 'buyer@example.com');
-  assert.equal(field('consent.contact').checked, true);
+  assert.equal(field('consent.contact').ariaChecked, 'true');
   await send();
   assert.equal(sentInquiry(1).destination, 'Incheon, South Korea');
   assert.notEqual(sentInquiry(1).idempotencyKey, sentInquiry(0).idempotencyKey);
@@ -483,8 +483,7 @@ test('analytics: opening the form counts nothing, a lead only once the API accep
 test('Vietnamese: every visible text of the form is Vietnamese, the inquiry carries the locale', async () => {
   sendInquiry.mockResolvedValue(ACCEPTED);
   await render('vi');
-  assert.equal(container.querySelector('form p').textContent, 'QUICK RFQ · GỬI NHANH');
-  assert.equal(container.querySelector('h2#rfq-title').textContent, 'Cho HMV biết nhu cầu của bạn');
+  assert.equal(container.querySelector('h2#rfq-title').textContent, 'Yêu cầu báo giá nhanh');
   assert.ok(container.textContent.includes('Chỉ cần cung cấp các thông tin chính. HMV sẽ xem xét nhu cầu và liên hệ lại với bạn.'));
   assert.deepEqual([...fields().querySelectorAll('label')].map(l => l.textContent), ['Sản phẩm', 'Điểm đến', 'Sản lượng dự kiến']);
   assert.equal(field('product').options[2].textContent, 'Sắn lát khô');
@@ -511,12 +510,12 @@ test('English and Vietnamese copy have the same entries, none empty', () => {
   assert.ok(texts(shape(quickRfqCopy.vi)).every(Boolean));
 });
 
-test('the assisted lane on the homepage: no second Trade Desk call to action until the buyer has started; then it hands over what was typed', async () => {
+test('the assisted lane beside the strip: no second Trade Desk call to action until the buyer has started; then it hands over what was typed', async () => {
   const opened = [];
   const onOpen = event => opened.push(event.detail);
   window.addEventListener(OPEN_TRADE_DESK, onOpen);
   await render();
-  // Before anything is answered the hero's own link is the assisted lane: the form has no second one.
+  // Before anything is answered the page's own button is the assisted lane: the form has no second one.
   assert.ok(!button('Open HMV Trade Desk'));
   assert.doesNotMatch(container.textContent, /Need guidance/);
   assert.ok(!container.querySelector('aside'));
@@ -583,7 +582,7 @@ test('the page heading is the first step’s: the second has its own, so the car
   assert.equal(container.querySelectorAll('h2#rfq-title').length, 1);
 });
 
-test('the homepage section is one landmark with one form and unique ids', async () => {
+test('the strip is one landmark with one form and unique ids', async () => {
   await render();
   assert.equal(container.querySelectorAll('section#initiate-trade').length, 1);
   assert.equal(container.querySelectorAll('form').length, 1);
@@ -622,7 +621,7 @@ test('the form scrolls into view only when the control the buyer is going to is 
   Element.prototype.scrollIntoView = scrollIntoView;
   await render();
   const at = (top, bottom) => { field('product').getBoundingClientRect = () => ({ top, bottom }); };
-  const height = value => { container.querySelector('.content-width > div').getBoundingClientRect = () => ({ height: value }); };
+  const height = value => { container.querySelector('#initiate-trade > div').getBoundingClientRect = () => ({ height: value }); };
   height(134);
   at(300, 350);
   focusQuickRfq();

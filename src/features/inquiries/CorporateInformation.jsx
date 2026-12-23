@@ -1,19 +1,20 @@
 import { Building2, MapPin } from 'lucide-react';
+import { CARD, H3 } from '@/components/common/pageClasses';
 import { companyFacts, corporateLabels, managementPhoneHref } from '@/data/company/companyFacts';
-import styles from './CommercialInquiry.module.css';
+import { cn } from '@/lib/utils';
 
 // The corporate identity block of the Contact page: legal name, tax ID, the operating office and the registered address
 // (told apart: neither is described as a warehouse or a logistics facility), then the management contact. The identity
 // builds trust; it is deliberately quieter than the inquiry forms, and the management contact is plain subdued text, not a
 // call to action: sales inquiries go through the forms (data/company/companyFacts.js).
-const TERM = 'text-[11px] font-semibold tracking-wide text-ink-muted uppercase';
+const TERM = 'text-[13px] font-semibold text-ink-muted';
 
 /** @param {{ lang: 'en' | 'vi' }} props */
 export function CorporateInformation({ lang }) {
   const { legalName, taxId, operatingOffice, registeredAddress, managementContact } = companyFacts;
   return (
-    <section aria-labelledby="corporate-title" className="grid gap-4 rounded-2xl border border-border/70 bg-white/60 p-5">
-      <h2 id="corporate-title" className={`${styles.heading} font-['Plus_Jakarta_Sans'] text-base font-bold text-navy`}>{corporateLabels.title[lang]}</h2>
+    <section aria-labelledby="corporate-title" className={cn(CARD, 'grid gap-4 p-6')}>
+      <h2 id="corporate-title" className={H3}>{corporateLabels.title[lang]}</h2>
       <div className="grid gap-1">
         <p className="text-[15px] font-semibold text-ink">{legalName[lang]}</p>
         {lang === 'vi' && <p className="text-[13px] text-ink-muted">{legalName.en}</p>}
@@ -30,7 +31,7 @@ export function CorporateInformation({ lang }) {
         </div>
       </dl>
       <div className="grid gap-1 border-t border-border/60 pt-4 text-[13px] text-ink-muted">
-        <h3 className={`${styles.heading} ${TERM}`}>{managementContact.label[lang]}</h3>
+        <h3 className={cn(H3, TERM, 'leading-normal')}>{managementContact.label[lang]}</h3>
         <a className="w-fit break-all underline-offset-2 hover:underline" href={`mailto:${managementContact.email}`}>{managementContact.email}</a>
         <a className="w-fit underline-offset-2 hover:underline" href={managementPhoneHref}>{managementContact.phone}</a>
       </div>

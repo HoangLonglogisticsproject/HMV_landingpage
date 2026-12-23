@@ -34,7 +34,7 @@ test('requests the public page with the locale only, no custom headers', async (
 
 test('missing SEO falls back to the page title and an empty description', async () => {
   mockFetch(() => Response.json(publicPage({ seo: undefined })));
-  assert.deepEqual((await fetchPage(get, { key: 'about', locale: 'en' })).page.seo, { title: 'About HMV', description: '' });
+  assert.deepEqual((await fetchPage(get, { key: 'about', locale: 'en' })).page.seo, { title: about.en.hero.title, description: '' });
 });
 
 test('404 (unknown page or locale not published) is not-found, never bundled content', async () => {

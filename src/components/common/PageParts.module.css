@@ -6,3 +6,15 @@
   line-height: revert-layer;
   font-weight: revert-layer;
 }
+
+/* A hero's photograph fading into the pale sky: from above on a narrow screen, from the text's side on a wide one. The stops
+   are eased, so the photograph has no visible edge where it begins. */
+.photoFade {
+  mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.35) 12%, #000 30%);
+}
+
+@media (min-width: 1024px) {
+  .photoFade {
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.03) 8%, rgb(0 0 0 / 0.12) 17%, rgb(0 0 0 / 0.32) 27%, rgb(0 0 0 / 0.62) 38%, rgb(0 0 0 / 0.88) 50%, #000 62%);
+  }
+}

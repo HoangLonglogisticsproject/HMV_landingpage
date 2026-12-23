@@ -1,34 +1,30 @@
-import { ArrowUpRight } from 'lucide-react';
 import { DetailLayout } from '@/components/layout/DetailLayout';
+import { CARD, H3, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { contactPage } from '@/data/contactPage';
+import { copy } from '@/data/hmv';
 import { CommercialInquiry } from '@/features/inquiries/CommercialInquiry';
 import { CorporateInformation } from '@/features/inquiries/CorporateInformation';
-import { TradeDeskButton } from '@/features/trade-desk/TradeDeskButton';
-import styles from '@/features/inquiries/CommercialInquiry.module.css';
+import { PageCta } from '@/features/trade-desk/PageCta';
+import { cn } from '@/lib/utils';
 
-// Contact page body, shared by both languages: the commercial inquiry interface on the left (about 65%), the assisted
-// agricultural lane (HMV Trade Desk) and the corporate identity, visibly secondary, on the right. On a phone the order is the
-// heading, the inquiry type and its form, the Trade Desk, the corporate identity and the management contact.
+// Contact page body, shared by both languages: the inquiry interface (one lane per business need) on the left, the HMV Trade
+// Desk and the corporate identity, visibly secondary, on the right. On a phone the order is the heading, the need and its
+// form, the Trade Desk, the corporate identity and the management contact.
 export function ContactView({ lang }) {
   const c = contactPage[lang];
   return (
-    <DetailLayout lang={lang} title={c.title} description={c.lead} eyebrow={c.eyebrow} contactCta={false}>
-      <section className="py-10 min-[901px]:py-14">
-        <div className="content-width grid items-start gap-8 min-[901px]:grid-cols-[minmax(0,65fr)_minmax(0,35fr)] min-[901px]:gap-10">
-          <CommercialInquiry lang={lang} />
-          <aside className="grid gap-5">
-            <section aria-labelledby="trade-desk-title" className="grid justify-items-start gap-3 rounded-2xl border border-brand/20 bg-brand/5 p-5">
-              <h2 id="trade-desk-title" className={`${styles.heading} font-['Plus_Jakarta_Sans'] text-base font-bold text-navy`}>{c.tradeDesk.title}</h2>
-              <p className="text-sm leading-relaxed text-ink-muted">{c.tradeDesk.text}</p>
-              <TradeDeskButton size="lg" variant="outline" source="contact_trade_desk">
-                {c.tradeDesk.cta}
-                <ArrowUpRight size={18} />
-              </TradeDeskButton>
-            </section>
-            <CorporateInformation lang={lang} />
-          </aside>
-        </div>
-      </section>
+    <DetailLayout lang={lang} trail={[{ name: copy[lang].contact, path: '/contact' }]} title={c.title} description={c.lead} contactCta={false}>
+      <div className={cn(WIDTH, 'grid items-start gap-10 py-10 min-[901px]:grid-cols-[minmax(0,64fr)_minmax(0,36fr)] min-[901px]:py-14 lg:gap-14')}>
+        <CommercialInquiry lang={lang} />
+        <aside className="grid gap-5">
+          <section aria-labelledby="trade-desk-title" className={cn(CARD, 'grid justify-items-start gap-3 bg-sky p-6')}>
+            <h2 id="trade-desk-title" className={H3}>{c.tradeDesk.title}</h2>
+            <p className={TEXT}>{c.tradeDesk.text}</p>
+            <PageCta cta={{ desk: true, label: c.tradeDesk.cta }} source="contact_trade_desk" secondary />
+          </section>
+          <CorporateInformation lang={lang} />
+        </aside>
+      </div>
     </DetailLayout>
   );
 }

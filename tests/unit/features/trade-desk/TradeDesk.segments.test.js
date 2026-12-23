@@ -150,7 +150,7 @@ test('a new inquiry on the same page keeps that page and segment; the contact an
   await say('volume', '9');
   await click(button('Request Quotation'));
   assert.equal(field('contact.company').value, '');
-  assert.equal(field('consent.contact').checked, false);
+  assert.equal(field('consent.contact').ariaChecked, 'false');
   await type(field('contact.company'), 'Resort Co');
   await type(field('contact.email'), 'buyer@example.com');
   await click(field('consent.contact'));

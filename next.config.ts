@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // app/global-not-found.tsx: the server-rendered 404 for URLs without a route (two root layouts, no shared one).
   experimental: { globalNotFound: true },
+  // 50: the hero photographs (PhotoHero), which decide when a page looks loaded on a phone. 75: every other image.
+  images: { qualities: [50, 75] },
   headers() {
     return Promise.resolve(indexable ? [] : [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]);
   },

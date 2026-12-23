@@ -1,9 +1,10 @@
+import { publishedArticleSlugs } from '@/next/content';
 import { pageMetadata } from '@/next/seo';
-import { TradeSolutionsView } from '@/views/trade-solutions/TradeSolutionsView';
-import { tradeSolutionsMeta } from '@/views/meta';
+import { SourcingView } from '@/views/brands/SourcingView';
+import { brandMeta } from '@/views/meta';
 
-export const metadata = pageMetadata({ lang: 'vi', path: '/trade-solutions', ...tradeSolutionsMeta('vi') });
+export const metadata = pageMetadata({ lang: 'vi', path: '/trade-solutions', ...brandMeta('vi', 'sourcing') });
 
-export default function Page() {
-  return <TradeSolutionsView lang="vi" />;
+export default async function Page() {
+  return <SourcingView lang="vi" published={await publishedArticleSlugs('vi')} />;
 }

@@ -1,0 +1,25 @@
+import { Boxes, Leaf, PackageSearch, Stamp } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+// How a business brand appears everywhere: "HMV" in the parent's navy, its own name in its tone, and a plain pictogram.
+// Not a logo: the only logo is HMV Global's (BrandLogo). The tone comes from the `data-brand` ancestor (styles/index.css).
+const ICONS = { 'agri-trade': Leaf, 'border-trade': Stamp, sourcing: PackageSearch, 'commerce-network': Boxes };
+
+export function BrandIcon({ id, className }) {
+  const Icon = ICONS[id];
+  return (
+    <span aria-hidden="true" className={cn('grid size-12 shrink-0 place-items-center rounded-full bg-(--tone-wash) text-(--tone-ink) ring-1 ring-(--tone)/35', className)}>
+      <Icon className="size-[46%]" strokeWidth={1.9} />
+    </span>
+  );
+}
+
+/** "HMV AgriTrade": the parent's name, then the brand's. */
+export function BrandName({ name }) {
+  return (
+    <>
+      <span className="text-navy">HMV</span>
+      <span className="text-(--tone-ink)">{name.slice(3)}</span>
+    </>
+  );
+}

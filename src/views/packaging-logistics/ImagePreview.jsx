@@ -1,26 +1,14 @@
 'use client';
-import { X } from 'lucide-react';
-import { LightboxPreview, PreviewDialog } from '@/components/common/Lightbox';
+import { LightboxPreview } from '@/components/common/Lightbox';
 import Image from '@/lib/image';
 
-// The full-viewport overlay as a native modal dialog; the utilities undo the browser's dialog box so `.pack-lightbox`
-// lays it out as before.
-const OVERLAY = 'pack-lightbox size-full max-h-none max-w-none text-inherit backdrop:bg-transparent';
+const LABEL = 'Packaging & Freight Evidence';
 
-// The Packaging photo preview: the photo alone, as a modal dialog.
+// The Packaging photo preview: the photo alone, whole in the window. `!`: the legacy `img { max-width: 100% }` is unlayered.
 export function ImagePreview({ lang }) {
   return (
-    <LightboxPreview>
-      {(image, close) => (
-        <PreviewDialog key={image} className={OVERLAY} label="Packaging & Freight Evidence" close={close}>
-          <div className="lightbox-content">
-            <button type="button" className="lightbox-close" onClick={close} aria-label={lang === 'vi' ? 'Đóng cửa sổ' : 'Close modal'}>
-              <X size={20} />
-            </button>
-            <Image src={image} alt="Packaging & Freight Evidence" sizes="(max-width: 960px) 100vw, 960px" />
-          </div>
-        </PreviewDialog>
-      )}
+    <LightboxPreview label={() => LABEL} closeLabel={lang === 'vi' ? 'Đóng cửa sổ' : 'Close modal'}>
+      {image => <Image src={image} alt={LABEL} sizes="(max-width: 1008px) calc(100vw - 48px), 960px" className="h-auto max-h-[calc(100dvh-48px)] w-auto max-w-[min(960px,calc(100vw-48px))]! rounded-xl" />}
     </LightboxPreview>
   );
 }

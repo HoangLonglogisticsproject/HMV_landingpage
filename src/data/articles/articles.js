@@ -1,5 +1,5 @@
 // Article copy supplied by HMV; regulatory statements checked against EU sources.
-import { MARKET_ARTICLE } from '../cassava/cassavaChinaMarket.js';
+import { ARTICLE_SLUGS } from './articleSlugs.js';
 import { tradeIntelligenceArticles } from './tradeIntelligenceArticles.js';
 import { commercialIntelligenceArticles } from './commercialIntelligenceArticles.js';
 
@@ -300,7 +300,7 @@ const marketVi = [
 ];
 export const articles = [
   {
-    id: 'cassava-market-2026', slug: MARKET_ARTICLE, iso: '2026-11-29', image: 'cassava-product',
+    id: 'cassava-market-2026', slug: ARTICLE_SLUGS['cassava-market-2026'], iso: '2026-11-29', image: 'cassava-product',
     date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Phân tích thị trường', en: 'Market Intelligence' }, pillar: 'agricultural',
     title: { vi: 'Việt Nam trở thành nguồn cung sắn lát khô lớn nhất của Trung Quốc trong 9 tháng đầu năm 2026', en: 'China’s Dried Cassava Chips Imports: Vietnam Emerges as the Leading Supply Source in January–September 2026' },
     description: { vi: 'Phân tích thị trường sắn lát khô Trung Quốc 9 tháng đầu năm 2026, sự dịch chuyển nguồn cung và hướng đa dạng hóa thu mua cho doanh nghiệp công nghiệp.', en: 'China’s dried cassava chips import shift in January–September 2026 and what it means for industrial procurement, diversified sourcing and delivery planning.' },
@@ -311,7 +311,7 @@ export const articles = [
     body: { vi: marketVi, en: marketEn },
   },
   {
-    id: 'cassava-import-guide', slug: { vi: 'huong-dan-nhap-khau-san-lat-kho-tu-viet-nam', en: 'importing-dried-cassava-chips-from-vietnam' }, iso: '2026-11-22', image: 'cassava-stock', imagePosition: 'center 72%',
+    id: 'cassava-import-guide', slug: ARTICLE_SLUGS['cassava-import-guide'], iso: '2026-11-22', image: 'cassava-stock', imagePosition: 'center 72%',
     date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' }, pillar: 'agricultural',
     title: { vi: 'Hướng dẫn buyer nhập sắn lát khô từ Việt Nam', en: 'Importing Dried Cassava Chips from Vietnam: A Buyer’s Procurement Guide' },
     description: { vi: 'Người mua công nghiệp cần xác định gì khi nhập sắn lát khô từ Việt Nam: mục đích sử dụng, điểm đến, nhu cầu hằng tháng, chỉ tiêu chất lượng, kết quả mẫu so với thông số hợp đồng, tính liên tục của nguồn cung và chứng từ.', en: 'How industrial buyers plan an import of dried cassava chips from Vietnam: application, destination, monthly demand, quality parameters, sample results versus the contract specification, supply continuity and documentation.' },
@@ -321,7 +321,7 @@ export const articles = [
     body: { vi: importVi, en: importEn },
   },
   {
-    id: 'cassava-ethanol-guide', slug: { vi: 'san-lat-kho-cho-san-xuat-ethanol', en: 'dried-cassava-chips-ethanol-procurement-guide' }, iso: '2026-11-21', image: 'cassava-loading',
+    id: 'cassava-ethanol-guide', slug: ARTICLE_SLUGS['cassava-ethanol-guide'], iso: '2026-11-21', image: 'cassava-loading',
     date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' }, pillar: 'agricultural',
     title: { vi: 'Sắn lát khô cho sản xuất ethanol: Hướng dẫn thu mua cho nhà máy', en: 'Dried Cassava Chips for Ethanol Production: Buyer Procurement Guide' },
     description: { vi: 'Nhà máy ethanol cần xác định gì khi thu mua sắn lát khô từ Việt Nam: tinh bột, độ ẩm, tạp chất, lấy mẫu, sản lượng hằng tháng và kế hoạch giao hàng.', en: 'What ethanol producers should define when sourcing dried cassava chips from Vietnam: starch, moisture, foreign matter, sampling, monthly volume and delivery planning.' },
@@ -331,7 +331,7 @@ export const articles = [
     body: { vi: ethanolVi, en: ethanolEn },
   },
   {
-    id: 'cassava-quality-guide', slug: { vi: 'chat-luong-san-lat-kho-huong-dan-thu-mua', en: 'dried-cassava-chips-quality-procurement-guide' }, iso: '2026-11-21', image: 'cassava-product',
+    id: 'cassava-quality-guide', slug: ARTICLE_SLUGS['cassava-quality-guide'], iso: '2026-11-21', image: 'cassava-product',
     date: { vi: 'Tháng 11, 2026', en: 'November 2026' }, category: { vi: 'Hướng dẫn thu mua', en: 'Buyer guide' }, pillar: 'agricultural',
     title: { vi: 'Chất lượng sắn lát khô: Hướng dẫn thu mua cho người mua công nghiệp', en: 'Dried Cassava Chips Quality & Procurement Guide' },
     description: { vi: 'Cách người mua xác định và kiểm tra chất lượng sắn lát khô: tinh bột, độ ẩm, xơ thô, tro, cát sạn, tạp chất, kim loại nặng và cách đọc kết quả phân tích mẫu.', en: 'How buyers specify and check dried cassava chips quality: starch, moisture, raw fiber, ash, sand and silica, foreign matter, heavy metals, and how to read a sample analysis.' },
@@ -341,7 +341,7 @@ export const articles = [
     body: { vi: qualityVi, en: qualityEn },
   },
   {
-    id: 'passion-fruit-eu', slug: { vi: 'xuat-khau-chanh-day-eu', en: 'exporting-passion-fruit-eu' }, iso: '2026-10-01', image: 'farm',
+    id: 'passion-fruit-eu', slug: ARTICLE_SLUGS['passion-fruit-eu'], iso: '2026-10-01', image: 'farm',
     date: { vi: 'Tháng 10, 2026', en: 'October 2026' }, category: { vi: 'Thị trường EU', en: 'EU Market' }, pillar: 'agricultural',
     title: { vi: 'Xuất khẩu Chanh dây sang Châu Âu: Tiêu chuẩn GlobalGAP và câu chuyện của HMV Global.', en: 'Exporting Passion Fruit to Europe: GlobalGAP Standards and the HMV Global Approach.' },
     description: { vi: 'Tiêu chuẩn MRLs, GlobalGAP và cách HMV Global xây dựng chuỗi cung ứng tích hợp đưa chanh dây Việt Nam đến Châu Âu.', en: 'MRLs, GlobalGAP and how HMV Global builds an integrated supply chain for Vietnamese passion fruit bound for Europe.' },
@@ -350,7 +350,7 @@ export const articles = [
     body: { vi: passionVi, en: passionEn },
   },
   {
-    id: 'tropical-logistics', slug: { vi: 'toi-uu-hoa-logistics', en: 'optimizing-tropical-logistics' }, iso: '2026-09-15', image: 'factory', imagePosition: 'center 28%',
+    id: 'tropical-logistics', slug: ARTICLE_SLUGS['tropical-logistics'], iso: '2026-09-15', image: 'factory', imagePosition: 'center 28%',
     date: { vi: 'Tháng 9, 2026', en: 'September 2026' }, category: { vi: 'Chuỗi cung ứng', en: 'Supply Chain' }, pillar: 'logistics',
     title: { vi: 'Tối ưu hóa logistics nông sản nhiệt đới: Giảm thiểu hao hụt từ Vườn đến Cảng.', en: 'Optimizing Tropical Agri-Logistics: Minimizing Post-Harvest Loss from Farm to Port.' },
     description: { vi: 'Nhiệt độ bảo quản chuẩn cho chuối và chanh dây, và cách giữ chuỗi lạnh liền mạch từ vườn đến cảng Cát Lái, Cái Mép.', en: 'Storage temperatures for bananas and passion fruit, and how to keep the cold chain unbroken from farm to Cat Lai and Cai Mep.' },
@@ -384,7 +384,7 @@ export const articles = [
     },
   },
   {
-    id: 'circular-agriculture', slug: { vi: 'nong-nghiep-khep-kin', en: 'circular-agriculture' }, iso: '2026-09-01', image: 'farmTeam',
+    id: 'circular-agriculture', slug: ARTICLE_SLUGS['circular-agriculture'], iso: '2026-09-01', image: 'farmTeam',
     date: { vi: 'Tháng 9, 2026', en: 'September 2026' }, category: { vi: 'Phát triển bền vững', en: 'Sustainability' }, pillar: 'agricultural',
     title: { vi: 'Mô hình nông nghiệp khép kín: Tầm nhìn 2030 của HMV Global trước luật EUDR.', en: "Circular Agriculture: HMV Global's 2030 Vision in the Era of EUDR." },
     description: { vi: 'Quy định chống phá rừng EUDR, bản đồ vùng trồng số hóa và nông nghiệp tuần hoàn trong tầm nhìn 2030 của HMV Global.', en: "The EU Deforestation Regulation, digital farm mapping and circular agriculture in HMV Global's 2030 vision." },
@@ -405,8 +405,6 @@ export const articles = [
       ],
     },
   },
-  // After the agricultural articles: the homepage shows the first ones (LATEST_ARTICLES), so they keep their place. The
-  // HMV Insights page orders by date instead (views/insights/InsightsView.jsx).
   ...tradeIntelligenceArticles,
   ...commercialIntelligenceArticles,
 ];

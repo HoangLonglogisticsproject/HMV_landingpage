@@ -144,8 +144,8 @@ test('header: the real HMV logo, the section links, and this page in English, Vi
     expect(html).toContain(`<a href="${href}">${label}</a>`);
   }
   // Not the site navigation and footer, whose links lead to pages without a Korean version.
-  expect(html).not.toContain('nav-group');
-  expect(html).not.toContain('pf-grid');
+  expect(html).not.toContain('id="services-menu"');
+  expect(html).not.toContain('data-site-footer');
 });
 
 // The one external link: HMV's film on YouTube (the supply-evidence section's fallback link), opened in a new window.
@@ -215,7 +215,7 @@ test('a supply-evidence photograph opens larger with its Korean caption', async 
   const frame = page.locator('#supply-evidence .supply-evidence-frame').first();
   await expect(frame).toHaveAttribute('title', '이미지 크게 보기');
   await frame.click();
-  await expect(page.getByRole('dialog')).toHaveAttribute('aria-label', '대량 타피오카 칩 — 실제 공급 현장');
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('대량 타피오카 칩 — 실제 공급 현장');
   await page.keyboard.press('Escape');
   await expect(frame).toBeFocused();
 });

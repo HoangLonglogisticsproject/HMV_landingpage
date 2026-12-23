@@ -1,171 +1,162 @@
 'use client';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
+import { BrandIcon, BrandName } from '@/components/common/BrandMark';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { useState, useEffect } from 'react';
-import { Link, useRoutePath } from '@/lib/navigation';
-import { ChevronDown, Menu, X, ArrowUpRight, ClipboardList } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { copy, products } from '@/data/hmv';
-import { architecture, corridorPath, linePath } from '@/data/ecosystem/architecture';
+import { StatusBadge } from '@/components/common/StatusBadge';
+import { BUTTON } from '@/components/common/pageClasses';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
-import { openTradeDesk } from '@/features/trade-desk/open';
-import { insightsName } from '@/data/articles/insights';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { architecture } from '@/data/ecosystem/architecture';
+import { brandMedia } from '@/data/ecosystem/brandMedia';
+import Image from '@/lib/image';
+import { Link, useRoutePath } from '@/lib/navigation';
+import { cn } from '@/lib/utils';
 
-// The site header, in the order of the business architecture: Home | HMV Ecosystem ▾ (the three business lines, the cargo
-// program under Logistics Services, then the integrated supply chain) | Products ▾ | Markets ▾ (the three trade corridors) |
-// HMV Insights | About HMV ▾ | language | HMV Trade Desk. Strategic projects are in no menu. Sticky on scroll; a drawer up
-// to the tablet width.
+// The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights |
+// Contact | language | the partnership call to action. Products are under HMV AgriTrade, not in the header; the shared
+// supply-chain capability, the corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to
+// the tablet width. The HMV Trade Desk has its own launcher (TradeDeskLauncher).
 const LABELS = {
-  en: { ecosystem: 'Ecosystem', products: 'Products', markets: 'Markets', allProducts: 'All products' },
-  vi: { ecosystem: 'Hệ sinh thái HMV', products: 'Sản phẩm', markets: 'Thị trường', allProducts: 'Tất cả sản phẩm' },
+  en: { nav: 'Main navigation', logo: 'HMV Global home', open: 'Open navigation', shut: 'Close navigation', home: 'Home', ecosystem: 'Our Ecosystems', services: 'Our Services', about: 'About Us', insights: 'Insights', contact: 'Contact', cta: 'Partner with us', proposed: 'In development' },
+  vi: { nav: 'Điều hướng chính', logo: 'Trang chủ HMV Global', open: 'Mở menu', shut: 'Đóng menu', home: 'Trang chủ', ecosystem: 'Hệ sinh thái', services: 'Dịch vụ', about: 'Về HMV', insights: 'Góc nhìn', contact: 'Liên hệ', cta: 'Hợp tác với HMV', proposed: 'Đang phát triển' },
 };
 
-// 'nav-active' when the page is in one of the sections.
-const activeIn = (pathname, sections) => (sections.some(s => pathname.startsWith(s)) ? 'nav-active' : '');
+// The header entry a page belongs to, by its English key path; the first match wins (/ecosystem/<brand> is a service).
+const SECTIONS = [
+  ['services', ['/ecosystem/', '/products', '/logistics', '/trade-solutions']],
+  ['ecosystem', ['/ecosystem', '/corridors', '/supply-chain', '/packaging-logistics']],
+  ['about', ['/about', '/activities']],
+  ['insights', ['/insights', '/blog']],
+  ['contact', ['/contact']],
+];
+const sectionOf = path => (path === '/' ? 'home' : SECTIONS.find(([, starts]) => starts.some(start => path.startsWith(start)))?.[0]);
 
-/** A top-level entry with a menu: its label links to the section, the chevron opens the menu (hover opens it on desktop). */
-function NavDropdown({ id, label, to, sections, links, pathname, drop, setDrop, close }) {
-  const open = drop === id;
+// The full row (40-header-navigation.css): only there does the menu follow the mouse. In the drawer it opens on a tap.
+const isFullRow = () => window.matchMedia('(min-width: 1240px)').matches;
+const CLOSE_DELAY = 180;
+
+/** "Our Services": a button that opens the four brands. The links are in the HTML at all times, hidden while it is closed. */
+function ServicesMenu({ label, lang, active, open, setOpen, close }) {
+  const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  const byMouse = event => event.pointerType === 'mouse' && isFullRow();
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = event => {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, setOpen]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   return (
-    <div className="nav-dropdown" onMouseEnter={() => setDrop(id)} onMouseLeave={() => setDrop(null)}>
-      <div className="nav-group">
-        <Link className={activeIn(pathname, sections)} to={to} onClick={close}>
-          {label}
-        </Link>
-        <Button variant="ghost" size="icon-xs" aria-label={`${label} submenu`} aria-expanded={open} onClick={() => setDrop(open ? null : id)}>
-          <ChevronDown />
-        </Button>
-      </div>
-
-      {open && (
-        <div className="dropdown-panel">
-          {links.map(l => (
-            <Link key={l.to} to={l.to} onClick={close} className={l.sub ? 'dropdown-sub' : undefined}>
-              {l.label}
-              <ArrowUpRight size={15} />
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
+    <Collapsible
+      className="nav-services"
+      open={open}
+      onOpenChange={setOpen}
+      onPointerEnter={event => {
+        clearTimeout(timer.current);
+        if (byMouse(event)) setOpen(true);
+      }}
+      onPointerLeave={event => {
+        if (byMouse(event)) timer.current = setTimeout(() => setOpen(false), CLOSE_DELAY);
+      }}
+      onBlur={event => {
+        if (isFullRow() && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <CollapsibleTrigger
+        ref={button}
+        className={cn('nav-toggle', active && 'nav-active')}
+        aria-controls="services-menu"
+        // A mouse has opened it on the way here: its click keeps it open. A tap or a key turns it on and off.
+        onClick={event => {
+          if (open && byMouse(event.nativeEvent)) event.preventDefault();
+        }}
+      >
+        {label.services}
+        <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden="true" />
+      </CollapsibleTrigger>
+      <CollapsibleContent id="services-menu" forceMount hidden={!open} className="nav-services-panel">
+        <ul className="grid gap-1 min-[1240px]:grid-cols-4 min-[1240px]:gap-3">
+          {architecture(lang).brands.map(brand => {
+            const photo = brandMedia[brand.id];
+            return (
+              <li key={brand.id} data-brand={brand.id}>
+                <Link to={brand.path} onClick={close} className="group flex h-full gap-3.5 rounded-xl p-2.5 transition-colors hover:bg-(--tone-wash) focus-visible:outline-2 focus-visible:outline-brand min-[1240px]:flex-col min-[1240px]:gap-3">
+                  {/* Hidden by its wrapper: the legacy `img { display: block }` is unlayered and outranks the utility on the image. */}
+                  <span className="hidden min-[1240px]:block">
+                    <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="260px" loading="lazy" className="aspect-[16/9] w-full rounded-lg object-cover" style={{ objectPosition: photo.position }} />
+                  </span>
+                  <BrandIcon id={brand.id} className="size-10 min-[1240px]:hidden" />
+                  <span className="flex flex-col gap-1">
+                    <span className="font-display text-[16px] leading-snug font-bold"><BrandName name={brand.name} /></span>
+                    <span className="text-[13px] leading-relaxed text-ink-muted">{brand.summary}</span>
+                    {brand.status && <span className="mt-1"><StatusBadge>{label.proposed}</StatusBadge></span>}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
 export function Navigation({ lang = 'en' }) {
-  const t = copy[lang];
   const label = LABELS[lang];
-  const vi = lang === 'vi';
   const [menu, setMenu] = useState(false);
-  const [drop, setDrop] = useState(/** @type {string | null} */ (null));
-  const pathname = useRoutePath();
-  const arch = architecture(lang);
+  const [services, setServices] = useState(false);
+  const section = sectionOf(useRoutePath());
 
   const close = () => {
     setMenu(false);
-    setDrop(null);
+    setServices(false);
   };
-
-  // Close dropdown on Escape key
-  useEffect(() => {
-    const handleKeyDown = e => {
-      if (e.key === 'Escape') setDrop(null);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const menus = [
-    {
-      id: 'ecosystem',
-      label: label.ecosystem,
-      to: '/ecosystem',
-      sections: ['/ecosystem', '/trade-solutions', '/supply-chain', '/logistics', '/packaging-logistics'],
-      // The three business lines (the cargo program in development under Logistics Services), then the integrated supply
-      // chain that connects them: a capability, listed after the lines.
-      links: [
-        ...arch.lines.flatMap(line => [
-          { to: linePath(line.id), label: line.name },
-          ...(line.id === arch.commerceCargo.line ? [{ to: linePath(arch.commerceCargo.id), label: arch.commerceCargo.name, sub: true }] : []),
-        ]),
-        { to: linePath(arch.supplyChain.id), label: arch.supplyChain.name },
-      ],
-    },
-    {
-      id: 'products',
-      label: label.products,
-      to: linePath('agri-trade'),
-      sections: ['/products'],
-      links: [...products.map(p => ({ to: `/products/${p.id}`, label: p[lang] })), { to: linePath('agri-trade'), label: label.allProducts }],
-    },
-    {
-      id: 'markets',
-      label: label.markets,
-      to: '/corridors',
-      sections: ['/corridors'],
-      links: arch.corridors.map(c => ({ to: corridorPath(c.id), label: c.route })),
-    },
-  ];
-  const about = {
-    id: 'about',
-    label: t.about,
-    to: '/about',
-    sections: ['/about', '/activities'],
-    links: [
-      { to: '/about', label: t.storyLabel },
-      { to: '/activities', label: t.activities },
-    ],
-  };
-  const dropdown = m => <NavDropdown key={m.id} {...m} pathname={pathname} drop={drop} setDrop={setDrop} close={close} />;
+  const entry = (id, to) => (
+    <Link className={section === id ? 'nav-active' : ''} aria-current={section === id ? 'true' : undefined} to={to} onClick={close}>
+      {label[id]}
+    </Link>
+  );
 
   return (
-    <nav className="site-nav" aria-label={vi ? 'Điều hướng chính' : 'Main navigation'}>
+    <nav className="site-nav" aria-label={label.nav}>
       <div className="nav-inner">
         <div className="nav-left">
-          <Link to="/" className="wordmark" onClick={close} aria-label="HMV Global home">
+          <Link to="/" className="wordmark" onClick={close} aria-label={label.logo}>
             <BrandLogo />
           </Link>
         </div>
 
         {/* Hidden on desktop */}
-        <Button
-          className="mobile-toggle"
-          variant="ghost"
-          size="icon"
-          aria-label={menu ? 'Close navigation' : t.menu}
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
+        <Button className="mobile-toggle" variant="ghost" size="icon" aria-label={menu ? label.shut : label.open} aria-expanded={menu} onClick={() => setMenu(!menu)}>
           {menu ? <X /> : <Menu />}
         </Button>
 
         {/* Centred on desktop, the drawer on tablets and phones */}
         <div className={`nav-links-wrap ${menu ? 'nav-open' : ''}`}>
           <div className="nav-center">
-            <Link className={pathname === '/' ? 'nav-active' : ''} aria-current={pathname === '/' ? 'page' : undefined} to="/" onClick={close}>
-              {t.home}
-            </Link>
-            {menus.map(dropdown)}
-            <Link className={activeIn(pathname, ['/insights', '/blog'])} to="/insights" onClick={close}>
-              {insightsName[lang]}
-            </Link>
-            {dropdown(about)}
+            {entry('home', '/')}
+            {entry('ecosystem', '/ecosystem')}
+            <ServicesMenu label={label} lang={lang} active={section === 'services'} open={services} setOpen={setServices} close={close} />
+            {entry('about', '/about')}
+            {entry('insights', '/insights')}
+            {entry('contact', '/contact')}
           </div>
 
           <div className="nav-right">
             <LanguageSwitcher currentLang={lang} onSelect={close} />
-
-            <Button
-              variant="brand"
-              className="nav-support-btn"
-              onClick={() => {
-                close();
-                openTradeDesk({ source: 'nav' });
-              }}
-              title={vi ? 'Gửi yêu cầu giao thương có cấu trúc tới HMV' : 'Send HMV a structured trade inquiry'}
-              type="button"
-            >
-              <ClipboardList size={15} />
-              <span>HMV Trade Desk</span>
-            </Button>
+            <Link to="/contact" onClick={close} className={cn(BUTTON, 'nav-cta min-h-11 px-5 text-sm whitespace-nowrap')}>
+              {label.cta}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </div>

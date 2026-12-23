@@ -85,9 +85,9 @@ independently in the CMS (submit → approve → publish per locale).
 |---|---|
 | Client | `src/features/pages/api.js` (`fetchPage`: 200 → `ready`, 404 → `not-found`, anything else → error) |
 | Bundled copy | `src/data/company/about.js`, EN + VI in the CMS shape (the CMS was seeded from it) |
-| Rendering | `views/about/AboutView.jsx` + `CompanyStory.jsx` : same markup for both sources; icons, grids and the `/contact` link stay in code |
+| Rendering | `views/about/AboutView.jsx` + `CompanyStory.jsx` : same markup for both sources; the panel with the four HMV brands, icons, grids and the `/contact` link stay in code |
 
-- The h1 and lead come from `hero`; `seo` sets the meta title/description (`DetailLayout` `seo` prop, route metadata).
+- The h1 and lead come from `hero`; `seo` sets the meta title/description (route metadata, `src/next/seo.ts`).
 - CMS mode states: ready, an error (5xx for an uncached page; no noindex), and "not published in this language" (200, noindex, no canonical). The bundled copy
   is never shown in CMS mode, and the other language is never shown automatically.
 - Lists are rendered as the CMS sends them. The layout expects about 3 highlights, 4 values and 4 team members;

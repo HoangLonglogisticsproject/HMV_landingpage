@@ -1,8 +1,17 @@
 import { useState } from 'react';
 import { ArrowUp, ArrowUpRight, Check, ChevronDown } from 'lucide-react';
+import { ConsentField, FormField } from '@/components/common/FormField';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { FieldError } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { products } from '@/data/hmv';
 import { own } from '@/lib/own';
+import { cn } from '@/lib/utils';
 import { SOURCING_CATEGORIES, VOLUME_UNITS, asksForSupplier, asksForTraceability } from './rules';
 import { fieldId, isRfqReady, summarize } from './brief';
 import { LIMITS, MIN_DESCRIPTION, isAmount } from './validation';
@@ -10,10 +19,14 @@ import { LIMITS, MIN_DESCRIPTION, isAmount } from './validation';
 // The HMV Trade Desk conversation and its parts. Presentational: state lives in TradeDesk.jsx. The conversation is
 // derived from the requirement, so every earlier question and answer stays on screen in the current language.
 
-const errorId = (uid, name) => `${fieldId(uid, name)}-error`;
-const FieldError = ({ uid, name, error }) => error && <span className="desk-error" id={errorId(uid, name)}>{error}</span>;
-/** aria attributes of a control with or without an error. */
-const invalid = (uid, name, error) => (error ? { 'aria-invalid': true, 'aria-describedby': errorId(uid, name) } : {});
+/** Sends a one-line answer; `label`: its name for assistive technology. */
+const SendButton = ({ label }) => (
+  <Button type="submit" size="icon" className="desk-send size-12 rounded-lg" aria-label={label}>
+    <ArrowUp className="size-5" aria-hidden="true" />
+  </Button>
+);
+/** An answer ready to give with one tap. */
+const Chip = ({ className, ...props }) => <Button type="button" variant="outline" size="chip" className={cn('border-border text-ink hover:text-brand', className)} {...props} />;
 
 /** HMV's answer to a buyer who asks who the supplier is, or for their contact, or for traceability documents; null otherwise. */
 const confidentialReply = (words, t) => {
@@ -105,12 +118,10 @@ function Composer({ uid, name, label, t, onAnswer, children, input }) {
   };
   return (
     <form className="desk-composer" onSubmit={submit}>
-      <label htmlFor={fieldId(uid, name)} className="sr-only">{label}</label>
-      <div className="desk-composer-row">
-        <input id={fieldId(uid, name)} autoComplete="off" value={value} onChange={e => setValue(e.target.value)} {...input} />
-        <button type="submit" className="desk-send" aria-label={t.answer}>
-          <ArrowUp size={18} aria-hidden="true" />
-        </button>
+      <Label htmlFor={fieldId(uid, name)} className="sr-only">{label}</Label>
+      <div className="flex gap-2">
+        <Input id={fieldId(uid, name)} autoComplete="off" value={value} onChange={e => setValue(e.target.value)} {...input} />
+        <SendButton label={t.answer} />
       </div>
       {children}
     </form>
@@ -119,7 +130,7 @@ function Composer({ uid, name, label, t, onAnswer, children, input }) {
 
 /** "I'm still exploring": the buyer does not have to invent a destination or a volume. `label`: another wording of it. */
 const ExploreButton = ({ t, onExplore, label = t.exploring }) => (
-  <button type="button" className="desk-explore" onClick={onExplore}>{label}</button>
+  <Chip className="justify-self-start font-semibold text-ink-muted" onClick={onExplore}>{label}</Chip>
 );
 
 /**
@@ -130,13 +141,13 @@ const ExploreButton = ({ t, onExplore, label = t.exploring }) => (
 export function ProductComposer({ uid, t, lang, onAnswer, onChoose, onSourcing, unclear = false }) {
   return (
     <Composer uid={uid} name="product" label={t.productInput} t={t} onAnswer={onAnswer} input={{ placeholder: t.productPlaceholder, maxLength: 200 }}>
-      {unclear && <button type="button" className="desk-explore desk-sourcing-offer" onClick={onSourcing}>{t.sendAsSourcing}</button>}
+      {unclear && <Chip className="justify-self-start border-brand font-semibold text-brand" onClick={onSourcing}>{t.sendAsSourcing}</Chip>}
       <fieldset className="desk-choices">
         <legend className="sr-only">{t.productChoices}</legend>
         {products.map(p => (
-          <button key={p.id} type="button" className="desk-choice" onClick={() => onChoose(p.id)}>{p[lang]}</button>
+          <Chip key={p.id} className="desk-choice" onClick={() => onChoose(p.id)}>{p[lang]}</Chip>
         ))}
-        <button type="button" className="desk-choice desk-choice-other" onClick={onSourcing}>{t.notListed}</button>
+        <Chip className="desk-choice border-dashed text-ink-muted" onClick={onSourcing}>{t.notListed}</Chip>
       </fieldset>
     </Composer>
   );
@@ -163,38 +174,41 @@ export function SourcingComposer({ uid, t, lang, initial = '', onAnswer }) {
   };
   const errorOf = name => (errors.includes(name) ? t.errors[name] : null);
   return (
-    <form className="desk-composer desk-sourcing" onSubmit={submit} noValidate>
-      <label htmlFor={fieldId(uid, 'sourcing')} className="desk-label">{t.sourcingDescription}</label>
-      <textarea
-        id={fieldId(uid, 'sourcing')}
-        rows={3}
-        maxLength={LIMITS['sourcing.description']}
-        placeholder={t.sourcingPlaceholder}
-        value={description}
-        onChange={e => {
-          setDescription(e.target.value);
-          recheck(e.target.value, category);
-        }}
-        {...invalid(uid, 'sourcing.description', errorOf('sourcing.description'))}
-      />
-      <FieldError uid={uid} name="sourcing.description" error={errorOf('sourcing.description')} />
-      <label htmlFor={fieldId(uid, 'sourcing.category')} className="desk-label">{t.sourcingCategory}</label>
-      <select
-        id={fieldId(uid, 'sourcing.category')}
-        value={category}
-        onChange={e => {
-          setCategory(e.target.value);
-          recheck(description, e.target.value);
-        }}
-        {...invalid(uid, 'sourcing.category', errorOf('sourcing.category'))}
-      >
-        <option value="">{t.chooseCategory}</option>
-        {Object.entries(SOURCING_CATEGORIES).map(([id, label]) => <option key={id} value={id}>{label[lang]}</option>)}
-      </select>
-      <FieldError uid={uid} name="sourcing.category" error={errorOf('sourcing.category')} />
-      <Button type="submit" size="lg" className="day-cta desk-submit">
+    <form className="desk-composer" onSubmit={submit} noValidate>
+      <FormField id={fieldId(uid, 'sourcing')} label={t.sourcingDescription} error={errorOf('sourcing.description')}>
+        {aria => (
+          <Textarea
+            id={fieldId(uid, 'sourcing')}
+            maxLength={LIMITS['sourcing.description']}
+            placeholder={t.sourcingPlaceholder}
+            value={description}
+            onChange={e => {
+              setDescription(e.target.value);
+              recheck(e.target.value, category);
+            }}
+            {...aria}
+          />
+        )}
+      </FormField>
+      <FormField id={fieldId(uid, 'sourcing.category')} label={t.sourcingCategory} error={errorOf('sourcing.category')}>
+        {aria => (
+          <NativeSelect
+            id={fieldId(uid, 'sourcing.category')}
+            value={category}
+            onChange={e => {
+              setCategory(e.target.value);
+              recheck(description, e.target.value);
+            }}
+            {...aria}
+          >
+            <option value="">{t.chooseCategory}</option>
+            {Object.entries(SOURCING_CATEGORIES).map(([id, label]) => <option key={id} value={id}>{label[lang]}</option>)}
+          </NativeSelect>
+        )}
+      </FormField>
+      <Button type="submit" size="pill" className="justify-self-start">
         {t.continue}
-        <ArrowUpRight size={18} />
+        <ArrowUpRight />
       </Button>
     </form>
   );
@@ -227,20 +241,18 @@ export function VolumeComposer({ uid, t, lang, unit, units, onAnswer, onExplore,
     setAmount(value);
     if (error && isAmount(value)) setError(false);
   };
-  const message = error && t.errors.volume;
+  const id = fieldId(uid, 'volume');
   return (
     <form className="desk-composer" onSubmit={submit} noValidate>
-      <label htmlFor={fieldId(uid, 'volume')} className="sr-only">{t.volumeInput}</label>
-      <div className="desk-composer-row">
-        <input id={fieldId(uid, 'volume')} inputMode="decimal" autoComplete="off" maxLength={LIMITS['volume.amount']} placeholder={t.volumePlaceholder} value={amount} onChange={e => change(e.target.value)} {...invalid(uid, 'volume', message)} />
-        <select aria-label={t.unit} value={shown} onChange={e => setChosen(e.target.value)}>
-          {units.map(id => <option key={id} value={id}>{VOLUME_UNITS[id][lang]}</option>)}
-        </select>
-        <button type="submit" className="desk-send" aria-label={t.answer}>
-          <ArrowUp size={18} aria-hidden="true" />
-        </button>
+      <Label htmlFor={id} className="sr-only">{t.volumeInput}</Label>
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)_auto]">
+        <Input id={id} inputMode="decimal" autoComplete="off" maxLength={LIMITS['volume.amount']} placeholder={t.volumePlaceholder} value={amount} onChange={e => change(e.target.value)} aria-invalid={error || undefined} aria-describedby={error ? `${id}-error` : undefined} />
+        <NativeSelect aria-label={t.unit} value={shown} onChange={e => setChosen(e.target.value)}>
+          {units.map(name => <option key={name} value={name}>{VOLUME_UNITS[name][lang]}</option>)}
+        </NativeSelect>
+        <SendButton label={t.answer} />
       </div>
-      <FieldError uid={uid} name="volume" error={message} />
+      {error && <FieldError id={`${id}-error`}>{t.errors.volume}</FieldError>}
       <ExploreButton t={t} onExplore={onExplore} label={exploreLabel} />
     </form>
   );
@@ -249,9 +261,9 @@ export function VolumeComposer({ uid, t, lang, unit, units, onAnswer, onExplore,
 /** The route's next step: Request Quotation for a ready requirement, Discuss with HMV while exploring. */
 export function RouteAction({ uid, t, route, onClick }) {
   return (
-    <Button id={fieldId(uid, 'decision')} type="button" size="lg" className="day-cta desk-route-action" onClick={onClick}>
+    <Button id={fieldId(uid, 'decision')} type="button" size="pill" className="self-start" onClick={onClick}>
       {route === 'rfq' ? t.requestQuotation : t.discuss}
-      <ArrowUpRight size={18} />
+      <ArrowUpRight />
     </Button>
   );
 }
@@ -261,43 +273,48 @@ export function RouteAction({ uid, t, route, onClick }) {
  * phone it folds into one line above the conversation. Each known answer can be corrected (`onEdit`, null once the
  * inquiry is sent; `locked` while it is being sent).
  */
-export function RequirementPanel({ t, lang, brief, route, open, onToggle, onEdit, locked }) {
+export function RequirementPanel({ t, lang, brief, route, open, onOpenChange, onEdit, locked }) {
   const known = summarize(brief, lang);
   const { status, next } = t.route[route];
   return (
-    <aside className="desk-panel" aria-label={t.requirement} data-open={open || undefined}>
-      <button type="button" className="desk-panel-toggle" aria-expanded={open} onClick={onToggle}>
-        <span className="desk-label">{t.requirement}</span>
-        <span className={`desk-panel-status desk-status-${route}`}>{status}</span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </button>
-      <p className="desk-label desk-panel-title">{t.requirement}</p>
-      <div className="desk-panel-body">
-        <dl className="desk-summary">
-          {['product', 'destination', 'volume'].map(key => (
-            <div key={key}>
-              <dt>{t[key]}</dt>
-              <dd>
-                {known[key] || <span className="desk-pending">{t.notYet}</span>}
-                {known[key] && onEdit && (
-                  <button type="button" className="desk-edit" disabled={locked} onClick={() => onEdit(key)}>
-                    {t.edit}
-                    <span className="sr-only"> {t[key]}</span>
-                  </button>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <div className={`desk-route desk-status-${route}`}>
-          <strong>
-            {route === 'rfq' && <Check size={16} aria-hidden="true" />}
-            {status}
-          </strong>
-          <span>{next}</span>
-        </div>
-      </div>
-    </aside>
+    <Collapsible asChild open={open} onOpenChange={onOpenChange}>
+      <aside className="desk-panel" aria-label={t.requirement}>
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="ghost" className="desk-panel-toggle">
+            <span className="desk-label">{t.requirement}</span>
+            <span className={`desk-panel-status desk-status-${route}`}>{status}</span>
+            <ChevronDown aria-hidden="true" />
+          </Button>
+        </CollapsibleTrigger>
+        <p className="desk-label desk-panel-title">{t.requirement}</p>
+        {/* Always in the page: beside the conversation it is shown whatever the state, folded on a phone (80-trade-desk.css). */}
+        <CollapsibleContent forceMount className="desk-panel-body">
+          <dl className="desk-summary">
+            {['product', 'destination', 'volume'].map(key => (
+              <div key={key}>
+                <dt>{t[key]}</dt>
+                <dd>
+                  {known[key] || <span className="desk-pending">{t.notYet}</span>}
+                  {known[key] && onEdit && (
+                    <Button type="button" variant="link" size="text" className="desk-edit gap-0 px-1.5 text-xs" disabled={locked} onClick={() => onEdit(key)}>
+                      {t.edit}
+                      <span className="sr-only"> {t[key]}</span>
+                    </Button>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <div className={`desk-route desk-status-${route}`}>
+            <strong>
+              {route === 'rfq' && <Check size={16} aria-hidden="true" />}
+              {status}
+            </strong>
+            <span>{next}</span>
+          </div>
+        </CollapsibleContent>
+      </aside>
+    </Collapsible>
   );
 }
 
@@ -324,49 +341,35 @@ export function ContactForm({ uid, lang, t, route, contact, onContactChange, con
       <div className="desk-contact-grid">
         {CONTACT_FIELDS.map(([name, auto, required]) => {
           const field = `contact.${name}`;
+          const id = fieldId(uid, field);
           return (
-            <div className="desk-field" key={name}>
-              <label htmlFor={fieldId(uid, field)}>
-                {t[name]}
-                <small>{required ? t.required : t.optional}</small>
-              </label>
-              <input
-                id={fieldId(uid, field)}
-                type={CONTACT_INPUT_TYPE[name] ?? 'text'}
-                autoComplete={auto}
-                required={required}
-                maxLength={LIMITS[field]}
-                value={contact[name]}
-                onChange={e => onContactChange(name, e.target.value)}
-                {...invalid(uid, field, errorFor(field))}
-              />
-              <FieldError uid={uid} name={field} error={errorFor(field)} />
-            </div>
+            <FormField key={name} id={id} label={t[name]} note={required ? t.required : t.optional} error={errorFor(field)}>
+              {aria => (
+                <Input id={id} type={CONTACT_INPUT_TYPE[name]} autoComplete={auto} required={required} maxLength={LIMITS[field]} value={contact[name]} onChange={e => onContactChange(name, e.target.value)} {...aria} />
+              )}
+            </FormField>
           );
         })}
       </div>
       {/* Honeypot: hidden from people and assistive technology; bots fill it. */}
       <input className="desk-hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={e => setWebsite(e.target.value)} />
-      <label className="desk-consent" htmlFor={fieldId(uid, 'consent.contact')}>
-        <input id={fieldId(uid, 'consent.contact')} type="checkbox" checked={consent} onChange={e => onConsentChange(e.target.checked)} {...invalid(uid, 'consent.contact', errorFor('consent.contact'))} />
-        <span>{t.consent}</span>
-      </label>
-      <a className="desk-privacy text-link" href={lang === 'vi' ? '/vi/privacy' : '/privacy'} target="_blank" rel="noopener">{t.privacy}</a>
-      <FieldError uid={uid} name="consent.contact" error={errorFor('consent.contact')} />
+      <ConsentField id={fieldId(uid, 'consent.contact')} checked={consent} onChange={onConsentChange} error={errorFor('consent.contact')}>
+        {t.consent} <a className="desk-privacy font-semibold text-brand underline underline-offset-2" href={lang === 'vi' ? '/vi/privacy' : '/privacy'} target="_blank" rel="noopener">{t.privacy}</a>
+      </ConsentField>
       {status === 'failed' && (
-        <div className="desk-failed" role="alert">
+        <Alert className="desk-failed">
           <p>{onMailto ? t.failed : t.failedRetry}</p>
-          {onMailto && <button type="button" className="text-link" onClick={onMailto}>{t.mailto}</button>}
-        </div>
+          {onMailto && <Button type="button" variant="link" size="text" className="min-h-11 text-sm" onClick={onMailto}>{t.mailto}</Button>}
+        </Alert>
       )}
       {status === 'unconfirmed' && (
-        <div className="desk-failed" role="alert">
+        <Alert className="desk-failed">
           <p>{t.unconfirmed}</p>
-        </div>
+        </Alert>
       )}
-      <Button type="submit" size="lg" className="day-cta desk-submit" disabled={sending} aria-busy={sending}>
+      <Button type="submit" size="pill" className="justify-self-start" disabled={sending} aria-busy={sending}>
         {submitText(t, status)}
-        <ArrowUpRight size={18} />
+        <ArrowUpRight />
       </Button>
     </form>
   );
@@ -399,11 +402,13 @@ export function SentCard({ t, route, reference, channels, heading, sourcing = fa
       {channels.length > 0 && (
         <div className="desk-follow-up">
           <p className="desk-note">{t.followUp}</p>
-          {channels.map(({ id, href }, i) => (
-            <a key={id} href={href} className={i === 0 ? 'desk-channel primary' : 'desk-channel'} target={id === 'email' ? undefined : '_blank'} rel="noopener noreferrer">
-              {t.channels[id]}
-              <ArrowUpRight size={16} />
-            </a>
+          {channels.map(({ id, href }) => (
+            <Button key={id} asChild variant="outline" size="pill" className="justify-between">
+              <a href={href} target={id === 'email' ? undefined : '_blank'} rel="noopener noreferrer">
+                {t.channels[id]}
+                <ArrowUpRight />
+              </a>
+            </Button>
           ))}
         </div>
       )}

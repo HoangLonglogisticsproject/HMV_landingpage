@@ -6,11 +6,12 @@
     { "from": "root", "to": "articles", "reason": "productPages.js: the cassava page's guide links" },
     { "from": "cassava", "to": "root", "reason": "cassavaDossier.js resolves with localized.js, cassavaEvidence.js takes productPhotos.js" },
     { "from": "company", "to": "root", "reason": "companyFacts.js takes baseUrl from hmv.js" },
+    { "from": "logistics", "to": "root", "reason": "operationalLogistics.js and vnCambodiaConsolidation.js resolve their copy with localized.js" },
     { "from": "passion-fruit", "to": "root", "reason": "passionFruitPages.js resolves its copy with localized.js" },
     { "from": "ecosystem", "to": "root", "reason": "ecosystem.js resolves its copy with localized.js" }
   ],
   "nodeRelativeImports": [
-    { "file": "src/data/articles/articles.js", "specifier": "../cassava/cassavaChinaMarket.js" },
+    { "file": "src/data/articles/articleSlugs.js", "specifier": "../cassava/cassavaChinaMarket.js" },
     { "file": "src/data/articles/commercialIntelligenceArticles.js", "specifier": "../cassava/cassavaChinaMarket.js" },
     { "file": "src/data/passion-fruit/passionFruitPages.js", "specifier": "../../i18n/routes.js" },
     { "file": "src/data/passion-fruit/passionFruitPages.js", "specifier": "../../lib/own.js" },

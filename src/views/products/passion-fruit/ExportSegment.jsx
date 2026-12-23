@@ -14,7 +14,7 @@ import styles from './PassionFruit.module.css';
 const STRIP_ICONS = [Sprout, BadgeCheck, Package, Headset];
 const WHY_ICONS = [Sprout, ShieldCheck, Package, Handshake];
 const WHY_TONES = ['bg-emerald-50 text-emerald-700', 'bg-sky-50 text-sky-700', 'bg-emerald-50 text-emerald-700', 'bg-sky-50 text-sky-700'];
-const button = 'h-12 rounded-full px-6 text-[15px] font-semibold';
+const button = 'h-auto min-h-12 rounded-full px-6 py-2.5 whitespace-normal text-[15px] font-semibold';
 
 // Four photographs of the product's journey, as in the mockup's collage, in an asymmetric grid: the vine and the golden fruit
 // above, the sorted fruit wide and an open carton narrow below. The vine and the sorted fruit are documentary photographs;

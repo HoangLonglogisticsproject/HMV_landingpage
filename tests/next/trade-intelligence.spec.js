@@ -5,7 +5,7 @@ import { abs, head, tags } from './html.js';
 /**
  * Trade & Logistics Intelligence (sprint 01): the three guides' six canonical URLs. Server HTML and SEO (200, one h1, title,
  * description, self canonical, reciprocal hreflang with x-default, Article data, visible sources, crawlable links), the
- * wrong-language slugs, the sitemap, discovery from HMV Insights and the Logistics hub, the calls to action (the logistics
+ * wrong-language slugs, the sitemap, discovery from HMV Insights and the shared supply-chain capability, the calls to action (the logistics
  * lane of the Contact page, the Trade Desk for FOB/CIF) and the phone layout. No request reaches an inquiry endpoint.
  */
 const GUIDES = [
@@ -75,22 +75,13 @@ test('sitemap: the six URLs, each with the EN/VI/x-default alternates', async ({
   }
 });
 
-// Discovery by ordinary links: HMV Insights lists every guide, the Logistics hub the three guides, in the page's language.
-test('HMV Insights and the Logistics hub link the guides by their own language\'s slug', async ({ request }) => {
-  for (const [lang, listing, hub] of [['en', '/insights', '/logistics'], ['vi', '/vi/insights', '/vi/logistics']]) {
+// Discovery by ordinary links: HMV Insights lists every guide, Logistics & Supply Chain Coordination the three, in the page's language.
+test('HMV Insights and the shared capability link the guides by their own language\'s slug', async ({ request }) => {
+  for (const [lang, listing, hub] of [['en', '/insights', '/supply-chain'], ['vi', '/vi/insights', '/vi/supply-chain']]) {
     for (const page of [listing, hub]) {
       const hrefs = tags(await (await request.get(page)).text(), 'a').map(a => a.href);
       for (const g of GUIDES) expect(hrefs, `${page} → ${g[lang].path}`).toContain(g[lang].path);
     }
-  }
-});
-
-test('the homepage still leads with its agricultural articles', async ({ request }) => {
-  for (const [home, lang] of [['/', 'en'], ['/vi', 'vi']]) {
-    const html = await (await request.get(home)).text();
-    const articleHrefs = tags(html, 'a').map(a => a.href).filter(href => /^\/(vi\/)?(blog|tin-tuc)\//.test(href ?? ''));
-    expect(articleHrefs).toHaveLength(3);
-    for (const g of GUIDES) expect(articleHrefs).not.toContain(g[lang].path);
   }
 });
 
@@ -104,7 +95,7 @@ for (const p of PAGES) {
       await expect(cta.getByRole('button')).toHaveCount(0);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact\\?service=logistics`));
-      await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Giải pháp Logistics/ : /Logistics Solutions/ })).toBeChecked();
+      await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Vận chuyển & hải quan/ : /Shipments & customs/ })).toBeChecked();
     } else {
       // FOB/CIF: the Contact page's default lane (no service, no product), never the Trade Desk.
       const link = cta.getByRole('link', { name: p.cta });
@@ -112,7 +103,7 @@ for (const p of PAGES) {
       await expect(cta.getByRole('button')).toHaveCount(0);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact$`));
-      await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Thu mua nông sản/ : /Agricultural Sourcing/ })).toBeChecked();
+      await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Mua nông sản/ : /Agricultural products/ })).toBeChecked();
     }
   });
 
@@ -141,6 +132,6 @@ test('FOB/CIF: the call to action does not depend on an earlier product-specific
   await expect(page).toHaveURL(/\/blog\/fob-vs-cif-buyer-guide$/);
   await page.locator('.article-cta').getByRole('link', { name: 'Discuss Your Sourcing Requirements' }).click();
   await expect(page).toHaveURL(/\/contact$/);
-  await expect(page.getByRole('radio', { name: /Agricultural Sourcing/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /Agricultural products/ })).toBeChecked();
   await expect(desk).toBeHidden();
 });

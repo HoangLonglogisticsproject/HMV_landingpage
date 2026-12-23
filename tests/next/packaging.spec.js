@@ -2,15 +2,12 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * Packaging page layout (PR #50, UI-01…UI-08): what only a browser can measure. The hero's type, the top clearance, the
- * specification strip's columns, the card metadata row, the stage overlay inside its frame and the alternating stages, the product
- * protection call to action (12–16 px between the buttons, at least 44 px high), a single checkmark per point, and no horizontal
- * scroll from 320 px, in both languages. Tolerances allow the Linux CI fonts to set text a little wider than a developer's machine.
+ * Packaging page layout: what only a browser can measure. The hero's type, the top clearance, the specification strip's
+ * columns, the photographs with their zoom icon inside the frame, the alternating stages, the protection points, the
+ * closing call to action, and no horizontal scroll from 320 px, in both languages. Tolerances allow the Linux CI fonts to
+ * set text a little wider than a developer's machine.
  */
-const PAGES = [
-  { lang: 'en', path: '/packaging-logistics' },
-  { lang: 'vi', path: '/vi/packaging-logistics' },
-];
+const PAGES = ['/packaging-logistics', '/vi/packaging-logistics'];
 const WIDTHS = [320, 390, 768, 1024, 1079, 1080, 1440];
 
 const box = async locator => {
@@ -19,7 +16,7 @@ const box = async locator => {
   return { ...b, right: b.x + b.width, bottom: b.y + b.height };
 };
 
-for (const { path } of PAGES) {
+for (const path of PAGES) {
   test(`${path}: no horizontal scroll from 320 px, and every image is loaded`, async ({ page }) => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
@@ -34,24 +31,22 @@ for (const { path } of PAGES) {
     for (const [width, min, max] of [[1440, 40, 52], [1280, 40, 52], [390, 28, 34], [320, 28, 34]]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
-      const h1 = page.locator('h1');
-      const style = await h1.evaluate(el => { const s = getComputedStyle(el); return { size: parseFloat(s.fontSize), weight: Number(s.fontWeight), family: s.fontFamily, line: parseFloat(s.lineHeight) / parseFloat(s.fontSize) }; });
+      const style = await page.locator('h1').evaluate(el => { const s = getComputedStyle(el); return { size: parseFloat(s.fontSize), weight: Number(s.fontWeight), family: s.fontFamily, line: parseFloat(s.lineHeight) / parseFloat(s.fontSize) }; });
       expect(style.size, `${width}px h1 size`).toBeGreaterThanOrEqual(min);
       expect(style.size, `${width}px h1 size`).toBeLessThanOrEqual(max);
       expect(style.weight).toBeGreaterThanOrEqual(700);
       expect(style.family).toContain('Plus Jakarta Sans');
       expect(style.line).toBeLessThan(1.25);
       // The supporting copy 15–17 px, at a controlled width, and the h1 is larger than every other heading of the page.
-      const copy = await page.locator('.pack-hero-section p').evaluate(el => ({ size: parseFloat(getComputedStyle(el).fontSize), width: el.getBoundingClientRect().width }));
+      const copy = await page.locator('.pack-hero-section h1 + p').evaluate(el => ({ size: parseFloat(getComputedStyle(el).fontSize), width: el.getBoundingClientRect().width }));
       expect(copy.size).toBeGreaterThanOrEqual(15);
       expect(copy.size).toBeLessThanOrEqual(17.5);
       expect(copy.width).toBeLessThanOrEqual(720);
       const h2 = await page.locator('.pack-standards-section h2').evaluate(el => parseFloat(getComputedStyle(el).fontSize));
       expect(style.size, `${width}px: h1 above h2`).toBeGreaterThan(h2);
-      // The badge sits close below the shared clearance of <main> (24 px) and the sticky header: no 98 px of its own.
-      const main = await box(page.locator('main'));
-      const badge = await box(page.locator('.pack-hero-section > div > div').first().locator('div').first());
-      expect(badge.y - main.y, `${width}px: top clearance of the hero`).toBeLessThan(100);
+      // The breadcrumb trail sits close below the sticky header.
+      const [header, trail] = [await box(page.locator('.site-nav')), await box(page.locator('.pack-hero-section nav'))];
+      expect(trail.y - header.bottom, `${width}px: top clearance of the hero`).toBeLessThan(48);
     }
   });
 
@@ -67,45 +62,37 @@ for (const { path } of PAGES) {
     }
   });
 
-  test(`${path}: a card's badge and number are on one row, apart, and the zoom icon is inside the photo`, async ({ page }) => {
-    for (const width of [320, 390, 768, 1440]) {
+  test(`${path}: a photograph: the zoom icon is inside its frame, the text below it, the cards of a row aligned`, async ({ page }) => {
+    for (const [width, columns] of [[320, 1], [390, 1], [768, 2], [1440, 4]]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const cards = page.locator('.pack-card');
+      await expect(cards).toHaveCount(4);
+      const tops = new Set();
       for (let i = 0; i < 4; i++) {
         const card = cards.nth(i);
-        const badge = await box(card.locator('.pack-card-badge'));
-        const num = await box(card.locator('.pack-card-num'));
-        expect(num.x - badge.right, `${width}px card ${i}: number apart from the badge`).toBeGreaterThanOrEqual(8);
-        expect(Math.abs(num.y - badge.y), `${width}px card ${i}: one row`).toBeLessThan(badge.height);
         const media = await box(card.locator('.pack-card-media'));
         const zoom = await box(card.locator('.pack-zoom-btn'));
         expect(zoom.x).toBeGreaterThanOrEqual(media.x);
         expect(zoom.right).toBeLessThanOrEqual(media.right + 0.5);
         expect(zoom.bottom).toBeLessThanOrEqual(media.bottom + 0.5);
-        // The card's title does not overlap the metadata above it.
-        expect((await box(card.locator('h3'))).y).toBeGreaterThanOrEqual(Math.max(badge.bottom, num.bottom) - 1);
+        expect((await box(card.locator('h3'))).y, `${width}px card ${i}`).toBeGreaterThanOrEqual(media.bottom);
+        tops.add(Math.round(media.y));
       }
+      expect(tops.size, `${width}px rows`).toBe(4 / columns);
     }
   });
 
-  test(`${path}: a stage: the overlay stays inside the photograph's frame, one checkmark per point, the photograph and the text alternate from 1024 px`, async ({ page }) => {
+  test(`${path}: the three stages, in order: the photograph and the text alternate from 1024 px, one check each`, async ({ page }) => {
     for (const width of [390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const rows = page.locator('.transport-stage-row');
+      await expect(rows).toHaveCount(3);
       for (let i = 0; i < 3; i++) {
-        const row = rows.nth(i);
-        const media = await box(row.locator('.stage-media'));
-        const pill = await box(row.locator('.stage-stat-pill'));
-        expect(pill.x, `${width}px stage ${i}`).toBeGreaterThanOrEqual(media.x);
-        expect(pill.right, `${width}px stage ${i}`).toBeLessThanOrEqual(media.right + 0.5);
-        expect(pill.bottom, `${width}px stage ${i}: not clipped below the frame`).toBeLessThanOrEqual(media.bottom + 0.5);
-        expect(pill.y).toBeGreaterThanOrEqual(media.y);
-        expect(await row.locator('.stage-checklist li svg').count()).toBe(3);
-        // The legacy `li::before` check is gone: nothing is painted before the text.
-        expect(await row.locator('.stage-checklist li').first().evaluate(el => getComputedStyle(el, '::before').content)).toMatch(/^(none|normal)$/);
-        const content = await box(row.locator('.stage-content'));
+        const media = await box(rows.nth(i).locator('.stage-media'));
+        const content = await box(rows.nth(i).locator('.stage-content'));
+        await expect(rows.nth(i).locator('.stage-content li svg')).toHaveCount(1);
         if (width >= 1024) {
           // The photograph and the text sit side by side; the odd rows swap their sides.
           expect(Math.abs(media.y + media.height / 2 - (content.y + content.height / 2)), `${width}px`).toBeLessThan(Math.max(media.height, content.height) / 2);
@@ -115,54 +102,48 @@ for (const { path } of PAGES) {
           expect(media.y, `${width}px stage ${i}: the photograph, then the text`).toBeLessThan(content.y);
         }
       }
+      // A single mark per point: the legacy `li::before` check is not painted beside the icon.
+      expect(await page.locator('.stage-checklist li').first().evaluate(el => getComputedStyle(el, '::before').content)).toMatch(/^(none|normal)$/);
     }
   });
 
-  test(`${path}: product protection: the buttons are apart (12–16 px), at least 44 px high, and wrap or stack on a phone`, async ({ page }) => {
+  test(`${path}: the closing buttons are apart (12 px), at least 44 px high, inside the band, side by side or stacked`, async ({ page }) => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
-      const [first, second] = await page.locator('.assurance-actions a').all();
-      const [a, b] = [await box(first), await box(second)];
+      const band = await box(page.locator('[data-final-cta] [data-band]'));
+      const [a, b] = [await box(page.locator('[data-final-cta] a').first()), await box(page.locator('[data-final-cta] a').last())];
       expect(a.height, `${width}px primary`).toBeGreaterThanOrEqual(43.5);
       expect(b.height, `${width}px secondary`).toBeGreaterThanOrEqual(43.5);
-      const sideBySide = Math.abs(a.y - b.y) < 4;
-      const gap = sideBySide ? b.x - a.right : b.y - a.bottom;
+      const gap = Math.abs(a.y - b.y) < 4 ? b.x - a.right : b.y - a.bottom;
       expect(gap, `${width}px gap between the buttons`).toBeGreaterThanOrEqual(11.5);
       expect(gap, `${width}px gap between the buttons`).toBeLessThanOrEqual(16.5);
-      // A phone stacks them at full width of the column.
-      if (width <= 390) {
-        expect(sideBySide).toBe(false);
-        expect(Math.abs(a.width - b.width)).toBeLessThan(2);
-      }
-      // About 24 px below the paragraph, and the buttons stay inside the card.
-      const paragraph = await box(page.locator('.pack-assurance-card p').first());
-      expect(a.y - paragraph.bottom, `${width}px below the paragraph`).toBeGreaterThanOrEqual(20);
-      expect(a.y - paragraph.bottom).toBeLessThanOrEqual(32);
-      const card = await box(page.locator('.pack-assurance-card'));
       for (const button of [a, b]) {
-        expect(button.x).toBeGreaterThanOrEqual(card.x);
-        expect(button.right).toBeLessThanOrEqual(card.right + 0.5);
+        expect(button.x, `${width}px`).toBeGreaterThanOrEqual(band.x);
+        expect(button.right, `${width}px`).toBeLessThanOrEqual(band.right + 0.5);
+        expect(button.bottom, `${width}px`).toBeLessThanOrEqual(band.bottom);
       }
     }
   });
 
-  test(`${path}: the three capabilities: an icon, a heading and a paragraph each, 8–12 px apart, separated from each other`, async ({ page }) => {
-    for (const width of [320, 768, 1440]) {
+  test(`${path}: the three protection points: an icon, a heading and a paragraph each, apart from each other`, async ({ page }) => {
+    for (const [width, columns] of [[320, 1], [768, 1], [1440, 3]]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       const items = page.locator('.assurance-feature-box');
-      expect(await items.count()).toBe(3);
-      let previousBottom = -Infinity;
+      await expect(items).toHaveCount(3);
+      const boxes = [];
       for (let i = 0; i < 3; i++) {
         const item = items.nth(i);
         const [icon, heading, text] = [await box(item.locator('span').first()), await box(item.locator('h3')), await box(item.locator('p'))];
         expect(text.y - heading.bottom, `${width}px item ${i}: heading to paragraph`).toBeGreaterThanOrEqual(7);
         expect(text.y - heading.bottom).toBeLessThanOrEqual(14);
-        expect(icon.x + icon.width, `${width}px item ${i}: icon beside the text`).toBeLessThanOrEqual(heading.x);
-        const whole = await box(item);
-        expect(whole.y, `${width}px item ${i}: apart from the previous one`).toBeGreaterThanOrEqual(previousBottom - 1);
-        previousBottom = whole.bottom;
+        expect(icon.right, `${width}px item ${i}: icon beside the text`).toBeLessThanOrEqual(heading.x);
+        boxes.push(await box(item));
+      }
+      for (let i = 1; i < 3; i++) {
+        if (columns === 1) expect(boxes[i].y, `${width}px item ${i}`).toBeGreaterThanOrEqual(boxes[i - 1].bottom - 1);
+        else expect(boxes[i].x, `${width}px item ${i}`).toBeGreaterThanOrEqual(boxes[i - 1].right - 1);
       }
     }
   });
@@ -177,7 +158,7 @@ test('the Vietnamese page: headings in sentence case, and no word of the removed
   await expect(page.locator('main')).toContainText('Packaging specifications are selected according to product characteristics, transport conditions and agreed buyer requirements');
 });
 
-test('the photo zoom still opens from a card and from a stage, and closes with Escape', async ({ page }) => {
+test('the photo zoom opens from a card and from a stage, and closes with Escape', async ({ page }) => {
   await page.goto('/packaging-logistics');
   for (const trigger of ['.pack-card-media', '.stage-media']) {
     const thumb = page.locator(trigger).first();

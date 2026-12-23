@@ -31,7 +31,7 @@ const say = async (key, value) => {
   await click(field(key).form.querySelector('.desk-send'));
 };
 const thread = () => [...dialog().querySelectorAll('.desk-msg')].map(m => `${m.querySelector('.desk-msg-from').textContent}: ${[...m.querySelectorAll('p')].map(p => p.textContent).join(' ')}`);
-const errors = () => [...dialog().querySelectorAll('.desk-error')].map(e => e.textContent);
+const errors = () => [...dialog().querySelectorAll('[data-slot="field-error"]')].map(e => e.textContent);
 const tick = () => act(async () => new Promise(resolve => setTimeout(resolve, 10)));
 const open = async detail => {
   await act(async () => openTradeDesk(detail));

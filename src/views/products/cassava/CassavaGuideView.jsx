@@ -129,7 +129,7 @@ export function CassavaGuideView({ slug, locale = 'zh-CN', guides = SETS[locale]
           )}
           <aside className="article-cta glass" aria-label={copy.cta.title}>
             <p>{copy.cta.lead}</p>
-            <TradeDeskButton size="lg" className="day-cta" product={PRODUCT} source={guide.source} title={content.tradeDesk}>
+            <TradeDeskButton size="pill" product={PRODUCT} source={guide.source} title={content.tradeDesk}>
               {copy.cta.button}
               <ArrowUpRight size={18} />
             </TradeDeskButton>

@@ -1,0 +1,48 @@
+.launcher {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 14px 30px -10px rgb(0 41 123 / .55);
+}
+
+/* Read by assistive technology at every width, shown from 1640 px: the page's content (1160 px, centred) ends before it. */
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 1640px) {
+  .launcher {
+    width: auto;
+    padding: 0 22px;
+  }
+
+  .label {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+
+/* A phone shows one floating action at a time: the way back to the quotation form while it is on screen. */
+:global(body):has([data-sticky-supply-cta]:not([hidden])) .launcher {
+  @media (max-width: 600px) {
+    display: none;
+  }
+}
+
+@media print {
+  .launcher {
+    display: none;
+  }
+}

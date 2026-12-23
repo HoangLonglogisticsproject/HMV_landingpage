@@ -55,7 +55,7 @@ export function ResourceDownload({ lang }) {
         </h3>
         <p className={`${styles.text} text-ink-muted`}>{resource.description[l]}</p>
         <div className="mt-1 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
-          <Button asChild variant="brand" size="lg" className="h-auto min-h-12 rounded-xl bg-deep-blue px-6 py-3 text-center text-[15px] font-semibold whitespace-normal hover:bg-navy max-sm:w-full">
+          <Button asChild size="lg" className="h-auto min-h-12 rounded-xl bg-deep-blue px-6 py-3 text-center text-[15px] font-semibold whitespace-normal hover:bg-navy max-sm:w-full">
             <a href={resource.href} download={resource.fileName} type={resource.type}>
               <Download size={18} aria-hidden="true" />
               {resource.button[l]}

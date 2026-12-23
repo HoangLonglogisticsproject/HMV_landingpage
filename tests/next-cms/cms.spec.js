@@ -33,8 +33,8 @@ test.beforeEach(async ({ request }) => {
 });
 
 test('About comes from the CMS in each language, in the server HTML', async ({ request }) => {
-  expect(head(await html(request, '/about')).h1).toBe('[CMS] About HMV');
-  expect(head(await html(request, '/vi/about')).h1).toBe('[CMS] Về HMV');
+  expect(head(await html(request, '/about')).h1).toBe('[CMS] About HMV Global');
+  expect(head(await html(request, '/vi/about')).h1).toBe('[CMS] Về HMV Global');
 });
 
 // The cassava page links only to articles the CMS publishes: the bundled guides and the China market update are not CMS
@@ -53,6 +53,19 @@ test('the cassava page links no article the CMS does not publish', async ({ requ
     expect(market, path).toContain('43');
     expect(tags(market, 'a').map(a => a.href), path).toEqual([expect.stringContaining('moit.gov.vn')]);
     expect(tags(page, 'a').map(a => a.href).filter(href => /china-cassava-chip|thi-truong-san-lat|importing-dried|huong-dan-nhap-khau/.test(href)), path).toEqual([]);
+  }
+});
+
+// The homepage, HMV Sourcing, the shared capability and the product groups choose bundled guides by id; none of them is a CMS
+// article here, so none is linked and no heading stands over an empty list.
+test('no page links a bundled guide the CMS does not publish', async ({ request }) => {
+  for (const path of ['/', '/trade-solutions', '/supply-chain', '/products/fresh-fruit', '/products/spices-cashew-nuts', '/products/cassava-starch',
+    '/vi', '/vi/trade-solutions', '/vi/supply-chain', '/vi/san-pham/trai-cay-tuoi']) {
+    const page = await html(request, path);
+    expect(page, path).not.toContain('id="guides"');
+    for (const href of new Set(tags(page, 'a').map(a => a.href).filter(link => /^\/(vi\/tin-tuc|blog)\//.test(link ?? '')))) {
+      expect(await status(request, href), `${path} → ${href}`).toBe(200);
+    }
   }
 });
 

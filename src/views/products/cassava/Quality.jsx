@@ -92,7 +92,6 @@ function QualityEvidence({ evidence, tradeDesk }) {
       <div className="flex flex-col gap-2.5">
         <p className="text-sm leading-relaxed text-ink-muted">{evidence.request.text}</p>
         <TradeDeskButton
-          variant="brand"
           className="h-auto min-h-11 w-full shrink rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-normal"
           product={PRODUCT}
           source="cassava_quality_request"

@@ -117,8 +117,8 @@ test('header: the real HMV logo, the section links, and this page in English, Vi
     expect(html).toContain(`<a href="${href}">${label}</a>`);
   }
   // Not the site navigation and footer, whose links lead to pages without a Chinese version.
-  expect(html).not.toContain('nav-group');
-  expect(html).not.toContain('pf-grid');
+  expect(html).not.toContain('id="services-menu"');
+  expect(html).not.toContain('data-site-footer');
 });
 
 // Its /zh-cn links: this page, and its guides (data/cassava/cassavaChinaGuides.js).

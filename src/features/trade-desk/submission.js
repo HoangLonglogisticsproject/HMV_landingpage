@@ -1,9 +1,32 @@
-// What every sender of POST /api/inquiry shares (the Trade Desk, the Quick RFQ): the accepted response, the idempotency
-// key and the rule that gives a key to exactly one inquiry content. Pure functions.
+// What every sender of an inquiry shares (the Trade Desk, the Quick RFQ, the shipment forms): the server's answer, the
+// idempotency key and the rule that gives a key to exactly one inquiry content. No I/O.
 import { inquiryFingerprint } from './fingerprint';
 
-/** POST /api/inquiry accepted the inquiry: 201 with the reference the CMS issued. */
-export const isAccepted = ({ status, body }) => status === 201 && typeof body.reference === 'string';
+const REASON = { 400: 'invalid', 409: 'conflict', 503: 'unavailable' };
+
+/**
+ * The server answered, and did not accept the inquiry. `reason`: invalid (`fields` names what to correct), conflict (the key was
+ * used for other content), unavailable, unconfirmed (it may be stored: only a retry with the same key is safe) or failed.
+ */
+export class InquiryRefused extends Error {
+  constructor({ status, body }) {
+    const reason = body?.error === 'unconfirmed' ? 'unconfirmed' : (REASON[status] ?? 'failed');
+    super(`Inquiry refused: ${status} ${reason}`);
+    this.name = 'InquiryRefused';
+    this.status = status;
+    this.reason = reason;
+    this.fields = body?.fields ?? [];
+  }
+}
+
+/**
+ * The accepted inquiry: a 201 with the reference the CMS issued; throws InquiryRefused for any other answer. `test`: the server
+ * recorded a TEST submission (a test session or a Preview deployment), which is not a lead.
+ */
+export function readAnswer({ status, body }) {
+  if (status !== 201 || typeof body?.reference !== 'string') throw new InquiryRefused({ status, body });
+  return { reference: body.reference, test: body.test === true };
+}
 
 // randomUUID needs a secure context; getRandomValues does not (plain-http previews).
 export const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');

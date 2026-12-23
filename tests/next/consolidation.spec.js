@@ -41,7 +41,7 @@ for (const [lang, p] of Object.entries(PAGES)) {
     expect([h.lang, h.title, h.h1, h.canonical]).toEqual([lang, p.title, p.h1, abs(p.path)]);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(h.hreflang).toEqual(ALTERNATES);
-    expect(html).toContain('nav-group');
+    expect(html).toContain('id="services-menu"');
     const hrefs = tags(html, 'a').map(a => a.href);
     expect(hrefs).toContain(p.hub);
     expect(hrefs).toContain(`${p.hub}#cross-border`);
@@ -160,11 +160,10 @@ test('the commodity Trade Desk is unchanged: it opens on this page, and its endp
   expect((await res.json()).fields).toContain('product');
 });
 
-test('/logistics links the page from its cross-border section, once', async ({ request }) => {
+test('HMV Border Trade (/logistics) links the page from its section on the crossing', async ({ request }) => {
   for (const [hub, href] of [['/logistics', PAGES.en.path], ['/vi/logistics', PAGES.vi.path]]) {
     const html = await (await request.get(hub)).text();
-    const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="trade-intelligence"'));
+    const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="problems"'));
     expect(tags(section, 'a').filter(a => a.href === href), hub).toHaveLength(1);
-    expect(tags(html, 'a').filter(a => a.href === href), hub).toHaveLength(1);
   }
 });

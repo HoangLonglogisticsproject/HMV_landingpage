@@ -91,8 +91,8 @@ for (const [lang, p] of Object.entries(PAGES)) {
     expect([h.lang, h.title, h.h1, h.canonical]).toEqual([lang, p.title, p.h1, abs(p.path)]);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     // The site's navigation and footer, not the page-scoped chrome of the Chinese and Korean pages.
-    expect(html).toContain('nav-group');
-    expect(html).toContain('pf-grid');
+    expect(html).toContain('id="services-menu"');
+    expect(html).toContain('data-site-footer');
     expect(html).not.toMatch(/scoped-nav|scoped-footer/);
     // Each section labelled by its own heading, in page order.
     const sections = tags(html, 'section').filter(s => SECTIONS.includes(s.id));

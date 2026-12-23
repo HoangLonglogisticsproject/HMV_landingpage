@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { about } from '@/data/company/about.js';
+import { about, aboutSeo } from '@/data/company/about.js';
 
 // The factual-accuracy corrections of the About page (PR #49, audit rows 20–24 and the final acceptance): no absolute,
 // certification, cargo-acceptance or guaranteed-clearance claim anywhere on the page, the owner's wording for the
@@ -20,10 +20,11 @@ test('the whole About content, EN and VI: no claim of certification, special car
     assert.deepEqual(mentions, ['Dr. Le Phong Hai'], lang);
     assert.equal(JSON.stringify({ ...about[lang], team: null }).includes('GlobalGAP'), false, lang);
   }
-  assert.equal(about.en.purpose.intro, 'Dedicated to connecting Vietnamese agricultural products with international buyers through clear requirements and accountable coordination.');
+  // The parent brand: the purpose is the connection between businesses, no longer one product group.
+  assert.equal(about.en.purpose.intro, 'Dedicated to connecting Vietnamese and international businesses through clear requirements and accountable coordination.');
 });
 
-test('mission and its highlights in the approved wording', () => {
+test('mission and its highlights: the parent brand of an ecosystem, no promise beyond coordination', () => {
   // No turnkey, door-to-door or global-network promise (claim register): delivery is to the point agreed in each contract,
   // and the founders' years stay in their own biographies, never summed into the company's.
   for (const lang of ['en', 'vi']) {
@@ -31,10 +32,11 @@ test('mission and its highlights in the approved wording', () => {
     assert.doesNotMatch(JSON.stringify({ mission, values, closing: team.closingText }),
       /end-to-end|door|trọn gói|tận cửa|tận nơi|Global Multimodal|hàng đầu|\d+ years|\d+ năm|[Dd]ecades|Hàng chục năm/, lang);
   }
-  assert.match(about.en.mission.text, /^To build a supply chain that brings Vietnamese agricultural products to global markets /);
-  assert.match(about.vi.mission.text, /^Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu /);
-  assert.equal(about.en.mission.highlights[0].text, 'Products selected to the quality requirements of each market');
-  assert.equal(about.vi.mission.highlights[0].text, 'Nông sản chọn lọc theo yêu cầu chất lượng của thị trường');
+  assert.match(about.en.mission.text, /^To connect the links of international B2B trade in one coordinated supply chain: /);
+  assert.match(about.vi.mission.text, /^Kết nối các mắt xích của thương mại B2B quốc tế trong một chuỗi cung ứng được điều phối thống nhất: /);
+  assert.deepEqual([about.en.hero.title, about.vi.hero.title], ['About HMV Global', 'Về HMV Global']);
+  // The page's own title and description, in each language, within what a result page shows.
+  for (const lang of ['en', 'vi']) assert.ok(aboutSeo[lang].title && aboutSeo[lang].description.length <= 160, lang);
 });
 
 test('biographies and expertise chips in the owner\'s wording; every name, title and experience figure unchanged', () => {

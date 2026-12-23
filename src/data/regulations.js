@@ -112,7 +112,6 @@ export const regulations = [
 
 export const regulationCopy = {
   vi: {
-    label: 'VĂN BẢN PHÁP LÝ',
     title: 'Thông tư & Quy định',
     nav: 'Thông tư',
     intro:
@@ -122,7 +121,6 @@ export const regulationCopy = {
     ask: 'Cần tư vấn hồ sơ KDTV / ATTP cho lô hàng của bạn?',
   },
   en: {
-    label: 'REGULATORY LIBRARY',
     title: 'Circulars & Regulations',
     nav: 'Regulations',
     intro:

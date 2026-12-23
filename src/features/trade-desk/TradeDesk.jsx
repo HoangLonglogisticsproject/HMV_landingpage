@@ -1,18 +1,20 @@
 'use client';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Dialog } from 'radix-ui';
 import { X } from 'lucide-react';
 import logo from '@/assets/logohmv.webp';
 import Image from '@/lib/image';
+import { QueryProvider } from '@/components/common/QueryProvider';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { segmentOfPage } from '@/i18n/routes';
 import { VOLUME_UNITS, productById, recognizeProduct, segmentOf, unitsFor } from './rules';
 import { track } from '@/lib/analytics';
-import { contactChannels, sendInquiry } from '@/lib/inquiry';
+import { contactChannels } from '@/lib/inquiry';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
+import { useInquiryMutation } from '@/features/inquiries/useInquiryMutation';
 import { emptyBrief, fieldId, routeOf, stageOf, summarize, toInquiry } from './brief';
 import { contactErrors, validateInquiry } from './validation';
-import { isAccepted, withKey } from './submission';
+import { withKey } from './submission';
 import { detectLanguage } from './language';
 import { deskCopy } from './copy';
 import { visitContext } from './visit';
@@ -54,10 +56,28 @@ function startsFresh({ request, reference, acknowledged, sourcingMode, brief, se
 const factsOf = brief => (brief.sourcing ? { product: 'non-catalog', category: brief.sourcing.category } : { product: brief.product ?? undefined });
 
 /**
+ * Where the send of the conversation on screen stands. The last one sent (`inquiry`, the mutation) is this conversation's while it
+ * has the key of its `submission`; a new conversation has none.
+ */
+function progressOf(inquiry, submission, failure) {
+  const own = submission !== null && inquiry.variables?.idempotencyKey === submission.key;
+  const sending = own && inquiry.isPending;
+  return { sending, reference: (own && inquiry.data?.reference) || '', status: sending ? 'sending' : (failure ?? 'idle') };
+}
+
+/**
  * @param {{ lang: 'en' | 'vi', request: { product?: string, destination?: string, volume?: { amount: string, unit: string }, source?: string } }} props
  * `lang`: the site's language; `request`: the open request (open.js)
  */
-export function TradeDesk({ lang: siteLang, request }) {
+export function TradeDesk(props) {
+  return (
+    <QueryProvider>
+      <Desk {...props} />
+    </QueryProvider>
+  );
+}
+
+function Desk({ lang: siteLang, request }) {
   const uid = useId().replaceAll(':', '');
   const [open, setOpen] = useState(false);
   // The desk's language: the buyer's own choice (EN | VI) stands until they change it; otherwise the language their
@@ -86,9 +106,8 @@ export function TradeDesk({ lang: siteLang, request }) {
   const [contact, setContact] = useState(emptyContact);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
-  const [status, setStatus] = useState('idle');
+  const [failure, setFailure] = useState(/** @type {'failed' | 'unconfirmed' | null} */ (null));
   const [fieldErrors, setFieldErrors] = useState(/** @type {string[]} */ ([]));
-  const [reference, setReference] = useState('');
   // Whether the buyer has seen the accepted result: it is kept, and shown on the next open, until they have.
   const [acknowledged, setAcknowledged] = useState(false);
   // Counts the conversations of this desk: a response to an earlier one never changes the current one.
@@ -96,6 +115,8 @@ export function TradeDesk({ lang: siteLang, request }) {
   // The last submission of this conversation: its content fingerprint and idempotency key. An exact retry reuses the
   // key; a changed inquiry gets a new one, so a key always stands for one exact inquiry.
   const [submission, setSubmission] = useState(/** @type {{ fingerprint: string, key: string } | null} */ (null));
+  const inquiry = useInquiryMutation();
+  const { sending, reference, status } = progressOf(inquiry, submission, failure);
   // The last open request acted on (null before the first).
   const [handled, setHandled] = useState(/** @type {object | null} */ (null));
   // The generation whose submission is in flight: one request at a time per conversation.
@@ -123,9 +144,8 @@ export function TradeDesk({ lang: siteLang, request }) {
     setSourcingMode(sourcing && !known);
     setContactOpen(false);
     setWrittenLang(null);
-    setReference('');
     setAcknowledged(false);
-    setStatus('idle');
+    setFailure(null);
     setFieldErrors([]);
     setSubmission(null);
     setGeneration(g => g + 1);
@@ -177,8 +197,9 @@ export function TradeDesk({ lang: siteLang, request }) {
   // contact field the server refused (its answer arrives while the card is still locked).
   const pendingFocus = useRef(null);
   useEffect(() => {
-    if (!pendingFocus.current) return;
-    document.getElementById(fieldId(uid, pendingFocus.current))?.focus();
+    const target = !sending && pendingFocus.current && document.getElementById(fieldId(uid, pendingFocus.current));
+    if (!target) return;
+    target.focus();
     pendingFocus.current = null;
   });
 
@@ -256,7 +277,7 @@ export function TradeDesk({ lang: siteLang, request }) {
     setExploring(false);
     setContactOpen(false);
     setPanelOpen(false);
-    setStatus('idle');
+    setFailure(null);
     pendingFocus.current = stageOf(next, { exploring: false, sourcing: key !== 'product' && sourcingMode });
   };
 
@@ -285,36 +306,25 @@ export function TradeDesk({ lang: siteLang, request }) {
   const inquiryContext = () => (segment && startedOn && brief.product === 'passion-fruit' ? { ...visitContext(), page: startedOn } : visitContext());
   const prepare = () => withKey(toInquiry(brief, { contact, consent, locale: lang, context: inquiryContext(), website }), submission);
 
-  /** A response for the conversation still on screen: its reference, the field errors to correct, or the failure. */
-  const settle = (response, accepted) => {
-    if (accepted) {
-      setReference(response.body.reference);
-      setAcknowledged(false);
-      setStatus('idle');
-      return;
-    }
+  /** The server refused the inquiry on screen (InquiryRefused), or gave no answer: the fields to correct, or the failure. */
+  const refuse = error => {
     // 409: this key was used for other content; the next attempt takes a new one.
-    if (response.status === 409) setSubmission(null);
-    // The request may be stored: a retry (same key) is safe, another channel could make a second lead.
-    if (response.body?.error === 'unconfirmed') {
-      setStatus('unconfirmed');
-      return;
-    }
-    setStatus(response.status === 400 && showErrors(response.body.fields ?? []) ? 'idle' : 'failed');
+    if (error.status === 409) setSubmission(null);
+    if (error.status === 400 && showErrors(error.fields)) return;
+    // 'unconfirmed': the request may be stored. A retry (same key) is safe, another channel could make a second lead.
+    setFailure(error.reason === 'unconfirmed' ? 'unconfirmed' : 'failed');
   };
 
   /** Sends a validated inquiry of conversation `sent.generation`: an accepted lead is counted, only that one updated. */
-  async function deliver(inquiry, sent) {
+  async function deliver(request, sent) {
     inFlight.current = sent.generation;
-    setStatus('sending');
+    setFailure(null);
     try {
-      const response = await sendInquiry(inquiry);
-      const accepted = isAccepted(response);
+      const { test } = await inquiry.mutateAsync(request);
       // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
-      if (accepted && !response.body.test) track('generate_lead', { ...sent.facts, locale: inquiry.locale, route: sent.route });
-      if (live.current === sent.generation) settle(response, accepted);
-    } catch {
-      if (live.current === sent.generation) setStatus('failed');
+      if (!test) track('generate_lead', { ...sent.facts, locale: request.locale, route: sent.route });
+    } catch (error) {
+      if (live.current === sent.generation) refuse(error);
     } finally {
       if (inFlight.current === sent.generation) inFlight.current = -1;
     }
@@ -323,16 +333,16 @@ export function TradeDesk({ lang: siteLang, request }) {
   async function send(event) {
     event.preventDefault();
     if (inFlight.current === generation) return;
-    const { inquiry, fingerprint } = prepare();
-    const check = validateInquiry(inquiry);
+    const { inquiry: request, fingerprint } = prepare();
+    const check = validateInquiry(request);
     if (!check.ok) {
-      if (!showErrors(check.errors)) setStatus('failed');
+      if (!showErrors(check.errors)) setFailure('failed');
       return;
     }
     setFieldErrors([]);
-    setSubmission({ fingerprint, key: inquiry.idempotencyKey });
+    setSubmission({ fingerprint, key: request.idempotencyKey });
     // While it is sent the conversation cannot change (its controls are locked); a new one can be started.
-    await deliver(inquiry, { generation, facts, route });
+    await deliver(request, { generation, facts, route });
   }
 
   // The fallback when the API cannot take the inquiry: the same requirement as an email draft.
@@ -360,94 +370,93 @@ export function TradeDesk({ lang: siteLang, request }) {
   const errorFor = name => (fieldErrors.includes(name) ? t.errors[name] : null);
 
   return (
-    <Dialog.Root open={open} onOpenChange={openChange}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="desk-overlay" />
-        <Dialog.Content className="desk" aria-describedby={`${uid}-description`} lang={lang} onOpenAutoFocus={focusOnOpen}>
-          <header className="desk-head">
-            <Image className="desk-logo" src={logo} alt="HMV Global" width={1536} height={1024} sizes="72px" />
-            <div className="desk-brand">
-              <Dialog.Title className="desk-title">{t.deskName}</Dialog.Title>
-              <Dialog.Description id={`${uid}-description`} className="desk-description">{t.description}</Dialog.Description>
-            </div>
-            <fieldset className="desk-lang">
-              <legend className="sr-only">{t.language}</legend>
-              {LANGUAGES.map(([code, short, name]) => (
-                <button key={code} type="button" lang={code} aria-label={name} aria-pressed={lang === code} onClick={() => setChosenLang(code)}>
-                  {short}
-                </button>
-              ))}
-            </fieldset>
-            <Dialog.Close className="desk-close" aria-label={t.close}>
-              <X size={20} />
-            </Dialog.Close>
-          </header>
-
-          <div className="desk-body">
-            <RequirementPanel
-              t={t}
-              lang={lang}
-              brief={brief}
-              route={route}
-              open={panelOpen}
-              onToggle={() => setPanelOpen(o => !o)}
-              onEdit={reference ? null : edit}
-              locked={status === 'sending'}
-            />
-            <div className="desk-main">
-              <Thread t={t} lang={lang} brief={brief} preselected={preselected} unclear={unclear} exploring={exploring} segment={segment} sourcing={sourcingMode} />
-              {reference ? (
-                <SentCard t={t} route={route} reference={reference} channels={channels} heading={sentHeading} sourcing={Boolean(brief.sourcing)}>
-                  <div className="desk-sent-actions">
-                    <Dialog.Close asChild>
-                      <Button type="button" size="lg" className="day-cta">{t.done}</Button>
-                    </Dialog.Close>
-                    <button type="button" className="text-link" onClick={() => startConversation({ product: handled?.product, segment: segmentOfPage(window.location.pathname) })}>{t.newInquiry}</button>
-                  </div>
-                </SentCard>
-              ) : (
-                // Keyed by the conversation: a new one never inherits an unsent draft from a composer at the same question.
-                <fieldset key={generation} className="desk-lock" disabled={status === 'sending'}>
-                  {stage === 'product' && <ProductComposer uid={uid} t={t} lang={lang} onAnswer={answerProduct} onChoose={chooseProduct} onSourcing={startSourcing} unclear={unclear.length > 0} />}
-                  {stage === 'sourcing' && <SourcingComposer uid={uid} t={t} lang={lang} initial={unclear.at(-1) ?? ''} onAnswer={answerSourcing} />}
-                  {stage === 'destination' && <DestinationComposer uid={uid} t={t} onAnswer={answerDestination} onExplore={brief.sourcing ? undefined : explore} />}
-                  {stage === 'volume' && (
-                    <VolumeComposer
-                      uid={uid}
-                      t={t}
-                      lang={lang}
-                      unit={brief.volume.unit}
-                      units={brief.sourcing ? Object.keys(VOLUME_UNITS) : unitsFor(brief.product, segment)}
-                      onAnswer={answerVolume}
-                      onExplore={explore}
-                      exploreLabel={brief.sourcing ? t.skipVolume : undefined}
-                    />
-                  )}
-                  {stage === 'decision' && !contactOpen && <RouteAction uid={uid} t={t} route={route} onClick={openContact} />}
-                  {contactOpen && (
-                    <ContactForm
-                      uid={uid}
-                      lang={lang}
-                      t={t}
-                      route={route}
-                      contact={contact}
-                      onContactChange={changeContact}
-                      consent={consent}
-                      onConsentChange={changeConsent}
-                      website={website}
-                      setWebsite={setWebsite}
-                      status={status}
-                      errorFor={errorFor}
-                      onSubmit={send}
-                      onMailto={hasEmailDraft() ? mailto : undefined}
-                    />
-                  )}
-                </fieldset>
-              )}
-            </div>
+    <Dialog open={open} onOpenChange={openChange}>
+      <DialogContent className="desk" showCloseButton={false} aria-describedby={`${uid}-description`} lang={lang} onOpenAutoFocus={focusOnOpen}>
+        <header className="desk-head">
+          <Image className="desk-logo" src={logo} alt="HMV Global" width={1536} height={1024} sizes="72px" />
+          <div className="desk-brand">
+            <DialogTitle className="desk-title">{t.deskName}</DialogTitle>
+            <DialogDescription id={`${uid}-description`} className="desk-description">{t.description}</DialogDescription>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          <fieldset className="desk-lang">
+            <legend className="sr-only">{t.language}</legend>
+            {LANGUAGES.map(([code, short, name]) => (
+              <Button key={code} type="button" variant={lang === code ? 'default' : 'ghost'} size="sm" className="rounded-full text-xs font-bold" lang={code} aria-label={name} aria-pressed={lang === code} onClick={() => setChosenLang(code)}>
+                {short}
+              </Button>
+            ))}
+          </fieldset>
+          <DialogClose asChild>
+            <Button type="button" variant="ghost" size="icon-lg" className="bg-surface" aria-label={t.close}>
+              <X className="size-5" aria-hidden="true" />
+            </Button>
+          </DialogClose>
+        </header>
+
+        <div className="desk-body">
+          <RequirementPanel
+            t={t}
+            lang={lang}
+            brief={brief}
+            route={route}
+            open={panelOpen}
+            onOpenChange={setPanelOpen}
+            onEdit={reference ? null : edit}
+            locked={sending}
+          />
+          <div className="desk-main">
+            <Thread t={t} lang={lang} brief={brief} preselected={preselected} unclear={unclear} exploring={exploring} segment={segment} sourcing={sourcingMode} />
+            {reference ? (
+              <SentCard t={t} route={route} reference={reference} channels={channels} heading={sentHeading} sourcing={Boolean(brief.sourcing)}>
+                <div className="desk-sent-actions">
+                  <DialogClose asChild>
+                    <Button type="button" size="pill">{t.done}</Button>
+                  </DialogClose>
+                  <Button type="button" variant="link" size="text" className="min-h-11" onClick={() => startConversation({ product: handled?.product, segment: segmentOfPage(window.location.pathname) })}>{t.newInquiry}</Button>
+                </div>
+              </SentCard>
+            ) : (
+              // Keyed by the conversation: a new one never inherits an unsent draft from a composer at the same question.
+              <fieldset key={generation} className="desk-lock" disabled={sending}>
+                {stage === 'product' && <ProductComposer uid={uid} t={t} lang={lang} onAnswer={answerProduct} onChoose={chooseProduct} onSourcing={startSourcing} unclear={unclear.length > 0} />}
+                {stage === 'sourcing' && <SourcingComposer uid={uid} t={t} lang={lang} initial={unclear.at(-1) ?? ''} onAnswer={answerSourcing} />}
+                {stage === 'destination' && <DestinationComposer uid={uid} t={t} onAnswer={answerDestination} onExplore={brief.sourcing ? undefined : explore} />}
+                {stage === 'volume' && (
+                  <VolumeComposer
+                    uid={uid}
+                    t={t}
+                    lang={lang}
+                    unit={brief.volume.unit}
+                    units={brief.sourcing ? Object.keys(VOLUME_UNITS) : unitsFor(brief.product, segment)}
+                    onAnswer={answerVolume}
+                    onExplore={explore}
+                    exploreLabel={brief.sourcing ? t.skipVolume : undefined}
+                  />
+                )}
+                {stage === 'decision' && !contactOpen && <RouteAction uid={uid} t={t} route={route} onClick={openContact} />}
+                {contactOpen && (
+                  <ContactForm
+                    uid={uid}
+                    lang={lang}
+                    t={t}
+                    route={route}
+                    contact={contact}
+                    onContactChange={changeContact}
+                    consent={consent}
+                    onConsentChange={changeConsent}
+                    website={website}
+                    setWebsite={setWebsite}
+                    status={status}
+                    errorFor={errorFor}
+                    onSubmit={send}
+                    onMailto={hasEmailDraft() ? mailto : undefined}
+                  />
+                )}
+              </fieldset>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

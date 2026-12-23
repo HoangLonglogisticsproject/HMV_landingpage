@@ -12,6 +12,8 @@ import { test, expect } from '@playwright/test';
 const desk = page => page.getByRole('dialog', { name: 'HMV Trade Desk' });
 const dataLayer = page => page.evaluate(() => /** @type {any} */ (window).dataLayer ?? []);
 const thread = page => desk(page).getByRole('log');
+// The disc in the corner of every page (components/layout/TradeDeskLauncher.jsx).
+const launcher = page => page.getByRole('button', { name: 'HMV Trade Desk', exact: true });
 // Technical questions the desk must never ask or list as missing.
 const TECHNICAL = /moisture|starch %|brix|incoterm|packaging|certification|\bFOB\b|\bCIF\b|destination port|delivery window|transport|application/i;
 
@@ -28,9 +30,9 @@ async function fillContact(page) {
   await d.getByLabel('HMV may contact me about this inquiry.').check();
 }
 
-test('home: the hero’s assisted lane opens the desk at the product question; Escape closes it; focus stays inside', async ({ page }) => {
+test('home: the launcher opens the desk at the product question; Escape closes it; focus stays inside', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Need guidance? Ask HMV Trade Desk' }).click();
+  await launcher(page).click();
   await expect(desk(page)).toBeVisible();
   await expect(desk(page)).toContainText('B2B Supply & Sourcing Desk');
   await expect(desk(page).getByRole('img', { name: 'HMV Global' })).toBeVisible();
@@ -44,13 +46,13 @@ test('home: the hero’s assisted lane opens the desk at the product question; E
   expect(await desk(page).evaluate(el => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(desk(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Need guidance? Ask HMV Trade Desk' }).click();
+  await launcher(page).click();
   await expect(desk(page)).toBeVisible();
 });
 
 test('Vietnamese home: the desk opens in Vietnamese; a typed product is recognized', async ({ page }) => {
   await page.goto('/vi');
-  await page.getByRole('button', { name: 'Cần tư vấn? Trao đổi với HMV Trade Desk' }).click();
+  await launcher(page).click();
   await expect(desk(page)).toContainText('Trợ lý giao thương & tìm nguồn hàng');
   await expect(desk(page)).toContainText('THÔNG TIN YÊU CẦU', { ignoreCase: true });
   await expect(desk(page).getByRole('button', { name: 'Chanh dây' })).toBeVisible();
@@ -235,7 +237,7 @@ test('POST /api/inquiry: validates, and without a delivery adapter refuses with 
 // Dried cassava chips has the procurement page instead, whose calls to action are the Trade Desk only
 // (cassava-procurement.spec.js).
 test('the existing RFQs remain as the fallback, except on the cassava procurement page', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/ecosystem/agri-trade');
   await expect(page.locator('section#initiate-trade form.rfq-form')).toBeAttached();
   // Passion fruit has the production Quick RFQ, fixed to its product, instead of an email-draft form.
   await page.goto('/products/passion-fruit');
@@ -260,7 +262,7 @@ test('lazy: no desk code on the homepage until the desk is opened', async ({ pag
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   expect(loaded.desk).toBe(false);
-  await page.getByRole('button', { name: 'Need guidance? Ask HMV Trade Desk' }).click();
+  await launcher(page).click();
   await expect(desk(page)).toBeVisible();
   await expect.poll(() => loaded.desk).toBe(true);
 });
@@ -284,15 +286,19 @@ test('lazy: on a slow connection the first open is kept, product included', asyn
   expect(events.filter(e => e === 'trade_desk_open')).toHaveLength(1);
 });
 
-test('navigation: "HMV Trade Desk" opens the desk (desktop bar or mobile drawer); there is no support chat', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#chat-launcher-btn, .hmv-floating-chat-launcher')).toHaveCount(0);
-  await expect(page.locator('body')).not.toContainText(/24\/7 Support|Support Chat|LIVE SUPPORT/);
-  if (test.info().project.name === 'chromium-mobile') await page.getByRole('button', { name: 'Open navigation' }).click();
-  await page.locator('nav .nav-support-btn').click();
-  await expect(desk(page)).toBeVisible();
+test('the launcher is on every kind of page, a touch target inside the window; it is the inquiry desk, not a support chat', async ({ page }) => {
+  for (const path of ['/', '/ecosystem', '/logistics', '/vi/trade-solutions', '/ecosystem/commerce-network', '/products/bananas', '/vi/about', '/blog/fob-vs-cif-buyer-guide']) {
+    await page.goto(path);
+    await expect(launcher(page), path).toBeInViewport({ ratio: 1 });
+    const box = await launcher(page).boundingBox();
+    expect(Math.min(box?.width ?? 0, box?.height ?? 0), path).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('body'), path).not.toContainText(/24\/7|Support Chat|LIVE SUPPORT|Live chat/i);
+  }
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await launcher(page).click();
   await expect(thread(page)).toHaveText('HMVWhat product are you looking for?');
   await expect(desk(page).getByRole('button', { name: 'Passion fruit', exact: true })).toBeVisible();
+  expect(await dataLayer(page)).toEqual([{ event: 'trade_desk_open', source: 'launcher', locale: 'en' }]);
 });
 
 test('the consent checkbox links the privacy notice, in the buyer language', async ({ page }) => {

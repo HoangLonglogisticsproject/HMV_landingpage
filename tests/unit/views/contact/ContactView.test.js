@@ -29,12 +29,11 @@ for (const lang of ['en', 'vi']) {
   const c = contactPage[lang];
   const { legalName, taxId, operatingOffice, registeredAddress, managementContact } = companyFacts;
 
-  test(`${lang}: the commercial desk heading, then the inquiry type and form, the Trade Desk, the corporate identity and the management contact`, async () => {
+  test(`${lang}: the heading, then the business need and its form, the Trade Desk, the corporate identity and the management contact`, async () => {
     await render(h(ContactView, { lang }), lang === 'vi' ? '/vi/contact' : '/contact');
     assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [c.title]);
-    assert.equal($('.detail-heading .eyebrow').textContent, 'HMV COMMERCIAL DESK');
-    assert.equal($('.detail-heading > div > p:last-child').textContent, c.lead);
-    const order = [$('h1'), $('fieldset'), $('form'), $('#trade-desk-title'), $('#corporate-title'), $('#corporate-title').closest('section').querySelector('a[href^="mailto:"]')];
+    assert.equal($('h1 + p').textContent, c.lead);
+    const order = [$('h1'), $('[role="radiogroup"]'), $('form'), $('#trade-desk-title'), $('#corporate-title'), $('#corporate-title').closest('section').querySelector('a[href^="mailto:"]')];
     order.forEach((element, i) => { assert.ok(element, String(i)); if (i) assert.ok(before(order[i - 1], element), `step ${i}`); });
     // One heading per level of the page: no form is nested in another and the corporate block is not an inquiry form.
     assert.equal(container.querySelectorAll('form form').length, 0);
@@ -58,7 +57,7 @@ for (const lang of ['en', 'vi']) {
     assert.doesNotMatch(text, /Chairman|Director|Manager|Chủ tịch|Giám đốc|Tổng giám/);
   });
 
-  test(`${lang}: the Trade Desk card describes the assisted agricultural path and opens the desk from the Contact page`, async () => {
+  test(`${lang}: the Trade Desk card describes the assisted path for agricultural and sourcing requests and opens the desk from the Contact page`, async () => {
     await render(h(ContactView, { lang }), lang === 'vi' ? '/vi/contact' : '/contact');
     const card = $('#trade-desk-title').closest('section');
     assert.equal(card.querySelector('h2').textContent, 'HMV Trade Desk');

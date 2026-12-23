@@ -6,21 +6,20 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
 
 /**
  * D-14 visual baselines: screenshots of the Next.js build, taken before the image and font work of PR-08 and compared
- * on every CI run (playwright.next-visual.config.js). Every page, plus the buyer product pages (golden passion fruit's three buyer segments, dried cassava chips) and the two newest articles (the China market update with its share table, and a buyer guide), plus the FOB/CIF guide (an editorial illustration shown whole) and the supplier quotation guide (an editorial illustration and its hypothetical comparison table):
+ * on every CI run (playwright.next-visual.config.js). Every page, plus a product with the generic page, the buyer product pages (golden passion fruit's three buyer segments, dried cassava chips) and the two newest articles (the China market update with its share table, and a buyer guide), plus the FOB/CIF guide (an editorial illustration shown whole) and the supplier quotation guide (an editorial illustration and its hypothetical comparison table):
  * - the full page in both languages (Vietnamese text exercises the fonts' coverage), images masked: layout, image boxes
  *   and text, at a fraction of the size of photographs;
  * - the first viewport in English with its images, the hero (LCP) image included;
  * - the page-scoped Simplified Chinese and Korean pages and the standalone Korean market page, first viewport and full
  *   page (their CJK and Hangul text in the image's system fonts);
  * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page.
- * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition, and the activities
- * carousel does not autoplay), every image loaded and decoded, every declared web font face loaded.
+ * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
  * Google Fonts serves different builds of the same font by user agent, region and day (CI got a different Poppins build
  * than the image that rendered the baselines), so the pages get the CSS and font files in fonts/, captured in that
  * image. Plus Jakarta Sans and Poppins are under the SIL Open Font License. Once the site self-hosts its fonts (D-20),
  * these routes match nothing and fonts/ can go.
  */
-const KEYS = [...PAGES, '/products/passion-fruit', '/products/passion-fruit/foodservice', '/products/passion-fruit/retail', '/products/dried-cassava-chips', ...articles.slice(0, 2).map(a => `/blog/${a.slug.en}`), '/blog/fob-vs-cif-buyer-guide', '/blog/comparing-agricultural-supplier-quotations'];
+const KEYS = [...PAGES, '/products/bananas', '/products/passion-fruit', '/products/passion-fruit/foodservice', '/products/passion-fruit/retail', '/products/dried-cassava-chips', ...articles.slice(0, 2).map(a => `/blog/${a.slug.en}`), '/blog/fob-vs-cif-buyer-guide', '/blog/comparing-agricultural-supplier-quotations'];
 const FONTS = path.join(import.meta.dirname, 'fonts');
 
 test.beforeEach(async ({ page }) => {
@@ -45,6 +44,12 @@ async function settle(page) {
   });
 }
 
+/** The full page, every image masked. A photograph behind text (PhotoHero) is hidden instead: a mask would cover the text. */
+async function expectFullPage(page, name) {
+  await page.addStyleTag({ content: '[class*="photoFade"] { visibility: hidden }' });
+  await expect(page, 'full page').toHaveScreenshot(name, { fullPage: true, mask: [page.locator('img:visible')] });
+}
+
 for (const lang of LOCALES) {
   for (const key of KEYS) {
     test(`${lang} ${key}`, async ({ page }) => {
@@ -52,7 +57,7 @@ for (const lang of LOCALES) {
       await settle(page);
       const name = `${lang}-${key.slice(1).replaceAll('/', '-') || 'home'}`;
       if (lang === 'en') await expect(page, 'first viewport').toHaveScreenshot(`${name}-viewport.png`);
-      await expect(page, 'full page').toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.locator('img')] });
+      await expectFullPage(page, `${name}.png`);
     });
   }
 }
@@ -67,7 +72,7 @@ for (const [lang, path] of SCOPED_PAGES) {
     await settle(page);
     const name = `${lang}${path.replaceAll('/', '-')}`;
     await expect(page, 'first viewport').toHaveScreenshot(`${name}-viewport.png`);
-    await expect(page, 'full page').toHaveScreenshot(`${name}.png`, { fullPage: true, mask: [page.locator('img')] });
+    await expectFullPage(page, `${name}.png`);
   });
 }
 

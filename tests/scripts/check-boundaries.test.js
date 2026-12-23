@@ -166,7 +166,7 @@ test('fail: a dependency between data folders that the policy does not list', ()
 
 test('pass: every relative import the policy lists for a module plain Node loads, exactly as written', () => {
   const exceptions = {
-    'src/data/articles/articles.js': "import { MARKET_ARTICLE } from '../cassava/cassavaChinaMarket.js';",
+    'src/data/articles/articleSlugs.js': "import { MARKET_ARTICLE } from '../cassava/cassavaChinaMarket.js';",
     'src/data/articles/commercialIntelligenceArticles.js': "import { MARKET_ARTICLE } from '../cassava/cassavaChinaMarket.js';",
     'src/data/passion-fruit/passionFruitPages.js': "import { isProductSegment } from '../../i18n/routes.js';\nimport { own } from '../../lib/own.js';\nimport { resolve } from '../localized.js';",
   };
@@ -176,7 +176,7 @@ test('pass: every relative import the policy lists for a module plain Node loads
 test('fail: a relative import across data folders that the policy does not list, even between folders allowed to depend', () => {
   for (const [file, code] of [
     // another specifier in a file that has exceptions
-    ['src/data/articles/articles.js', "import { film } from '../cassava/cassavaFilm.js';"],
+    ['src/data/articles/articleSlugs.js', "import { film } from '../cassava/cassavaFilm.js';"],
     ['src/data/passion-fruit/passionFruitPages.js', "import { resolve } from '../localized';"],
     // another file
     ['src/data/cassava/cassavaChina.js', "import { cassavaDossier } from '../productPages.js';"],

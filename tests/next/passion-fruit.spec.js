@@ -278,8 +278,8 @@ test('export: the Quick RFQ offers containers by default and kilograms as an opt
   await expect(desk(page).locator('.desk-summary')).toContainText('500 kg');
 });
 
-test('every other opener keeps its units: the home Quick RFQ and dried cassava chips are unchanged', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
+test('every other opener keeps its units: the Quick RFQ of HMV AgriTrade and dried cassava chips are unchanged', async ({ page }) => {
+  await page.goto('/ecosystem/agri-trade', { waitUntil: 'networkidle' });
   const form = page.locator('section#initiate-trade form.rfq-form');
   const unit = form.locator('select').last();
   await form.getByLabel('Product', { exact: true }).selectOption('passion-fruit');

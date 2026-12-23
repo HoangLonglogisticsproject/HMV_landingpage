@@ -10,7 +10,7 @@ Every test lives here; `src/` and `scripts/` hold production code only (`scripts
 tests/
   unit/         Vitest unit tests, mirroring src/ (tests/unit/features/trade-desk/TradeDesk.test.js tests src/features/trade-desk/TradeDesk.jsx)
   scripts/      Vitest tests of the repository scripts (scripts/check-*.js, build-for-e2e.mjs, the npm scripts)
-  support/      unit-test doubles: TestRouter.jsx, image.jsx, cmsTransport.js
+  support/      unit-test doubles: TestRouter.jsx, image.jsx, cmsTransport.js, dom.js (what jsdom lacks and Radix needs)
   fixtures/     unit-test data: articles/cms-article.json (a real CMS article), route-assessment/assessment.js
   next/         Playwright E2E of the site
   next-cms/     Playwright E2E with the CMS on, and its mock CMS
@@ -47,7 +47,7 @@ The three ports shared views import resolve to their Next.js implementations; tw
 
 ### Visual baselines of the Next.js build (D-14)
 
-`tests/next-visual/` compares the Next.js build with committed baselines (`*-linux.png`): every page, one product and one article, full page in EN and VI with images masked, and the first viewport in EN with images; plus the Simplified Chinese and Korean cassava pages and the Korean market page (first viewport and full page; their CJK and Hangul text renders in the image's system fonts) the cassava supply-evidence preview, open; and the language menu of the page-scoped header, open on the Korean page. Reduced motion, images decoded and every font face loaded before each screenshot; zero tolerance; no retries. The Google Fonts CSS and files are served from `tests/next-visual/fonts/` (Google serves different builds by user agent, region and day); to refresh them, capture them again in the pinned image and regenerate the baselines. Linux only: CI runs it in the pinned image `mcr.microsoft.com/playwright:v1.64.1-noble` (job `visual`), which also rendered the baselines; on failure the diffs are in the `visual-diff` artifact.
+`tests/next-visual/` compares the Next.js build with committed baselines (`*-linux.png`): every page, one product and one article, full page in EN and VI with images masked (a hero photograph behind text is hidden instead, so the text is compared), and the first viewport in EN with images; plus the Simplified Chinese and Korean cassava pages and the Korean market page (first viewport and full page; their CJK and Hangul text renders in the image's system fonts) the cassava supply-evidence preview, open; and the language menu of the page-scoped header, open on the Korean page. Reduced motion, images decoded and every font face loaded before each screenshot; zero tolerance; no retries. The Google Fonts CSS and files are served from `tests/next-visual/fonts/` (Google serves different builds by user agent, region and day); to refresh them, capture them again in the pinned image and regenerate the baselines. Linux only: CI runs it in the pinned image `mcr.microsoft.com/playwright:v1.64.1-noble` (job `visual`), which also rendered the baselines; on failure the diffs are in the `visual-diff` artifact.
 
 An accepted visual change regenerates only the changed baselines (`--update-snapshots=changed`) in the same commit, with the measured diff in the commit message; the original D-14 set stays in commit `73e8c26`, for the cumulative comparison at cutover (G-8). A diff beyond G-8 needs the design owner's sign-off first.
 
@@ -76,7 +76,7 @@ The Vite frontend's Playwright suites (`tests/*.spec.js`) were removed with it. 
 | routes load with their own h1; unknown route is a not-found page | `tests/next/next.spec.js` (server HTML and h1 per URL, 404 per URL form), `route-lookups.spec.js` |
 | legacy `/en/*`, `/vi/*`, `/vi/blog/*`, `?lang=` | `next.spec.js` redirect chains (one 308 hop), `language-switch.desktop.spec.js` |
 | language switching and persistence | `language-switch.desktop.spec.js` (the language is in the URL now: no stored preference) |
-| `#initiate-trade` deep link, Quick RFQ, "never claims a request was received" | `home-journey*.spec.js`, `quick-rfq*.spec.js` |
+| `#initiate-trade` deep link, Quick RFQ, "never claims a request was received" | `agri-trade*.spec.js` (the form's page since the four-brand redesign), `quick-rfq*.spec.js` |
 | the nav "HMV Trade Desk" button opens the desk; no support chat; the Trade Desk with the product (passion fruit, cassava) | `trade-desk.spec.js`, `passion-fruit.spec.js`, `cassava-procurement.spec.js` |
 | EcoNews: list, detail, rich content, states, localized slugs, takedown, no admin cookie, no secret in bundles; About from the CMS | `tests/next-cms/` (server-rendered; the browser never calls the CMS) and the unit tests of the mappers and `RichText` |
 | contact form fields and "draft prepared, never sent"; footer; back/forward; `/supply-chain#commodities`; no runtime error and every image loaded on the key pages | **ported:** `tests/next/site.spec.js` |

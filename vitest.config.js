@@ -38,6 +38,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.{js,jsx}', 'tests/scripts/**/*.test.js'],
+    setupFiles: ['tests/support/dom.js'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx,ts,tsx}', 'app/**/*.{ts,tsx}'],

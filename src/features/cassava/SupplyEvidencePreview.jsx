@@ -1,23 +1,17 @@
 'use client';
-import { X } from 'lucide-react';
-import { LightboxPreview, PreviewDialog } from '@/components/common/Lightbox';
+import { LightboxPreview } from '@/components/common/Lightbox';
 import Image from '@/lib/image';
 
-// The supply-evidence photograph at full frame, in a native modal dialog (components/common/Lightbox): the same
-// optimized file as the grid, whole (object-fit: contain), fitted to the viewport, with its caption.
+// The supply-evidence photograph at full frame: the same optimized file as the grid, whole, fitted to the viewport, with its
+// caption. `!`: the legacy `img { max-width: 100% }` is unlayered.
 export function SupplyEvidencePreview({ closeLabel }) {
   return (
-    <LightboxPreview>
-      {(image, close) => (
-        <PreviewDialog key={image.src} className="supply-evidence-preview" label={image.caption} close={close}>
-          <button type="button" className="supply-evidence-preview-close" onClick={close} aria-label={closeLabel}>
-            <X size={20} />
-          </button>
-          <figure>
-            <Image src={image.src} width={image.width} height={image.height} sizes="(max-width: 1140px) calc(100vw - 40px), 1100px" alt={image.alt} />
-            <figcaption>{image.caption}</figcaption>
-          </figure>
-        </PreviewDialog>
+    <LightboxPreview label={image => image.caption} closeLabel={closeLabel}>
+      {image => (
+        <figure className="flex flex-col items-center gap-3.5">
+          <Image src={image.src} width={image.width} height={image.height} sizes="(max-width: 1140px) calc(100vw - 40px), 1100px" alt={image.alt} className="h-auto max-h-[calc(100dvh-150px)] w-auto max-w-[min(1100px,calc(100vw-40px))]! rounded-lg object-contain" />
+          <figcaption className="max-w-[min(640px,calc(100vw-40px))] text-center text-sm leading-normal text-slate-200">{image.caption}</figcaption>
+        </figure>
       )}
     </LightboxPreview>
   );

@@ -1,16 +1,17 @@
-// About page copy, EN and VI, in the CMS `about` page shape (CMS_HMV AboutPageContent).
+// About page copy, EN and VI, in the CMS `about` page shape (CMS_HMV AboutPageContent): HMV Global as the parent brand of
+// its ecosystem, never one line of business. The page shows neither the eyebrows nor the flags of that shape.
 // The site renders this by default; in CMS mode the same shape comes from GET /api/v1/public/pages/about.
 export const about = {
   en: {
     hero: {
-      title: 'About HMV',
-      lead: 'HMV Global connects agricultural sourcing, processing coordination and international trade. Our focus is a coherent supply-chain approach built around the needs of buyers in Europe and the United States.',
+      title: 'About HMV Global',
+      lead: 'HMV Global is the parent brand of an international B2B trade ecosystem. We organise, connect and coordinate the links of a trade: sources, suppliers, producers, documents and logistics.',
     },
     purpose: {
       eyebrow: 'STRATEGIC PURPOSE',
       title: 'Vision, Mission & Core Values',
       intro:
-        'Dedicated to connecting Vietnamese agricultural products with international buyers through clear requirements and accountable coordination.',
+        'Dedicated to connecting Vietnamese and international businesses through clear requirements and accountable coordination.',
     },
     vision: {
       label: 'Vision',
@@ -53,7 +54,7 @@ export const about = {
     mission: {
       label: 'Mission',
       title: 'Integrated Supply Chain Coordination',
-      text: 'To build a supply chain that brings Vietnamese agricultural products to global markets — sourcing quality products, agreeing standards, completing export procedures and coordinating delivery to the point agreed in each contract — so our partners work with a single point of contact.',
+      text: 'To connect the links of international B2B trade in one coordinated supply chain: finding the right source, agreeing standards, completing export procedures and coordinating delivery to the point agreed in each contract, so our partners work with a single point of contact.',
       highlights: [
         {
           title: 'Quality Product Sourcing',
@@ -61,7 +62,7 @@ export const about = {
         },
         {
           title: 'Defined Quality Requirements',
-          text: 'Residue and phytosanitary requirements reviewed for each product and lot',
+          text: 'Specifications, inspection and import requirements reviewed for each product and lot',
         },
         {
           title: 'Export Documents & Delivery Coordination',
@@ -153,14 +154,14 @@ export const about = {
   },
   vi: {
     hero: {
-      title: 'Về HMV',
-      lead: 'HMV Global kết nối nguồn nông sản, điều phối chế biến và thương mại quốc tế. Chúng tôi hướng đến một chuỗi cung ứng xuyên suốt, xuất phát từ nhu cầu của người mua tại châu Âu và Hoa Kỳ.',
+      title: 'Về HMV Global',
+      lead: 'HMV Global là thương hiệu mẹ của một hệ sinh thái thương mại B2B quốc tế. Chúng tôi tổ chức, kết nối và điều phối các mắt xích của giao dịch: nguồn nguyên liệu, nhà cung cấp, đơn vị sản xuất, chứng từ và logistics.',
     },
     purpose: {
       eyebrow: 'ĐỊNH HƯỚNG PHÁT TRIỂN',
       title: 'Tầm nhìn, sứ mệnh và giá trị cốt lõi',
       intro:
-        'Cam kết phụng sự nền nông nghiệp xuất khẩu và chuỗi cung ứng logistics tin cậy của Việt Nam vươn tầm quốc tế.',
+        'Kết nối doanh nghiệp Việt Nam và quốc tế bằng yêu cầu rõ ràng và sự điều phối có trách nhiệm.',
     },
     vision: {
       label: 'Tầm nhìn',
@@ -183,19 +184,19 @@ export const about = {
           flag: '🇲🇾',
         },
         {
-          name: 'France',
+          name: 'Pháp',
           flag: '🇫🇷',
         },
         {
-          name: 'Netherlands',
+          name: 'Hà Lan',
           flag: '🇳🇱',
         },
         {
-          name: 'United States',
+          name: 'Hoa Kỳ',
           flag: '🇺🇸',
         },
         {
-          name: 'Spain',
+          name: 'Tây Ban Nha',
           flag: '🇪🇸',
         },
       ],
@@ -203,15 +204,15 @@ export const about = {
     mission: {
       label: 'Sứ mệnh',
       title: 'Điều phối chuỗi cung ứng tích hợp',
-      text: 'Xây dựng một chuỗi cung ứng đưa nông sản Việt Nam vươn ra thị trường toàn cầu bằng cách tìm kiếm nguồn hàng chất lượng, thống nhất tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và điều phối giao hàng đến địa điểm thỏa thuận trong từng hợp đồng, để đối tác chỉ làm việc với một đầu mối.',
+      text: 'Kết nối các mắt xích của thương mại B2B quốc tế trong một chuỗi cung ứng được điều phối thống nhất: tìm đúng nguồn hàng, thống nhất tiêu chuẩn, hoàn thiện thủ tục xuất khẩu và điều phối giao hàng đến địa điểm thỏa thuận trong từng hợp đồng, để đối tác chỉ làm việc với một đầu mối.',
       highlights: [
         {
           title: 'Tìm kiếm nguồn hàng chất lượng',
-          text: 'Nông sản chọn lọc theo yêu cầu chất lượng của thị trường',
+          text: 'Sản phẩm chọn lọc theo yêu cầu chất lượng của từng thị trường',
         },
         {
           title: 'Yêu cầu chất lượng rõ ràng',
-          text: 'Yêu cầu dư lượng và kiểm dịch được xem xét theo từng sản phẩm và lô hàng',
+          text: 'Quy cách, kiểm tra và yêu cầu nhập khẩu được xem xét theo từng sản phẩm và lô hàng',
         },
         {
           title: 'Chứng từ xuất khẩu & điều phối giao hàng',
@@ -300,5 +301,17 @@ export const about = {
         'Kiến thức hải quan, nông học và điều phối logistics, qua một đầu mối.',
       ctaLabel: 'Liên hệ HMV',
     },
+  },
+};
+
+// The page's own search title and description (the CMS page carries its own).
+export const aboutSeo = {
+  en: {
+    title: 'About Us: Vision, Values & Founding Team',
+    description: 'HMV Global is the parent brand of four B2B brands in agricultural trade, border operations, sourcing and cargo. Meet the vision, values and founding team.',
+  },
+  vi: {
+    title: 'Giới thiệu: tầm nhìn, giá trị và đội ngũ sáng lập',
+    description: 'HMV Global là thương hiệu mẹ của bốn thương hiệu B2B về nông sản, vận hành biên giới, tìm nguồn hàng và cargo. Tầm nhìn, giá trị và đội ngũ sáng lập.',
   },
 };

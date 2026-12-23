@@ -2,10 +2,14 @@
 
 | | |
 |---|---|
-| Status | 2026-11-09, branch `feat/nextjs-foundation` (architecture §11). For the content owner: photographs to replace with larger originals. |
-| Related | [Architecture §11](NEXTJS_TARGET_ARCHITECTURE.md#11-images-fonts-and-css) · `tests/next/images.spec.js` (`ORIGINAL_LIMITED`) · `scripts/image-fidelity.mjs` |
+| Status | 2026-11-09 (architecture §11), measured again on 2026-12-23 for the four-brand redesign. For the content owner: photographs to replace with larger originals. |
+| Related | [Architecture §11](NEXTJS_TARGET_ARCHITECTURE.md#11-images-fonts-and-css) · `tests/next/images.desktop.spec.js` (`ORIGINAL_LIMITED`) · `scripts/image-fidelity.mjs` |
 
-These 18 sources (and the thirteen golden passion fruit derivatives below) are the photographs HMV supplied, at their full resolution: the export kept every pixel. They are smaller than the size the site paints them at on a sharp screen, so they look softer there than the layout allows. The fix is a larger original of the same photograph; the code never enlarges an image.
+These 22 sources (and the passion fruit derivatives below) are the photographs HMV supplied, at their full resolution: the export kept every pixel. They are smaller than the size the site paints them at on a sharp screen, so they look softer there than the layout allows. The fix is a larger original of the same photograph; the code never enlarges an image.
+
+The most visible first: the homepage's hero (`hmv-macro-ocean`, 800 px) and the heroes of the brands (`logis3`, `factory-visit`, `fruitFarm`), each shown across two thirds of a wide screen; then the official logo.
+
+**The official logo.** The site shows `src/assets/logohmv.webp` (360×240), never stretched, recoloured or redrawn, at 118 px in the header and footer (94 px on a phone) and up to 180 px at the centre of Our Ecosystems; only that last place, on a 3x phone, needs more pixels than the file has (467). The file was reduced from a 1536×1024 PNG with a transparent ground that is still in the Git history (`git show 3648c7f:src/assets/logohmv.png`): enough pixels for every place. Both files end in the middle of the tagline: the "g" of "Connecting the world" is cut at the lower edge. Still needed from HMV: the master artwork (SVG, AI or PDF; otherwise a transparent PNG at least 1500 px wide) with the whole tagline and clear space around it. Until then nobody completes the missing part by hand.
 
 How the numbers were measured (Chromium, `next start`, every page and every lightbox, `object-fit` included: a cover crop paints the whole image wider than its box):
 
@@ -16,20 +20,28 @@ How the numbers were measured (Chromium, `next start`, every page and every ligh
 
 | Asset | Source (px) | Max rendered, desktop (CSS px) | Ideal at DPR 2 | Max rendered, phone (CSS px) | Ideal at DPR 3 | Status |
 |---|---|---|---|---|---|---|
-| `car` | 960×1280 | 371×494 (/activities, 1280 px wide) | 742×989 | 350×467 (/activities) | 1050×1400 | Original source insufficient: phone DPR 3 |
-| `cassava-bulk-stock` (products/) | 960×1280 | 623×831 (the cassava pages' supply evidence, 1280 px wide and up) | 1246×1662 | 350×467 (the cassava pages) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `cassava-container-loading` (products/) | 1530×1148 | 1080×810 (/blog/dried-cassava-chips-ethanol-procurement-guide, 1280 px wide) | 2160×1620 | 350×263 (the cassava articles) | 1050×788 | Original source insufficient: desktop DPR 2 |
-| `container1` | 960×1280 | 554×739 (/packaging-logistics, 1280 px wide) | 1109×1478 | 312×416 (/packaging-logistics) | 936×1248 | Original source insufficient: desktop DPR 2 |
-| `dried-cassava-chips` (products/) | 960×1280 | 373×497 (/, 1920 px wide) | 746×994 | 350×467 (/) | 1050×1400 | Original source insufficient: phone DPR 3 |
-| `dried-cassava-chips-detail` (products/) | 960×720 | 1080×810 (/blog/dried-cassava-chips-quality-procurement-guide, 1280 px wide) | 2160×1620 | 351×263 (the cassava pages) | 1053×789 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `factory-visit` | 960×1280 | 1080×1440 (/blog/optimizing-tropical-logistics, 1280 px wide) | 2160×2880 | 350×467 (/) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `farm-team` | 1308×1600 | 1080×1321 (/blog/circular-agriculture, 1280 px wide) | 2160×2643 | 350×428 (/) | 1050×1285 | Original source insufficient: desktop DPR 2 |
-| `forest-team` | 1218×912 | 910×682 (/activities lightbox, 1920 px wide) | 1821×1364 | 494×370 (/activities) | 1483×1110 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `fruitFarm` | 1280×960 | 1123×842 (/, 1920 px wide) | 2247×1685 | 675×506 (/) | 2026×1520 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `fruitWeighing` | 960×1280 | 632×842 (/, 1920 px wide) | 1264×1685 | 380×506 (/) | 1140×1520 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `grower-visit` | 960×1280 | 539×719 (/activities lightbox, 1920 px wide) | 1079×1438 | 350×467 (/activities) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `material-discussion` | 900×1600 | 394×700 (/activities lightbox, 1920 px wide) | 788×1401 | 350×622 (/activities) | 1050×1867 | Original source insufficient: phone DPR 3 |
-| `passion-fruit-cut` | 960×1280 | 530×707 (/products/passion-fruit, 1280 px wide) | 1060×1414 | 350×467 (/) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `car` | 960×1280 | 535×713 (/activities lightbox, 1920 px wide) | 1069×1425 | 350×467 (/activities) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `cassava-bulk-stock` (products/) | 960×1280 | 1080×1440 (/blog/importing-dried-cassava-chips-from-vietnam, 1280 px wide) | 2160×2880 | 358×477 (/products/dried-cassava-chips) | 1074×1432 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `cassava-container-loading` (products/) | 1530×1148 | 1080×810 (/blog/dried-cassava-chips-ethanol-procurement-guide, 1280 px wide) | 2160×1621 | 358×269 (/products/dried-cassava-chips) | 1074×806 | Original source insufficient: desktop DPR 2 |
+| `container1` | 960×1280 | 552×736 (/packaging-logistics, 1280 px wide) | 1104×1472 | 350×467 (/) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `dried-cassava-chips` (products/) | 960×1280 | 552×736 (/products/cassava-starch, 1440 px wide) | 1104×1472 | 350×467 (/ecosystem/agri-trade/products) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `dried-cassava-chips-detail` (products/) | 960×720 | 1080×810 (/blog/china-cassava-chip-imports-2026, 1920 px wide) | 2160×1620 | 358×268 (/products/dried-cassava-chips) | 1074×806 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `factory-visit` | 960×1280 | 1267×1690 (/trade-solutions, 1920 px wide) | 2534×3379 | 390×520 (/trade-solutions) | 1170×1560 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `farm-team` | 1308×1600 | 1080×1321 (/blog/circular-agriculture, 1920 px wide) | 2160×2642 | 358×438 (/ecosystem/agri-trade) | 1073×1313 | Original source insufficient: desktop DPR 2 |
+| `forest-team` | 1218×912 | 910×682 (/activities lightbox, 1920 px wide) | 1821×1363 | 351×263 (/activities) | 1052×788 | Original source insufficient: desktop DPR 2 |
+| `fruitFarm` | 1280×960 | 1267×950 (/ecosystem/agri-trade, 1920 px wide) | 2534×1901 | 390×292 (/ecosystem/agri-trade) | 1170×878 | Original source insufficient: desktop DPR 2 |
+| `fruitWeighing` | 960×1280 | 457×609 (/ecosystem/agri-trade, 1440 px wide) | 913×1218 | 350×467 (/ecosystem/agri-trade) | 1050×1400 | Original source insufficient: phone DPR 3 |
+| `grower-visit` | 960×1280 | 539×719 (/activities lightbox, 1920 px wide) | 1078×1438 | 350×467 (/activities) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `hmv-macro-ocean` | 800×576 | 1267×912 (/, 1920 px wide) | 2534×1825 | 390×281 (/) | 1170×842 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `logis2` (logistic/) | 1280×960 | 887×665 (/activities lightbox, 1920 px wide) | 1774×1330 | 351×263 (/activities) | 1052×789 | Original source insufficient: desktop DPR 2 |
+| `logis3` (logistic/) | 1280×1280 | 1267×1267 (/logistics, 1920 px wide) | 2534×2534 | 390×390 (/logistics) | 1170×1170 | Original source insufficient: desktop DPR 2 |
+| `logohmv` | 360×240 | 180×120 (/ecosystem, 1440 px wide) | 359×240 | 156×104 (/ecosystem) | 467×311 | Original source insufficient: phone DPR 3 |
+| `material-discussion` | 900×1600 | 404×719 (/activities lightbox, 1920 px wide) | 809×1438 | 350×622 (/trade-solutions) | 1050×1867 | Original source insufficient: phone DPR 3 |
+| `passion-fruit-cut` | 960×1280 | 552×736 (/products/fresh-fruit, 1920 px wide) | 1104×1472 | 350×467 (/products/fresh-fruit) | 1050×1400 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `tapioca-starch-reference` | 830×558 | 618×415 (/products/tapioca-starch, 1280 px wide) | 1235×830 | 391×263 (/ecosystem/agri-trade/products) | 1173×789 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
+| `team-gathering` | 1600×1200 | 887×665 (/activities lightbox, 1920 px wide) | 1774×1330 | 351×263 (/activities) | 1052×789 | Original source insufficient: desktop DPR 2 |
+| `visit` | 1230×922 | 887×665 (/activities lightbox, 1920 px wide) | 1774×1329 | 351×263 (/activities) | 1052×789 | Original source insufficient: desktop DPR 2 |
+| `visitfactory` | 838×739 | 791×698 (/activities lightbox, 1920 px wide) | 1582×1395 | 350×309 (/activities) | 1050×926 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 | `golden-fruit-scene` (passion-fruit/production/) | 1254×1254 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |
 | `golden-fruit-display` (passion-fruit/production/) | 1120×714 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |
 | `golden-fruit-on-tree` (passion-fruit/production/) | 1254×560 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |
@@ -44,11 +56,7 @@ How the numbers were measured (Chromium, `next start`, every page and every ligh
 | `manual-sorting` (passion-fruit/production/) | 720×390 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |
 | `orchard-trellis` (passion-fruit/production/) | 1280×960 | by layout: up to the frame's painted width (a cover crop paints a wide image wider than its frame) | see note | | | Original source insufficient where a frame is painted wider than the source at DPR 2 or 3 |
 | `foodservice-hero` (passion-fruit/production/) | 1086×1448 | 620×517 (/products/passion-fruit/foodservice, 1280 px wide, cover crop: 620 px of the source painted) | 1240×1033 | 328×226 (phone, 390 px wide; 984 px at DPR 3) | 984×678 | Original source insufficient: desktop DPR 2 (1086 px supplied of 1240 needed) |
-| `tapioca-starch-reference` | 830×558 | 591×398 (/products/tapioca-starch, 1280 px wide) | 1183×795 | 416×280 (/) | 1250×840 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
-| `team-gathering` | 1600×1200 | 887×665 (/activities lightbox, 1920 px wide) | 1774×1331 | 493×370 (/activities) | 1480×1110 | Original source insufficient: desktop DPR 2 |
-| `vietnam-bananas` | 1400×1050 | 767×575 (/, 1280 px wide) | 1534×1151 | 373×280 (/) | 1120×840 | Original source insufficient: desktop DPR 2 |
-| `visitfactory` | 838×739 | 955×842 (/, 1920 px wide) | 1911×1685 | 574×506 (/) | 1723×1520 | Original source insufficient: desktop DPR 2 and phone DPR 3 |
 
 The thirteen `passion-fruit/production/` rows give the derivative's size (the source of the site's copy, never enlarged: the edited product images are 1086 to 1448 px wide, the photographs 960 to 1280 px) and are not measured with the run above; their painted sizes are what `tests/next/images.desktop.spec.js` checks, and they are on its `ORIGINAL_LIMITED` list. A larger original of the same photograph is the fix, not a code change.
 
-When an asset is replaced: export it like the others (WebP, quality 80, never enlarged), review it with `node scripts/image-fidelity.mjs <commit with the new original>`, remove it from `ORIGINAL_LIMITED` in `tests/next/images.spec.js` (the test then requires the ideal size), and remove its row here.
+When an asset is replaced: export it like the others (WebP, quality 80, never enlarged), review it with `node scripts/image-fidelity.mjs <commit with the new original>`, remove it from `ORIGINAL_LIMITED` in `tests/next/images.desktop.spec.js` (the test then requires the ideal size), and remove its row here.

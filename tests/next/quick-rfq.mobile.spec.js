@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 
 /**
- * The Quick RFQ on a phone (375×667). Collected only by the chromium-mobile project (playwright.next.config.js), so it
+ * The Quick RFQ of HMV AgriTrade on a phone (375×667). Collected only by the chromium-mobile project (playwright.next.config.js), so it
  * never needs a run-time skip. The fast lane is two short steps: each fits the screen with its button, nothing scrolls
  * sideways, and every control is a comfortable touch target.
  */
@@ -16,7 +16,7 @@ async function assertTouchTargets(page) {
   const small = await form(page).evaluate((el, min) => [...el.querySelectorAll('input:not(.desk-hp):not([type="hidden"]), select, textarea, button')]
     .filter(c => c.getClientRects().length)
     // A checkbox is hit through its label row.
-    .map(c => (c instanceof HTMLInputElement && c.type === 'checkbox' ? c.closest('label') : c))
+    .map(c => (c.matches('[type="checkbox"], [role="checkbox"]') ? c.closest('label') : c))
     .map(c => ({ name: c.getAttribute('aria-label') || c.textContent?.trim().slice(0, 30) || c.id, height: Math.round(c.getBoundingClientRect().height) }))
     .filter(c => c.height < min), MIN_TOUCH);
   expect(small).toEqual([]);
@@ -25,7 +25,7 @@ async function assertTouchTargets(page) {
 const noSidewaysScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
 test('mobile: step 1 fits the screen with its button, no sideways scroll, touch targets of 44 px', async ({ page }) => {
-  await page.goto('/#initiate-trade', { waitUntil: 'networkidle' });
+  await page.goto('/ecosystem/agri-trade#initiate-trade', { waitUntil: 'networkidle' });
   const f = form(page);
   await f.scrollIntoViewIfNeeded();
   expect(await noSidewaysScroll(page)).toBe(true);
@@ -41,7 +41,7 @@ test('mobile: step 1 fits the screen with its button, no sideways scroll, touch 
 });
 
 test('mobile: step 2 fits the screen with its button; the optional details are folded away', async ({ page }) => {
-  await page.goto('/#initiate-trade', { waitUntil: 'networkidle' });
+  await page.goto('/ecosystem/agri-trade#initiate-trade', { waitUntil: 'networkidle' });
   const f = form(page);
   await f.getByLabel('Product', { exact: true }).selectOption('dried-cassava-chips');
   await f.getByLabel('Destination', { exact: true }).fill('Busan, South Korea');
@@ -69,7 +69,7 @@ test('mobile: the success state and the failure state stay inside the screen', a
   await page.route('**/api/inquiry', route => (accept
     ? route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ reference: 'HMV-2026-7KQ4XM' }) })
     : route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' })));
-  await page.goto('/#initiate-trade', { waitUntil: 'networkidle' });
+  await page.goto('/ecosystem/agri-trade#initiate-trade', { waitUntil: 'networkidle' });
   const f = form(page);
   await f.getByLabel('Product', { exact: true }).selectOption('bananas');
   await f.getByLabel('Destination', { exact: true }).fill('Rotterdam, Netherlands');

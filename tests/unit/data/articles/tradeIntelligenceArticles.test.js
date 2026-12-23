@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { articles, findArticle } from '@/data/articles/articles.js';
 import { tradeIntelligenceArticles } from '@/data/articles/tradeIntelligenceArticles.js';
 import { commercialIntelligenceArticles } from '@/data/articles/commercialIntelligenceArticles.js';
-import { logisticsHub } from '@/data/logistics/logisticsServices.js';
 import { localizePath } from '@/i18n/routes.js';
 import { bundledArticle, bundledArticleIndex } from '@/features/articles/bundled.js';
 
@@ -115,17 +114,13 @@ test('the worked examples are labelled hypothetical, and the guides promise noth
   }
 });
 
-test('the Logistics hub lists the guides with the titles of the articles', () => {
-  assert.deepEqual(logisticsHub.intelligence.guides.map(g => [g.id, g.slug, g.title]), [...tradeIntelligenceArticles, ...commercialIntelligenceArticles].map(a => [a.id, a.slug.en, a.title]));
-});
-
 test('llms.txt lists the three guides at their canonical URLs, and no URL it names is unknown to the site', () => {
   const llms = readFileSync(new URL('../../../../public/llms.txt', import.meta.url), 'utf8');
   for (const a of tradeIntelligenceArticles) {
     assert.ok(llms.includes(`https://www.hmv-global.com/blog/${a.slug.en})`), a.id);
     assert.ok(llms.includes(`https://www.hmv-global.com/vi/tin-tuc/${a.slug.vi})`), a.id);
   }
-  assert.match(llms, /Integrated agricultural supply chain and global trading coordination/);
+  assert.match(llms, /HMV Global is the parent brand of an international B2B trade ecosystem based in Vietnam, with four specialised brands\./);
   assert.doesNotMatch(llms, /dangerous|JC Trans|guarantee clearance/i);
 });
 

@@ -1,7 +1,7 @@
 // The Vietnam–Cambodia consolidation page (/logistics/vietnam-cambodia-consolidation): B2B less-than-truckload cargo
 // between Vietnam and Cambodia, for manufacturers, exporters, importers, traders and distributors whose recurring
-// shipments do not fill a dedicated truck. Rendered by views/consolidation/ConsolidationView.jsx; its form by
-// features/route-assessment/RouteAssessmentForm.jsx. /logistics stays the logistics capability hub and links here.
+// shipments do not fill a dedicated truck. The service page of HMV Border Trade, whose own page is /logistics. Rendered by
+// views/consolidation/ConsolidationView.jsx; its form by features/route-assessment/RouteAssessmentForm.jsx.
 // Road LTL (less than truckload), never CFS–CFS, which is an LCL mode. The workflow is organised and carried out within the
 // HMV ecosystem (data/ecosystem/ecosystem.js, 'ecosystem'): receive, check and count, classify, consolidate, pack, label and
 // palletize where applicable, stage by trip, cross at the confirmed border gate, follow status, confirm delivery. The
@@ -13,13 +13,9 @@
 // Customs statements stay general: the procedures depend on the cargo and the rules in force, and the authorities clear.
 //
 // One content tree; only text leaves are localized, `t(en, vi)`, resolved per language.
+import { resolve } from '@/data/localized.js';
+
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
-const resolve = (node, lang) => {
-  if (typeof node === 'function') return node(lang);
-  if (Array.isArray(node)) return node.map(n => resolve(n, lang));
-  if (node && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, resolve(v, lang)]));
-  return node;
-};
 const item = (en, vi) => ({ title: t(en[0], vi[0]), text: t(en[1], vi[1]) });
 
 const content = {
@@ -31,14 +27,14 @@ const content = {
     ),
   },
   hero: {
-    eyebrow: t('HMV GLOBAL · SUPPLY-CHAIN EXECUTION', 'HMV GLOBAL · THỰC THI CHUỖI CUNG ỨNG'),
+    crumb: t('Vietnam–Cambodia consolidation', 'Ghép hàng Việt Nam – Campuchia'),
     h1: t('Vietnam–Cambodia Cross-Border Consolidation for B2B Shipments', 'Ghép hàng Việt Nam – Campuchia cho lô hàng B2B'),
     lead: t(
       'For manufacturers, exporters, importers, traders and distributors whose recurring commercial shipments do not fill a dedicated truck. HMV arranges road-based LTL consolidation between Vietnam and Cambodia within the HMV ecosystem. Pickup, border formalities and delivery arrangements in Cambodia are confirmed for each shipment.',
       'Dành cho nhà sản xuất, doanh nghiệp xuất nhập khẩu, thương mại và phân phối có lô hàng thương mại định kỳ chưa đủ một xe riêng. HMV tổ chức ghép hàng lẻ bằng đường bộ giữa Việt Nam và Campuchia trong hệ sinh thái HMV. Phương án nhận hàng, cửa khẩu, thủ tục hải quan và giao hàng tại Campuchia được xác nhận theo từng lô.',
     ),
     cta: t('Request a route assessment', 'Yêu cầu đánh giá tuyến'),
-    secondary: t('All logistics capabilities', 'Toàn bộ năng lực logistics'),
+    secondary: t('About HMV Border Trade', 'Về HMV Border Trade'),
     points: [
       t('Commercial B2B cargo, not parcels', 'Hàng thương mại B2B, không nhận bưu kiện'),
       t('Less-than-truckload (LTL) loads', 'Hàng lẻ, ghép chuyến (LTL)'),
@@ -126,7 +122,7 @@ const content = {
       item(['Cargo and documents', 'What the cargo is and which documents its customs procedures need.'], ['Hàng hóa và chứng từ', 'Loại hàng và các chứng từ mà thủ tục hải quan của lô hàng cần.']),
       item(['Trip planning', 'How the shipment fits the planned consolidated trips.'], ['Kế hoạch chuyến', 'Lô hàng được xếp vào các chuyến ghép đã lên kế hoạch như thế nào.']),
     ],
-    hub: t('More about HMV logistics', 'Tìm hiểu thêm về logistics của HMV'),
+    hub: t('How HMV Border Trade works this corridor', 'HMV Border Trade làm việc trên hành lang này thế nào'),
   },
   info: {
     title: t('Information HMV needs to assess a shipment', 'Thông tin HMV cần để đánh giá lô hàng'),
@@ -212,6 +208,15 @@ const content = {
         ),
       },
     ],
+  },
+  // A shipment that is not a consolidated one: the general logistics inquiry.
+  closing: {
+    title: t('Not a consolidated shipment?', 'Lô hàng không phải hàng ghép?'),
+    text: t(
+      'A full truck, a question about documents or another route: send a general logistics inquiry.',
+      'Xe nguyên chuyến, câu hỏi về chứng từ hay một tuyến khác: hãy gửi yêu cầu logistics tổng quát.',
+    ),
+    cta: t('Send a logistics inquiry', 'Gửi yêu cầu logistics'),
   },
   form: {
     title: t('Request a route assessment', 'Yêu cầu đánh giá tuyến'),

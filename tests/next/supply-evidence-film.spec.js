@@ -207,9 +207,9 @@ for (const p of PAGES) {
     const photo = page.locator(`${SECTION} .supply-evidence-frame`).first();
     await photo.scrollIntoViewIfNeeded();
     await photo.click();
-    await expect(page.locator('dialog.supply-evidence-preview')).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('dialog.supply-evidence-preview')).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     // The page's commercial calls to action are untouched and enabled.
     await expect(page.locator('#rfq').locator('button, a').first()).toBeEnabled();
     expect(errors).toEqual([]);
@@ -225,7 +225,7 @@ for (const p of PAGES) {
         const section = document.querySelector(selector);
         const card = section.querySelector('button[aria-label]').parentElement.parentElement;
         const box = card.getBoundingClientRect();
-        const controls = [...section.querySelectorAll('button, a')].filter(el => !el.closest('.supply-evidence-frame') && !el.closest('dialog'));
+        const controls = [...section.querySelectorAll('button, a')].filter(el => !el.closest('.supply-evidence-frame'));
         return {
           page: document.documentElement.scrollWidth, left: box.left, right: box.right,
           small: controls.filter(el => el.getBoundingClientRect().height < 44).map(el => el.textContent.trim().slice(0, 30)),
