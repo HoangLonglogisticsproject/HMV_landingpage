@@ -95,6 +95,9 @@ test('no other page shows the supply evidence or its photographs', async ({ requ
   }
 });
 
+/** The dialog has finished opening: it has its size, and hears a press outside (not yet in its first milliseconds). */
+const opened = dialog => dialog.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+
 // The lightbox (features/cassava/SupplyEvidencePreview): the production file whole, never an original.
 test('each photograph opens larger, the same optimized file with its caption, and closes by Escape, button or backdrop', async ({ page }) => {
   const requests = [];
@@ -113,7 +116,7 @@ test('each photograph opens larger, the same optimized file with its caption, an
       expect(asset(await img.getAttribute('src'))).toBe(file);
       // Whole and inside the viewport, once it has zoomed in.
       await expect(img).toHaveCSS('object-fit', 'contain');
-      await dialog.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+      await opened(dialog);
       const box = await img.boundingBox();
       const view = page.viewportSize();
       expect(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= (view?.width ?? 0) && box.y + box.height <= (view?.height ?? 0), file).toBe(true);
@@ -131,6 +134,7 @@ test('each photograph opens larger, the same optimized file with its caption, an
     await expect(frames.last()).toBeFocused();
     await page.keyboard.press(' ');
     await expect(dialog).toBeVisible();
+    await opened(dialog);
     await page.mouse.click(5, 5);
     await expect(dialog).toBeHidden();
   }

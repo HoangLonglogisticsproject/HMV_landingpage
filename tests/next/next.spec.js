@@ -413,7 +413,8 @@ for (const path of ['/vi/packaging-logistics']) {
     await page.locator('.pack-card-media').first().click();
     const preview = page.getByRole('dialog');
     await expect(preview).toBeVisible();
-    // A click beside the photograph.
+    // A click beside the photograph, once it has opened: the dialog hears none in its first milliseconds.
+    await preview.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     await page.mouse.click(5, 5);
     await expect(preview).toHaveCount(0);
   });
