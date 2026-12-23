@@ -21,7 +21,7 @@ export async function GET() {
   return new ImageResponse(
     (
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width: '100%', height: '100%', padding: '44px 72px 56px', color: NAVY, backgroundImage: 'linear-gradient(180deg, #ffffff 42%, #dcecfc 100%)' }}>
-        <svg viewBox="0 0 1000 398" width="1080" height="430" fill="none" style={{ position: 'absolute', left: 605, top: 62 }}>
+        <svg viewBox="0 0 1000 398" width="1080" height="430" fill="none" aria-hidden="true" style={{ position: 'absolute', left: 605, top: 62 }}>
           <path d={WORLD_LAND} fill="#cfe4f8" />
           {ROUTES.map(d => <path key={d} d={d} stroke="#1a7ff0" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />)}
           <circle cx="374" cy="222" r="17" fill="#1a7ff0" opacity="0.18" />

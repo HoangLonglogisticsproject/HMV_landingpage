@@ -98,11 +98,13 @@ test('without URLs, the options are menu actions', async () => {
   assert.deepEqual(onSelect.mock.calls, [['en']]);
 });
 
+// Nodes are compared as a boolean: a failed assert.equal prints both DOM trees, which takes all the memory of the machine.
 test('keyboard: Enter opens on the first option, Escape closes and gives the focus back to the trigger', async () => {
   const options = await open({ items: items('zh-CN') });
   assert.equal(trigger().getAttribute('aria-expanded'), 'true');
-  assert.equal(document.activeElement, options[0]);
+  assert.ok(document.activeElement === options[0]);
   await act(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await act(() => new Promise(resolve => setTimeout(resolve, 10))); // the menu gives focus back in a later task
   assert.equal(trigger().getAttribute('aria-expanded'), 'false');
-  assert.equal(document.activeElement, trigger());
+  assert.ok(document.activeElement === trigger());
 });

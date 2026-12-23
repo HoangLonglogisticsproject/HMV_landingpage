@@ -95,4 +95,5 @@ The Vite frontend's Playwright suites (`tests/*.spec.js`) were removed with it. 
 ## CI notes
 
 - Set `CI=true` for single-worker mode and retries. The webServer starts `next start` on port 4175; ensure it is free.
+- "The runner has received a shutdown signal" during `npm test` is a unit test out of memory: a failed `assert.equal` of two DOM nodes prints both trees. Compare nodes with `assert.ok(a === b)`, and look for the test file missing from the log.
 - `.github/workflows/ci.yml`: lint, unit tests, build, type-check, the E2E suite, an indexable production smoke, the CMS suites, and (job `visual`) the baselines in the pinned image.

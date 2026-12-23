@@ -89,7 +89,7 @@ test('the menu is closed at first with its links in the HTML; the button, Escape
   await click(toggle());
   await escape();
   assert.equal(services().hidden, true);
-  assert.equal(document.activeElement, toggle(), 'the focus is back on the button');
+  assert.ok(document.activeElement === toggle(), 'the focus is back on the button');
 
   await click(toggle());
   await click(services().querySelector('a[href="/logistics"]'));

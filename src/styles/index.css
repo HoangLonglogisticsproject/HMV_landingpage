@@ -111,16 +111,15 @@
   --cta-shadow-hover: 0 16px 32px -12px rgb(2 132 199 / .7), inset 0 1px 0 rgb(255 255 255 / .25);
   --surface-light: #f8fafc;
   --grade: saturate(.82) contrast(1.04) brightness(.97);
-}
 
-/* One tone per business brand, for its name, icon and photo edge; layout, type and every action stay HMV blue, so the
-   four read as one family. `--tone-ink` is the text shade (at least 5:1 on white). */
-:root {
+  /* The tone of a business brand (below); HMV blue where none is named */
   --tone: var(--brand);
   --tone-ink: var(--brand);
   --tone-wash: var(--sky);
 }
 
+/* One tone per business brand, for its name, icon and photo edge; layout, type and every action stay HMV blue, so the
+   four read as one family. `--tone-ink` is the text shade (at least 5:1 on white). */
 [data-brand='agri-trade'] {
   --tone: #5fb02f;
   --tone-ink: #257a1b;

@@ -252,10 +252,7 @@ article[id] {
 
   .section-heading {
     grid-template-columns: 1fr;
-    gap: 32px
-  }
-
-  .section-heading {
+    gap: 32px;
     margin-bottom: 30px
   }
 

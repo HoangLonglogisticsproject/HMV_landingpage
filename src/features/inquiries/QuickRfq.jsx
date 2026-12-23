@@ -89,6 +89,7 @@ export function QuickRfq(props) {
   );
 }
 
+/** @param {Parameters<typeof QuickRfq>[0]} props */
 function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_rfq', copy, intro, guidance = true, strip = false }) {
   const c = { ...quickRfqCopy[lang], ...copy };
   const uid = useId().replaceAll(':', '');
