@@ -332,7 +332,7 @@ Consequences for later PRs:
   - **Source resolution rule:** a source needs its largest painted size × the target density, never more than the original has: desktop up to 1920 × 1080 CSS px at DPR 2, phones at DPR 3. Painted size is measured in a browser, lightboxes included, and accounts for `object-fit` (a cover crop paints wider than its box). The 1600 px long edge is used only for images that never render large.
     - Photo previews (Packaging & Logistics, the cassava pages): the shadcn dialog (`components/common/Lightbox.jsx`), the photograph whole in the window, at most 960 and 1,100 CSS px wide. Until 2026-12 the packaging one had no size rule and could be taller than the screen (R7-3); pack1–4 and `move` keep their original dimensions from that time.
     - Activities dialog: a plain `<img>`, as before; `next/image`'s width and height made the photo up to 5% larger in the dialog.
-    - The hero inset is 800 px (painted at most 230 CSS px), the logo 360 px (118 CSS px).
+    - The logo is 360 px (painted at 118 CSS px, up to 180 at the centre of Our Ecosystems).
     - 23 sources are the full-resolution photographs HMV supplied and smaller than their need (`ORIGINAL_LIMITED` in the test): sharper versions need larger originals, listed with their sizes in the [image asset debt](IMAGE_ASSET_DEBT.md). Never upscaled in code.
     - WebP quality 80, re-encoded once from the originals; `src/assets` 46.1 MB → 9.6 MB; the Vite build's `dist/assets` 42.5 MB → 9.9 MB.
   - **`sizes`** on every image, from the painted widths measured on every page at 15 viewport widths (360–1920 px), rounded up. The home hero of the migration (`CinematicHero.jsx`, removed with the four-brand redesign) had an exception of its own on phones; today's is under Hero photographs below.
@@ -353,11 +353,13 @@ Consequences for later PRs:
 | Page | LCP, `main` | LCP, redesign | CLS | Transferred |
 |---|---|---|---|---|
 | `/ecosystem/agri-trade` | 1.22 s (1.12–1.45) | 1.57 s (1.53–2.17) | 0.021 → 0.014 | 562 → 453 kB |
-| `/` | 3.82 s (3.58–3.86) | 1.58 s (1.49–2.44) | 0.003 → 0 | 774 → 513 kB |
+| `/` | 3.83 s (3.78–3.89) | 1.79 s (1.58–2.44) | 0.003 → 0 | 774 → 519 kB |
 | `/logistics` | 1.39 s (1.27–1.55) | 1.46 s (1.39–1.60) | 0.005 → 0.001 | 352 → 356 kB |
 | `/trade-solutions` | 3.05 s (3.04–3.52) | 1.42 s (1.37–2.14) | 0.018 → 0.015 | 550 → 373 kB |
 | `/products/dried-cassava-chips` | 1.49 s (1.35–1.70) | 1.49 s (1.46–1.76) | 0.012 → 0.003 | 385 → 380 kB |
 | `/contact` | 1.27 s (1.15–1.86) | 1.22 s (1.18–1.62) | 0.025 → 0 | 601 → 356 kB |
+
+`/` was measured again after its photograph was replaced by the 2400 px original: on a phone the file grew from 45 to 52 kB, which costs about 0.03 s (Lighthouse, five runs of each version).
 
 HMV AgriTrade was at 3.38 s before three changes: the photograph's candidate and quality (above); the articles' slugs apart from their text (`src/data/articles/articleSlugs.js`: the language switch had brought every article into every page, 44 kB gzip); the product thumbnails at their painted width. What is left against `main` is the photograph, which `main`'s text-only hero does not have, and a longer page. An HTTP/2 host sends files in another order than `next start`: measure again on the Preview ([smoke test §4](../SMOKE_TEST.md#4-speed)).
 
