@@ -1,5 +1,7 @@
 import { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
+import { CHANNELS } from '../../features/inquiries/messaging.js';
+import { classify, destinationOf, isClassified } from './classification.js';
 
 // Google Sheets delivery adapter: an accepted inquiry becomes one row of the lead sheet, written server to server with
 // a service account (no automation platform in between). The sheet's own header row is the column mapping: each header
@@ -25,10 +27,16 @@ export const COLUMNS = new Map(Object.entries({
   'Received At': r => r.createdAt,
   'Reference': r => r.reference,
   'Language': r => r.locale,
-  'Service': r => r.service?.name ?? '',
+  // Who the lead is for (classification.js). Optional: filled when the sheet has the header.
+  'Lead Group': r => classify(r).leadGroup,
+  'Brand': r => classify(r).brand,
+  'Service Category': r => classify(r).serviceCategory,
+  'Inquiry Type': r => classify(r).inquiryType,
+  // The logistics sheet requires this column, so a sourcing request is told apart there without the optional ones.
+  'Service': r => r.service?.name ?? (r.kind === 'non-catalog' ? classify(r).serviceCategory : ''),
   // A sourcing request names no catalogue product: the buyer's own description, marked as such.
-  'Product': r => (r.kind === 'non-catalog' ? `Not in catalogue: ${r.sourcing.description}` : r.product.name),
-  'Inquiry Kind': r => (r.service ? 'Logistics' : { 'non-catalog': 'Non-catalog' }[r.kind] ?? 'Catalog'),
+  'Product': r => (r.kind === 'non-catalog' ? `Not in catalogue: ${r.sourcing?.description ?? ''}` : r.product?.name ?? ''),
+  'Inquiry Kind': r => (isClassified(r) ? (r.service ? 'Logistics' : { 'non-catalog': 'Non-catalog' }[r.kind] ?? 'Catalog') : 'Unclassified'),
   'Sourcing Category': r => r.sourcing?.category.name ?? '',
   // Decided on the server (record-type.js): TEST rows are never leads and are left out of every KPI.
   'Record Type': r => r.recordType ?? 'PRODUCTION',
@@ -38,12 +46,20 @@ export const COLUMNS = new Map(Object.entries({
   'Application': r => r.application,
   'Transport': r => r.transport,
   'Requirements': r => r.requirements.map(q => `${q.label}: ${q.value}`).join('; '),
-  'Cargo': requirement('cargo'),
+  // The logistics sheet may have no Product column: what the buyer looks for is in the one it must have.
+  'Cargo': r => r.sourcing?.description ?? requirement('cargo')(r),
   'Frequency': requirement('frequency'),
   'Company': r => r.contact.company,
   'Contact Name': r => r.contact.name,
   'Business Email': r => r.contact.email,
   'WhatsApp / Phone': r => r.contact.phone,
+  // The channel the buyer asked to be contacted on (features/inquiries/messaging.js). Optional headers; blank without a
+  // preference. For email the contact stays blank: it is the Business Email column.
+  'Messaging Preference': r => CHANNELS[r.contact.preference]?.name ?? '',
+  'Messaging Contact': r => r.contact.messaging ?? '',
+  // Two consents, two columns (messaging.js consentRecord): the first is never read as the second.
+  'Inquiry Processing Consent': r => r.consent.inquiryProcessing ?? '',
+  'Messaging Contact Consent': r => r.consent.messagingContact ?? '',
   'Source Page': r => r.source.page,
   'Landing Page': r => r.source.landingPage,
   'CTA Source': r => r.source.cta ?? '',
@@ -52,10 +68,15 @@ export const COLUMNS = new Map(Object.entries({
   'UTM Medium': r => r.source.utm?.medium ?? '',
   'UTM Campaign': r => r.source.utm?.campaign ?? '',
   'Notes': r => r.notes,
-  'Consent At': r => r.consent.contactAcceptedAt,
+  // When the server received the consent, not when the box was ticked (messaging.js consentRecord).
+  'Consent At': r => r.consent.processingReceivedAt,
   'Idempotency Key': (r, key) => key,
-  'Raw Payload': r => JSON.stringify(r),
+  // With the classification, which the record itself does not hold: a sheet without its four columns still has it.
+  'Raw Payload': r => JSON.stringify({ ...r, classification: classify(r) }),
 }).map(([header, value]) => [normalise(header), { header, value }]));
+
+/** What the column `header` holds for a record: the sheet's cell, and the notification's line (telegram.js). */
+export const cellOf = (record, header) => COLUMNS.get(normalise(header)).value(record, '');
 
 const SHARED = ['Received At', 'Reference', 'Idempotency Key', 'Destination', 'Volume', 'Company', 'Business Email', 'WhatsApp / Phone',
   'Source Page', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Raw Payload'];
@@ -68,6 +89,14 @@ export const REQUIRED = {
   leads: [...SHARED, 'Product'],
   consol: [...SHARED, 'Service', 'Origin', 'Cargo', 'CTA Source'],
 };
+
+/**
+ * What HMV sorts, assigns and reports its leads by (the sheet is where they are managed). Not required: a lead is never refused for
+ * one, but a sheet without it is named in the log and by the setup check (the values are then in the Raw Payload only).
+ */
+export const MANAGEMENT = ['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Record Type', 'Contact Name', 'Notes',
+  'Messaging Preference', 'Messaging Contact', 'Inquiry Processing Consent', 'Messaging Contact Consent'];
+const lacking = (header, wanted) => { const names = header.map(normalise); return wanted.filter(h => !names.includes(normalise(h))); };
 
 const KEY = normalise('Idempotency Key');
 const REF = normalise('Reference');
@@ -148,12 +177,12 @@ const parsed = cell => {
   }
 };
 const flagged = (error, possiblyDelivered, extra = {}) => Object.assign(error, { possiblyDelivered, ...extra });
-/** An inquiry's content: its record without what each attempt draws anew (reference, time, consent time). */
-const content = record => JSON.stringify(Object.fromEntries(Object.entries(record).filter(([k]) => !['reference', 'createdAt', 'consent'].includes(k))));
+/** An inquiry's content: its record without what each attempt draws anew (reference, time, consent) and what is derived from it. */
+const content = record => JSON.stringify(Object.fromEntries(Object.entries(record).filter(([k]) => !['reference', 'createdAt', 'consent', 'classification'].includes(k))));
 
 /**
- * One row per inquiry in `targets.leads` (commodity inquiries) or `targets.consol` (route assessments, told apart by
- * `record.service`), each `{ id, tab }`. Values are written RAW: a phone number keeps its leading zero and a "+", and
+ * One row per inquiry in `targets.leads` (agricultural leads) or `targets.consol` (logistics leads: shipments, sourcing
+ * requests, partnerships; classification.js decides), each `{ id, tab }`. Values are written RAW: a phone number keeps its leading zero and a "+", and
  * "=..." is text, never a formula.
  *
  * Idempotency, kept in the sheet itself (no other store): an inquiry whose key is already in the Idempotency Key column
@@ -178,15 +207,18 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
     name: 'sheets',
     kinds: ['catalog', 'non-catalog'],
     async deliver(record, inquiry) {
-      const kind = record.service ? 'consol' : 'leads';
+      const kind = destinationOf(record);
       const target = targets[kind];
       if (!target) throw new Error('no sheet is configured for this kind of inquiry');
       const sheet = sheetClient(token, fetchImpl, timeoutMs, target);
       const key = inquiry.idempotencyKey;
+      if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
 
       const header = await sheet.header();
       const missing = missingHeaders(header, kind);
       if (missing.length) throw new Error(`sheet "${target.tab}" lacks: ${missing.join(', ')}`);
+      const unfiled = lacking(header, MANAGEMENT);
+      if (unfiled.length) console.warn(`sheet "${target.tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
       const names = header.map(normalise);
       const [keyAt, refAt, rawAt] = [KEY, REF, RAW].map(name => names.indexOf(name));
 
@@ -267,6 +299,7 @@ export async function inspectHeader({ target, kind, ...auth }) {
     filled: header.filter(h => COLUMNS.has(normalise(h))),
     left_blank: header.filter(h => !COLUMNS.has(normalise(h))),
     missing_required: missingHeaders(header, kind),
+    missing_for_management: lacking(header, MANAGEMENT),
     not_in_sheet: [...COLUMNS.values()].map(c => c.header).filter(h => !names.has(normalise(h))),
   };
 }

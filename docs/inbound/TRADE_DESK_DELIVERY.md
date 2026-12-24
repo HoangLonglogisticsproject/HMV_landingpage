@@ -11,6 +11,11 @@ never asked: they belong to the commercial discussion. The inquiry contract keep
 `requirements` for earlier inquiries; the desk sends them empty and fills nothing in. The route (Sales · RFQ or
 Customer Service) follows from what the record holds: product, destination and volume, or not.
 
+**The official flow (owner, 2026-12-24): Landing Page → inquiry API → Google Sheets + Telegram** (`INQUIRY_DELIVERY=sheets`).
+Google Sheets is HMV's lead management system, not a backup: every lead is there, and its status, owner, quotation, result and
+win/loss reason are kept there by hand. Telegram only announces a new lead to Sales; it holds no status. The CMS is not deployed
+and takes no lead. The n8n webhook below is the earlier path.
+
 ```
 Trade Desk (browser) ── POST /api/inquiry (same origin) ──► app/api/inquiry/route.ts
                                                             │ validateInquiry (src/features/trade-desk/validation.js)
@@ -18,13 +23,13 @@ Trade Desk (browser) ── POST /api/inquiry (same origin) ──► app/api/in
                                             inquiry service (src/next/inquiry/service.js)
                                                             │ delivery adapter (src/next/inquiry/adapters.js)
                                                             ▼
-Production   INQUIRY_DELIVERY=webhook ──► n8n production webhook (JSON record, HMAC-signed, idempotency-key header)
+Earlier      INQUIRY_DELIVERY=webhook ──► n8n production webhook (JSON record, HMAC-signed, idempotency-key header)
                                                             │ n8n Switch, default branch
                                                             ▼
                                   Agricultural Trade workflow ──► Google Sheet `HMV Inbound Leads`
                                                                   + the agricultural idempotency table
 
-Direct (no n8n)    INQUIRY_DELIVERY=sheets ──► Google Sheets API (service account) ──► the lead sheet, one row per inquiry
+Official           INQUIRY_DELIVERY=sheets ──► Google Sheets API (service account) ──► the lead sheet, one row per inquiry
                    (or sheets+webhook: the n8n webhook only if the sheet write fails)
 
 Optional, future   INQUIRY_DELIVERY=cms ──► HMV CMS POST /api/v1/integrations/trade-inquiries (server to server,
@@ -56,8 +61,69 @@ Never prefix any of these variables with `NEXT_PUBLIC_`.
 
 `src/next/inquiry/sheets.js`. The inquiry becomes one row of the lead sheet, written server to server with a Google
 service account (an RS256-signed JWT exchanged for an access token; no library, no other platform). Commodity
-inquiries go to `HMV Inbound Leads`, route assessments to `HMV - Consol VN Cambodia Leads`; each sheet is a tab the
-service account can edit. Per delivery: read the header row, check it, look the key up, append, **read back**.
+inquiries of the catalogue go to `HMV Inbound Leads`, everything else to `HMV - Consol VN Cambodia Leads` (see
+"Lead classification" below); each sheet is a tab the service account can edit. Per delivery: read the header row, check it, look the key up, append, **read back**.
+
+### Lead classification
+
+`src/next/inquiry/classification.js` is the only place that decides it, for the sheet, the channel and the message alike.
+It reads the validated contract (which form, which product), never the page or the campaign, so a lead without
+attribution is classified all the same.
+
+| Form | Lead Group (sheet and channel) | Brand | Service Category | Inquiry Type |
+| --- | --- | --- | --- | --- |
+| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
+| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Sourcing | `Supplier Discovery` | `Sourcing Request` |
+| Vietnam–Cambodia route assessment | Logistics | HMV Border Trade | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
+| Contact page, shipments and customs | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (the form does not ask which) |
+| Partnership assessment | Logistics | HMV Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
+
+An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
+brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
+the first sheet otherwise, its message is titled `CHECK BY HAND`, and the log names its key. No form of the site produces one
+today. The four values fill the
+**optional** columns `Lead Group`, `Brand`, `Service Category` and `Inquiry Type`: add these headers to the right of the
+existing columns of both sheets. Without them the values are in
+`Raw Payload` only (`classification`): the log and the setup check name the missing columns.
+Before this classification was deployed, sourcing requests went to `HMV Inbound Leads`: the rows already there stay there.
+
+### Preferred contact channel
+
+Every inquiry form asks, optionally, "How would you prefer us to contact you?": WhatsApp, WeChat, Zalo, Telegram, LINE,
+KakaoTalk or Email. One module holds the channels and their rules for the forms and the server
+(`src/features/inquiries/messaging.js`), one component shows them (`MessagingPreference.jsx`). In the request:
+`contact.preference` (a channel's id), `contact.messaging` (the phone number or ID) and `consent.messaging` (`true`). For a
+messaging app the last two are required, else a 400 on `contact.messaging` or `consent.messaging`; for `email` neither is
+accepted: the business email is the contact and the general consent covers it. Without a preference the request and
+the fingerprint are exactly the ones from before. HMV writes to the buyer by hand; no messaging API is connected.
+
+Four **optional** columns, for both sheets, to the right of the existing ones:
+
+| Column | Value |
+| --- | --- |
+| `Messaging Preference` | `WhatsApp`, `WeChat`, `Zalo`, `Telegram`, `LINE`, `KakaoTalk`, `Email`, or blank |
+| `Messaging Contact` | The number or ID on that app; blank for Email (see `Business Email`) |
+| `Inquiry Processing Consent` | `Yes`: the form's general checkbox ("HMV may process this inquiry and reply to me"), without which nothing is accepted. `Consent At` is when the server received it, not when the box was ticked |
+| `Messaging Contact Consent` | `Yes`: the chosen app's own checkbox. `Not provided`: no app was chosen (or email), so HMV must not write on one. Never derived from the first |
+
+**Evidence of consent.** `consent` in `Raw Payload` also holds the words the buyer ticked (`processingText`, `messagingText`), their
+`version`, and the privacy notice linked beside them (`privacyVersion`, its date, and `privacySha256`, the hash of its whole text).
+**The times are the server's when it received the inquiry** (`processingReceivedAt`, `messagingReceivedAt`, equal: one send carries
+both boxes; `Consent At` is the same time). The moment the buyer ticked a box is not captured: `checkboxTickedAt` is always
+`Not recorded`, so never quote these times as the time of the click. With `source`, `locale` and `reference` that is who agreed to
+what and where: find the row by `Reference` and read its `Raw Payload`. It shows which notice was linked, not that it was read.
+
+**Getting a notice's text back.** `/privacy` always shows the latest notice, so its address is not evidence. The text of an earlier one
+is in Git: `git log -S"PRIVACY_UPDATED = '<privacyVersion>'" -- src/data/company/privacy.js src/data/privacy.js` finds the commit, and
+`privacy.js` with `companyFacts.js` at that commit is the text. It is the right one when the SHA-256 of `JSON.stringify(privacyCopy)`
+is the record's `privacySha256`. The notice of 2026-12-01 (`f12ffc28…`, before the versions) is at `a577de7`. HMV should keep that JSON for each notice outside Git too.
+The versions are in
+`src/features/inquiries/consentText.js`, append only: a new wording or a new privacy notice is a new version. `Not recorded`: the page
+was older than the versions. Rows from before have `contactAcceptedAt` and no text.
+
+Without the columns nothing fails: the values are in `Raw Payload` (`contact.preference`, `contact.messaging`,
+`consent.inquiryProcessing`, `consent.messagingContact`, and `consent.messagingReceivedAt` for an app). The webhook record carries the same keys. The CMS contract does
+not have them (`cmsPayload` leaves them out): add them there before `INQUIRY_DELIVERY=cms` is used.
 
 ### The sheet's headers are the column mapping
 
@@ -172,35 +238,69 @@ actually operational (rollback = set `INQUIRY_DELIVERY=webhook` and redeploy). T
 
 `Next.js API → Google Sheets CRM → Telegram`. `src/next/inquiry/telegram.js`, the Bot API called directly (no n8n, no
 other platform). Two **private channels**: *HMV Agricultural Leads* (Trade Desk and Quick RFQ inquiries) and *HMV
-Logistics Leads* (Vietnam–Cambodia route assessments), each with the bot as an administrator.
+Logistics Leads* (shipments, sourcing requests, partnerships), each with the bot as an administrator.
 
 | Variable (server-side) | Value |
 | --- | --- |
 | `TELEGRAM_NOTIFICATIONS_ENABLED` | `true` to send; anything else (or unset) sends nothing |
 | `TELEGRAM_BOT_TOKEN` | The BotFather token (`123456789:AA...`) |
 | `TELEGRAM_LEADS_CHAT_ID` | Numeric id of the agricultural channel (`-100...`) |
-| `TELEGRAM_CONSOL_CHAT_ID` | Numeric id of the logistics channel (without it route assessments are stored but not announced) |
+| `TELEGRAM_CONSOL_CHAT_ID` | Numeric id of the logistics channel (without it logistics leads are stored but not announced) |
 
-A message, plain text (no parse mode, so nothing in it is read as markup), built from the **stored** record:
+A message, plain text (no parse mode, so nothing in it is read as markup), built from the **stored** record. An example
+(made-up data):
 
 ```
-New agricultural lead HMV-2026-7KQ4XM
-Product: Dried cassava chips
+NEW HMV INQUIRY
+
+Lead Group: LOGISTICS
+Brand: HMV Sourcing
+Service Category: Supplier Discovery
+Inquiry Type: Sourcing Request
+
 Company: Example Co
+Contact Name: Linh
+Business Email: buyer@example.com
+Phone: 0912345678
+Messaging Preference: WeChat
+Messaging Contact: linh_88
+Inquiry Processing Consent: Yes
+Messaging Contact Consent: Yes
+
+Product: Not in catalogue: Recycled PET flakes, clear
+Product Group: Industrial raw materials
 Destination: Singapore
 Volume: 500 MT / month
-Locale: vi
-Page: /vi/san-pham/san-lat-kho
-UTM source: li
+Notes: Monthly contract
+
+Source Page: /trade-solutions
 Referrer: https://www.google.com
+UTM Source: linkedin
+
+Reference: HMV-2026-7KQ4XM
+Received At: 2026-12-24T08:00:00.000Z
+Language: en
 CRM: https://docs.google.com/spreadsheets/d/<sheet id>/edit
 ```
 
-A logistics lead says `Service:` for the product and adds `CTA:`. The reference is the stored one. Attribution lines
-appear only when there is a value; a referrer is shown as its origin only. **No email address, phone number, contact
-name, notes or other inquiry detail is sent**: they stay in the CRM, behind the link (the sheet's own sharing decides
-who can open it). Company and destination come from the buyer: line breaks and control characters become spaces and each
-value is cut at 120 characters.
+**Everything Sales needs, by the owner's decision (2026-12-24):** the customer's contact details, consent, requirement and notes
+are in the message. Each value is the sheet's own cell (`cellOf`, `sheets.js`), so the two never differ. A shipment shows
+`Cargo` and `Frequency`; a line without a value is left out. The message holds personal data, therefore:
+
+- **The privacy notice says so** (`src/data/company/privacy.js`): a change to what the message holds changes the notice with it.
+- It goes to one channel, the lead group's. Only a channel id (`-100...`) is accepted, never a person or a group; one id in both
+  variables announces no logistics lead rather than put its customers in the agricultural channel.
+- `node --env-file=<file> scripts/check-inquiry-sheet.mjs --telegram-check` reads, without sending anything, whether each channel
+  is private, has the right title and no discussion group, lets the bot post, and how many members it has. Members see every
+  customer in it, also the past ones: remove a person who leaves Sales from the channel, not only from the sheet.
+- Nothing of a message is logged: a failure logs the reference and the status only.
+
+Values come from the customer: line breaks, control and text-direction characters become spaces, so none can pass for another
+line, and a link in the notes is the customer's, not HMV's. Telegram takes 4,096 characters: a longer message has its notes cut
+first (then the requirements), marked `… (full text in the CRM)`; the contact details are never cut.
+
+Campaign tags are stored as the campaign wrote them, in any script (up to 200 characters; a longer one ends in `…`). Only a
+tag holding an email address is refused. The CMS contract takes ASCII tags only: `cmsPayload` leaves any other out and logs it.
 
 **When it is sent.** Once, after the row is confirmed by the read-back, and only for a newly written row. Never for a
 retry of a stored key, a conflict, or a delivery that failed. It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
@@ -213,15 +313,31 @@ stored, the buyer sees success, nothing is written again; it is logged as
 
 - *Missed*: Telegram down or slow, a wrong chat id, the bot removed from a channel, or the function ending after the
   row was stored. The lead is in the CRM and was not announced; nothing replays it. Watch the logs for `not sent`
-  (a Vercel log alert), and compare the sheet with the channel for leads without a message (the sheet is the system of record: every
-  stored lead is in it, announced or not).
+  (a Vercel log alert), and compare the sheet with the channel (below).
 - *Duplicate*: both rows of a simultaneous double submit (above) are new writes, so each announces its row (same reference).
   A message Telegram accepted but whose answer was lost is logged as not sent and **not** repeated.
 - A lead that went to the n8n webhook (`sheets+webhook`, Sheets certainly failed) is **not** announced here.
 
+**Reconciliation: the sheet decides.** With a log line: take its `<reference>`, find it in the `Reference` column of the two
+sheets and work the lead from its row. Without access to the logs, once each working day: in each sheet filter `Received At` to
+the days since the last check and look each `Reference` up in the lead group's channel (Telegram's search finds it). A row
+without a message was not announced: assign it from the sheet. Nothing is sent again and no row is changed or added.
+
+**In Vercel Logs** (someone with access to the project): the project → *Logs* → *Environment* `production`, *Timeline* the period,
+then search the message text for `Telegram notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
+`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `TimeoutError` no answer in 3 s (the
+message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
+these logs for 1 hour on Hobby and 1 day on Pro (October 2026), so the comparison with the sheet above is the check that always works.
+A lead that was **not** stored has no Reference: search for `not delivered`, which names the Idempotency Key and the cause.
+
+These are the application's own lines, and they hold no customer data (tested). Vercel's platform records more by itself about every
+request: the IP address and the location derived from it, the path with its query string (campaign tags), the browser and the
+referring page. Never say that Vercel holds nothing about visitors.
+
 Missing, disabled or malformed configuration sends nothing and never breaks delivery: `TELEGRAM_NOTIFICATIONS_ENABLED=true`
 with a missing or malformed token or leads chat id logs one warning at start (no values) and sends nothing; a missing
-Consol chat id means only route assessments are not announced.
+Consol chat id means only logistics leads are not announced, each one logged as `not sent`. With notifications switched off nothing
+is logged.
 
 ### Notification channel: Telegram only
 
@@ -243,7 +359,7 @@ Server-side variables only, never `NEXT_PUBLIC_*`, never in the repository:
 | `GOOGLE_SHEETS_CLIENT_EMAIL` | The service account's `client_email` |
 | `GOOGLE_SHEETS_PRIVATE_KEY` | Its `private_key` (PEM; Vercel keeps it with a literal `\n` for line breaks, which is accepted) |
 | `GOOGLE_SHEETS_LEADS_ID` / `_TAB` | Id (from the sheet's URL) and tab name of `HMV Inbound Leads` |
-| `GOOGLE_SHEETS_CONSOL_ID` / `_TAB` | The same for `HMV - Consol VN Cambodia Leads` (without it route assessments are refused) |
+| `GOOGLE_SHEETS_CONSOL_ID` / `_TAB` | The same for `HMV - Consol VN Cambodia Leads` (without it every logistics lead is refused, sourcing requests included) |
 | `TELEGRAM_*` | See *Telegram notifications*; the bot token is as confidential as the Google key |
 
 The service account is dedicated to this site, has **no Google Cloud roles at all** (it needs none to use the Sheets API
@@ -315,7 +431,7 @@ and deleting the old one.
     matches; phone with its leading zero is text; `=1+1` stays text; retry returns the stored reference and adds no row;
     the same key with another payload is a conflict; two simultaneous deliveries both succeed with every row intact;
     the other sheet received nothing). Then `... --duplicates` (read only) and `... --telegram-test`: one TEST message
-    must arrive in **each** channel, the right one. Delete the TEST rows.
+    must arrive in **each** channel, the right one; before it, `... --telegram-check` must say PASS for both. Delete the TEST rows.
 
 **D. Vercel and cutover**
 
@@ -338,10 +454,10 @@ and deleting the old one.
 Rollback: set `INQUIRY_DELIVERY=webhook` and redeploy, only while the n8n webhook is operational. Turn the messages off
 with `TELEGRAM_NOTIFICATIONS_ENABLED=false` and a redeploy; leads are unaffected.
 
-## Production: the n8n webhook
+## Earlier: the n8n webhook
 
-Production was documented as `INQUIRY_DELIVERY=webhook` (to be confirmed in Vercel before any change: the repository defaults
-are not the deployed variables); the webhook is the n8n production webhook. Per request (8 s timeout): a
+Production uses `INQUIRY_DELIVERY=sheets`. With `INQUIRY_DELIVERY=webhook`, the earlier path, the destination is the n8n
+webhook. Per request (8 s timeout): a
 `POST` of the record as JSON, with
 
 | Header | Value |
@@ -508,12 +624,11 @@ route) and nothing in the answer confirms supply, price or availability. Deliver
 
 | Destination | Sourcing request |
 | --- | --- |
-| `sheets` | One row in Inbound Leads: `Product` = `Not in catalogue: <description>` (written RAW: text, never a formula), `Inquiry Kind` = `Non-catalog`, `Sourcing Category` = the group's English name |
+| `sheets` | One row in the logistics (Consol) sheet: `Service` = `Supplier Discovery`, `Cargo` = the buyer's description (written RAW: text, never a formula), `Product` = `Not in catalogue: <description>` if the sheet has that column, `Inquiry Kind` = `Non-catalog`, `Sourcing Category` = the group's English name |
 | `sheets+webhook` | The sheet only: it never falls back to the webhook (n8n routes on the catalogue product) |
 | `webhook`, `cms` | **503 before anything is sent**: no row, no reference, no mislabelled product. The CMS contract names a catalogue product; it takes sourcing requests once it has `kind`, a nullable `productId`, the description and the group |
 
-Telegram announces a sourcing request with its **group only**: the description is the buyer's free text and, like the
-notes, stays in the sheet. Analytics carry `product: "non-catalog"` and the group's id, never the description.
+Telegram announces a sourcing request in the logistics channel with its description, group and contact. Analytics carry `product: "non-catalog"` and the group's id, never the description.
 
 **Record Type (`PRODUCTION` / `TEST`), decided by the server only** (src/next/inquiry/record-type.js). A request cannot
 set it (a `recordType` in the body is dropped).
@@ -539,23 +654,31 @@ A TEST record fills `Record Type` = `TEST` (add the header to both sheets), its 
    person's own address), destination `TEST - ignore`, no real names or numbers. Forms: Trade Desk (a catalogue
    product, and "My product is not in this list"), the Quick RFQ, the Contact page's logistics lane, the route assessment.
 4. Check: each row in the right sheet with `Record Type` = `TEST` and the reference the page showed; the Telegram messages
-   start with `TEST — not a lead —` (the sourcing one shows its group, never the description); `--duplicates` lists none.
+   start with `TEST — not a lead —` (the sourcing one in the logistics channel); `--duplicates` lists none.
 5. Open `https://www.hmv-global.com/api/test-session?end` to end the session.
 
 ## Rate limiting
 
 **Edge rate limiting on all four POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
 caller can send valid requests with fresh idempotency keys, and each one is a write at the destination (a sheet row
-today; a CMS write and a notification email with the CMS). Keep a Vercel Firewall (WAF) rate-limit rule per client IP
-(for example a few requests per minute, then deny or challenge) covering `POST /api/inquiry`,
-`POST /api/route-assessment`, `POST /api/logistics-inquiry` **and** `POST /api/commerce-cargo`, and `GET /api/test-session` (a password check), and
-verify it on a preview. The firewall rule is the owner's
-Vercel setting: the code does not create or change it. The site has no in-memory limiter by design: serverless
+and a Telegram message today). The rule is the owner's Vercel setting: the code does not create or change it. One rule is enough (the
+Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* → *New Rule*
+
+| Setting | Value |
+| --- | --- |
+| Name | `Inquiry endpoints` |
+| If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/test-session` |
+| Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
+
+*Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
+the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
+the answers stay and **Try again** sends the same key (`tests/next/quick-rfq.spec.js`). The request never reached the server, so
+nothing was stored. Vercel counts per region, so the rule slows abuse and does not end it. The site has no in-memory limiter by design: serverless
 instances do not share memory, so one would not limit anything.
 
 ## Before switching delivery to the CMS
 
-Production delivery stays on the webhook until every item below is in place:
+Production delivery stays on `sheets`, the official flow; the CMS is not deployed. A switch would need every item below:
 
 1. CMS deployed with HTTPS and `TRADE_INQUIRY_INGEST_ENABLED=true`.
 2. Vercel (Production): `INQUIRY_DELIVERY=cms`, `CMS_INQUIRY_URL`, `CMS_INQUIRY_SECRET` (server-only).
@@ -564,7 +687,7 @@ Production delivery stays on the webhook until every item below is in place:
 5. Route assessments: the CMS contract supports logistics-service inquiries, **and** `createRouteAssessmentService`
    (`src/next/inquiry/route-assessment.js`), which deliberately refuses the CMS adapter today, is changed to send them
    to it; a valid assessment is verified to reach the CMS and return 201. Until both are in place the CMS adapter
-   refuses route assessments (503) and they must stay on the webhook path, so switching to `cms` would stop
+   refuses route assessments (503) and they must stay on `sheets`, so switching to `cms` would stop
    Vietnam–Cambodia leads.
 
 ## General logistics inquiries (Contact page)
@@ -605,9 +728,10 @@ Delivery goes through the adapter `INQUIRY_DELIVERY` configures, with no new var
 
 | `INQUIRY_DELIVERY` | Route assessment |
 | --- | --- |
-| `webhook` (Production) | Delivered to the n8n production webhook like a Trade Desk record (signature, `idempotency-key` header); n8n routes it to the Consol pipeline by `service.id` ([Production: the n8n webhook](#production-the-n8n-webhook)) |
+| `sheets` (official) | One row of the logistics sheet, then its Telegram channel |
+| `webhook` (earlier) | Delivered to the n8n production webhook like a Trade Desk record (signature, `idempotency-key` header); n8n routes it to the Consol pipeline by `service.id` ([Earlier: the n8n webhook](#earlier-the-n8n-webhook)) |
 | `log` | Kept in memory outside production, as for the Trade Desk |
-| `cms` (optional, future) | **Not accepted (503)**: the CMS ingestion contract takes commodity inquiries only; the form offers the email draft. Route assessments stay on the webhook path until the CMS contract supports logistics-service inquiries. |
+| `cms` (optional, future) | **Not accepted (503)**: the CMS ingestion contract takes commodity inquiries only; the form offers the email draft. Route assessments stay on `sheets` until the CMS contract supports logistics-service inquiries. |
 | unset | 503, as for the Trade Desk |
 
 The record keeps the keys of a Trade Desk record (one webhook format for both); `service` identifies it, and
@@ -638,7 +762,12 @@ The record keeps the keys of a Trade Desk record (one webhook format for both); 
     "utm": { "source": "", "medium": "", "campaign": "" },
     "cta": "en_route_assessment"
   },
-  "consent": { "contactAcceptedAt": "2026-11-21T08:00:00.000Z" }
+  "consent": {
+    "inquiryProcessing": "Yes", "messagingContact": "Not provided", "processingReceivedAt": "2026-11-21T08:00:00.000Z",
+    "checkboxTickedAt": "Not recorded", "version": "2026-12-25", "privacyVersion": "2026-12-25",
+    "privacySha256": "fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041",
+    "processingText": "HMV may process this request and reply to me."
+  }
 }
 ```
 

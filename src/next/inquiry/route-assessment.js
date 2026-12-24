@@ -1,4 +1,5 @@
 import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, SERVICE, validateCommerceCargo, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation';
+import { consentRecord } from '@/features/inquiries/messaging';
 import { deliveryAdapterFromEnv } from './adapters';
 import { createInquiryService } from './service';
 
@@ -37,8 +38,7 @@ const shipmentRecord = service => (value, { reference, createdAt, recordType = '
     notes: value.notes,
     contact: value.contact,
     source: { ...value.context, cta: value.source },
-    // Submitting requires the contact-consent checkbox: its timestamp is the submission's.
-    consent: { contactAcceptedAt: createdAt },
+    consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale, service: service.id }),
   };
 };
 

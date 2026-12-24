@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
@@ -120,7 +121,7 @@ test('sent: the request carries the service, its source and the page; "sent" and
   assert.equal(ENDPOINT, '/api/route-assessment');
   assert.deepEqual([request.service, request.source, request.locale, request.context.page], ['vietnam-cambodia-consolidation', 'en_route_assessment', 'en', location.pathname]);
   assert.deepEqual(request.contact, { company: 'Factory Co', email: 'ops@factory.example', name: '', phone: '' });
-  assert.deepEqual(request.consent, { contact: true });
+  assert.deepEqual(request.consent, { contact: true, version: CONSENT_VERSION });
   assert.match(request.idempotencyKey, /^[A-Za-z0-9-]{8,64}$/);
   assert.ok($('output').textContent.includes('HMV-2026-7KQ4XM'));
   assert.deepEqual(window.dataLayer, [{ event: 'generate_lead', product: 'vietnam-cambodia-consolidation', locale: 'en', route: 'route_assessment' }]);
@@ -152,7 +153,7 @@ test('failed: the answers kept, a retry with the same key, the email draft; a 40
   assert.deepEqual(assign.mock.calls, [['#email-draft']]);
   assert.deepEqual(createInquiryMailto.mock.calls.at(-1)[0], {
     company: 'Factory Co', name: '', email: 'ops@factory.example', product: 'Vietnam–Cambodia Consolidation', destination: 'Phnom Penh', volume: '2 CBM',
-    requirements: [['Origin', 'Binh Duong'], ['Cargo', 'Cartons of parts'], ['Expected frequency', ''], ['WhatsApp / phone', '+84 90 123 4567']], message: '',
+    requirements: [['Origin', 'Binh Duong'], ['Cargo', 'Cartons of parts'], ['Expected frequency', ''], ['Phone', '+84 90 123 4567'], ['Preferred contact', '']], message: '',
   });
 });
 

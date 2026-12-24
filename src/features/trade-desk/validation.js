@@ -4,6 +4,8 @@
 // error for that field, never a silently shortened value. The contact, visit-context and key rules are shared with the
 // route assessment (features/route-assessment/validation.js).
 import { hasOwn, own } from '@/lib/own';
+import { consentVersionOf } from '@/features/inquiries/consentText';
+import { checkMessaging } from '@/features/inquiries/messaging';
 import { APPLICATIONS, SOURCING_CATEGORIES, TRANSPORT, VOLUME_UNITS, originsFor, productById, requirementsFor, unitAllowed } from './rules';
 import { isQuantityText } from './quantity';
 
@@ -23,7 +25,6 @@ export const LIMITS = {
 const str = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const text = value => (typeof value === 'string' ? value.trim() : '');
 const PHONE = /^[+\d()\s.-]*$/;
-const UTM = /^[\w.+\- ]*$/;
 /** An idempotency key: the Trade Desk's per-inquiry UUID, or another 8–64 character key of letters, digits and dashes. */
 export const KEY = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -178,7 +179,7 @@ function checkRequirements(body, product, { fail, typed }) {
   return requirements;
 }
 
-/** The contact (email lower-cased) and the consent to be contacted. */
+/** The contact (email lower-cased), with the preferred channel when one is named, and the consent to be contacted. */
 export function checkContact(body, { fail, typed }) {
   const contact = {
     company: typed('contact.company', body.contact?.company),
@@ -189,8 +190,10 @@ export function checkContact(body, { fail, typed }) {
   if (contact.company.length < 2) fail('contact.company');
   if (!isEmailShape(contact.email)) fail('contact.email');
   if (!PHONE.test(contact.phone)) fail('contact.phone');
+  const { value: messaging, errors } = checkMessaging(body.contact, body.consent);
+  errors.forEach(fail);
   if (body.consent?.contact !== true) fail('consent.contact');
-  return contact;
+  return { ...contact, ...messaging };
 }
 
 /**
@@ -203,12 +206,22 @@ export function contactErrors(contact, consent) {
   return check.errors;
 }
 
-/** Where the visit came from: same-site paths, the referrer's origin and plain UTM values, nothing more. */
+const UTM_LIMIT = 200;
+/**
+ * A campaign tag as the campaign wrote it, in any script and with any punctuation (`tháng-12`, `春季|展会`, `50%_off`): control
+ * characters become spaces, one longer than the limit is cut and ends in `…`. Only an email address is refused, as it always
+ * was: that is a person (a mailing tool's mistake), not a campaign.
+ */
+function campaignTag(value) {
+  const tag = typeof value === 'string' ? value.replace(/\p{Cc}+/gu, ' ').trim().normalize('NFC') : '';
+  if (tag.split(' ').some(isEmailShape)) return '';
+  const letters = [...tag];
+  return letters.length > UTM_LIMIT ? `${letters.slice(0, UTM_LIMIT).join('')}…` : tag;
+}
+
+/** Where the visit came from: same-site paths, the referrer's origin and the campaign tags, nothing more. */
 export function sourceContext(context) {
-  const utm = Object.fromEntries(['source', 'medium', 'campaign'].map(k => {
-    const value = str(context?.utm?.[k], 100);
-    return [k, UTM.test(value) ? value : ''];
-  }));
+  const utm = Object.fromEntries(['source', 'medium', 'campaign'].map(k => [k, campaignTag(context?.utm?.[k])]));
   return { page: path(context?.page), landingPage: path(context?.landingPage), referrer: origin(context?.referrer), utm };
 }
 
@@ -242,6 +255,7 @@ export function validateInquiry(input) {
       requirements,
       notes,
       contact,
+      consentVersion: consentVersionOf(body),
       context: sourceContext(body.context),
     },
   };

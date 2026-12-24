@@ -21,13 +21,13 @@ async function toContact(page, path = `${PAGE}?utm_source=newsletter&utm_medium=
   await f.getByLabel('Destination', { exact: true }).fill('Busan, South Korea');
   await f.getByLabel('Estimated volume', { exact: true }).fill('500');
   await f.getByRole('button', { name: 'Continue' }).click();
-  await expect(f.getByRole('heading', { name: 'Where should HMV contact you?' })).toBeFocused();
+  await expect(f.getByRole('heading', { name: 'Your contact details' })).toBeFocused();
 }
 async function fillContact(page) {
   const f = form(page);
   await f.getByLabel('Company', { exact: true }).fill('Example Foods B.V.');
   await f.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
-  await f.getByLabel('HMV may contact me about this inquiry.').check();
+  await f.getByLabel('HMV may process this inquiry and reply to me.').check();
 }
 
 test('step 1: the fast lane asks product, destination and volume only; the anchor and the heading are in place', async ({ page }) => {
@@ -102,13 +102,17 @@ test('accepted: one inquiry through /api/inquiry with the visit, the reference o
   await expect(form(page).getByLabel('Product', { exact: true })).toHaveValue('');
 });
 
-test('failed delivery: nothing is claimed, the details stay, the retry reuses the key and no email draft is offered without a commercial mailbox', async ({ page }) => {
+for (const [what, answer] of [
+  ['failed delivery', { status: 502, contentType: 'application/json', body: '{"error":"failed"}' }],
+  // The Vercel Firewall's answer (docs/inbound/TRADE_DESK_DELIVERY.md, "Rate limiting"): not from the site, not JSON.
+  ['rate limited', { status: 429, contentType: 'text/plain', body: 'Too Many Requests' }],
+]) test(`${what}: nothing is claimed, the details stay, the retry reuses the key and no email draft is offered without a commercial mailbox`, async ({ page }) => {
   const keys = [];
   let accept = false;
   await page.route('**/api/inquiry', async route => {
     keys.push(route.request().postDataJSON().idempotencyKey);
     if (accept) await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ reference: 'HMV-2026-RETRY1' }) });
-    else await route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"failed"}' });
+    else await route.fulfill(answer);
   });
   await toContact(page);
   await fillContact(page);
@@ -138,10 +142,10 @@ test('Vietnamese: the same two steps and the reference in Vietnamese', async ({ 
   await f.getByLabel('Điểm đến', { exact: true }).fill('Rotterdam, Hà Lan');
   await f.getByLabel('Sản lượng dự kiến', { exact: true }).fill('4');
   await f.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(f.getByRole('heading', { name: 'HMV có thể liên hệ với bạn qua đâu?' })).toBeFocused();
+  await expect(f.getByRole('heading', { name: 'Thông tin liên hệ của bạn' })).toBeFocused();
   await f.getByLabel('Công ty', { exact: true }).fill('Công ty Ví Dụ');
   await f.getByLabel('Email công việc', { exact: true }).fill('buyer@example.com');
-  await f.getByLabel('Tôi đồng ý để HMV liên hệ về yêu cầu này.').check();
+  await f.getByLabel('Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.').check();
   await f.getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(rfq(page)).toContainText('HMV đã nhận yêu cầu');
   await expect(rfq(page)).toContainText('Mã tham chiếu: HMV-2026-VI0001');
@@ -180,7 +184,7 @@ test('keyboard: the whole fast lane is reachable and submittable with the keyboa
   await page.keyboard.press('Tab');
   await page.keyboard.type('2,000');
   await page.keyboard.press('Enter');
-  await expect(form(page).getByRole('heading', { name: 'Where should HMV contact you?' })).toBeFocused();
+  await expect(form(page).getByRole('heading', { name: 'Your contact details' })).toBeFocused();
   // The heading has focus: Edit comes first, then the company and the email.
   await page.keyboard.press('Tab');
   await expect(form(page).getByRole('button', { name: 'Edit' })).toBeFocused();
@@ -188,7 +192,7 @@ test('keyboard: the whole fast lane is reachable and submittable with the keyboa
   await page.keyboard.type('Example Foods B.V.');
   await page.keyboard.press('Tab');
   await page.keyboard.type('buyer@example.com');
-  await form(page).getByLabel('HMV may contact me about this inquiry.').focus();
+  await form(page).getByLabel('HMV may process this inquiry and reply to me.').focus();
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
   await expect(rfq(page)).toContainText('HMV-2026-KEY001');

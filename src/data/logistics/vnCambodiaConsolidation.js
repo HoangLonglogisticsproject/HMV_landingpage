@@ -235,7 +235,7 @@ const content = {
       company: t('Company', 'Công ty'),
       name: t('Contact name', 'Người liên hệ'),
       email: t('Business email', 'Email doanh nghiệp'),
-      phone: t('WhatsApp / phone', 'WhatsApp / điện thoại'),
+      phone: t('Phone', 'Điện thoại'),
     },
     hints: {
       origin: t('e.g. Binh Duong, Vietnam', 'VD: Bình Dương, Việt Nam'),
@@ -245,7 +245,7 @@ const content = {
       frequency: t('e.g. weekly, twice a month', 'VD: hằng tuần, 2 lần/tháng'),
     },
     optional: t('optional', 'không bắt buộc'),
-    consent: t('HMV may contact me about this request.', 'Tôi đồng ý để HMV liên hệ về yêu cầu này.'),
+    consent: t('HMV may process this request and reply to me.', 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.'),
     privacy: t('Privacy notice', 'Thông báo quyền riêng tư'),
     submit: t('Request route assessment', 'Gửi yêu cầu đánh giá tuyến'),
     sending: t('Sending…', 'Đang gửi…'),
@@ -260,7 +260,7 @@ const content = {
       'contact.email': t('Enter a valid business email.', 'Nhập email doanh nghiệp hợp lệ.'),
       'contact.name': t('Shorten this answer.', 'Rút gọn câu trả lời này.'),
       'contact.phone': t('Use digits, spaces and + ( ) - only.', 'Chỉ dùng chữ số, khoảng trắng và + ( ) -.'),
-      'consent.contact': t('Confirm that HMV may contact you.', 'Xác nhận HMV có thể liên hệ với bạn.'),
+      'consent.contact': t('Confirm that HMV may process your inquiry and reply.', 'Xác nhận HMV có thể xử lý và phản hồi yêu cầu của bạn.'),
     },
     sent: {
       title: t('Request sent to HMV', 'Đã gửi yêu cầu đến HMV'),

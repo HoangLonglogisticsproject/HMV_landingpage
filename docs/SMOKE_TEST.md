@@ -43,12 +43,14 @@ On a Preview every record is `TEST` by itself. On production start a test sessio
 |---|---|---|---|
 | 1 | Quick RFQ | `/ecosystem/agri-trade#initiate-trade` | Inbound Leads |
 | 2 | Trade Desk, a catalogue product | Any page, its button | Inbound Leads, `Inquiry Kind` = `Catalog` |
-| 3 | Trade Desk, a product outside the catalogue | `/trade-solutions` | Inbound Leads, `Inquiry Kind` = `Non-catalog` |
+| 3 | Trade Desk, a product outside the catalogue | `/trade-solutions` | Logistics, `Service` = `Supplier Discovery` |
 | 4 | Shipments & customs | `/contact?service=logistics` | Logistics, `Service` = `General Logistics Inquiry` |
 | 5 | Route assessment | `/logistics/vietnam-cambodia-consolidation#route-assessment` | Logistics, `Service` = `Vietnam–Cambodia Consolidation` |
 | 6 | Partnership assessment | `/ecosystem/commerce-network#request` | Logistics, `Service` = `Commerce Cargo Assessment` |
 
 For each:
+- [ ] With a messaging app chosen, the row holds `Messaging Preference`, `Messaging Contact` and `Messaging Contact Consent` = `Yes` (`Not provided` without an app) (when the sheet has these columns); the Telegram message holds the same preference and contact.
+- [ ] The Telegram message names the right `Brand`, `Service Category` and `Inquiry Type`; so do the row's `Lead Group`, `Brand`, `Service Category` and `Inquiry Type`, when the sheet has these columns.
 - [ ] The page shows a reference, and the sheet has **one** row with that reference and `Record Type` = `TEST`, also after a double click on the button.
 - [ ] One Telegram message in the right channel, starting with `TEST — not a lead —`.
 - [ ] In the browser's console, `window.dataLayer` holds no `generate_lead` (or is `undefined`).

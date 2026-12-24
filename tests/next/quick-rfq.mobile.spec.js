@@ -15,8 +15,8 @@ const MIN_TOUCH = 44;
 async function assertTouchTargets(page) {
   const small = await form(page).evaluate((el, min) => [...el.querySelectorAll('input:not(.desk-hp):not([type="hidden"]), select, textarea, button')]
     .filter(c => c.getClientRects().length)
-    // A checkbox is hit through its label row.
-    .map(c => (c.matches('[type="checkbox"], [role="checkbox"]') ? c.closest('label') : c))
+    // A checkbox or a radio is hit through its label.
+    .map(c => (c.matches('[type="checkbox"], [role="checkbox"], [type="radio"], [role="radio"]') ? c.closest('label') : c))
     .map(c => ({ name: c.getAttribute('aria-label') || c.textContent?.trim().slice(0, 30) || c.id, height: Math.round(c.getBoundingClientRect().height) }))
     .filter(c => c.height < min), MIN_TOUCH);
   expect(small).toEqual([]);
@@ -47,12 +47,21 @@ test('mobile: step 2 fits the screen with its button; the optional details are f
   await f.getByLabel('Destination', { exact: true }).fill('Busan, South Korea');
   await f.getByLabel('Estimated volume', { exact: true }).fill('500');
   await f.getByRole('button', { name: 'Continue' }).click();
-  await expect(f.getByRole('heading', { name: 'Where should HMV contact you?' })).toBeFocused();
+  await expect(f.getByRole('heading', { name: 'Your contact details' })).toBeFocused();
   await expect(f.getByLabel('Name optional', { exact: true })).toBeHidden();
   await expect(f.locator('textarea')).toBeHidden();
   const viewport = /** @type {{ width: number, height: number }} */ (page.viewportSize());
   const box = /** @type {{ height: number }} */ (await f.boundingBox());
   expect(box.height).toBeLessThan(viewport.height);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await assertTouchTargets(page);
+
+  // The preferred channel is one line until it is tapped; then its cards, with the focus on the first.
+  await expect(f.getByRole('radio', { name: 'WhatsApp' })).toBeHidden();
+  await f.getByRole('button', { name: 'How would you prefer us to contact you?' }).click();
+  await expect(f.getByRole('radio', { name: 'WhatsApp' })).toBeFocused();
+  await f.getByRole('radio', { name: 'WeChat' }).click();
+  await expect(f.getByLabel('WeChat ID')).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   await assertTouchTargets(page);
 
@@ -77,7 +86,7 @@ test('mobile: the success state and the failure state stay inside the screen', a
   await f.getByRole('button', { name: 'Continue' }).click();
   await f.getByLabel('Company', { exact: true }).fill('Example Foods B.V.');
   await f.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
-  await f.getByLabel('HMV may contact me about this inquiry.').check();
+  await f.getByLabel('HMV may process this inquiry and reply to me.').check();
   await f.getByRole('button', { name: 'Send Request' }).click();
   await expect(f.getByRole('alert')).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);

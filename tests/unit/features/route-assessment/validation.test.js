@@ -20,6 +20,7 @@ test('a complete request: trimmed, the email lower-cased, the visit context redu
     frequency: '',
     notes: '',
     contact: { company: 'Factory Co', email: 'buyer@example.com', name: '', phone: '+84 28 1234 5678' },
+    consentVersion: '',
     context: { page: '/vi/logistics/vietnam-cambodia-consolidation', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'google', medium: '', campaign: '' } },
   });
 });
@@ -85,6 +86,7 @@ test('cargo program: amounts as numbers (a decimal comma read), choices by id, t
     origin: 'vietnam',
     destination: 'north-america',
     contact: { company: 'Fulfillment Co', email: 'ops@fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' },
+    consentVersion: '',
     context: { page: '/vi/logistics/commerce-cargo', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'google', medium: '', campaign: '' } },
   });
   // JSON numbers too; CBM may be left out.

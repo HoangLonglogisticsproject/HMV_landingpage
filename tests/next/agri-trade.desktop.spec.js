@@ -122,7 +122,7 @@ test('the second step and the received state stay in the same card, compact, ins
   await f.getByLabel('Estimated volume', { exact: true }).fill('500');
   const hero = await box(page, HERO);
   await f.getByRole('button', { name: 'Continue' }).click();
-  await expect(f.getByRole('heading', { name: 'Where should HMV contact you?' })).toBeFocused();
+  await expect(f.getByRole('heading', { name: 'Your contact details' })).toBeFocused();
   // Company and work email side by side; the same hero above it.
   const pair = await page.evaluate(() => ['contact.company', 'contact.email'].map(id => Math.round(document.querySelector(`#initiate-trade [id$="${id}"]`).getBoundingClientRect().top)));
   expect(Math.abs(pair[0] - pair[1])).toBeLessThanOrEqual(2);
@@ -130,7 +130,7 @@ test('the second step and the received state stay in the same card, compact, ins
   expect(await noOverflow(page)).toBe(true);
   await f.getByLabel('Company', { exact: true }).fill('Example Foods B.V.');
   await f.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
-  await f.getByLabel('HMV may contact me about this inquiry.').check();
+  await f.getByLabel('HMV may process this inquiry and reply to me.').check();
   await f.getByRole('button', { name: 'Send Request' }).click();
   const done = page.locator('#initiate-trade').getByRole('region', { name: 'Request received' });
   await expect(done).toContainText('HMV-2026-STRIP1');

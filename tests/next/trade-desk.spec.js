@@ -27,7 +27,7 @@ async function fillContact(page) {
   const d = desk(page);
   await d.getByLabel('Company').fill('Example Foods B.V.');
   await d.getByLabel('Business email').fill('buyer@example.com');
-  await d.getByLabel('HMV may contact me about this inquiry.').check();
+  await d.getByLabel('HMV may process this inquiry and reply to me.').check();
 }
 
 test('home: the launcher opens the desk at the product question; Escape closes it; focus stays inside', async ({ page }) => {

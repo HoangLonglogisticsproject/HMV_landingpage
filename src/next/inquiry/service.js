@@ -1,4 +1,5 @@
 import { APPLICATIONS, ORIGINS, SOURCING_CATEGORIES, TRANSPORT, VOLUME_UNITS, productById, requirementsFor } from '@/features/trade-desk/rules';
+import { consentRecord } from '@/features/inquiries/messaging';
 import { validateInquiry } from '@/features/trade-desk/validation';
 import { inquiryFingerprint } from '@/features/trade-desk/fingerprint';
 import { createReference } from './reference';
@@ -35,7 +36,7 @@ export function toRecord(value, { reference, createdAt, recordType = 'PRODUCTION
       notes: value.notes,
       contact: value.contact,
       source: value.context,
-      consent: { contactAcceptedAt: createdAt },
+      consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale }),
     };
   }
   const requirements = requirementsFor(value).filter(r => value.requirements[r.key]).map(r => ({
@@ -57,8 +58,7 @@ export function toRecord(value, { reference, createdAt, recordType = 'PRODUCTION
     notes: value.notes,
     contact: value.contact,
     source: value.context,
-    // Submitting requires the contact-consent checkbox: its timestamp is the submission's.
-    consent: { contactAcceptedAt: createdAt },
+    consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale }),
   };
 }
 

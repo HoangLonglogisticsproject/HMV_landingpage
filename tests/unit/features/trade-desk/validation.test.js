@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { validateInquiry } from '@/features/trade-desk/validation.js';
+import { sourceContext, validateInquiry } from '@/features/trade-desk/validation.js';
 
 const valid = overrides => ({
   idempotencyKey: '0f3b6d2e-1c4a-4e8b-9a77-2f1d3c4b5a69',
@@ -156,4 +156,13 @@ test('contactErrors: the contact fields and consent that the send would refuse, 
   const ok = { company: 'Feed Co', email: 'buyer@example.com', name: '', phone: '' };
   assert.deepEqual(contactErrors(ok, true), []);
   assert.deepEqual(contactErrors({ ...ok, company: 'E', email: 'buyer..name@example.com', phone: 'call me' }, false), ['contact.company', 'contact.email', 'contact.phone', 'consent.contact']);
+});
+
+test('campaign tags: any script and punctuation is kept as written; only control characters, an email address and excess length change', () => {
+  const kept = value => sourceContext({ utm: { campaign: value } }).utm.campaign;
+  for (const tag of ['tháng-12_trái-cây', '春季|展会', '바나나 2026', 'Q4: 50%_off (EU/US) & more!', 'año+nuevo', '{{campaign.name}}', '@hmvglobal', '🍌-sale', 'x'.repeat(200)]) assert.equal(kept(tag), tag);
+  assert.equal(kept('tha\u0301ng'), 'tháng');
+  assert.equal(kept(' a\nb\u0007 '), 'a b');
+  assert.equal(kept('ă'.repeat(201)), `${'ă'.repeat(200)}…`);
+  for (const none of ['buyer@example.com', 'to buyer@example.com', null, 5, ['x'], {}]) assert.equal(kept(none), '');
 });

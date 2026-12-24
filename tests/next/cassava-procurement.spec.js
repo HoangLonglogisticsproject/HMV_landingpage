@@ -39,7 +39,7 @@ const PAGES = {
     ],
     hero: 'Build Your Cassava Supply Plan with HMV',
     closing: 'Send your requirement to HMV',
-    desk: { destination: 'Delivery destination', volume: 'Expected volume', request: 'Request Quotation', company: 'Company', email: 'Business email', consent: 'HMV may contact me about this inquiry.', send: 'Send Request' },
+    desk: { destination: 'Delivery destination', volume: 'Expected volume', request: 'Request Quotation', company: 'Company', email: 'Business email', consent: 'HMV may process this inquiry and reply to me.', send: 'Send Request' },
   },
   vi: {
     path: '/vi/san-pham/san-lat-kho',
@@ -68,7 +68,7 @@ const PAGES = {
     ],
     hero: 'Xây dựng phương án cung ứng sắn lát cùng HMV',
     closing: 'Gửi yêu cầu thu mua cho HMV',
-    desk: { destination: 'Nơi giao hàng', volume: 'Sản lượng dự kiến', request: 'Yêu cầu báo giá', company: 'Công ty', email: 'Email doanh nghiệp', consent: 'Tôi đồng ý để HMV liên hệ về yêu cầu này.', send: 'Gửi yêu cầu' },
+    desk: { destination: 'Nơi giao hàng', volume: 'Sản lượng dự kiến', request: 'Yêu cầu báo giá', company: 'Công ty', email: 'Email doanh nghiệp', consent: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.', send: 'Gửi yêu cầu' },
   },
 };
 const SECTIONS = ['overview', 'applications', 'why-hmv', 'supply-evidence', 'quality', 'capability', 'market', 'workflow', 'faq', 'rfq'];

@@ -1,0 +1,39 @@
+// What a buyer agreed to, word for word: every wording of the two consent checkboxes the site has shown, by version, with the version
+// of the privacy notice linked beside them (data/company/privacy.js PRIVACY_UPDATED) and the SHA-256 of its whole text, both languages
+// (`JSON.stringify(privacyCopy)`): /privacy only ever shows the latest notice, so the hash is what identifies the text an inquiry was
+// sent under (how to get that text back: docs/inbound/TRADE_DESK_DELIVERY.md, "Evidence of consent"). A form sends the version its own page was
+// built with, so a page opened before a release still names the text it showed; the server writes that text into the record.
+//
+// Append only. A new wording, or a new privacy notice, is a new version (its day) and a new CONSENT_VERSION: an earlier entry is the
+// evidence of the inquiries that name it and never changes. tests/unit/features/inquiries/consentText.test.js compares the current
+// version with the forms and with the notice. No import: sheets-verify.js runs this in plain Node.
+
+export const CONSENT_VERSION = '2026-12-25';
+
+const VERSIONS = new Map([
+  ['2026-12-25', {
+    privacy: '2026-12-25',
+    privacySha256: 'fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041',
+    // The consolidation page and HMV Commerce Network say "request", every other form "inquiry".
+    inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
+    request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
+    messaging: { en: app => `HMV may contact me on ${app} about this inquiry.`, vi: app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.` },
+  }],
+]);
+const REQUEST_FORMS = new Set(['vietnam-cambodia-consolidation', 'commerce-cargo-assessment']);
+
+/** The version a request names, or '' when it names none the site has had: never an error, a lead is not lost for it. */
+export const consentVersionOf = body => (VERSIONS.has(body?.consent?.version) ? body.consent.version : '');
+
+/** The wording of `version` in the form's language: `{ privacyVersion, privacySha256, processingText, messagingText? }` (`app`: the chosen app's name). */
+export function consentWording(version, { locale, service, app }) {
+  const shown = VERSIONS.get(version);
+  if (!shown) return {};
+  const lang = locale === 'vi' ? 'vi' : 'en';
+  return {
+    privacyVersion: shown.privacy,
+    privacySha256: shown.privacySha256,
+    processingText: shown[REQUEST_FORMS.has(service) ? 'request' : 'inquiry'][lang],
+    ...(app && { messagingText: shown.messaging[lang](app) }),
+  };
+}

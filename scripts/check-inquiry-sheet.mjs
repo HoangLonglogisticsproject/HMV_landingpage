@@ -17,18 +17,27 @@
 //                 deleted: see the reconciliation procedure in docs/inbound/TRADE_DESK_DELIVERY.md.
 //   --telegram-chats  Lists the channels the bot has seen (id and title) so the chat ids can be read: needs TELEGRAM_BOT_TOKEN
 //                 only. Add the bot as an administrator to each private channel and post one message in it first.
+//   --telegram-check  Reads (sends nothing) whether each configured channel is private, is the right one by its title and lets
+//                 the bot post, and how many members it has: leads hold customers' contact details. Exit 1 on any problem.
 //   --telegram-test   Sends one TEST message (no lead data) to TELEGRAM_LEADS_CHAT_ID and TELEGRAM_CONSOL_CHAT_ID.
 import { findDuplicates, inspectHeader, privateKeyFrom, sheetTarget } from '../src/next/inquiry/sheets.js';
 import { verifySheets } from '../src/next/inquiry/sheets-verify.js';
-import { seenChannels, sendTestMessage } from '../src/next/inquiry/telegram.js';
+import { inspectChannel, seenChannels, sendTestMessage } from '../src/next/inquiry/telegram.js';
 
 const env = process.env;
-if (process.argv.includes('--telegram-chats') || process.argv.includes('--telegram-test')) {
+if (['--telegram-chats', '--telegram-check', '--telegram-test'].some(flag => process.argv.includes(flag))) {
   try {
     if (!env.TELEGRAM_BOT_TOKEN) throw new Error('Set TELEGRAM_BOT_TOKEN');
     if (process.argv.includes('--telegram-chats')) {
       const channels = await seenChannels(env.TELEGRAM_BOT_TOKEN);
       console.log(channels.length ? channels.map(c => `${c.id}  ${c.title}`).join(String.fromCharCode(10)) : 'No channel seen yet: add the bot as an administrator to the channel and post a message in it, then run this again.');
+    } else if (process.argv.includes('--telegram-check')) {
+      for (const [name, chat] of [['leads', env.TELEGRAM_LEADS_CHAT_ID], ['consol', env.TELEGRAM_CONSOL_CHAT_ID]]) {
+        const { title, members, problems } = await inspectChannel(env.TELEGRAM_BOT_TOKEN, name, chat);
+        console.log(problems.length ? `FAIL  ${name} ${title}: ${problems.join('; ')}` : `PASS  ${name} ${title}: private, the bot can post, ${members} members`);
+        if (problems.length) process.exitCode = 1;
+      }
+      if (env.TELEGRAM_LEADS_CHAT_ID === env.TELEGRAM_CONSOL_CHAT_ID) { console.log('FAIL  both variables name the same channel'); process.exitCode = 1; }
     } else {
       for (const [name, chat] of [['leads', env.TELEGRAM_LEADS_CHAT_ID], ['consol', env.TELEGRAM_CONSOL_CHAT_ID]]) {
         if (!chat) { console.log(`FAIL  ${name} no chat id set`); process.exitCode = 1; continue; }
@@ -83,6 +92,7 @@ try {
     for (const [kind, target] of configured) {
       const report = await inspectHeader({ target, kind, ...auth });
       console.log(`${kind}:`, JSON.stringify(report, null, 2));
+      if (report.missing_for_management.length) console.error(`${kind}: add these headers to the right of the others, or their values are in Raw Payload only: ${report.missing_for_management.join(', ')}`);
       failed ||= report.missing_required.length > 0;
     }
     if (!targets.consol) console.error('No Consol sheet configured: route assessments will be refused.');

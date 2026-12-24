@@ -4,6 +4,7 @@
 // context and idempotency key follow the Trade Desk's rules (features/trade-desk/validation.js); the shipment fields are
 // the shipper's own text, trimmed, each with one length limit (the field's maxLength): over it is an error, never a
 // shortened value. Unknown keys are dropped.
+import { consentVersionOf } from '@/features/inquiries/consentText';
 import { KEY, LIMITS as CONTACT_LIMITS, checkContact, errorList, sourceContext } from '@/features/trade-desk/validation';
 
 /** The service a route assessment is for: its id in the request, its name for the commercial team (record, sheet). */
@@ -53,6 +54,7 @@ const shipmentValidator = service => function validate(input) {
       source: typeof body.source === 'string' && SOURCE.test(body.source) ? body.source : '',
       ...shipment,
       contact,
+      consentVersion: consentVersionOf(body),
       context: sourceContext(body.context),
     },
   };
@@ -97,7 +99,7 @@ const CARGO_AMOUNTS = {
 /** The form's fields, in order. */
 export const CARGO_FIELDS = ['skus', 'monthlyKg', 'monthlyCbm', 'frequency', 'origin', 'destination'];
 const CARGO_KEYS = new Set(['service', ...CARGO_FIELDS, 'contact', 'consent', 'context', 'idempotencyKey', 'locale', 'source', 'website']);
-const CONTACT_KEYS = new Set(['company', 'email', 'name', 'phone']);
+const CONTACT_KEYS = new Set(['company', 'email', 'name', 'phone', 'preference', 'messaging']);
 // Digits, with up to two decimals (a point or a Vietnamese comma): a number, never a word.
 const NUMBER = /^\d{1,9}([.,]\d{1,2})?$/;
 
@@ -158,6 +160,7 @@ export function validateCommerceCargo(input) {
       ...amounts,
       ...choices,
       contact,
+      consentVersion: consentVersionOf(body),
       context: sourceContext(body.context),
     },
   };

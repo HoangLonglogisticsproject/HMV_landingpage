@@ -115,6 +115,40 @@ for (const c of LANGS) {
       expect(JSON.stringify(events)).not.toMatch(/Example Co|ops@example|machine parts|Rotterdam/);
     });
 
+    test('preferred channel: optional, by keyboard; an app asks its account and consent; email asks nothing more', async ({ page }) => {
+      const shipment = lane(page, c.logistics);
+      const posted = [];
+      await page.route('**/api/logistics-inquiry', async route => {
+        posted.push(route.request().postDataJSON());
+        await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ reference: 'HMV-2026-7KQ4XM' }) });
+      });
+      await goto(page, `${c.path}?service=logistics`);
+      for (const [label, value] of [[/^(Origin|Điểm xuất phát)/, 'Shenzhen'], [/^(Destination|Điểm đến)/, 'Phnom Penh'], [/^(Cargo description|Mô tả hàng hóa)/, 'Parts'],
+        [/^(Estimated weight|Trọng lượng, thể tích)/, '3 CBM'], [/^(Company|Công ty)/, 'Example Co'], [/^(Business email|Email doanh nghiệp)/, 'ops@example.com']]) {
+        await shipment.getByLabel(/** @type {RegExp} */ (label)).fill(String(value));
+      }
+      const channels = shipment.getByRole('radiogroup');
+      await expect(channels.getByRole('radio')).toHaveCount(7);
+      await expect(channels.getByRole('radio', { checked: true })).toHaveCount(0);
+      await channels.getByRole('radio', { name: 'WhatsApp' }).focus();
+      await page.keyboard.press('ArrowRight', { delay: 60 });
+      await expect(channels.getByRole('radio', { name: 'WeChat' })).toBeChecked();
+      await shipment.getByRole('checkbox').last().check();
+      await shipment.getByRole('button', { name: c.submit }).click();
+      const account = shipment.getByLabel(/WeChat.*(phone number|số điện thoại)/);
+      await expect(account).toBeFocused();
+      await expect(shipment.locator('p[id$="-error"]')).toHaveCount(2);
+      await account.fill('li_ming-88');
+      await shipment.getByRole('checkbox').first().check();
+      await expect(shipment.locator('p[id$="-error"]')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      await shipment.getByRole('button', { name: c.submit }).click();
+      await expect(page.getByText(c.received)).toBeVisible();
+      expect(posted).toHaveLength(1);
+      expect(posted[0]).toMatchObject({ contact: { email: 'ops@example.com', preference: 'wechat', messaging: 'li_ming-88' }, consent: { contact: true, messaging: true } });
+      expect(JSON.stringify(await dataLayer(page))).not.toMatch(/li_ming|wechat/i);
+    });
+
     test('a failed logistics send keeps the answers and shows the retry, never an email draft or a success; the retry succeeds with the same key', async ({ page }) => {
       const shipment = lane(page, c.logistics);
       const posted = [];
@@ -175,7 +209,7 @@ test('the agricultural lane is the Quick RFQ: its own call to action, posted to 
   await f.getByRole('button', { name: 'Continue' }).click();
   await f.getByLabel('Company', { exact: true }).fill('Example Foods B.V.');
   await f.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
-  await f.getByLabel('HMV may contact me about this inquiry.').check();
+  await f.getByLabel('HMV may process this inquiry and reply to me.').check();
   await f.getByRole('button', { name: 'Submit Commercial Inquiry' }).click();
   await expect(page.getByText('Your inquiry has been received.')).toBeVisible();
   expect(posted).toHaveLength(1);
@@ -204,6 +238,18 @@ test('the footer states the corporate facts and maps the operating office; HMV B
 
 // The real endpoint validates before any delivery (a valid request: inquiry-endpoints.local-build.spec.js); it takes the
 // logistics service only, never the consolidation's.
+test('the footer map: Google is told the site only, never the page or its campaign tags; the visit keeps them', async ({ page, baseURL }) => {
+  // The request the browser really makes, answered here.
+  await page.route('https://www.google.com/maps**', route => route.fulfill({ contentType: 'text/html', body: '' }));
+  const asked = page.waitForRequest(/^https:\/\/www\.google\.com\/maps/);
+  await page.goto('/contact?utm_source=test-source&utm_campaign=test-campaign');
+  await page.locator('footer iframe').scrollIntoViewIfNeeded();
+  const request = await asked;
+  expect((await request.allHeaders()).referer).toBe(`${new URL(baseURL).origin}/`);
+  expect(request.url()).not.toMatch(/utm_|test-source|contact/);
+  expect(await page.evaluate(() => sessionStorage.getItem('hmv_utm'))).toContain('test-source');
+});
+
 test('the real general logistics endpoint: 400 for an invalid or mismatched request', async ({ request }) => {
   const valid = {
     idempotencyKey: '3b1f6a9e-7c2d-4e85-9a40-1d2c3b4a5f60', locale: 'en', service: 'general-logistics-inquiry', source: 'contact_logistics',

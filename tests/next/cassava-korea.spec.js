@@ -200,7 +200,7 @@ test('the closing call to action sends a dried cassava chips inquiry with source
   await desk.getByRole('button', { name: 'Request Quotation' }).click();
   await desk.getByLabel('Company').fill('Example Alcohol Co.');
   await desk.getByLabel('Business email').fill('buyer@example.com');
-  await desk.getByLabel('HMV may contact me about this inquiry.').check();
+  await desk.getByLabel('HMV may process this inquiry and reply to me.').check();
   await desk.getByRole('button', { name: 'Send Request' }).click();
   await expect(desk).toContainText('HMV-2026-7KQ4XM');
   expect(posted).toMatchObject({ product: 'dried-cassava-chips', destination: 'Incheon, South Korea' });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
@@ -49,10 +50,9 @@ afterEach(async () => {
 test('one business need per brand as one group of radios, agricultural products by default; only its form is shown', async () => {
   await render();
   const group = container.querySelector('[role="radiogroup"]');
-  const radios = [...container.querySelectorAll('[role="radio"]')];
+  const radios = [...group.querySelectorAll('[role="radio"]')];
   assert.deepEqual(radios.map(r => r.value), ['agriculture', 'logistics', 'sourcing', 'fulfillment']);
   assert.deepEqual(radios.map(r => r.ariaChecked), ['true', 'false', 'false', 'false']);
-  assert.ok(radios.every(r => group.contains(r)));
   assert.equal(document.getElementById(group.getAttribute('aria-labelledby')).textContent, 'What do you need?');
   assert.deepEqual(radios.map(r => r.closest('label').textContent), [
     'Agricultural productsHMV AgriTrade', 'Shipments & customsHMV Border Trade', 'A product to sourceHMV Sourcing', 'A fulfillment partnershipHMV Commerce Network',
@@ -138,7 +138,7 @@ test('a general logistics inquiry: posted to its own endpoint with its controlle
   assert.equal(sendInquiry.mock.calls.length, 1);
   const [request, options] = sendInquiry.mock.calls[0];
   assert.equal(options.url, '/api/logistics-inquiry');
-  assert.deepEqual([request.service, request.source, request.destination, request.consent], ['general-logistics-inquiry', 'contact_logistics', 'Rotterdam, Netherlands', { contact: true }]);
+  assert.deepEqual([request.service, request.source, request.destination, request.consent], ['general-logistics-inquiry', 'contact_logistics', 'Rotterdam, Netherlands', { contact: true, version: CONSENT_VERSION }]);
   assert.ok(!events().includes('generate_lead'), 'nothing is counted before the API accepted it');
   assert.ok(!lane('logistics').textContent.includes('has been received'));
   await act(async () => release());

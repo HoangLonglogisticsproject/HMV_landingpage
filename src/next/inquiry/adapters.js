@@ -42,11 +42,20 @@ export const signCmsRequest = (secret, timestamp, idempotencyKey, body) =>
   createHmac('sha256', secret).update(`${timestamp}.${idempotencyKey}.${bodyHash(body)}`).digest('hex');
 
 const given = value => value || undefined;
+/** The campaign tags the CMS contract takes (trade-inquiry.dto.ts): any other makes it refuse the whole inquiry. */
+const CMS_UTM = /^[\w.+\- ]{1,100}$/;
 
-/** The CMS ingestion body (IngestTradeInquiryDto): controlled ids rather than labels; empty fields left out. */
+/**
+ * The CMS ingestion body (IngestTradeInquiryDto): controlled ids rather than labels; empty fields left out. The CMS refuses a
+ * field it does not know, so the preferred contact channel is not sent: its contract must take it before INQUIRY_DELIVERY=cms
+ * is used.
+ */
 export function cmsPayload(inquiry, consentAt) {
   const { context, contact } = inquiry;
-  const utm = Object.fromEntries(Object.entries(context.utm).filter(([, v]) => v));
+  const tags = Object.entries(context.utm).filter(([, v]) => v);
+  const utm = Object.fromEntries(tags.filter(([, v]) => CMS_UTM.test(v)));
+  // Never in silence, and without the value: the lead matters more than its tag.
+  if (Object.keys(utm).length < tags.length) console.warn(`inquiry ${inquiry.idempotencyKey}: a campaign tag the CMS contract does not take was left out`);
   return {
     locale: inquiry.locale,
     productId: inquiry.product,

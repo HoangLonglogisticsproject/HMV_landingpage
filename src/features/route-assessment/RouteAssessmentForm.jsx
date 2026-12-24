@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
+import { MessagingPreference } from '@/features/inquiries/MessagingPreference';
+import { NO_MESSAGING, messagingLine, remainingErrors, withMessaging } from '@/features/inquiries/messaging';
 import { useInquiryMutation } from '@/features/inquiries/useInquiryMutation';
 import { FORMS } from '@/features/route-assessment/forms';
 import { LIMITS, SHIPMENT } from '@/features/route-assessment/validation';
@@ -78,6 +80,7 @@ function ShipmentForm({ lang, copy, source, kind = 'consolidation' }) {
   // The last submission: its content fingerprint and idempotency key.
   const submission = useRef(null);
   const [values, setValues] = useState(() => emptyOf(fields));
+  const [messaging, setMessaging] = useState(NO_MESSAGING);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
   const [errors, setErrors] = useState([]);
@@ -97,7 +100,7 @@ function ShipmentForm({ lang, copy, source, kind = 'consolidation' }) {
   /** The request as it would be sent now: an exact retry keeps the key, any change takes a new one. */
   const prepare = () => {
     const { company, name, email, phone, ...shipment } = values;
-    const draft = { locale: lang, service: service.id, source, ...shipment, contact: { company, email, name, phone }, consent: { contact: consent }, context: visitContext(), website };
+    const draft = { locale: lang, service: service.id, source, ...shipment, ...withMessaging({ company, email, name, phone }, consent, messaging), context: visitContext(), website };
     const { inquiry: request, fingerprint } = withKey(draft, submission.current);
     submission.current = { fingerprint, key: request.idempotencyKey };
     return request;
@@ -149,13 +152,14 @@ function ShipmentForm({ lang, copy, source, kind = 'consolidation' }) {
   const mailto = () => {
     const { company, name, email, phone, origin, destination, cargo, volume, frequency, notes } = values;
     // The helper leaves out empty values.
-    const requirements = [['Origin', origin], ['Cargo', cargo], ['Expected frequency', frequency], ['WhatsApp / phone', phone]];
+    const requirements = [['Origin', origin], ['Cargo', cargo], ['Expected frequency', frequency], ['Phone', phone], ['Preferred contact', messagingLine(messaging)]];
     const draft = createInquiryMailto({ company, name, email, product: service.name, destination, volume, requirements, message: notes });
     if (draft) window.location.assign(draft);
   };
 
   const restart = () => {
     setValues(emptyOf(fields));
+    setMessaging(NO_MESSAGING);
     setConsent(false);
     setFailure(null);
     inquiry.reset();
@@ -211,6 +215,18 @@ function ShipmentForm({ lang, copy, source, kind = 'consolidation' }) {
       <fieldset disabled={sending} className="flex min-w-0 flex-col gap-3">
         <legend className={cn(LEGEND, 'border-t border-border/60 pt-5')}>{copy.groups.contact}</legend>
         <div className="grid gap-4 sm:grid-cols-2">{CONTACT.map(field)}</div>
+        <MessagingPreference
+          lang={lang}
+          id={name => `${uid}-${name}`}
+          held={messaging}
+          phone={values.phone}
+          errors={errors}
+          onChange={next => {
+            setMessaging(next);
+            setErrors(list => remainingErrors(list, next));
+          }}
+          className="pt-1"
+        />
         <ConsentField
           id={`${uid}-consent`}
           data-field="consent.contact"

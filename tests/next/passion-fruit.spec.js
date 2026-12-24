@@ -145,7 +145,7 @@ test('export: the Quick RFQ is the one form, fixed to passion fruit; its inquiry
   await form.getByRole('button', { name: 'Continue' }).click();
   await form.getByLabel('Company', { exact: true }).fill('Example Foods B.V.');
   await form.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
-  await form.getByLabel('HMV may contact me about this inquiry.').check();
+  await form.getByLabel('HMV may process this inquiry and reply to me.').check();
   await form.getByRole('button', { name: 'Send Request' }).click();
   await expect(page.locator('section#rfq')).toContainText('HMV-2026-7KQ4XM');
   expect(posted).toHaveLength(1);
@@ -171,7 +171,7 @@ test('export: a refused inquiry says so and offers the retry (no email draft wit
   await form.getByRole('button', { name: 'Continue' }).click();
   await form.getByLabel('Company', { exact: true }).fill('Example Foods');
   await form.getByLabel('Work email', { exact: true }).fill('buyer@example.com');
-  await form.getByLabel('HMV may contact me about this inquiry.').check();
+  await form.getByLabel('HMV may process this inquiry and reply to me.').check();
   await form.getByRole('button', { name: 'Send Request' }).click();
   await expect(form.getByRole('alert')).toContainText('Your inquiry could not be sent. Your information has been retained. Please try again.');
   await expect(form.getByRole('button', { name: 'Try again' })).toBeVisible();
@@ -257,7 +257,7 @@ test('foodservice: kilograms per week reach the inquiry as they were meant, from
   await desk(page).getByRole('button', { name: 'Yêu cầu báo giá' }).click();
   await desk(page).getByLabel('Công ty').fill('Resort Đà Nẵng');
   await desk(page).getByLabel('Email doanh nghiệp').fill('buyer@example.com');
-  await desk(page).getByLabel('Tôi đồng ý để HMV liên hệ về yêu cầu này.').check();
+  await desk(page).getByLabel('Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.').check();
   await desk(page).getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(desk(page)).toContainText('HMV-2026-7KQ4XM');
   expect(posted).toMatchObject({ locale: 'vi', product: 'passion-fruit', destination: 'Đà Nẵng', volume: { amount: '50', unit: 'kg_week' } });

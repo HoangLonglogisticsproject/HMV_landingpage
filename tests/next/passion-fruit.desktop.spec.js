@@ -84,7 +84,7 @@ test('a segment conversation keeps the page it started on as its source when the
   await desk(page).getByRole('button', { name: 'Request Quotation' }).click();
   await desk(page).getByLabel('Company').fill('Example Foods B.V.');
   await desk(page).getByLabel('Business email').fill('buyer@example.com');
-  await desk(page).getByLabel('HMV may contact me about this inquiry.').check();
+  await desk(page).getByLabel('HMV may process this inquiry and reply to me.').check();
   await desk(page).getByRole('button', { name: 'Send Request' }).click();
   await expect(desk(page)).toContainText('HMV-2026-7KQ4XM');
   expect(posted.destination).toBe('Hanoi');
