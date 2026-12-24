@@ -29,7 +29,7 @@ Copy never presents the disruption as the sole cause, says Thailand stopped expo
 ## Routing, SEO, attribution
 
 - EN `/blog/china-cassava-chip-imports-2026` and VI `/vi/tin-tuc/thi-truong-san-lat-trung-quoc-2026` are a reciprocal hreflang pair (the article system). The Chinese `/zh-cn/cassava-chips/china-import-market-2026` is original single-language content (`SCOPED_CONTENT_PAGES`): its own canonical and sitemap entry, no alternates.
-- Trade Desk call-to-action sources (an allow-listed analytics category, `lib/analytics.js`: `^[a-z0-9_-]{1,40}$`): `cassava_market_2026_en|vi|zh` from the articles, `cassava_market_insights` from the module; product `dried-cassava-chips`. The inquiry payload, CRM contract and analytics fields are unchanged; no personal data.
+- Trade Desk call-to-action sources (an allow-listed analytics category, `lib/analytics.js`: `^[a-z][a-z0-9_-]{0,39}$`): `cassava_market_2026_en|vi|zh` from the articles, `cassava_market_insights` from the module; product `dried-cassava-chips`. The inquiry payload, CRM contract and analytics fields are unchanged; no personal data.
 - Product pages keep supplier intent; the articles target market-research intent.
 
 ## Quality evidence

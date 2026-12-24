@@ -1,6 +1,8 @@
-// Analytics port: events go to window.dataLayer, where the GA4 / Google Tag Manager foundation picks them up. No
-// personal data can pass: only the events and parameter names listed here, and only categorical values (lowercase
-// slugs) or numbers. Emails, names, companies, phone numbers and free text are dropped by construction.
+// Analytics port: events are appended to window.dataLayer and stay in the page. No Google tag or Tag Manager is installed, so
+// nothing reads them and nothing reaches GA4 yet (docs/architecture/ANALYTICS.md: what is ready and what HMV must provide).
+// No personal data can pass: only the events and parameter names listed here, and only categorical values (lowercase slugs that
+// start with a letter). Emails, phone numbers, names and free text are dropped here; the callers pass ids and constants, never
+// what a visitor typed.
 const EVENTS = {
   trade_desk_open: ['source', 'product', 'locale'],
   // A sourcing request outside the catalogue: `product` is the slug 'non-catalog' and `category` the product group's id
@@ -26,7 +28,7 @@ const EVENTS = {
   // An accepted inquiry of either lane; `source` is set by the Quick RFQ.
   generate_lead: ['product', 'locale', 'route', 'source', 'category'],
 };
-const CATEGORY = /^[a-z0-9_-]{1,40}$/;
+const CATEGORY = /^[a-z][a-z0-9_-]{0,39}$/;
 
 /** @param {keyof typeof EVENTS} event @param {Record<string, unknown>} [params] */
 export function track(event, params = {}) {
@@ -35,9 +37,7 @@ export function track(event, params = {}) {
   const safe = {};
   for (const key of keys) {
     const value = params[key];
-    if ((typeof value === 'number' && Number.isFinite(value)) || (typeof value === 'string' && CATEGORY.test(value))) {
-      safe[key] = value;
-    }
+    if (typeof value === 'string' && CATEGORY.test(value)) safe[key] = value;
   }
   if (!window.dataLayer) window.dataLayer = [];
   window.dataLayer.push({ event, ...safe });

@@ -10,7 +10,7 @@ For whoever releases: on the Preview of the pull request before the merge, and o
 | Where | Command | What it checks |
 |---|---|---|
 | Preview and production | `node scripts/smoke.mjs <base URL>` | GET requests only, nothing is sent: every page of the sitemap (200, its own canonical, one h1, indexable on production only), every redirect in one hop, unknown addresses, the inquiry endpoints, the share image |
-| Preview only | `PLAYWRIGHT_BASE_URL=<preview URL> npx playwright test -c playwright.next.config.js` | The whole browser suite, desktop and phone. A few of its tests post a valid inquiry and expect the answer "no delivery configured": run it while the Preview has no `INQUIRY_DELIVERY`, or every run adds `TEST` rows to the sheets. It refuses to run against production |
+| Preview only | `PLAYWRIGHT_BASE_URL=<preview URL> npx playwright test -c playwright.next.config.js` | The whole browser suite, desktop and phone. It sends no inquiry, whatever the Preview has configured ([how](../tests/README.md#no-test-sends-an-inquiry)). It refuses to run against production |
 
 Both read `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected Preview.
 
@@ -18,6 +18,7 @@ Both read `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected Preview.
 
 Navigation
 - [ ] **Our Ecosystems** opens `/ecosystem` in one click. **Our Services** opens a list of exactly four brands: HMV AgriTrade, HMV Border Trade, HMV Sourcing, HMV Commerce Network. Neither opens the other, in the header or in the phone's menu.
+- [ ] On a tablet held sideways, **Our Services** opens at a tap and closes at a second one, at a tap beside the list and on a brand's page.
 - [ ] Each of the four leads to its page. The language switch keeps the page on a brand, a product and an article.
 
 Catalogue
@@ -31,7 +32,7 @@ Forms
 - [ ] A photograph opens and closes on `/activities` and `/packaging-logistics`.
 
 Brand
-- [ ] The logo is whole, sharp and unstretched in the header and the footer.
+- [ ] The logo is sharp and unstretched in the header and the footer. (The lower edge of its tagline is cut in the file itself, until HMV supplies the [master artwork](architecture/IMAGE_ASSET_DEBT.md).)
 - [ ] HMV Border Trade alone shows a tagline; HMV Commerce Network says it is in development.
 
 ## 3. The six forms, with test data
@@ -50,7 +51,7 @@ On a Preview every record is `TEST` by itself. On production start a test sessio
 For each:
 - [ ] The page shows a reference, and the sheet has **one** row with that reference and `Record Type` = `TEST`, also after a double click on the button.
 - [ ] One Telegram message in the right channel, starting with `TEST — not a lead —`.
-- [ ] No `generate_lead` in GA4 (DebugView).
+- [ ] In the browser's console, `window.dataLayer` holds no `generate_lead` (or is `undefined`).
 
 ## 4. Speed
 
@@ -59,7 +60,7 @@ PageSpeed Insights (mobile), three runs of each page, the middle one counts: `/`
 ## 5. After production
 
 - [ ] Search Console: submit `sitemap.xml`; inspect `/ecosystem/agri-trade/products` and ask for indexing; `/products` is reported as a page with redirect.
-- [ ] GA4: `trade_desk_open` and `home_supply_plan_click` arrive with their `source`.
+- [ ] In the browser's console, after "Request a quotation" on HMV AgriTrade and the Trade Desk's button, `window.dataLayer` holds `home_supply_plan_click` and `trade_desk_open` with their `source`. **GA4 receives nothing** until HMV supplies an ID and it is connected: [Analytics](architecture/ANALYTICS.md).
 - [ ] LinkedIn Post Inspector on the home page shows the new share image.
 - [ ] After 7 and 28 days: 404s and canonicals in Search Console, Core Web Vitals from real visitors.
 
