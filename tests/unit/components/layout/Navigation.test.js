@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, test } from 'vitest';
+import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -36,6 +36,13 @@ const click = el => act(() => el.click());
 const services = () => $('#services-menu');
 const toggle = () => $('button.nav-toggle');
 const escape = () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+// A mouse or a finger as the browser reports it. The click of a tap says "mouse", as Safari's does: the menu must not believe it.
+const send = (el, type, pointerType, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType, ...more }));
+const enter = (el, pointerType) => act(() => { send(el, 'pointerover', pointerType); });
+const leave = (el, pointerType) => act(() => { send(el, 'pointerout', pointerType); });
+const press = (el, pointerType) => act(() => { send(el, 'pointerdown', pointerType); send(el, 'pointerup', pointerType); send(el, 'click', 'mouse', { detail: 1 }); });
+const tap = async el => { await enter(el, 'touch'); await press(el, 'touch'); await leave(el, 'touch'); };
+const drawerOpen = () => $('.nav-links-wrap').classList.contains('nav-open');
 
 const BRANDS = [
   ['HMV AgriTrade', '/ecosystem/agri-trade'],
@@ -103,6 +110,55 @@ test('the menu is closed at first with its links in the HTML; the button, Escape
   assert.equal(services().hidden, true);
 });
 
+test('the mouse opens the brands on its way in, its click keeps them open, and they close some time after it has left', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await render('en');
+    await enter(toggle(), 'mouse');
+    assert.equal(services().hidden, false);
+    await press(toggle(), 'mouse');
+    await press(services(), 'mouse');
+    assert.equal(services().hidden, false, 'a click on the button or in the list');
+    await leave(toggle(), 'mouse');
+    await act(() => vi.advanceTimersByTime(100));
+    assert.equal(services().hidden, false, 'time to come back');
+    await enter(services(), 'mouse');
+    await act(() => vi.advanceTimersByTime(1000));
+    assert.equal(services().hidden, false, 'it came back');
+    await leave(services(), 'mouse');
+    await act(() => vi.advanceTimersByTime(1000));
+    assert.equal(services().hidden, true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a wide tablet: a tap opens the brands, a second one closes them, one inside keeps them, one anywhere else closes them', async () => {
+  await render('en');
+  await tap(toggle());
+  assert.equal(services().hidden, false);
+  await tap(services());
+  assert.equal(services().hidden, false, 'a tap inside');
+  await tap(toggle());
+  assert.equal(services().hidden, true, 'a second tap on the button');
+  // The page below and the rest of the header are outside; a press there does not take the focus back to the button.
+  for (const outside of [document.body, $('.nav-inner'), $('.hmv-lang-trigger')]) {
+    await tap(toggle());
+    assert.equal(services().hidden, false);
+    await tap(outside);
+    assert.equal(services().hidden, true, outside.className || 'the page');
+    assert.ok(document.activeElement !== toggle());
+  }
+  // The mouse too, when a key has opened them.
+  await click(toggle());
+  await press(document.body, 'mouse');
+  assert.equal(services().hidden, true);
+  // A mouse came by before the finger: the tap still closes.
+  await enter(toggle(), 'mouse');
+  await tap(toggle());
+  assert.equal(services().hidden, true);
+});
+
 test('the section of the current page is marked, and only it', async () => {
   for (const [path, active] of [
     ['/', 'Home'],
@@ -139,5 +195,43 @@ test('the drawer of tablets and phones opens and closes; there the brands open o
   // Choosing a page closes both.
   await click(services().querySelector('a'));
   assert.equal(services().hidden, true);
-  assert.ok(!$('.nav-links-wrap').classList.contains('nav-open'));
+  assert.ok(!drawerOpen());
+});
+
+test('the drawer: a press outside closes it with the brands, one inside does not; Escape closes the brands, then the drawer', async () => {
+  wide = false;
+  await render('en');
+  const drawer = $('button.mobile-toggle');
+  await tap(drawer);
+  await tap(toggle());
+  await tap($('.nav-center'));
+  assert.deepEqual([drawerOpen(), services().hidden], [true, false], 'a press on the drawer itself');
+  await tap(document.body);
+  assert.deepEqual([drawerOpen(), services().hidden], [false, true]);
+  await tap(drawer);
+  await tap(drawer);
+  assert.equal(drawerOpen(), false, 'its button closes it, and does not open it again');
+
+  await tap(drawer);
+  await tap(toggle());
+  await escape();
+  assert.deepEqual([drawerOpen(), services().hidden], [true, true]);
+  assert.ok(document.activeElement === toggle(), 'the focus is on Our Services');
+  await escape();
+  assert.equal(drawerOpen(), false);
+  assert.ok(document.activeElement === drawer, 'the focus is on the button of the drawer');
+});
+
+test('the language menu, drawn outside the drawer, belongs to it: a press there keeps the drawer, and Escape closes only that menu', async () => {
+  wide = false;
+  await render('en');
+  await tap($('button.mobile-toggle'));
+  const options = () => document.querySelector('.hmv-lang-menu-content');
+  await act(() => { send($('.hmv-lang-trigger'), 'pointerdown', 'mouse', { button: 0 }); });
+  assert.ok(options() && !container.contains(options()));
+  await act(() => { send(options().querySelector('a'), 'pointerdown', 'touch'); });
+  assert.ok(drawerOpen(), 'still there for the click that follows');
+  await act(() => { options().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+  assert.equal(options(), null);
+  assert.ok(drawerOpen());
 });

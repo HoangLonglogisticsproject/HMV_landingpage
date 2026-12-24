@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
 import { BrandIcon, BrandName } from '@/components/common/BrandMark';
 import { BrandLogo } from '@/components/common/BrandLogo';
@@ -39,20 +39,10 @@ const CLOSE_DELAY = 180;
 
 /** "Our Services": a button that opens the four brands. The links are in the HTML at all times, hidden while it is closed. */
 function ServicesMenu({ label, lang, active, open, setOpen, close }) {
-  const button = useRef(/** @type {HTMLButtonElement | null} */ (null));
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
+  const hovered = useRef(false);
   const byMouse = event => event.pointerType === 'mouse' && isFullRow();
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = event => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, setOpen]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   return (
@@ -62,7 +52,8 @@ function ServicesMenu({ label, lang, active, open, setOpen, close }) {
       onOpenChange={setOpen}
       onPointerEnter={event => {
         clearTimeout(timer.current);
-        if (byMouse(event)) setOpen(true);
+        hovered.current = byMouse(event);
+        if (hovered.current) setOpen(true);
       }}
       onPointerLeave={event => {
         if (byMouse(event)) timer.current = setTimeout(() => setOpen(false), CLOSE_DELAY);
@@ -72,12 +63,12 @@ function ServicesMenu({ label, lang, active, open, setOpen, close }) {
       }}
     >
       <CollapsibleTrigger
-        ref={button}
         className={cn('nav-toggle', active && 'nav-active')}
         aria-controls="services-menu"
-        // A mouse has opened it on the way here: its click keeps it open. A tap or a key turns it on and off.
+        // A mouse has opened it on the way here: its click keeps it open. A tap or a key (detail 0) turns it on and off.
+        // How the pointer came decides, not the click: Safari calls the click of a tap a mouse's.
         onClick={event => {
-          if (open && byMouse(event.nativeEvent)) event.preventDefault();
+          if (open && hovered.current && event.detail > 0) event.preventDefault();
         }}
       >
         {label.services}
@@ -114,12 +105,38 @@ export function Navigation({ lang = 'en' }) {
   const label = LABELS[lang];
   const [menu, setMenu] = useState(false);
   const [services, setServices] = useState(false);
+  const header = useRef(/** @type {HTMLElement | null} */ (null));
   const section = sectionOf(useRoutePath());
 
-  const close = () => {
+  const close = useCallback(() => {
     setMenu(false);
     setServices(false);
-  };
+  }, []);
+
+  // Escape closes what is open, the brands before the drawer around them, and gives its button the focus back. A press
+  // outside closes it too: outside the brands in the full row, outside the header in the drawer (the language menu is drawn
+  // outside it, but belongs to it). A finger has no hover to leave, and Safari sends no click for a tap on plain text:
+  // `pointerdown`. The press still does what it was for, a link below included.
+  useEffect(() => {
+    if (!menu && !services) return undefined;
+    const onKey = event => {
+      // Prevented: the language menu was open and took it.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const [shut, button] = services ? [setServices, '.nav-toggle'] : [setMenu, '.mobile-toggle'];
+      shut(false);
+      header.current?.querySelector(button)?.focus();
+    };
+    const onPress = event => {
+      if (!event.target.closest(isFullRow() ? '.nav-services' : '.site-nav, .hmv-lang-menu-content')) close();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPress);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPress);
+    };
+  }, [menu, services, close]);
+
   const entry = (id, to) => (
     <Link className={section === id ? 'nav-active' : ''} aria-current={section === id ? 'true' : undefined} to={to} onClick={close}>
       {label[id]}
@@ -127,7 +144,7 @@ export function Navigation({ lang = 'en' }) {
   );
 
   return (
-    <nav className="site-nav" aria-label={label.nav}>
+    <nav ref={header} className="site-nav" aria-label={label.nav}>
       <div className="nav-inner">
         <div className="nav-left">
           <Link to="/" className="wordmark" onClick={close} aria-label={label.logo}>
@@ -135,8 +152,8 @@ export function Navigation({ lang = 'en' }) {
           </Link>
         </div>
 
-        {/* Hidden on desktop */}
-        <Button className="mobile-toggle" variant="ghost" size="icon" aria-label={menu ? label.shut : label.open} aria-expanded={menu} onClick={() => setMenu(!menu)}>
+        {/* Hidden on desktop. 44 px for a finger around the 36 px that show. */}
+        <Button className="mobile-toggle relative after:absolute after:-inset-1" variant="ghost" size="icon" aria-label={menu ? label.shut : label.open} aria-expanded={menu} onClick={() => setMenu(!menu)}>
           {menu ? <X /> : <Menu />}
         </Button>
 

@@ -77,6 +77,13 @@ test('Our Services: exactly the four brands, whole in the window; it opens on ho
   await menu.locator('a').last().focus();
   await page.keyboard.press('Tab');
   await expect(menu).toBeHidden();
+  // Opened by a key, closed by the mouse: a click beside the links keeps it, one on the page closes it.
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await menu.click({ position: { x: 4, y: 4 } });
+  await expect(menu).toBeVisible();
+  await page.mouse.click(640, 700);
+  await expect(menu).toBeHidden();
 
   // A brand takes the visitor to its page, and the entry stays marked there.
   await button.hover();
@@ -84,6 +91,97 @@ test('Our Services: exactly the four brands, whole in the window; it opens on ho
   await expect(page).toHaveURL(/\/logistics$/);
   await expect(menu).toBeHidden();
   await expect(button).toHaveClass(/nav-active/);
+});
+
+// A finger has no hover to leave: what it opened closes on a press outside. The unit tests add Safari's own clicks.
+test.describe('Our Services by touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1366, height: 1024 } });
+  test.beforeEach(({ page }) => page.clock.install());
+  // Past the delay after which the menu follows a mouse that has left: what is still open then stays open.
+  const settled = page => page.clock.runFor(1000);
+
+  test('a wide tablet, the full row: a tap opens it, one inside keeps it; the button, the page, the header or Escape closes it', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const button = page.locator('.site-nav').getByRole('button', { name: 'Our Services' });
+    const menu = page.locator('#services-menu');
+    const open = async () => {
+      await button.tap();
+      await settled(page);
+      await expect(menu).toBeVisible();
+    };
+    await open();
+    // Between two brands: nearer to one, the browser itself gives the tap to its link.
+    await menu.tap({ position: { x: 560, y: 2 } });
+    await settled(page);
+    await expect(menu).toBeVisible();
+    await button.tap();
+    await expect(menu).toBeHidden();
+
+    // Plain text of the page, and the header itself between the logo and the entries: nothing to click on either.
+    const heading = page.locator('main h2').first();
+    await open();
+    await heading.tap();
+    await expect(menu).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(button).not.toBeFocused();
+    await open();
+    await page.touchscreen.tap(1366 - 20, 46);
+    await expect(menu).toBeHidden();
+
+    await open();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+
+    // The press that closes it still does what it was for.
+    await open();
+    await page.locator('main a[href="/ecosystem"]').first().tap();
+    await expect(page).toHaveURL(/\/ecosystem$/);
+    await expect(menu).toBeHidden();
+    await open();
+    await menu.getByRole('link', { name: /HMV Sourcing/ }).tap();
+    await expect(page).toHaveURL(/\/trade-solutions$/);
+    await expect(menu).toBeHidden();
+  });
+
+  test('a tablet, the drawer: a tap on the page closes it with the brands, one inside does not; Escape closes the brands, then the drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const nav = page.locator('.site-nav');
+    const [toggle, drawer, menu] = [nav.locator('.mobile-toggle'), nav.locator('.nav-links-wrap'), page.locator('#services-menu')];
+    const button = nav.getByRole('button', { name: 'Our Services' });
+    // The button shows 36 px and takes 44: a finger just beside it.
+    const box = await toggle.boundingBox();
+    await page.touchscreen.tap((box?.x ?? 0) - 3, (box?.y ?? 0) - 3);
+    await expect(drawer).toBeVisible();
+    await button.tap();
+    await expect(menu).toBeVisible();
+    // The header above it, between the logo and the button, is part of it.
+    await page.touchscreen.tap(410, 38);
+    await settled(page);
+    await expect(menu).toBeVisible();
+    await page.touchscreen.tap(410, 1150);
+    await expect(drawer).toBeHidden();
+    await expect(menu).toBeHidden();
+
+    await toggle.tap();
+    await button.tap();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await expect(button).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(toggle).toBeFocused();
+
+    // The language menu is drawn outside the drawer but belongs to it: its option takes the tap.
+    await toggle.tap();
+    await nav.locator('.hmv-lang-trigger').tap();
+    await page.getByRole('menuitem', { name: 'Tiếng Việt' }).tap();
+    await expect(page).toHaveURL(/\/vi$/);
+    await expect(drawer).toBeHidden();
+  });
 });
 
 test('the page-scoped header keeps its row, section links shown, where the site header has its drawer', async ({ page }) => {
