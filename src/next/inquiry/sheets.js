@@ -1,10 +1,4 @@
-ifunction inquiryKind(record) {
-  if (!isClassified(record)) return 'Unclassified';
-  if (record.service) return 'Logistics';
-  return record.kind === 'non-catalog' ? 'Non-catalog' : 'Catalog';
-}
-
-mport { Buffer } from 'node:buffer';
+import { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
 import { CHANNELS } from '../../features/inquiries/messaging.js';
 import { classify, destinationOf, isClassified } from './classification.js';
@@ -23,6 +17,12 @@ const SHEET_ID = /^[\w-]{20,100}$/;
 
 const normalise = header => String(header).toLowerCase().replace(/[^a-z0-9]/g, '');
 const requirement = key => record => record.requirements.find(r => r.key === key)?.value ?? '';
+
+function inquiryKind(record) {
+  if (!isClassified(record)) return 'Unclassified';
+  if (record.service) return 'Logistics';
+  return record.kind === 'non-catalog' ? 'Non-catalog' : 'Catalog';
+}
 
 /**
  * The columns the adapter knows, by header (matched ignoring case, spaces and punctuation). The first block is the
