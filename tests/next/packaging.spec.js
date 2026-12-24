@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * Packaging page layout: what only a browser can measure. The hero's type, the top clearance, the specification strip's

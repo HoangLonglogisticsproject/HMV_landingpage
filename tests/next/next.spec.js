@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { articles } from '../../src/data/articles/articles.js';
 import { LOCALES, PAGES, PAGE_LOCALES, PRODUCT_PATHS, SCOPED_CONTENT_PAGES, localizePath, pageLocales } from '../../src/i18n/routes.js';
 import { abs, head, tags } from './html.js';

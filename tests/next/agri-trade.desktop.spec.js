@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * HMV AgriTrade on a desktop (1280×720, collected only by the chromium-desktop project): the hero is whole on the first

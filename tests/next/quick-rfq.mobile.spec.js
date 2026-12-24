@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * The Quick RFQ of HMV AgriTrade on a phone (375×667). Collected only by the chromium-mobile project (playwright.next.config.js), so it

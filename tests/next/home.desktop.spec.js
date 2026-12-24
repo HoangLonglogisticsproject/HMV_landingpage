@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * The homepage hero (collected only by the chromium-desktop project; the phone tests open their own viewports): the parent

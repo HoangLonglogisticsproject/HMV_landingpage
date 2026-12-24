@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * HMV Trade Desk, phone layout. Collected only by the chromium-mobile project (playwright.next.config.js), so it never

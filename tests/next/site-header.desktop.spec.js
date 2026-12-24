@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // The site header from desktop to phone widths. Its full row (logo, six entries, language menu, the partnership call to
 // action) takes compact sizes from 1240 to 1399 px; at 1239 px and below the links and actions are in the drawer, with room

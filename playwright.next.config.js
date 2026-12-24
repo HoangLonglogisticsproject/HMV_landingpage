@@ -36,9 +36,10 @@ export default defineConfig({
     : {
         command: 'npx next start -p 4175',
         url: 'http://localhost:4175',
-        reuseExistingServer: !process.env.CI,
+        // Its own server at all times: one that is already running may have a delivery configured.
+        reuseExistingServer: false,
         timeout: 60_000,
-        // No delivery adapter, whatever the shell exports: a local run must never send a real inquiry (503 expected).
+        // No delivery adapter, whatever the shell or an .env file says: a local run must never send a real inquiry (503 expected).
         env: { INQUIRY_DELIVERY: '' },
       },
 });

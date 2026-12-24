@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // The market update's layout from desktop to the narrowest phone (this runs in the desktop project: it sets each viewport).
 // The share table fits every width: nothing scrolls sideways inside it or on the page, so no scroll region has to be

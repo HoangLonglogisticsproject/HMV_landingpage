@@ -9,8 +9,8 @@ Every test lives here; `src/` and `scripts/` hold production code only (`scripts
 ```
 tests/
   unit/         Vitest unit tests, mirroring src/ (tests/unit/features/trade-desk/TradeDesk.test.js tests src/features/trade-desk/TradeDesk.jsx)
-  scripts/      Vitest tests of the repository scripts (scripts/check-*.js, build-for-e2e.mjs, the npm scripts)
-  support/      unit-test doubles: TestRouter.jsx, image.jsx, cmsTransport.js, dom.js (what jsdom lacks and Radix needs)
+  scripts/      Vitest tests of the repository scripts (scripts/check-*.js, build-for-e2e.mjs, the npm scripts) and of the test settings (no-delivery.test.js)
+  support/      e2e.js (`test` and `expect` of every Playwright spec) and the unit-test doubles: TestRouter.jsx, image.jsx, cmsTransport.js, dom.js (what jsdom lacks and Radix needs; no network)
   fixtures/     unit-test data: articles/cms-article.json (a real CMS article), route-assessment/assessment.js
   next/         Playwright E2E of the site
   next-cms/     Playwright E2E with the CMS on, and its mock CMS
@@ -40,6 +40,28 @@ npm run test:e2e:cms         # rebuilds .next with CMS_CONTENT=true against a mo
 ```
 
 `npm run test:e2e:cms` replaces `.next`, so run it last. Against a hosted preview: `PLAYWRIGHT_BASE_URL=<preview URL>` (plus `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected deployment); these are preview acceptance tests and refuse to run against the production domain. `*.local-build.spec.js` files read this machine's build and are not collected against a preview. `*.desktop.spec.js` runs in the desktop project (1280×720) only, `*.mobile.spec.js` in the phone project (375×667) only, the rest in both.
+
+### No test sends an inquiry
+
+Nothing automated may reach Google Sheets, Telegram, the webhook or the CMS. An inquiry leaves the site only through a delivery adapter (`src/next/inquiry/adapters.js`), and without `INQUIRY_DELIVERY` there is none.
+
+| Tests | Who answers the request | Data | Can it leave? |
+|---|---|---|---|
+| **A form sent in the browser:** `agri-trade.desktop`, `cassava-korea`, `cassava-procurement`, `consolidation`, `contact`, `ecosystem`, `passion-fruit`, `passion-fruit.desktop`, `quick-rfq`, `quick-rfq.mobile`, `trade-desk` | The test, with a `page.route` set before the form is sent | `Example Co`, `Example Foods B.V.`, `example.com` (a domain reserved for examples, nobody's mailbox) | No: it never leaves the browser |
+| **A refused request to a real endpoint:** `consolidation`, `contact`, `ecosystem`, `passion-fruit`, `route-lookups`, `trade-desk` (400, 415); `next`, `next-cms/cms` (401 of `/api/revalidate`) | The server | Wrong on purpose | No: it is refused before the adapter |
+| **A valid request to each of the four real endpoints:** `inquiry-endpoints.local-build`, the only one | The server: 503, no adapter | `HMV TEST`, `TEST - ignore`, `test@example.com` | No: its server has no delivery, and a `*.local-build` file never runs against a hosted preview |
+| **Accepted inquiries, retries, duplicates and the four adapters:** `tests/unit/` | Doubles in the same process | Made up | No: `fetch` without a double fails |
+| **The CMS suites:** `next-cms/` | A mock CMS on this machine | No inquiry | No |
+| **All the others**, `next-visual/` included | | Nothing is sent; `trade-solutions` and `commercial-intelligence` check that | No |
+
+What keeps it so:
+
+- The suites start their own server, never one that is already running, with `INQUIRY_DELIVERY` empty whatever the shell or an `.env` file says (`playwright.next.config.js`, `next-cms/env.js`).
+- Every spec takes `test` and `expect` from `tests/support/e2e.js`. A page's request to `/api/` that the server has answered fails the test. Against a hosted preview, which may have a delivery, the request is stopped as well.
+- `tests/support/dom.js` takes the network away from the unit tests.
+- `tests/scripts/no-delivery.test.js` fails when one of these goes missing.
+
+Outside the tests: `scripts/smoke.mjs` sends GET requests only, and `scripts/check-inquiry-sheet.mjs`, which can write a test row, is run by hand by the owner; no test, npm script or workflow calls it.
 
 ### Unit-test doubles (`tests/support/`, `vitest.config.js`)
 
@@ -94,6 +116,6 @@ The Vite frontend's Playwright suites (`tests/*.spec.js`) were removed with it. 
 
 ## CI notes
 
-- Set `CI=true` for single-worker mode and retries. The webServer starts `next start` on port 4175; ensure it is free.
+- Set `CI=true` for single-worker mode and retries. The webServer starts its own `next start` on port 4175; ensure it is free (a server that is already there is never used).
 - "The runner has received a shutdown signal" during `npm test` is a unit test out of memory: a failed `assert.equal` of two DOM nodes prints both trees. Compare nodes with `assert.ok(a === b)`, and look for the test file missing from the log.
 - `.github/workflows/ci.yml`: lint, unit tests, build, type-check, the E2E suite, an indexable production smoke, the CMS suites, and (job `visual`) the baselines in the pinned image.

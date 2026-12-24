@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // Language switch regressions: the old `lang` parameter must never bring the visitor back to the old language,
 // while product, UTM and #hash survive the switch.

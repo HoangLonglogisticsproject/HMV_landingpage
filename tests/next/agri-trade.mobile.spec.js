@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * HMV AgriTrade on a phone (375×667; collected only by the chromium-mobile project): the first screen leads to the form, and

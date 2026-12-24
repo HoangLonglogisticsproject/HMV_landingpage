@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from './html.js';
 
 /**
@@ -208,9 +208,9 @@ test('HMV Commerce Network: its assessment form posts aggregates and the partner
   expect(events).toEqual([{ event: 'generate_lead', product: 'commerce-cargo-assessment', locale: 'vi', route: 'commerce_cargo_assessment' }]);
 });
 
-// No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates first. Seller data sent
-// straight to the API is a 400 before any delivery question; a valid request is then a 503.
-test('the real partnership endpoint: seller data refused (400), the general logistics contract refused, a valid request 503 without delivery', async ({ request }) => {
+// The real endpoint validates first: seller data sent straight to the API is a 400 before any delivery question (a valid
+// request: inquiry-endpoints.local-build.spec.js).
+test('the real partnership endpoint: seller data refused (400), the general logistics contract refused', async ({ request }) => {
   const valid = {
     idempotencyKey: '6e3d9f21-4b5c-4d7e-8f90-2b3c4d5e6f70', locale: 'en', service: 'commerce-cargo-assessment', source: 'commerce_cargo',
     skus: 120, monthlyKg: 800, frequency: 'weekly', origin: 'vietnam', destination: 'europe',
@@ -224,7 +224,6 @@ test('the real partnership endpoint: seller data refused (400), the general logi
   expect([text.status(), (await text.json()).fields]).toEqual([400, ['skus']]);
   const general = await request.post('/api/logistics-inquiry', { data: { ...valid, idempotencyKey: '6e3d9f21-4b5c-4d7e-8f90-2b3c4d5e6f71' } });
   expect(general.status()).toBe(400);
-  expect((await request.post('/api/commerce-cargo', { data: valid })).status()).toBe(503);
 });
 
 test('internal links: the home page and Our Ecosystems reach every brand, each brand page the pages that back it, in the page\'s language', async ({ request }) => {

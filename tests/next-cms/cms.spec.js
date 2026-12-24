@@ -1,7 +1,7 @@
 // @ts-check
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from '../next/html.js';
 import { MOCK_PORT, REVALIDATE_SECRET, SERVER_LOG } from './env.js';
 

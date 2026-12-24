@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { articles } from '../../src/data/articles/articles.js';
 import { PAGES, PRODUCT_PATHS } from '../../src/i18n/routes.js';
 
@@ -81,7 +81,10 @@ for (const target of TARGETS) {
     const page = await browser.newPage({ viewport: target.viewport, deviceScaleFactor: target.deviceScaleFactor, baseURL });
     for (const key of KEYS) {
       await page.goto(key, { waitUntil: 'networkidle' });
-      for (const m of await measure(page.locator('img'))) check(m, target.deviceScaleFactor, key);
+      const images = await measure(page.locator('img'));
+      // Every page has the logo in its header and in its footer.
+      expect(images.length, `${key} images`).toBeGreaterThan(1);
+      for (const m of images) check(m, target.deviceScaleFactor, key);
     }
     await page.close();
   });

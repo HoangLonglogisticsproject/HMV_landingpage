@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // Headers of `next start` serving this build; a hosted preview reports its cache differently.
 test('the sitemap is prerendered: served from the build output, never computed per request', async ({ request }) => {

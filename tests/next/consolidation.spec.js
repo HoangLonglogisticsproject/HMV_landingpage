@@ -1,12 +1,12 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from './html.js';
 
 /**
  * The Vietnam–Cambodia consolidation page (/logistics/vietnam-cambodia-consolidation, /vi/…): server HTML and SEO, the
- * phone layout down to 320 px, and the route assessment form: validation, the request it sends (intercepted), the
- * real endpoint without a delivery adapter (503, the email draft offered), and the Trade Desk left as it was. Every URL's
- * head tags are also checked in next.spec.js.
+ * phone layout down to 320 px, and the route assessment form: validation, the request it sends (intercepted), the answer
+ * without a delivery adapter (503, intercepted too), and the Trade Desk left as it was. Every URL's head tags are also
+ * checked in next.spec.js.
  */
 const PAGES = {
   en: {
@@ -127,16 +127,15 @@ for (const [lang, p] of Object.entries(PAGES)) {
   });
 }
 
-// No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates, then refuses.
-test('the real endpoint without delivery: 400 for an invalid request, 503 for a valid one; the form keeps the answers and, with no commercial mailbox configured, offers the retry only', async ({ page, request }) => {
+test('the real endpoint refuses an invalid request (400); without delivery (503) the form keeps the answers and, with no commercial mailbox configured, offers the retry only', async ({ page, request }) => {
   const bad = await request.post('/api/route-assessment', { data: { service: 'vietnam-cambodia-consolidation' } });
   expect(bad.status()).toBe(400);
   expect((await bad.json()).fields).toEqual(expect.arrayContaining(['origin', 'contact.email', 'consent.contact']));
+  // The endpoint's own answer to a valid request without a delivery adapter (inquiry-endpoints.local-build.spec.js).
+  await page.route('**/api/route-assessment', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' }));
   await page.goto(PAGES.en.path, { waitUntil: 'networkidle' });
   const form = await fill(page, PAGES.en);
-  const response = page.waitForResponse('**/api/route-assessment');
   await form.getByRole('button', { name: PAGES.en.submit }).click();
-  expect((await response).status()).toBe(503);
   const alert = form.getByRole('alert');
   await expect(alert).toContainText('The request could not be sent. Your answers are kept.');
   await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { chinaChipImports } from '../../src/data/cassava/cassavaChinaMarket.js';
 import { ZH_CASSAVA_GUIDES } from '../../src/i18n/routes.js';
 import { abs, head, tags } from './html.js';

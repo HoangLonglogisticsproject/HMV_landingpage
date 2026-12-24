@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * HMV Trade Desk on the Next.js build: entry points, the conversation (product, destination, volume), the route
@@ -208,10 +208,9 @@ test('inquiry not delivered: error with the retry (no email draft without a comm
   expect((await dataLayer(page)).some(e => e.event === 'generate_lead')).toBe(false);
 });
 
-// Media type and validation are checked on every target: neither can create an inquiry. The valid requests are sent
-// only to the local build (no delivery adapter, so 503): a hosted preview may have INQUIRY_DELIVERY=cms, and a test must
-// never create a real CMS inquiry.
-test('POST /api/inquiry: validates, and without a delivery adapter refuses with 503', async ({ request }) => {
+// Media type and validation are checked on every target: neither can create an inquiry. A valid request is sent to the local
+// build only (inquiry-endpoints.local-build.spec.js).
+test('POST /api/inquiry: validates the request and its media type', async ({ request }) => {
   const inquiry = {
     idempotencyKey: '9d2c4e6a-1b3f-4a5c-8e7d-6f5a4b3c2d1e',
     locale: 'en',
@@ -226,12 +225,6 @@ test('POST /api/inquiry: validates, and without a delivery adapter refuses with 
   expect(invalid.status()).toBe(400);
   expect(await invalid.json()).toEqual({ error: 'invalid', fields: ['contact.company', 'contact.email'] });
   expect((await request.post('/api/inquiry', { headers: { 'content-type': 'text/plain' }, data: 'x' })).status()).toBe(415);
-  if (!process.env.PLAYWRIGHT_BASE_URL) {
-    // A discovery inquiry (product only) and a ready one (destination and volume) both pass validation.
-    expect((await request.post('/api/inquiry', { data: inquiry })).status()).toBe(503);
-    const ready = { ...inquiry, idempotencyKey: '1f2e3d4c-5b6a-4987-8a7b-6c5d4e3f2a1b', destination: 'Rotterdam', volume: { amount: '2', unit: 'containers' } };
-    expect((await request.post('/api/inquiry', { data: ready })).status()).toBe(503);
-  }
 });
 
 // Dried cassava chips has the procurement page instead, whose calls to action are the Trade Desk only

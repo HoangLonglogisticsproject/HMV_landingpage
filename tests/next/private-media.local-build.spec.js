@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * The Quick RFQ (fast lane) of HMV AgriTrade on the Next.js build: two steps, a real submission through POST /api/inquiry (the

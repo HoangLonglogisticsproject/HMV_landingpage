@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // The page-scoped cassava pages' layout, from desktop to phone widths. The test sets each viewport itself, so it runs
 // in the desktop project only (*.desktop.spec.js, playwright.next.config.js).
