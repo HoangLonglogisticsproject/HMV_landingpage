@@ -1,9 +1,9 @@
 import { pageMetadata } from '@/next/seo';
-import { LogisticsView } from '@/views/logistics/LogisticsView';
-import { logisticsMeta } from '@/views/meta';
+import { BorderTradeView } from '@/views/brands/BorderTradeView';
+import { brandMeta } from '@/views/meta';
 
-export const metadata = pageMetadata({ lang: 'en', path: '/logistics', ...logisticsMeta('en') });
+export const metadata = pageMetadata({ lang: 'en', path: '/logistics', ...brandMeta('en', 'border-trade') });
 
 export default function Page() {
-  return <LogisticsView lang="en" />;
+  return <BorderTradeView lang="en" />;
 }

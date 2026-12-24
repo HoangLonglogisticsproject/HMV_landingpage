@@ -43,7 +43,7 @@ Today, every extension-less path returns **200** with the same SPA shell (`verce
 | M-33 | `/vi/products/{id}` | `/vi/san-pham/{vi-slug}` | vi | 308, proxy, 1 hop | target | M | ✓ (Location) |
 | M-34 | `/products/{unknown}` (today 200, soft 404) | none | n/a | **404** (global 404, server-rendered) | none | M | ✓ |
 | M-35 | `/vi/san-pham/{unknown}` | none | n/a | **404** | none | L | ✓ |
-| M-36 | `/products`, `/vi/san-pham`, `/vi/products` | `/trade-solutions`, `/vi/trade-solutions` | en/vi | 308, 1 hop (config redirect or proxy) | target | L | ✓ |
+| M-36 | `/products`, `/vi/san-pham`, `/vi/products` | `/trade-solutions`, `/vi/trade-solutions` (superseded: since 2026-12 `/ecosystem/agri-trade`, §7) | en/vi | 308, 1 hop (config redirect or proxy) | target | L | ✓ |
 | M-36a | new: golden passion fruit buyer segments | `/products/passion-fruit/{foodservice, retail}`, `/vi/san-pham/chanh-day/{khach-san-nha-hang, doi-tac-ban-le}` | en/vi | No | itself | L | ✓ |
 | M-36b | `/vi/products/passion-fruit/{segment}`, `/products/passion-fruit/{segment}?lang=vi` | the segment's `/vi/san-pham/chanh-day/…` URL | vi | 308, proxy, 1 hop | target | L | ✓ |
 | M-36c | `/products/passion-fruit/{unknown}`, `/products/{other-product}/{segment}`, the Vietnamese slug under the English path or the reverse | none | n/a | **404** | none | L | ✓ |
@@ -102,8 +102,8 @@ M-50 to M-57 are verified against the mock CMS (`tests/next-cms/`). A slug that 
 | M-69 | `/en/about?lang=vi` | `/vi/about` | 1 | unit ✓ |
 | M-70 | `/en/about/?lang=vi` | `/en/about?lang=vi`, then `/vi/about` | 2 | ✓ |
 | M-71 | `/about/?lang=vi` | `/about?lang=vi`, then `/vi/about` | 2 | ✓ |
-| M-72 | `/products?lang=vi` | `/vi/trade-solutions` (the config redirect is skipped because of `missing: lang`) | **1** | ✓ (was 2 hops and wrong target in revision 1) |
-| M-73 | `/products/?lang=vi` | `/products?lang=vi`, then `/vi/trade-solutions` | 2 | ✓ |
+| M-72 | `/products?lang=vi` | `/vi/ecosystem/agri-trade` (until 2026-12 `/vi/trade-solutions`, §7; the config redirect is skipped because of `missing: lang`) | **1** | ✓ (was 2 hops and wrong target in revision 1) |
+| M-73 | `/products/?lang=vi` | `/products?lang=vi`, then `/vi/ecosystem/agri-trade` | 2 | ✓ |
 | M-74 | `/en/products/nuts?lang=vi` | `/vi/san-pham/hat-dieu` | 1 | unit ✓ |
 | M-75 | `/vi/products/nuts?utm_source=x` | `/vi/san-pham/hat-dieu?utm_source=x` | 1 | unit ✓ |
 | M-76 | `/en/blog/xuat-khau-chanh-day-eu` (Vietnamese slug under `/en`) | `/blog/exporting-passion-fruit-eu` (pair known) | 1 | unit ✓ |
@@ -125,7 +125,7 @@ M-50 to M-57 are verified against the mock CMS (`tests/next-cms/`). A slug that 
 
 ### 2.8 Hash anchors
 
-Identical in both languages; the language switch keeps them (✓ browser test `/vi#initiate-trade` → `/#initiate-trade`).
+Identical in both languages; the language switch keeps them (✓ browser test `/vi/ecosystem/agri-trade#initiate-trade`). The table is the site before the four-brand redesign; what changed is in §7.
 
 | Page | Anchors |
 |---|---|
@@ -200,3 +200,35 @@ None of the 308s sends `Cache-Control`. Browsers keep permanent redirects, which
 2. **Preview acceptance:** `tests/next/next.spec.js` against `next start` locally and against the Next preview deployment (`PLAYWRIGHT_BASE_URL`); `tests/next-cms/cms.spec.js` for the CMS rows, locally and in CI. The config refuses production hosts. Each hop asserts status 308, exactly one raw `Location` header, the exact next URL and the same host. Rows still marked "PR" join the suite in the PR that creates their target pages.
 3. **Production acceptance, after cutover only:** a separate read-only suite against `B` (roadmap §7.2). It asserts the same chains, no noindex, and the Next.js build marker.
 4. **Completeness:** before cutover, the Search Console and Bing exports plus a crawl of today's sitemap and internal links must match the matrix.
+
+## 7. The four-brand redesign (2026-12)
+
+HMV Global became the parent brand of HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network. Every URL that already served an intent keeps it, and every redirect of production still goes where it went; one page moved, and the catalogue got pages of its own. Every row is the same under `/vi`.
+
+| URL | Before | Now | Why |
+|---|---|---|---|
+| `/ecosystem/agri-trade` | Agricultural Trade | **Kept.** HMV AgriTrade | Same intent: the supplier of agricultural products |
+| `/logistics` | Logistics Services | **Kept.** HMV Border Trade | The indexed URL for Vietnam–Cambodia logistics and customs |
+| `/logistics/vietnam-cambodia-consolidation` | Consolidation | **Kept.** The service page of HMV Border Trade | |
+| `/trade-solutions` | Sourcing & International Trade | **Kept.** HMV Sourcing | The indexed URL for sourcing |
+| `/logistics/commerce-cargo` | Commerce Cargo program | **308** to `/ecosystem/commerce-network`, one hop | The program became a brand; it no longer belongs under logistics |
+| `/ecosystem/commerce-network` | none | **New.** HMV Commerce Network | |
+| `/ecosystem` | HMV Ecosystem | **Kept.** Our Ecosystems | |
+| `/supply-chain` | Integrated supply chain | **Kept.** Logistics & Supply Chain Coordination, the shared capability | |
+| `/packaging-logistics`, `/corridors`, `/corridors/*`, `/about/strategic-projects`, `/activities`, `/insights`, `/regulations`, `/contact`, `/privacy` | | **Kept** | |
+| `/ecosystem/agri-trade/products` | none (404) | **New, the canonical URL of the catalogue** | Under its brand, at a URL that never redirected |
+| `/products` (VI `/vi/san-pham`, `/vi/products`) | 308 to `/ecosystem/agri-trade` | **Kept**, one hop | See "The catalogue's URL" below |
+| `/products/{fresh-fruit, spices-cashew-nuts, cassava-starch}` (VI `/vi/san-pham/{trai-cay-tuoi, gia-vi-hat-dieu, san-tinh-bot-san}`) | none | **New.** One page per product group | |
+| `/products/{product}`, `/products/passion-fruit/{segment}`, `/blog/{slug}`, `/zh-cn/*`, `/ko/*` | | **Kept** | |
+| `/blog` (VI `/vi/tin-tuc`) | 308 to `/insights` | **Kept** | |
+
+**The catalogue's URL.** `/products` has been a permanent redirect for as long as the site has been on Next.js: to `/trade-solutions` (M-36), then, in production since 2026-12-23, to `/ecosystem/agri-trade`. Browsers and search engines may keep a permanent redirect, so a page at `/products` would be seen by new visitors only, while returning ones went on landing on HMV AgriTrade, and it would ask search engines to undo a move they had been told was permanent. So:
+
+- `/products` answers what it answers in production, for everyone: HMV AgriTrade, which shows every product and group and links the catalogue.
+- The catalogue is at `/ecosystem/agri-trade/products` (VI `/vi/ecosystem/agri-trade/products`): its own canonical, in the sitemap with its hreflang pair, a step of every catalogue page's breadcrumb, and the target of every internal link.
+- A visitor whose browser kept the older redirect lands on HMV Sourcing, which links the catalogue too.
+- The pages below it stay at `/products/{…}`: the products because they are indexed there, the groups beside them because that path never redirected.
+
+The redirects of the route contract are `INDEX_ALIASES` in `src/i18n/routes.js` (`/products`, `/logistics/commerce-cargo`, `/blog`); canonicals, hreflang, the sitemap and the internal links follow the same contract. Tested in `tests/unit/i18n/routes.test.js` and `tests/next/next.spec.js` (each chain with `maxRedirects: 0`, no redirect to a redirect).
+
+**Anchors.** `#initiate-trade` is the Quick RFQ on `/ecosystem/agri-trade` and `/ecosystem/agri-trade/products`, so `/products#initiate-trade` reaches a form too; on the homepage, where the form was, it is the closing call to action, so a link shared earlier lands on the way to start. The stages of an order (`#demand`, `#origin`, `#quality`, `#processing`, `#trade`, `#market`), once on `/supply-chain`, are on `/ecosystem/agri-trade`; `/logistics#cross-border` is kept. The other anchors of §2.8 are retired: the page loads at its top.

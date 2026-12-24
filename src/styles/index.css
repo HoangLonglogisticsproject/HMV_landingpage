@@ -40,10 +40,14 @@
   --cyan-soft: rgb(90 200 253 / 0.18);
   --cyan-light: #a9e4ff;
 
-  /* Slot thương hiệu: Core Blue là màu hành động chính */
-  --brand: var(--core-blue);
-  --brand-dark: var(--deep-blue);
-  --brand-soft: rgb(0 66 162 / 0.1);
+  /* Slot thương hiệu: xanh đại dương sáng cho hành động (6.1:1 trên nền trắng), Core Blue khi hover */
+  --brand: #0b5cd0;
+  --brand-dark: var(--core-blue);
+  --brand-soft: rgb(11 92 208 / 0.1);
+
+  /* Nền trời: mảng nền xanh nhạt của các khối xen kẽ và hero */
+  --sky: #eff6fe;
+  --sky-deep: #dcebfc;
 
   /* Slot accent cho các tab Operations */
   --accent-cyan: var(--cyan);
@@ -71,7 +75,7 @@
   --card-foreground: #1b2a4e;
   --popover: #f3f3f3;
   --popover-foreground: #1b2a4e;
-  --primary: #0042a2;
+  --primary: var(--brand);
   --primary-foreground: #ffffff;
   --secondary: #5ac8fd;
   --secondary-foreground: #00297b;
@@ -82,7 +86,7 @@
   --destructive: #d8333c;
   --border: #d4dcea;
   --input: #d4dcea;
-  --ring: #0042a2;
+  --ring: var(--brand);
   --hero-overlay: linear-gradient(90deg, rgb(0 20 55 / .91) 0%, rgb(0 20 55 / .73) 39%, rgb(0 20 55 / .14) 78%);
   --image-caption: linear-gradient(transparent, rgb(0 20 55 / .83));
   --shadow-navigation: 0 12px 30px rgb(0 29 89 / .10);
@@ -100,17 +104,49 @@
   --ocean-blue: #0284c7;
   --glass: rgb(255 255 255 / .62);
   --map-land: #cbd5e1;
-  --nav-glass: rgb(255 255 255 / .72);
+  --nav-glass: rgb(255 255 255 / .94);
   --nav-line: rgb(15 23 42 / .08);
-  --cta-gradient: linear-gradient(135deg, #0284c7 0%, #0042a2 100%);
+  --cta-gradient: linear-gradient(135deg, #0f6be6 0%, #0b5cd0 100%);
   --cta-shadow: 0 10px 24px -10px rgb(2 132 199 / .6), inset 0 1px 0 rgb(255 255 255 / .25);
   --cta-shadow-hover: 0 16px 32px -12px rgb(2 132 199 / .7), inset 0 1px 0 rgb(255 255 255 / .25);
   --surface-light: #f8fafc;
   --grade: saturate(.82) contrast(1.04) brightness(.97);
+
+  /* The tone of a business brand (below); HMV blue where none is named */
+  --tone: var(--brand);
+  --tone-ink: var(--brand);
+  --tone-wash: var(--sky);
+}
+
+/* One tone per business brand, for its name, icon and photo edge; layout, type and every action stay HMV blue, so the
+   four read as one family. `--tone-ink` is the text shade (at least 5:1 on white). */
+[data-brand='agri-trade'] {
+  --tone: #5fb02f;
+  --tone-ink: #257a1b;
+  --tone-wash: #eef8e9;
+}
+
+[data-brand='border-trade'] {
+  --tone: #f58a1f;
+  --tone-ink: #b45309;
+  --tone-wash: #fff3e5;
+}
+
+[data-brand='sourcing'] {
+  --tone: #1a7ff0;
+  --tone-ink: #0b57c2;
+  --tone-wash: #e8f2fe;
+}
+
+[data-brand='commerce-network'] {
+  --tone: #8a4fd3;
+  --tone-ink: #6b32b8;
+  --tone-wash: #f4eefc;
 }
 
 @theme inline {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Poppins', ui-sans-serif, system-ui, sans-serif;
 
   --color-navy: var(--navy);
   --color-navy-dark: var(--navy-dark);
@@ -132,6 +168,8 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-surface: var(--surface);
+  --color-sky: var(--sky);
+  --color-sky-deep: var(--sky-deep);
   --color-surface-dark: var(--surface-dark);
 
   --color-background: var(--background);

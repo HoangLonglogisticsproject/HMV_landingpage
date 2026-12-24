@@ -14,7 +14,7 @@ import styles from './PassionFruit.module.css';
 // illustrations of a beverage, a dessert and a plated dish (said in their captions).
 
 const display = cn(styles.heading, styles.serif, 'font-medium text-(--pf-ink)');
-const solid = 'h-12 rounded-none bg-(--pf-accent) px-7 text-sm font-semibold text-[#f3efe3] hover:bg-(--pf-accent)/90';
+const solid = 'h-auto min-h-12 rounded-none py-2.5 whitespace-normal bg-(--pf-accent) px-7 text-sm font-semibold text-[#f3efe3] hover:bg-(--pf-accent)/90';
 const textLink = 'inline-flex min-h-11 items-center gap-2 border-b border-(--pf-gold) text-sm font-semibold text-(--pf-ink) no-underline outline-offset-4 outline-(--pf-ink) focus-visible:outline-2';
 
 const VALUE_ICONS = [Leaf, ListChecks, ConciergeBell, Handshake];

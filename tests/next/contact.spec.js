@@ -1,17 +1,17 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
- * The Contact page on the Next.js build (/contact, /vi/contact), on desktop and on a phone: the commercial inquiry
- * interface, the two lanes, a real submission through the endpoint of each lane (the API responses are mocked with
- * page.route; the endpoints themselves are covered by the unit tests), the corporate information, and the absence of any
- * sales mailbox or number. Runs in both projects.
+ * The Contact page on the Next.js build (/contact, /vi/contact), on desktop and on a phone: one lane per business need, a
+ * real submission through the endpoint of each lane that has a form here (the API responses are mocked with page.route; the
+ * endpoints themselves are covered by the unit tests), the two lanes that lead to an intake of their own, the corporate
+ * information, and the absence of any sales mailbox or number. Runs in both projects.
  */
 const LANGS = [
-  { lang: 'en', path: '/contact', h1: 'Your next trade starts here.', agriculture: 'Agricultural Sourcing', logistics: 'Logistics Solutions', submit: 'Request Shipment Assessment',
+  { lang: 'en', path: '/contact', h1: 'Your next trade starts here.', agriculture: 'Agricultural products', logistics: 'Shipments & customs', sourcing: 'A product to source', fulfillment: 'A fulfillment partnership', submit: 'Request Shipment Assessment',
     received: 'Your inquiry has been received.', failed: 'Your inquiry could not be sent. Your information has been retained. Please try again.',
     corporate: 'Corporate Information', management: 'Management Contact', desk: 'Open HMV Trade Desk' },
-  { lang: 'vi', path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', agriculture: 'Thu mua nông sản', logistics: 'Giải pháp Logistics', submit: 'Gửi yêu cầu đánh giá vận chuyển',
+  { lang: 'vi', path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', agriculture: 'Mua nông sản', logistics: 'Vận chuyển & hải quan', sourcing: 'Tìm nguồn hàng', fulfillment: 'Hợp tác fulfillment', submit: 'Gửi yêu cầu đánh giá vận chuyển',
     received: 'HMV đã tiếp nhận yêu cầu của bạn.', failed: 'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ. Vui lòng thử lại.',
     corporate: 'Thông tin doanh nghiệp', management: 'Liên hệ ban lãnh đạo', desk: 'Mở HMV Trade Desk' },
 ];
@@ -26,10 +26,11 @@ for (const c of LANGS) {
     test('the heading, the inquiry types, the corporate information; no horizontal scroll, no sales mailbox or number', async ({ page }) => {
       await goto(page, c.path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(c.h1);
-      await expect(page.locator('.detail-heading .eyebrow')).toHaveText('HMV COMMERCIAL DESK');
-      const group = page.getByRole('group');
-      await expect(group.getByRole('radio')).toHaveCount(2);
+      const group = page.getByRole('radiogroup');
+      await expect(group.getByRole('radio')).toHaveCount(4);
       await expect(page.getByRole('radio', { name: new RegExp(c.agriculture) })).toBeChecked();
+      // Each need names the HMV brand that takes it.
+      await expect(group.locator('label')).toContainText(['HMV AgriTrade', 'HMV Border Trade', 'HMV Sourcing', 'HMV Commerce Network']);
       await expect(page.locator('main').getByRole('heading', { name: c.corporate })).toBeVisible();
       await expect(page.locator('main').getByRole('heading', { name: c.management })).toBeVisible();
       await expect(page.getByRole('button', { name: c.desk })).toBeVisible();
@@ -49,7 +50,8 @@ for (const c of LANGS) {
       const agricultureForm = page.locator('form.rfq-form');
       await agricultureForm.locator('input[id$="-destination"]').fill('Busan, South Korea');
       await agriculture.focus();
-      await page.keyboard.press('ArrowRight');
+      // Held as long as a finger holds it: Radix selects on the focus that follows a key still down.
+      await page.keyboard.press('ArrowRight', { delay: 60 });
       await expect(logistics).toBeChecked();
       await expect(logistics).toBeFocused();
       await expect(page.getByRole('button', { name: c.submit })).toBeVisible();
@@ -61,6 +63,23 @@ for (const c of LANGS) {
       await expect(shipment.getByLabel(/^(Origin|Điểm xuất phát)/)).toHaveValue('Hai Phong, Vietnam');
       // Typing starts the Quick RFQ funnel; switching the type is no lead.
       expect((await dataLayer(page)).map(e => e.event)).not.toContain('generate_lead');
+    });
+
+    test('the other two needs lead to an intake of their own: the Trade Desk\'s sourcing request, the partnership assessment', async ({ page }) => {
+      await goto(page, c.path);
+      await choose(page, c.sourcing);
+      await expect(page.locator('form:visible')).toHaveCount(0);
+      await lane(page, c.sourcing).getByRole('button').click();
+      const desk = page.getByRole('dialog', { name: 'HMV Trade Desk' });
+      await expect(desk).toBeVisible();
+      await expect(desk.locator('textarea, input[type="text"]').first()).toBeVisible();
+      expect(await dataLayer(page)).toEqual([{ event: 'trade_desk_open', source: 'contact_sourcing', locale: c.lang }]);
+      await page.keyboard.press('Escape');
+      await expect(desk).toBeHidden();
+      await choose(page, c.fulfillment);
+      await lane(page, c.fulfillment).getByRole('link').click();
+      await expect(page).toHaveURL(new RegExp(`${c.lang === 'vi' ? '/vi' : ''}/ecosystem/commerce-network#request$`));
+      await expect(page.locator('#request form')).toBeVisible();
     });
 
     test('general logistics: the validated form, its own endpoint and service, a non-Cambodia destination, the reference, a lead counted once accepted', async ({ page }) => {
@@ -139,7 +158,7 @@ test('legacy product links: a recognized English label or an id selects the prod
   for (const query of ['product=Wind%20Energy', 'product=%3Cimg%20src=x%3E', 'product=constructor']) {
     await goto(page, `/contact?${query}`);
     await expect(page.locator('form.rfq-form').getByLabel('Product', { exact: true })).toHaveValue('');
-    await expect(page.getByRole('radio', { name: /Agricultural Sourcing/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /Agricultural products/ })).toBeChecked();
   }
 });
 
@@ -171,7 +190,7 @@ test('the HMV Trade Desk opens from the Contact page', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'HMV Trade Desk' })).toBeVisible();
 });
 
-test('the footer states the corporate facts and maps the operating office; the logistics hub offers no mailbox', async ({ page }) => {
+test('the footer states the corporate facts and maps the operating office; HMV Border Trade offers no mailbox', async ({ page }) => {
   await goto(page, '/logistics');
   const footer = page.locator('footer');
   await expect(footer).toContainText('HMV GLOBAL CO., LTD');
@@ -183,9 +202,9 @@ test('the footer states the corporate facts and maps the operating office; the l
   await expect(page.locator('main a[href="/contact?service=logistics"]').first()).toBeVisible();
 });
 
-// No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates, then refuses; it takes
-// the logistics service only, never the consolidation's.
-test('the real general logistics endpoint: 400 for an invalid or mismatched request, 503 for a valid one without delivery', async ({ request }) => {
+// The real endpoint validates before any delivery (a valid request: inquiry-endpoints.local-build.spec.js); it takes the
+// logistics service only, never the consolidation's.
+test('the real general logistics endpoint: 400 for an invalid or mismatched request', async ({ request }) => {
   const valid = {
     idempotencyKey: '3b1f6a9e-7c2d-4e85-9a40-1d2c3b4a5f60', locale: 'en', service: 'general-logistics-inquiry', source: 'contact_logistics',
     origin: 'Binh Duong, Vietnam', destination: 'Rotterdam, Netherlands', cargo: 'Cartons', volume: '3 CBM',
@@ -196,5 +215,4 @@ test('the real general logistics endpoint: 400 for an invalid or mismatched requ
   expect((await bad.json()).fields).toEqual(expect.arrayContaining(['origin', 'contact.email', 'consent.contact']));
   const mismatched = await request.post('/api/logistics-inquiry', { data: { ...valid, service: 'vietnam-cambodia-consolidation' } });
   expect([mismatched.status(), (await mismatched.json()).fields]).toEqual([400, ['service']]);
-  expect((await request.post('/api/logistics-inquiry', { data: valid })).status()).toBe(503);
 });

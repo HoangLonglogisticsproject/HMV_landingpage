@@ -29,18 +29,23 @@ afterEach(async () => {
 });
 const render = lang => act(() => root.render(h(TestRouter, null, h('main', null, h(ConsolidationView, { lang })))));
 const $ = selector => container.querySelector(selector);
-const SECTIONS = ['overview', 'audience', 'when-to-consolidate', 'workflow', 'corridor', 'shipment-information', 'boundaries', 'faq', 'route-assessment'];
+const SECTIONS = ['audience', 'when-to-consolidate', 'workflow', 'corridor', 'shipment-information', 'boundaries', 'faq', 'route-assessment'];
 
 for (const lang of ['en', 'vi']) {
   const c = vnCambodiaConsolidation[lang];
-  test(`${lang}: one h1; every section in page order, named by its heading; links back to the logistics hub`, async () => {
+  test(`${lang}: one h1; every section in page order, named by its heading; the service page of HMV Border Trade`, async () => {
     await render(lang);
     assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [c.hero.h1]);
     const sections = [...container.querySelectorAll('main section')];
-    assert.deepEqual(sections.map(s => s.id), SECTIONS);
+    // The hero comes first and the closing call to action last; only the sections something links to have an anchor.
+    assert.deepEqual(sections.map(s => s.id), ['', ...SECTIONS, '']);
     for (const s of sections) assert.equal($(`#${s.getAttribute('aria-labelledby')}`).closest('section'), s, s.id);
+    assert.deepEqual([...container.querySelectorAll('nav li')].map(li => li.textContent), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV Border Trade', c.hero.crumb]);
     assert.ok($('a[href="/logistics"]'));
     assert.ok($('a[href="/logistics#cross-border"]'));
+    // The page's one conversion is the form; what is not a Vietnam–Cambodia shipment goes to the logistics lane.
+    assert.equal($('h1').closest('section').querySelector('a[href^="#"]').getAttribute('href'), '#route-assessment');
+    assert.equal($('[data-final-cta] a').getAttribute('href'), '/contact?service=logistics');
     // The approved workflow, in order; questions closed, answers in the HTML.
     assert.deepEqual([...container.querySelectorAll('#workflow li h3')].map(e => e.textContent), c.workflow.steps.map(s => s.title));
     assert.equal(c.workflow.steps.length, 9);
@@ -87,7 +92,7 @@ const type = (name, value) => {
 async function fill() {
   await act(() => {
     for (const [name, value] of Object.entries({ origin: 'Binh Duong', destination: 'Phnom Penh', cargo: 'Cartons of parts', volume: '2 CBM', company: 'Factory Co', email: 'ops@factory.example' })) type(name, value);
-    $('input[type="checkbox"]').click();
+    $('[role="checkbox"]').click();
   });
 }
 const submit = () => act(() => $('form button[type="submit"]:last-of-type').click());

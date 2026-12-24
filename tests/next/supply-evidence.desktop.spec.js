@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // The supply evidence's layout on the three cassava pages, from desktop to phone widths: no horizontal overflow, the
 // lead photograph beside the others (one column at 700 px and below), and no layout shift while the lazy photographs

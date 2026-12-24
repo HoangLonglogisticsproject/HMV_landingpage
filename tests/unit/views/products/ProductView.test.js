@@ -6,7 +6,9 @@ import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
 import { products } from '@/data/hmv.js';
 import { isProductSegment, localizePath } from '@/i18n/routes.js';
+import { categoryOf, productCategories } from '@/data/productCategories.js';
 import { productPages } from '@/data/productPages.js';
+import { productPhotos } from '@/data/productPhotos.js';
 import { SEGMENTS, passionFruitPages, segmentPath } from '@/data/passion-fruit/passionFruitPages.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
 import { createInquiryMailto } from '@/features/inquiries/inquiry.js';
@@ -65,7 +67,7 @@ for (const lang of ['en', 'vi']) {
       assert.deepEqual(headings, [headingOf(lang, segment)]);
       assert.equal(productMeta(lang, products.find(p => p.id === 'passion-fruit'), segment === 'export' ? undefined : segment).title, passionFruitPages[lang][segment].seo.title);
       assert.deepEqual(
-        [...container.querySelectorAll('nav li a')].map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]),
+        [...container.querySelectorAll(`nav[aria-label="${passionFruitPages[lang].nav.label}"] a`)].map(a => [a.textContent, a.getAttribute('href'), a.getAttribute('aria-current')]),
         SEGMENTS.map(s => [passionFruitPages[lang].nav.items[s], localizePath(segmentPath(s), lang), s === segment ? 'page' : null]),
       );
       const described = [...container.querySelectorAll('img')].map(img => img.alt).join(' ');
@@ -185,16 +187,58 @@ test('cassava page: the Intertek results and report exactly, no capacity figure,
   }
 });
 
-// A generic product page links the product it is told apart from; without a see-also there is no such link.
-test('a product with a see-also links the related product page', async () => {
-  await renderProduct('en', 'tapioca-starch');
-  const link = container.querySelector('.money-see-also a');
-  assert.equal(link.textContent, products.find(p => p.id === 'tapioca-starch').seeAlso.en);
-  assert.equal(link.getAttribute('href'), localizePath('/products/dried-cassava-chips', 'en'));
+// A product without a page of its own design: what a buyer needs before the quotation, then the one form, fixed to the product.
+const GENERIC = products.filter(p => p.id !== 'passion-fruit' && !productPages[p.id]?.procurement).map(p => p.id);
+
+test('a generic product page: its photograph with its credit, what to specify, the documents of its group, the Quick RFQ for it', async () => {
+  assert.deepEqual(GENERIC, ['bananas', 'dragon-fruit', 'spices', 'nuts', 'tapioca-starch']);
+  for (const lang of ['en', 'vi']) {
+    for (const id of GENERIC) {
+      const product = products.find(p => p.id === id);
+      const category = productCategories(lang).find(entry => entry.id === categoryOf(id));
+      const photo = productPhotos[id];
+      await renderProduct(lang, id);
+      assert.equal(container.querySelectorAll('h1').length, 1);
+      assert.ok(container.textContent.includes(category.leads[id]), `${lang} ${id}`);
+      assert.ok(container.querySelector('#specifications').textContent.includes(category.specify[id]), `${lang} ${id}`);
+      assert.equal(container.querySelectorAll('#specifications li').length, product.specs.length);
+      assert.deepEqual([...container.querySelectorAll('#documents h3')].map(e => e.textContent), category.documents.map(d => d.title));
+      const group = localizePath(`/products/${category.id}`, lang);
+      assert.ok(container.querySelector(`#documents a[href="${group}"]`), `${lang} ${id}: its group`);
+      assert.equal(container.querySelectorAll('form').length, 1);
+      assert.ok(!container.querySelector('#request form [id$="-product"]'), 'the form does not ask for the product');
+      // The photographer's credit and licence stay with the photograph (Creative Commons).
+      const credits = [...container.querySelectorAll('figcaption a')].map(a => a.getAttribute('href'));
+      assert.deepEqual(credits, [photo.sourceUrl, photo.licenseUrl].filter(Boolean), id);
+      assert.ok(container.querySelector('figcaption').textContent.startsWith(lang === 'vi' ? photo.sourceVi : photo.sourceEn), id);
+    }
+  }
 });
 
-test('a product without a see-also has no related-product link', async () => {
-  assert.equal(products.find(p => p.id === 'bananas').seeAlso, undefined);
-  await renderProduct('en', 'bananas');
-  assert.equal(container.querySelector('.money-see-also'), null);
+test('a product told apart from another links it: tapioca starch and dried cassava chips', async () => {
+  const seeAlso = products.find(p => p.id === 'tapioca-starch').seeAlso;
+  await renderProduct('en', 'tapioca-starch');
+  assert.equal([...container.querySelectorAll('a')].find(a => a.textContent === seeAlso.en).getAttribute('href'), localizePath('/products/dried-cassava-chips', 'en'));
+  assert.deepEqual(products.filter(p => p.seeAlso).map(p => p.id), ['tapioca-starch']);
+});
+
+// Every product page sits in the catalogue of HMV AgriTrade, and says so to search engines in the same words.
+test('the trail and the structured data: Home, HMV AgriTrade, Products, the group, the product; no price, offer or rating', async () => {
+  const jsonLd = () => [...container.querySelectorAll('script[type="application/ld+json"]')].map(script => JSON.parse(script.textContent));
+  for (const lang of ['en', 'vi']) {
+    for (const [id, segment] of [...products.map(p => [p.id]), ['passion-fruit', 'retail']]) {
+      const product = products.find(p => p.id === id);
+      const category = productCategories(lang).find(entry => entry.id === categoryOf(id));
+      await renderProduct(lang, id, segment);
+      const trail = [...container.querySelector('nav').querySelectorAll('li')].map(li => li.textContent);
+      const expected = [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV AgriTrade', lang === 'vi' ? 'Sản phẩm' : 'Products', category.name, product[lang]];
+      assert.deepEqual(trail, segment ? [...expected, passionFruitPages[lang].nav.items[segment]] : expected, `${lang} ${id}`);
+      const [data, breadcrumbs] = jsonLd();
+      assert.deepEqual(breadcrumbs.itemListElement.map(entry => entry.name), trail);
+      const url = `https://www.hmv-global.com${localizePath(['/products', id, segment].filter(Boolean).join('/'), lang)}`;
+      assert.deepEqual(Object.keys(data), ['@context', '@type', 'name', 'description', 'category', 'image', 'url']);
+      assert.deepEqual([data['@type'], data.name, data.category, data.url, data.description], ['Product', product[lang], category.name, url, productMeta(lang, product, segment).description]);
+      assert.ok(data.image.startsWith('https://www.hmv-global.com/'), data.image);
+    }
+  }
 });

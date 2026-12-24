@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * Lookups by a name from the URL or the request, on the real Next.js build: a name every object inherits (constructor,
@@ -66,18 +66,5 @@ test('the inquiry endpoint answers hostile values with a controlled 400 by field
   }
   const origin = await post({ ...base, origin: { toString: 1 } });
   expect([origin.status(), await fields(origin)]).toEqual([400, ['origin']]);
-  // Valid requests reach the delivery step (503 here, which has no adapter): only against the local build, never against a
-  // preview, where they could create a real inquiry. An optional field of the wrong type is dropped, not an error.
-  if (!process.env.PLAYWRIGHT_BASE_URL) {
-    for (const body of [
-      { ...base, application: { toString: 1 }, transport: ['air'] },
-      { ...base, application: 'constructor', transport: '__proto__', requirements: { toString: 1 } },
-      { ...base, context: { page: { toString: 1 }, utm: { source: ['x'] } } },
-      { ...base, volume: { amount: '50', unit: 'kg_week' } },
-      { ...base, volume: { amount: '2', unit: 'containers' } },
-      { ...base, volume: { amount: '10', unit: 'mt_month' } },
-      { ...base, volume: { amount: '' } },
-      { ...base, product: 'dried-cassava-chips', origin: 'cambodia', volume: { amount: '5000', unit: 'mt_month' } },
-    ]) expect((await post(body)).status(), JSON.stringify(body)).toBe(503);
-  }
+  // An optional field of the wrong type is dropped, not an error: inquiry-endpoints.local-build.spec.js.
 });

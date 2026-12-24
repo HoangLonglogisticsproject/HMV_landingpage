@@ -8,24 +8,11 @@ import { SupplyEvidenceGallery } from '@/features/cassava/SupplyEvidence.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// jsdom has HTMLDialogElement but not showModal() or close(): the test supplies them, recording the modal opens. The
-// browser tests (tests/next/supply-evidence.spec.js) use the real ones, with the page behind made inert.
-const modal = [];
-HTMLDialogElement.prototype.showModal = function showModal() {
-  modal.push(this);
-  this.open = true;
-};
-HTMLDialogElement.prototype.close = function close() {
-  this.open = false;
-  this.dispatchEvent(new Event('close'));
-};
-
 let root, container;
 const render = lang => act(() => root.render(h(SupplyEvidenceGallery, { evidence: cassavaEvidence, lang })));
 beforeEach(() => {
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
-  modal.length = 0;
 });
 afterEach(async () => {
   await act(() => root.unmount());
@@ -33,9 +20,16 @@ afterEach(async () => {
 });
 
 const triggers = () => [...container.querySelectorAll('.supply-evidence-frame')];
-const preview = () => container.querySelector('dialog.supply-evidence-preview');
-const key = (el, k) => act(() => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })));
+const preview = () => document.querySelector('[role="dialog"]');
+/** The dialog gives focus back, and hears a press outside, in a later task. */
+const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 10)));
+const escape = async () => {
+  await act(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  await settle();
+};
 const photo = i => cassavaEvidence.photos[i];
+/** Focus is on `el` (a boolean: comparing DOM nodes prints both trees and exhausts the memory). */
+const assertFocus = el => assert.ok(el && document.activeElement === el, `focus is on ${document.activeElement?.outerHTML.slice(0, 120)}`);
 
 test('every photograph is a button that opens it in a modal dialog: the same file, its alt text and caption', async () => {
   for (const lang of ['en', 'vi', 'zh', 'ko']) {
@@ -45,12 +39,12 @@ test('every photograph is a button that opens it in a modal dialog: the same fil
     for (const [i, button] of buttons.entries()) {
       assert.deepEqual([button.tagName, button.type], ['BUTTON', 'button']);
       assert.equal(button.title, cassavaEvidence.copy[lang].zoom);
-      assert.equal(preview(), null, 'closed until clicked');
+      assert.ok(!preview());
       await act(() => button.click());
       const dialog = preview();
-      // A native dialog opened as a modal, named by the caption; no ARIA role standing in for it.
-      assert.ok(dialog.open && modal.at(-1) === dialog, 'showModal');
-      assert.deepEqual([dialog.getAttribute('aria-label'), dialog.getAttribute('role'), dialog.getAttribute('aria-modal')], [photo(i).caption[lang], null, null]);
+      // Modal, named by the caption: the page behind is hidden from assistive technology.
+      assert.equal(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, photo(i).caption[lang]);
+      assert.equal(container.getAttribute('aria-hidden'), 'true');
       const img = dialog.querySelector('img');
       assert.deepEqual([img.getAttribute('src'), img.alt], [photo(i).src, photo(i).alt[lang]], `${lang} ${photo(i).id}`);
       assert.equal(dialog.querySelector('figcaption').textContent, photo(i).caption[lang]);
@@ -58,54 +52,42 @@ test('every photograph is a button that opens it in a modal dialog: the same fil
       assert.equal(document.activeElement.getAttribute('aria-label'), cassavaEvidence.copy[lang].close);
       assert.ok(dialog.contains(document.activeElement));
       await act(() => document.activeElement.click());
-      assert.equal(preview(), null);
-      assert.equal(document.activeElement, button, 'focus returns to the photograph');
+      await settle();
+      assert.ok(!preview());
+      assertFocus(button);
     }
   }
 });
 
 // Enter and Space are the native button's (a real browser: tests/next/supply-evidence.spec.js).
-test('Escape closes once and gives focus back to the photograph that opened it', async () => {
+test('Escape closes and gives focus back to the photograph that opened it', async () => {
   await render('en');
   const [lead, loading] = triggers();
   await act(() => lead.click());
   assert.match(preview().querySelector('img').getAttribute('src'), /cassava-bulk-stock\.webp$/);
-  await key(document, 'Escape');
-  assert.equal(preview(), null);
-  assert.equal(document.activeElement, lead);
+  await escape();
+  assert.ok(!preview());
+  assertFocus(lead);
   await act(() => loading.click());
   assert.match(preview().querySelector('img').getAttribute('src'), /cassava-container-loading\.webp$/);
-  await key(document, 'Escape');
-  assert.equal(document.activeElement, loading);
-  assert.equal(modal.length, 2, 'one modal open per photograph');
-});
-
-// The browser's own ways out of a modal dialog go through the Lightbox state, which unmounts it.
-test('the native cancel (Escape) is the state\'s to act on; a native close updates the state too', async () => {
-  await render('en');
-  const [lead, loading] = triggers();
-  await act(() => lead.click());
-  const cancel = new Event('cancel', { cancelable: true });
-  await act(() => preview().dispatchEvent(cancel));
-  assert.ok(cancel.defaultPrevented, 'the browser does not close it behind the state');
-  assert.equal(preview(), null);
-  assert.equal(document.activeElement, lead);
-  await act(() => loading.click());
-  await act(() => preview().close());
-  assert.equal(preview(), null);
-  assert.equal(document.activeElement, loading);
+  await escape();
+  assertFocus(loading);
 });
 
 test('a click beside the photograph closes; on the photograph, its caption or nothing else it does not', async () => {
   await render('en');
   await act(() => triggers()[2].click());
+  await settle();
+  const press = async el => {
+    await act(() => ['pointerdown', 'pointerup', 'click'].forEach(name => el.dispatchEvent(new MouseEvent(name, { bubbles: true }))));
+    await settle();
+  };
   for (const inside of ['img', 'figcaption', 'figure']) {
-    await act(() => preview().querySelector(inside).click());
+    await press(preview().querySelector(inside));
     assert.ok(preview(), inside);
   }
-  // The dialog fills the viewport: a click on it, not on its content, is a click beside the photograph.
-  await act(() => preview().click());
-  assert.equal(preview(), null);
+  await press(document.querySelector('[data-slot="dialog-overlay"]'));
+  assert.ok(!preview());
 });
 
 // The production WebPs only: the container photograph's original shows the camera stamp, its number and the plate.

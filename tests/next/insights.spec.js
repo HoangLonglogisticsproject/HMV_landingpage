@@ -1,15 +1,15 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from './html.js';
 import { articles } from '../../src/data/articles/articles.js';
 
 /**
- * HMV Insights (formerly EcoNews; PR #49): the same URLs, the new name in the header, footer and home section, every
- * bundled article listed newest first on the Insights page, and the home section's agricultural order unchanged.
+ * HMV Insights (formerly EcoNews; PR #49): its URLs and name, the header, the footer and the home section that lead to it,
+ * every bundled article listed newest first on the Insights page, and one article of each pillar on the homepage.
  */
 const LISTS = [
-  { lang: 'en', path: '/insights', name: 'HMV Insights', href: a => `/blog/${a.slug.en}` },
-  { lang: 'vi', path: '/vi/insights', name: 'Góc nhìn HMV', href: a => `/vi/tin-tuc/${a.slug.vi}` },
+  { lang: 'en', path: '/insights', name: 'HMV Insights', title: 'HMV Insights: Vietnam Trade & Logistics Guides', nav: 'Insights', href: a => `/blog/${a.slug.en}` },
+  { lang: 'vi', path: '/vi/insights', name: 'Góc nhìn HMV', title: 'Góc nhìn HMV: kiến thức xuất nhập khẩu & logistics', nav: 'Góc nhìn', href: a => `/vi/tin-tuc/${a.slug.vi}` },
 ];
 const newestFirst = [...articles].sort((a, b) => b.iso.localeCompare(a.iso));
 
@@ -19,7 +19,7 @@ for (const l of LISTS) {
     expect(res.status()).toBe(200);
     const html = await res.text();
     const h = head(html);
-    expect([h.title, h.h1, h.canonical]).toEqual([`${l.name} | HMV Global`, l.name, abs(l.path)]);
+    expect([h.title, h.h1, h.canonical]).toEqual([`${l.title} | HMV Global`, l.name, abs(l.path)]);
     expect(h.description.length).toBeLessThanOrEqual(160);
     const cards = tags(html, 'a').map(a => a.href).filter(href => /^\/(vi\/)?(blog|tin-tuc)\//.test(href ?? ''));
     // The grid lists all twelve, newest first; the header and footer link the page itself, never an article.
@@ -28,16 +28,17 @@ for (const l of LISTS) {
   });
 }
 
-test('the header, the footer and the home section carry the new name, and the home section keeps its agricultural articles', async ({ request }) => {
+test('the header, the footer and the home section lead to the Insights page; the homepage shows the newest article of each pillar', async ({ request }) => {
   for (const [home, l] of [['/', LISTS[0]], ['/vi', LISTS[1]]]) {
     const html = await (await request.get(home)).text();
-    // The visible text of every link to the Insights page (header and footer at least).
     const links = [...html.matchAll(new RegExp(`<a\\b[^>]*href="${l.path}"[^>]*>([\\s\\S]*?)</a>`, 'g'))].map(m => m[1].replace(/<[^>]+>/g, '').trim());
-    expect(links.filter(text => text === l.name).length, home).toBeGreaterThanOrEqual(2);
-    expect(html).toContain('HMV INSIGHTS');
+    expect(links, home).toEqual(expect.arrayContaining([l.nav, l.name]));
+    expect(links.length, home).toBeGreaterThanOrEqual(3);
     expect(html).not.toContain('EcoNews');
-    const articleHrefs = tags(html, 'a').map(a => a.href).filter(href => /^\/(vi\/)?(blog|tin-tuc)\//.test(href ?? ''));
-    expect(articleHrefs).toEqual(articles.slice(0, 3).map(l.href));
+    const shown = tags(html, 'a').map(a => a.href).filter(href => /^\/(vi\/)?(blog|tin-tuc)\//.test(href ?? ''));
+    const pillars = shown.map(href => articles.find(a => l.href(a) === href)?.pillar);
+    expect(new Set(pillars).size, home).toBe(3);
+    for (const [i, pillar] of pillars.entries()) expect(shown[i]).toBe(l.href(newestFirst.find(a => a.pillar === pillar)));
   }
 });
 
@@ -58,8 +59,8 @@ for (const l of LISTS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(l.path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}px`).toBeLessThanOrEqual(width);
-      const heading = await page.locator('.detail-heading').boundingBox();
-      const legend = await page.locator('dl').first().boundingBox();
+      const heading = await page.locator('section[aria-labelledby="page-title"]').boundingBox();
+      const legend = await page.locator('main dl').first().boundingBox();
       expect(legend.y - (heading.y + heading.height), `${width}px: heading band to the legend`).toBeLessThan(64);
       const grid = await page.locator('.insight-grid').boundingBox();
       expect(grid.y - (legend.y + legend.height), `${width}px: legend to the cards`).toBeLessThan(48);

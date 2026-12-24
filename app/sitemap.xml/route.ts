@@ -1,6 +1,7 @@
+import { absoluteUrl } from '@/i18n/absoluteUrl';
 import { LOCALES, PAGES, PRODUCT_PATHS, SCOPED_CONTENT_PAGES } from '@/i18n/routes';
 import { loadArticleIndex, sitePagePaths } from '@/next/content';
-import { absoluteUrl, alternateUrls, scopedLocales, type Lang, type LocalePaths, type PageLang } from '@/next/seo';
+import { alternateUrls, scopedLocales, type Lang, type LocalePaths } from '@/next/seo';
 
 // The sitemap, written here rather than with Next.js's sitemap convention, which rewrites the root URL as `B/`: every
 // <loc> and alternate comes from absoluteUrl(), the formatter of the canonical, hreflang and og:url. One entry per URL
@@ -26,7 +27,7 @@ export async function GET() {
     return locs.map(loc => `<url><loc>${escapeXml(loc)}</loc>${links.join('')}</url>`);
   });
   for (const { locale, path } of SCOPED_CONTENT_PAGES) {
-    urls.push(`<url><loc>${escapeXml(absoluteUrl(path, locale as PageLang))}</loc></url>`);
+    urls.push(`<url><loc>${escapeXml(absoluteUrl(path, locale))}</loc></url>`);
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">

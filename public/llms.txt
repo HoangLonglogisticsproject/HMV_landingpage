@@ -1,29 +1,31 @@
 # HMV GLOBAL CO., LTD
-> Integrated agricultural supply chain and global trading coordination. Connecting the world.
+> HMV Global is the parent brand of an international B2B trade ecosystem based in Vietnam, with four specialised brands. Connecting the world.
 
-HMV Global (legal name HMV GLOBAL CO., LTD; Vietnamese legal name CÔNG TY TNHH HMV GLOBAL) connects agricultural sourcing, processing coordination, buyer quality requirements and international trade, and supports them with logistics and supply-chain solutions. The target buyer markets are Europe and the United States. Target markets are not proof of existing customers or deliveries.
+HMV Global (legal name HMV GLOBAL CO., LTD; Vietnamese legal name CÔNG TY TNHH HMV GLOBAL) organises, connects and coordinates the links of a trade between businesses: sources, suppliers, producers, trading partners, documents and logistics. It is not a marketplace or a dropshipping platform, and it is neither only an agricultural trader nor only a freight forwarder.
+
+## The four brands
+All four belong to HMV Global. Logistics & Supply Chain Coordination is a capability they share, not a fifth brand.
+- [HMV AgriTrade](https://www.hmv-global.com/ecosystem/agri-trade): Agricultural Products & Raw Materials. The B2B supply partner for Vietnamese agricultural products; the whole product catalogue is under this brand. HMV does not claim to own farms or factories.
+- [HMV Border Trade](https://www.hmv-global.com/logistics): Specialist Customs & Vietnam–Cambodia Trade Operations. "Complex Customs. Connected Trade." Coordinates trade documents, customs formalities, consolidation and road freight between Vietnam and Cambodia. Customs declarations are lodged by the party licensed to do so.
+- [HMV Sourcing](https://www.hmv-global.com/trade-solutions): Global Sourcing & B2B Trade. Supplier search, negotiation, contract and document coordination across product groups, not limited to agriculture. A request is reviewed before any proposal.
+- [HMV Commerce Network](https://www.hmv-global.com/ecosystem/commerce-network) (in development): B2B Cargo & Fulfillment Network. For fulfillment companies, dropshipping service providers, e-commerce operations companies and logistics partners. It is not sold to individual online sellers, and it is not yet in commercial operation.
 
 ## Public pages
 Pages are bilingual, each language at its own URL. English: the paths below, products at `/products/...`, articles at `/blog/...`. Vietnamese: the same pages under `/vi` (for example `/vi/about`), products at `/vi/san-pham/...`, articles at `/vi/tin-tuc/...`.
-- [Overview](https://www.hmv-global.com/)
-- [Company story](https://www.hmv-global.com/about)
-- [Business lines](https://www.hmv-global.com/ecosystem)
-- [Agricultural Trade](https://www.hmv-global.com/ecosystem/agri-trade)
-- [Sourcing & International Trade](https://www.hmv-global.com/trade-solutions)
-- [Logistics Services](https://www.hmv-global.com/logistics)
-- [Integrated supply chain](https://www.hmv-global.com/supply-chain)
-- [Trade corridors](https://www.hmv-global.com/corridors)
-- [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation)
-- [Packaging and logistics](https://www.hmv-global.com/packaging-logistics)
-- [Cargo program for fulfillment companies (in development)](https://www.hmv-global.com/logistics/commerce-cargo)
+- [Home](https://www.hmv-global.com/)
+- [Our Ecosystems: how the four brands work together](https://www.hmv-global.com/ecosystem)
+- [About HMV Global](https://www.hmv-global.com/about)
+- [Product catalogue of HMV AgriTrade](https://www.hmv-global.com/ecosystem/agri-trade/products): [fresh fruit](https://www.hmv-global.com/products/fresh-fruit), [spices and cashew nuts](https://www.hmv-global.com/products/spices-cashew-nuts), [cassava and starch](https://www.hmv-global.com/products/cassava-starch)
+- [Vietnam–Cambodia consolidation, a service of HMV Border Trade](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation)
+- [Logistics & Supply Chain Coordination, the shared capability](https://www.hmv-global.com/supply-chain)
+- [Packaging and handling](https://www.hmv-global.com/packaging-logistics)
+- [Global Network: trade corridors](https://www.hmv-global.com/corridors)
 - [Strategic projects (exploratory)](https://www.hmv-global.com/about/strategic-projects)
 - [Activities and supplied photographs](https://www.hmv-global.com/activities)
 - [HMV Insights articles](https://www.hmv-global.com/insights)
 - [Contact and commercial inquiries](https://www.hmv-global.com/contact)
 
-## Public business areas
-Three business lines, connected by one integrated supply chain: Agricultural Trade (agricultural products from Vietnam and Cambodia for international buyers), Sourcing & International Trade (sourcing on request across B2B product groups, reviewed before any proposal; commercial negotiation, contract coordination and documentation) and Logistics Services. The line names are descriptive. U.S. agricultural sourcing and a cargo program for fulfillment companies are in development: the website takes no request for them. Strategic projects (wind and solar energy advice and investor connections) are exploratory and are not a business line.
-Agricultural trading and sourcing coordination for wholesale buyers. Logistics and supply-chain solutions, including customs knowledge, port coordination and a Vietnam–Cambodia consolidation service for business cargo; scope, responsibilities and delivery options are assessed for each inquiry. Logistics supports the trade.
+U.S. agricultural sourcing for Vietnam is in development: the website takes no request for it. Strategic projects (wind and solar energy advice and investor connections) are exploratory and belong to no brand. Target markets are not proof of existing customers or deliveries.
 
 ## Trade and Logistics Intelligence
 General educational guides for importers and buyers, written by HMV Global as the organization. They are not offers, quotations or legal advice, and their worked examples use hypothetical figures. The Vietnamese version of each is linked from its English page.
@@ -36,14 +38,15 @@ General educational guides for procurement teams, written by HMV Global as the o
 - [How to compare agricultural supplier quotations: 10 points to check](https://www.hmv-global.com/blog/comparing-agricultural-supplier-quotations) (Vietnamese: [/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san](https://www.hmv-global.com/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san))
 - [How to negotiate a long-term agricultural supply agreement](https://www.hmv-global.com/blog/negotiating-long-term-agricultural-supply-agreements) (Vietnamese: [/vi/tin-tuc/dam-phan-hop-dong-cung-ung-nong-san-dai-han](https://www.hmv-global.com/vi/tin-tuc/dam-phan-hop-dong-cung-ung-nong-san-dai-han))
 
-## Agricultural portfolio
+## Agricultural portfolio (HMV AgriTrade)
 Fresh whole passion fruit (specifications defined with each buyer), dried cassava chips, Cavendish bananas, white and red flesh dragon fruit, pepper, cinnamon, star anise, cashew nuts and tapioca starch. Dried cassava chips and tapioca starch are separate products.
 
 ## How to send an inquiry
 Commercial inquiries are sent through the website's forms, not by email. Each accepted inquiry receives a reference number that is shown on the page after the website has received it, and is then reviewed by HMV's commercial team.
-- Agricultural sourcing: the [Contact page](https://www.hmv-global.com/contact) (Agricultural Sourcing), the Quick RFQ on the home page and on product pages, or the HMV Trade Desk, an assisted inquiry that helps a buyer define the sourcing requirement.
-- A product outside the catalogue: the HMV Trade Desk ("My product is not in this list"), a sourcing request with the buyer's description and product group, reviewed by HMV's commercial team before any proposal; it confirms no supply, price or availability.
-- Logistics: the [Contact page](https://www.hmv-global.com/contact) (Logistics Solutions) for a general shipment inquiry, or the [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation) page for a route assessment between Vietnam and Cambodia.
+- Agricultural products: the [Contact page](https://www.hmv-global.com/contact) (Agricultural products), the Quick RFQ on the HMV AgriTrade, catalogue and product pages, or the HMV Trade Desk, an assisted inquiry that helps a buyer define the requirement.
+- A product to source, outside the catalogue: the HMV Trade Desk, a sourcing request with the buyer's description and product group, reviewed by HMV's commercial team before any proposal; it confirms no supply, price or availability.
+- Shipments and customs: the [Contact page](https://www.hmv-global.com/contact) (Shipments & customs) for a general shipment inquiry, or the [Vietnam–Cambodia consolidation](https://www.hmv-global.com/logistics/vietnam-cambodia-consolidation) page for a route assessment between Vietnam and Cambodia.
+- A fulfillment partnership: the assessment form of [HMV Commerce Network](https://www.hmv-global.com/ecosystem/commerce-network), for companies, with aggregated volumes only and no seller data.
 - Vietnamese: [/vi/contact](https://www.hmv-global.com/vi/contact).
 The website promises no response time, price or acceptance of any cargo: scope, availability and terms are confirmed by HMV for each inquiry and, for shipments, subject to applicable regulations and service availability.
 

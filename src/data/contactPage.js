@@ -1,7 +1,7 @@
-// Copy of the Contact page (/contact, /vi/contact): the commercial desk heading, the inquiry types, the HMV Trade Desk
-// card and the general logistics form. The corporate facts are in companyFacts.js. Wording promises no response time, no
-// price, no acceptance of any cargo and names no kind of regulated or special goods: the logistics inquiry is neutral and
-// compliance-oriented, and what HMV can carry is decided after the assessment.
+// Copy of the Contact page (/contact, /vi/contact): the heading, one lane per business need (and the HMV brand that takes
+// it), the HMV Trade Desk card and the general logistics form. The corporate facts are in companyFacts.js. Wording promises
+// no response time, no price, no acceptance of any cargo and names no kind of regulated or special goods: the logistics
+// inquiry is neutral and compliance-oriented, and what HMV can carry is decided after the assessment.
 const pair = (en, vi) => ({ en, vi });
 const pick = (value, lang) => {
   if (typeof value === 'object' && value !== null && 'en' in value && 'vi' in value) return value[lang];
@@ -11,16 +11,37 @@ const pick = (value, lang) => {
 };
 
 const page = {
-  eyebrow: pair('HMV COMMERCIAL DESK', 'HMV COMMERCIAL DESK'),
   title: pair('Your next trade starts here.', 'Cùng mở ra cơ hội thương mại.'),
   lead: pair(
-    'Share your sourcing or shipment requirements. Our commercial team will review your inquiry and discuss the next steps with you.',
-    'Chia sẻ nhu cầu thu mua hoặc vận chuyển của bạn. Đội ngũ thương mại HMV sẽ tiếp nhận yêu cầu và trao đổi về phương án phù hợp.',
+    'Choose the need that is yours. The HMV team that handles it reviews your request and discusses the next steps with you.',
+    'Hãy chọn nhu cầu của bạn. Đội ngũ HMV phụ trách sẽ tiếp nhận yêu cầu và trao đổi về phương án phù hợp.',
   ),
+  // One lane per need, in the brands' order. `sourcing` and `fulfillment` lead to the intake of their own: the Trade Desk's
+  // sourcing request and the partnership assessment on the brand's page.
   lanes: {
-    label: pair('Inquiry type', 'Loại yêu cầu'),
-    agriculture: { name: pair('Agricultural Sourcing', 'Thu mua nông sản'), hint: pair('Products, volumes and destination markets', 'Sản phẩm, khối lượng và thị trường đích') },
-    logistics: { name: pair('Logistics Solutions', 'Giải pháp Logistics'), hint: pair('Shipments, routes and handling requirements', 'Lô hàng, tuyến vận chuyển và yêu cầu xử lý') },
+    label: pair('What do you need?', 'Bạn cần gì?'),
+    agriculture: { name: pair('Agricultural products', 'Mua nông sản'), brand: 'HMV AgriTrade' },
+    logistics: { name: pair('Shipments & customs', 'Vận chuyển & hải quan'), brand: 'HMV Border Trade' },
+    sourcing: {
+      name: pair('A product to source', 'Tìm nguồn hàng'),
+      brand: 'HMV Sourcing',
+      title: pair('Send a sourcing request', 'Gửi yêu cầu tìm nguồn hàng'),
+      text: pair(
+        'For any B2B product outside the agricultural catalogue. HMV Trade Desk asks for the product, its use, the quantity and the destination, then passes your request to HMV Sourcing for review.',
+        'Dành cho mọi mặt hàng B2B ngoài danh mục nông sản. HMV Trade Desk hỏi về sản phẩm, mục đích sử dụng, số lượng và nơi đến, rồi chuyển yêu cầu cho HMV Sourcing xem xét.',
+      ),
+      cta: { desk: true, mode: 'sourcing', label: pair('Describe the product', 'Mô tả sản phẩm cần tìm') },
+    },
+    fulfillment: {
+      name: pair('A fulfillment partnership', 'Hợp tác fulfillment'),
+      brand: 'HMV Commerce Network',
+      title: pair('Request a partnership assessment', 'Yêu cầu đánh giá hợp tác'),
+      text: pair(
+        'For fulfillment, dropshipping-service, e-commerce operations and logistics companies. The network is in development; its form takes your company’s aggregated volumes only, never seller names or contact details.',
+        'Dành cho doanh nghiệp fulfillment, dịch vụ dropshipping, vận hành thương mại điện tử và logistics. Mạng lưới đang phát triển; biểu mẫu chỉ nhận số liệu tổng của doanh nghiệp, không nhận tên hay thông tin liên hệ của seller.',
+      ),
+      cta: { to: '/ecosystem/commerce-network#request', label: pair('Open the assessment form', 'Mở biểu mẫu đánh giá') },
+    },
   },
   // Replaces the Quick RFQ's own wording on this page (features/inquiries/QuickRfq `copy`).
   rfq: {
@@ -34,14 +55,14 @@ const page = {
   tradeDesk: {
     title: pair('HMV Trade Desk', 'HMV Trade Desk'),
     text: pair(
-      'Need help defining your agricultural sourcing requirements? HMV Trade Desk guides you through the essential details.',
-      'Chưa xác định đầy đủ nhu cầu thu mua nông sản? HMV Trade Desk hỗ trợ bạn xây dựng yêu cầu thương mại.',
+      'Not sure yet what to specify? HMV Trade Desk asks for the essential details of an agricultural or sourcing request, one at a time.',
+      'Chưa rõ cần nêu những gì? HMV Trade Desk lần lượt hỏi các thông tin cần thiết cho yêu cầu mua nông sản hoặc tìm nguồn hàng.',
     ),
     cta: pair('Open HMV Trade Desk', 'Mở HMV Trade Desk'),
   },
   consolidation: pair(
-    'Shipping between Vietnam and Cambodia? Explore our consolidation service.',
-    'Bạn có nhu cầu vận chuyển Việt Nam – Campuchia? Tìm hiểu dịch vụ gom hàng của HMV.',
+    'Shipping between Vietnam and Cambodia? Request a route assessment instead.',
+    'Bạn cần gửi hàng Việt Nam – Campuchia? Hãy gửi yêu cầu đánh giá tuyến.',
   ),
 };
 

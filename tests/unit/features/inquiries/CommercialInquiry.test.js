@@ -7,6 +7,7 @@ import { TestRouter } from '../../../support/TestRouter';
 import { sendInquiry } from '@/lib/inquiry';
 import { contactPage, generalLogisticsForm } from '@/data/contactPage';
 import { CommercialInquiry } from '@/features/inquiries/CommercialInquiry.jsx';
+import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 
 // The inquiry port is the only I/O: each test decides what the API answers. No commercial mailbox is configured.
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
@@ -15,7 +16,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const ACCEPTED = { status: 201, body: { reference: 'HMV-2026-ABC123' } };
 let root, container;
 const lane = id => container.querySelector(`section[aria-label="${contactPage.en.lanes[id].name}"]`);
-const radio = id => container.querySelector(`input[type="radio"][value="${id}"]`);
+const radio = id => container.querySelector(`[role="radio"][value="${id}"]`);
 const inLane = (id, selector) => lane(id).querySelector(selector);
 const click = el => act(async () => el.click());
 const setValue = (el, value, event) => act(async () => {
@@ -31,7 +32,7 @@ async function render(path = '/contact', lang = 'en') {
 const typeShipment = async (values = {}) => {
   const all = { origin: 'Binh Duong, Vietnam', destination: 'Rotterdam, Netherlands', cargo: 'Cartons of machine parts', volume: '3 CBM', company: 'Factory Co', email: 'ops@factory.example', ...values };
   for (const [name, value] of Object.entries(all)) await type(inLane('logistics', `[name="${name}"]`), value);
-  await click(inLane('logistics', 'input[type="checkbox"]'));
+  await click(inLane('logistics', '[role="checkbox"]'));
 };
 
 beforeEach(() => {
@@ -45,28 +46,48 @@ afterEach(async () => {
   container.remove();
 });
 
-test('two inquiry types as native radios, agricultural sourcing by default; only its form is shown', async () => {
+test('one business need per brand as one group of radios, agricultural products by default; only its form is shown', async () => {
   await render();
-  const radios = [...container.querySelectorAll('input[type="radio"]')];
-  assert.deepEqual(radios.map(r => r.value), ['agriculture', 'logistics']);
-  assert.deepEqual(radios.map(r => r.checked), [true, false]);
-  assert.equal(container.querySelector('fieldset legend').textContent, 'Inquiry type');
-  assert.deepEqual(radios.map(r => r.closest('label').textContent), ['Agricultural SourcingProducts, volumes and destination markets', 'Logistics SolutionsShipments, routes and handling requirements']);
-  assert.equal(lane('agriculture').hidden, false);
-  assert.equal(lane('logistics').hidden, true);
+  const group = container.querySelector('[role="radiogroup"]');
+  const radios = [...container.querySelectorAll('[role="radio"]')];
+  assert.deepEqual(radios.map(r => r.value), ['agriculture', 'logistics', 'sourcing', 'fulfillment']);
+  assert.deepEqual(radios.map(r => r.ariaChecked), ['true', 'false', 'false', 'false']);
+  assert.ok(radios.every(r => group.contains(r)));
+  assert.equal(document.getElementById(group.getAttribute('aria-labelledby')).textContent, 'What do you need?');
+  assert.deepEqual(radios.map(r => r.closest('label').textContent), [
+    'Agricultural productsHMV AgriTrade', 'Shipments & customsHMV Border Trade', 'A product to sourceHMV Sourcing', 'A fulfillment partnershipHMV Commerce Network',
+  ]);
+  assert.deepEqual(['agriculture', 'logistics', 'sourcing', 'fulfillment'].map(id => lane(id).hidden), [false, true, true, true]);
   assert.equal(container.querySelectorAll('form form').length, 0);
   assert.deepEqual(window.dataLayer, []);
 });
 
+test('sourcing opens the Trade Desk on a sourcing request; a fulfillment partnership leads to its own form, never to a form here', async () => {
+  await render('/contact?service=sourcing');
+  assert.equal(radio('sourcing').ariaChecked, 'true');
+  assert.equal(lane('sourcing').hidden, false);
+  const opened = [];
+  const onOpen = event => opened.push(event.detail);
+  window.addEventListener(OPEN_TRADE_DESK, onOpen);
+  await click(inLane('sourcing', 'button'));
+  window.removeEventListener(OPEN_TRADE_DESK, onOpen);
+  assert.deepEqual(opened, [{ source: 'contact_sourcing', mode: 'sourcing' }]);
+
+  await click(radio('fulfillment'));
+  assert.equal(inLane('fulfillment', 'a').getAttribute('href'), '/ecosystem/commerce-network#request');
+  assert.match(lane('fulfillment').textContent, /The network is in development.*never seller names or contact details/s);
+  for (const id of ['sourcing', 'fulfillment']) assert.equal(lane(id).querySelectorAll('form, input, textarea').length, 0, id);
+});
+
 test('the URL chooses the lane and the product: a historical English label or an id, a supported service; nothing else creates anything', async () => {
   await render('/contact?service=logistics');
-  assert.equal(radio('logistics').checked, true);
+  assert.equal(radio('logistics').ariaChecked, 'true');
   assert.equal(lane('logistics').hidden, false);
   await act(async () => root.unmount());
   root = createRoot(container);
 
   await render('/contact?product=Cavendish%20bananas');
-  assert.equal(radio('agriculture').checked, true);
+  assert.equal(radio('agriculture').ariaChecked, 'true');
   assert.equal(inLane('agriculture', 'select').value, 'bananas');
   await render('/contact?product=dried-cassava-chips');
   assert.equal(inLane('agriculture', 'select').value, 'dried-cassava-chips');
@@ -75,7 +96,7 @@ test('the URL chooses the lane and the product: a historical English label or an
     await act(async () => root.unmount());
     root = createRoot(container);
     await render(`/contact?${query}`);
-    assert.equal(radio('agriculture').checked, true, query);
+    assert.equal(radio('agriculture').ariaChecked, 'true', query);
     assert.equal(inLane('agriculture', 'select').value, '', query);
   }
 });
@@ -84,7 +105,7 @@ test('switching the inquiry type keeps what was typed in each form and sends not
   await render();
   await type(inLane('agriculture', '[id$="-destination"]'), 'Busan, South Korea');
   await click(radio('logistics'));
-  assert.equal(radio('logistics').checked, true);
+  assert.equal(radio('logistics').ariaChecked, 'true');
   assert.equal(lane('agriculture').hidden, true);
   assert.equal(lane('logistics').hidden, false);
   await type(inLane('logistics', '[name="origin"]'), 'Hai Phong, Vietnam');
@@ -101,8 +122,8 @@ test('the logistics lane: neutral wording, no country assumed, the secondary lin
   const form = generalLogisticsForm.en;
   const text = lane('logistics').textContent;
   assert.ok(text.includes(form.lead));
-  assert.ok(text.includes('Shipping between Vietnam and Cambodia? Explore our consolidation service.'));
-  assert.ok(lane('logistics').querySelector('a[href="/logistics/vietnam-cambodia-consolidation"]'));
+  assert.ok(text.includes('Shipping between Vietnam and Cambodia? Request a route assessment instead.'));
+  assert.ok(lane('logistics').querySelector('a[href="/logistics/vietnam-cambodia-consolidation#route-assessment"]'));
   assert.equal(inLane('logistics', 'button[type="submit"]').textContent, 'Request Shipment Assessment');
   for (const hint of ['origin', 'destination']) assert.ok(!/cambodia/i.test(inLane('logistics', `[name="${hint}"]`).placeholder));
   assert.doesNotMatch(text, /guarantee|dangerous|hazardous|we accept|within \d+ ?(hours|days)/i);

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { articles } from '../../src/data/articles/articles.js';
 import { LOCALES, PAGES, PAGE_LOCALES, PRODUCT_PATHS, SCOPED_CONTENT_PAGES, localizePath, pageLocales } from '../../src/i18n/routes.js';
 import { abs, head, tags } from './html.js';
@@ -47,15 +47,24 @@ for (const { key, lang, path } of URLS) {
 
 // Spot checks of the visible copy (the full check compares every page).
 const COPY = [
-  { path: '/', h1: 'Rooted in the land.Connecting the world.', title: 'Agricultural Trade, International Sourcing & Logistics from Vietnam | HMV Global' },
-  { path: '/vi', h1: 'Bám rễ từ đất lành.Vươn tầm ra thế giới.', title: 'Thương mại nông sản, tìm nguồn quốc tế & logistics từ Việt Nam | HMV Global' },
-  { path: '/about', h1: 'About HMV', title: 'About HMV | HMV Global' },
-  { path: '/vi/about', h1: 'Về HMV', title: 'Về HMV | HMV Global' },
-  { path: '/contact', h1: 'Your next trade starts here.', title: 'Contact – Agricultural Trading & Logistics Inquiries | HMV Global' },
-  { path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', title: 'Liên hệ – Thu mua nông sản và Logistics | HMV Global' },
-  { path: '/vi/supply-chain', h1: 'Chuỗi cung ứng tích hợp: một đầu mối, từ nguồn hàng đến giao hàng', title: 'Chuỗi cung ứng tích hợp: từ nguồn hàng đến giao hàng | HMV Global' },
-  { path: '/vi/san-pham/hat-dieu', h1: 'Hạt điều', title: 'Hạt điều Việt Nam cho nhu cầu thu mua B2B | HMV Global' },
-  { path: '/products/nuts', h1: 'Cashew nuts', title: 'Vietnam Cashew Nuts Sourcing for Wholesale Buyers | HMV Global' },
+  { path: '/', h1: 'HMV Global An international B2B trade ecosystem', title: 'International B2B Trade & Supply Chain Ecosystem | HMV Global' },
+  { path: '/vi', h1: 'HMV Global Hệ sinh thái thương\u00a0mại B2B quốc\u00a0tế', title: 'Hệ sinh thái thương mại B2B & chuỗi cung ứng quốc tế | HMV Global' },
+  { path: '/ecosystem', h1: 'One parent brand, four specialised brands', title: 'Our Ecosystems: One Parent Brand, Four B2B Brands | HMV Global' },
+  { path: '/ecosystem/agri-trade', title: 'HMV AgriTrade: Vietnam Agricultural Products Supplier | HMV Global' },
+  { path: '/vi/ecosystem/agri-trade', title: 'HMV AgriTrade: Nhà cung ứng nông sản Việt Nam cho B2B | HMV Global' },
+  { path: '/logistics', title: 'HMV Border Trade: Vietnam–Cambodia Customs & Freight | HMV Global' },
+  { path: '/vi/logistics', title: 'HMV Border Trade: Hải quan & vận tải Việt Nam – Campuchia | HMV Global' },
+  { path: '/ecosystem/commerce-network', title: 'HMV Commerce Network: B2B Cargo & Fulfillment Network | HMV Global' },
+  { path: '/vi/ecosystem/commerce-network', title: 'HMV Commerce Network: Mạng lưới cargo & fulfillment B2B | HMV Global' },
+  { path: '/about', h1: 'About HMV Global', title: 'About Us: Vision, Values & Founding Team | HMV Global' },
+  { path: '/vi/about', h1: 'Về HMV Global', title: 'Giới thiệu: tầm nhìn, giá trị và đội ngũ sáng lập | HMV Global' },
+  { path: '/contact', h1: 'Your next trade starts here.', title: 'Contact Us: Products, Shipments, Sourcing & Partnerships | HMV Global' },
+  { path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', title: 'Liên hệ: mua nông sản, vận chuyển, tìm nguồn & hợp tác | HMV Global' },
+  { path: '/vi/supply-chain', h1: 'Điều phối logistics và chuỗi cung ứng phía sau mọi thương hiệu HMV', title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam | HMV Global' },
+  { path: '/ecosystem/agri-trade/products', h1: 'The HMV AgriTrade product catalogue', title: 'Product Catalogue: Vietnamese Fruit, Spices & Cassava | HMV Global' },
+  { path: '/products/fresh-fruit', h1: 'Fresh fruit from Vietnam for importers and distributors', title: 'Vietnam Fresh Fruit Supplier for Importers | HMV Global' },
+  { path: '/vi/san-pham/hat-dieu', h1: 'Hạt điều', title: 'Nhà cung cấp hạt điều Việt Nam cho người mua B2B | HMV Global' },
+  { path: '/products/nuts', h1: 'Cashew nuts', title: 'Vietnam Cashew Nut Supplier for Wholesale Buyers | HMV Global' },
   { path: '/products/passion-fruit', h1: 'Vietnam Golden Passion Fruit Supplier', title: 'Golden Passion Fruit Supplier from Vietnam | HMV Global' },
   { path: '/vi/san-pham/chanh-day', h1: 'Nhà cung ứng chanh dây vàng Việt Nam', title: 'Nhà cung ứng chanh dây vàng Việt Nam | HMV Global' },
   { path: '/products/passion-fruit/foodservice', h1: 'Golden Passion Fruit for Professional Food & Beverage', title: 'Golden Passion Fruit for Hotels & Foodservice | HMV Global' },
@@ -66,9 +75,7 @@ const COPY = [
   { path: '/vi/san-pham/san-lat-kho', h1: 'Nguồn cung sắn lát khô số lượng lớn do HMV Global điều phối', title: 'Nhà cung cấp sắn lát khô B2B tại Việt Nam | HMV Global' },
   { path: '/vi/tin-tuc/xuat-khau-chanh-day-eu', title: 'Xuất khẩu Chanh dây sang Châu Âu: Tiêu chuẩn GlobalGAP và câu chuyện của HMV Global. | HMV Global' },
   // Decision D-06: one brand suffix, added by the title template.
-  { path: '/logistics', title: 'Logistics, Customs & Port Coordination in Vietnam | HMV Global' },
-  { path: '/vi/logistics', title: 'Logistics, hải quan và điều phối giao nhận tại cảng | HMV Global' },
-  { path: '/vi/packaging-logistics', title: 'Quy cách đóng gói và vận chuyển xuất khẩu | HMV Global' },
+  { path: '/vi/packaging-logistics', title: 'Đóng gói xuất khẩu, pallet ISPM 15 & đóng container | HMV Global' },
 ];
 
 for (const p of COPY) {
@@ -79,6 +86,25 @@ for (const p of COPY) {
   });
 }
 
+// Home › (Our Ecosystems, a brand, the shared capability) › the page, as the visible trail; the home page has none, nor do the
+// page-scoped Chinese and Korean pages (their own chrome).
+test('every inner page of the site carries its breadcrumb trail as structured data: from the home page to itself', async ({ request }) => {
+  for (const { key, lang, path } of URLS.filter(u => LOCALES.includes(u.lang))) {
+    const { breadcrumb } = head(await (await request.get(path)).text());
+    if (key === '/') {
+      expect(breadcrumb, path).toBeUndefined();
+      continue;
+    }
+    expect(breadcrumb?.length, path).toBeGreaterThanOrEqual(2);
+    expect(breadcrumb?.[0], path).toEqual([lang === 'vi' ? 'Trang chủ' : 'Home', abs(localizePath('/', lang))]);
+    expect(breadcrumb?.at(-1)?.[1], path).toBe(abs(path));
+    // Every step is an indexed page in the page's language, each once.
+    const steps = breadcrumb?.map(([, url]) => url) ?? [];
+    expect(new Set(steps).size, path).toBe(steps.length);
+    for (const url of steps) expect(URLS.some(u => u.lang === lang && abs(u.path) === url), `${path} ← ${url}`).toBe(true);
+  }
+});
+
 test('articles carry Article structured data in their language', async ({ request }) => {
   for (const { key, lang, path } of URLS.filter(u => u.key.startsWith('/blog/'))) {
     const h = head(await (await request.get(path)).text());
@@ -87,26 +113,16 @@ test('articles carry Article structured data in their language', async ({ reques
   }
 });
 
-test('the home page HTML contains every section, client components included', async ({ request }) => {
-  const html = await (await request.get('/')).text();
-  for (const heading of ['THE VALUE JOURNEY', 'CORE COMMODITIES', 'HMV GLOBAL IN ACTION',
-    'WHAT HMV GLOBAL DOES', 'TRADE CORRIDORS', 'HMV INSIGHTS', 'Tell us what you need']) {
-    expect(html, heading).toContain(heading);
+// Every page of the site: a link in it stays in its language (the page-scoped Chinese and Korean pages are the exception).
+test('internal links in Vietnamese pages point to Vietnamese URLs, in English pages to English ones', async ({ request }) => {
+  const own = { en: href => !/^\/vi(\/|$)/.test(href), vi: href => /^\/vi([/?#]|$)/.test(href) };
+  for (const { lang, path } of URLS.filter(u => u.lang in own)) {
+    const html = await (await request.get(path)).text();
+    // The language menu (hrefLang) leads to the other languages on purpose; a download is one file for both.
+    const hrefs = tags(html, 'a').filter(a => a.href?.startsWith('/') && !a.hreflang && a.download === undefined).map(a => a.href);
+    expect(hrefs.length, path).toBeGreaterThan(5);
+    expect(hrefs.filter(href => !own[lang](href)), path).toEqual([]);
   }
-  // The HMV Insights section, a client component, lists the three agricultural articles that lead the bundled order.
-  const hrefs = tags(html, 'a').map(a => a.href);
-  for (const a of articles.slice(0, 3)) expect(hrefs, a.id).toContain(`/blog/${a.slug.en}`);
-});
-
-test('internal links in Vietnamese pages point to Vietnamese URLs', async ({ request }) => {
-  const html = await (await request.get('/vi')).text();
-  const hrefs = tags(html, 'a').map(a => a.href);
-  expect(hrefs).toContain('/vi/about');
-  expect(hrefs).toContain('/vi/contact');
-  expect(hrefs).toContain('/vi/san-pham/chanh-day');
-  for (const a of articles.slice(0, 3)) expect(hrefs).toContain(`/vi/tin-tuc/${a.slug.vi}`);
-  expect(hrefs).toContain('/vi/logistics');
-  expect(hrefs).not.toContain('/about');
 });
 
 // Unknown URLs: a real 404 (not the SPA's 200), noindex, and a chrome-less English 404 page,
@@ -167,16 +183,24 @@ const CHAINS = [
   ['/en/about/?lang=vi', ['/en/about?lang=vi', '/vi/about']],
   ['/en/about/', ['/en/about', '/about']],
   ['/about/?lang=vi', ['/about?lang=vi', '/vi/about']],
+  // The catalogue's first URL keeps production's permanent redirect to HMV AgriTrade, in one hop from every form.
+  ['/products', ['/ecosystem/agri-trade']],
+  ['/vi/san-pham', ['/vi/ecosystem/agri-trade']],
+  ['/products?utm_source=li', ['/ecosystem/agri-trade?utm_source=li']],
   ['/products/?lang=vi', ['/products?lang=vi', '/vi/ecosystem/agri-trade']],
+  // The cargo program became HMV Commerce Network: one hop, in both languages, with the query kept.
+  ['/logistics/commerce-cargo', ['/ecosystem/commerce-network']],
+  ['/vi/logistics/commerce-cargo', ['/vi/ecosystem/commerce-network']],
+  ['/logistics/commerce-cargo?lang=vi', ['/vi/ecosystem/commerce-network']],
+  ['/logistics/commerce-cargo?utm_source=li', ['/ecosystem/commerce-network?utm_source=li']],
   ['/blog', ['/insights']],
   ['/vi/tin-tuc', ['/vi/insights']],
   ['/vi/blog', ['/vi/insights']],
   ['/vi/products', ['/vi/ecosystem/agri-trade']],
+  ['/vi/products/fresh-fruit', ['/vi/san-pham/trai-cay-tuoi']],
   ['/index.html', ['/']],
   ['/contact?product=Passion%20fruit&utm_source=li&lang=vi', ['/vi/contact?product=Passion+fruit&utm_source=li']],
   ['/products?lang=vi', ['/vi/ecosystem/agri-trade']],
-  ['/products', ['/ecosystem/agri-trade']],
-  ['/vi/san-pham', ['/vi/ecosystem/agri-trade']],
   ['/vi/products/passion-fruit', ['/vi/san-pham/chanh-day']],
   ['/vi/products/passion-fruit/retail', ['/vi/san-pham/chanh-day/doi-tac-ban-le']],
   ['/products/passion-fruit/foodservice?lang=vi', ['/vi/san-pham/chanh-day/khach-san-nha-hang']],
@@ -271,12 +295,24 @@ test('money pages: unique title and description, self canonical, OG and Twitter 
   for (const key of ['title', 'description']) expect(new Set(heads.map(h => h[key])).size, key).toBe(paths.length);
 });
 
-test('money pages: plain links from Home, Supply Chain and Trade Solutions in the server HTML', async ({ request }) => {
+test('money pages: plain links from HMV AgriTrade, the catalogue and their product group in the server HTML', async ({ request }) => {
+  const from = { '/products/dried-cassava-chips': '/products/cassava-starch', '/products/passion-fruit': '/products/fresh-fruit' };
   for (const lang of LOCALES) {
-    for (const from of ['/', '/supply-chain', '/trade-solutions'].map(key => localizePath(key, lang))) {
-      const hrefs = tags(await (await request.get(from)).text(), 'a').map(a => a.href);
-      for (const key of MONEY) expect(hrefs, `${from} → ${key}`).toContain(localizePath(key, lang));
+    for (const key of MONEY) {
+      for (const path of ['/ecosystem/agri-trade', '/ecosystem/agri-trade/products', from[key]].map(page => localizePath(page, lang))) {
+        const hrefs = tags(await (await request.get(path)).text(), 'a').map(a => a.href);
+        expect(hrefs, `${path} → ${key}`).toContain(localizePath(key, lang));
+      }
     }
+  }
+});
+
+test('the catalogue pages are reached from every page: the footer links the catalogue, its groups and the four brands', async ({ request }) => {
+  const keys = ['/ecosystem/agri-trade/products', '/products/fresh-fruit', '/products/spices-cashew-nuts', '/products/cassava-starch', '/ecosystem/agri-trade', '/logistics', '/trade-solutions', '/ecosystem/commerce-network', '/ecosystem', '/supply-chain', '/corridors'];
+  for (const lang of LOCALES) {
+    const html = await (await request.get(localizePath('/privacy', lang))).text();
+    const hrefs = tags(html.slice(html.indexOf('data-site-footer')), 'a').map(a => a.href);
+    for (const key of keys) expect(hrefs, `${lang} → ${key}`).toContain(localizePath(key, lang));
   }
 });
 
@@ -289,12 +325,16 @@ test('robots.txt allows crawling and points to the sitemap', async ({ request })
 test('home pages carry Organization and WebSite structured data with confirmed facts only', async ({ request }) => {
   for (const path of ['/', '/vi']) {
     const [org, site] = head(await (await request.get(path)).text()).jsonLd['@graph'];
-    expect(Object.keys(org).sort(), path).toEqual(['@id', '@type', 'address', 'alternateName', 'legalName', 'location', 'logo', 'name', 'taxID', 'url']);
+    expect(Object.keys(org).sort(), path).toEqual(['@id', '@type', 'address', 'alternateName', 'brand', 'legalName', 'location', 'logo', 'name', 'taxID', 'url']);
+    // The four brands the page itself names, each at its landing page.
+    expect(org.brand.map(b => [b['@type'], b.name, b.url]), path).toEqual([
+      ['HMV AgriTrade', '/ecosystem/agri-trade'], ['HMV Border Trade', '/logistics'], ['HMV Sourcing', '/trade-solutions'], ['HMV Commerce Network', '/ecosystem/commerce-network'],
+    ].map(([name, key]) => ['Brand', name, abs(localizePath(key, path === '/vi' ? 'vi' : 'en'))]));
     expect(site, path).toMatchObject({ '@type': 'WebSite', url: 'https://www.hmv-global.com', publisher: { '@id': org['@id'] } });
   }
 });
 
-for (const [path, trigger, close] of [['/packaging-logistics', '.stage-media', '.lightbox-close']]) {
+for (const [path, trigger, close] of [['/packaging-logistics', '.stage-media', '[data-slot="dialog-close"]']]) {
   test(`${path}: a gallery photo opens from the keyboard, Escape closes it, focus returns`, async ({ page }) => {
     await page.goto(path);
     const thumb = page.locator(trigger).first();
@@ -371,9 +411,11 @@ for (const path of ['/vi/packaging-logistics']) {
   test(`photo preview ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.locator('.pack-card-media').first().click();
-    const preview = page.locator('.pack-lightbox');
+    const preview = page.getByRole('dialog');
     await expect(preview).toBeVisible();
-    await preview.click({ position: { x: 5, y: 5 } });
+    // A click beside the photograph, once it has opened: the dialog hears none in its first milliseconds.
+    await preview.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    await page.mouse.click(5, 5);
     await expect(preview).toHaveCount(0);
   });
 }

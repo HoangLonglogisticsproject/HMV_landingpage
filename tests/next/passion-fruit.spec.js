@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { passionFruitPages } from '../../src/data/passion-fruit/passionFruitPages.js';
 
 /**
@@ -278,8 +278,8 @@ test('export: the Quick RFQ offers containers by default and kilograms as an opt
   await expect(desk(page).locator('.desk-summary')).toContainText('500 kg');
 });
 
-test('every other opener keeps its units: the home Quick RFQ and dried cassava chips are unchanged', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
+test('every other opener keeps its units: the Quick RFQ of HMV AgriTrade and dried cassava chips are unchanged', async ({ page }) => {
+  await page.goto('/ecosystem/agri-trade', { waitUntil: 'networkidle' });
   const form = page.locator('section#initiate-trade form.rfq-form');
   const unit = form.locator('select').last();
   await form.getByLabel('Product', { exact: true }).selectOption('passion-fruit');
@@ -289,18 +289,12 @@ test('every other opener keeps its units: the home Quick RFQ and dried cassava c
   await expect(unit).toHaveValue('mt_month');
 });
 
-test('the API refuses kilograms of another product and a quantity of none; the existing units still pass', async ({ request }) => {
+// The units it takes: inquiry-endpoints.local-build.spec.js.
+test('the API refuses kilograms of another product and a quantity of none', async ({ request }) => {
   const base = {
     idempotencyKey: '1f2e3d4c-5b6a-4987-8a7b-6c5d4e3f2a1b', locale: 'en', product: 'dried-cassava-chips', destination: 'Busan',
     volume: { amount: '5', unit: 'mt_month' }, contact: { company: 'Example Co', email: 'buyer@example.com' }, consent: { contact: true },
   };
-  const status = async body => (await request.post('/api/inquiry', { data: body })).status();
-  // Valid inquiries reach the delivery step: 503 here, which has no adapter (never 400). Only against the local build: a
-  // preview with delivery enabled would create a real inquiry.
-  if (!process.env.PLAYWRIGHT_BASE_URL) {
-    expect(await status(base)).toBe(503);
-    expect(await status({ ...base, product: 'passion-fruit', volume: { amount: '50', unit: 'kg_week' } })).toBe(503);
-  }
   const refused = await request.post('/api/inquiry', { data: { ...base, volume: { amount: '5', unit: 'kg' } } });
   expect([refused.status(), (await refused.json()).fields]).toEqual([400, ['volume.unit']]);
   const none = await request.post('/api/inquiry', { data: { ...base, product: 'passion-fruit', volume: { amount: '0', unit: 'kg' } } });

@@ -1,7 +1,7 @@
 // @ts-check
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 /**
  * Checks of this machine's `next build` output (.next/). Not collected against a hosted preview (PLAYWRIGHT_BASE_URL),

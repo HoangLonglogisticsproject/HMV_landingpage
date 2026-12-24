@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, test } from 'vitest';
 import assert from 'node:assert/strict';
+import { SOURCING_CATEGORIES } from '@/features/trade-desk/rules.js';
+import { products } from '@/data/hmv.js';
 import { track } from '@/lib/analytics.js';
 
 afterEach(() => {
@@ -58,4 +60,14 @@ test('no personal data can pass: unknown keys, free text and contact details are
   track('form_submit', { email: 'buyer@example.com' });
   // trade_goal_selected is not an event any more: ignored like any unknown one.
   assert.deepEqual(window.dataLayer, [{ event: 'generate_lead', locale: 'en' }]);
+});
+
+test('a phone number does not pass in an allowed parameter either, however it is written; every product and product group does', () => {
+  for (const phone of ['0909123456', '84909123456', '+84 909 123 456', '0909-123-456', 84909123456]) track('generate_lead', { product: phone, source: phone });
+  assert.deepEqual(window.dataLayer, Array.from({ length: 5 }, () => ({ event: 'generate_lead' })));
+  window.dataLayer = [];
+  const ids = [...products.map(p => p.id), 'non-catalog'];
+  for (const product of ids) track('generate_lead', { product });
+  for (const category of Object.keys(SOURCING_CATEGORIES)) track('trade_product_selected', { category });
+  assert.deepEqual(window.dataLayer.map(e => e.product ?? e.category), [...ids, ...Object.keys(SOURCING_CATEGORIES)]);
 });

@@ -93,7 +93,6 @@ export function ProcurementHero({ c, source }) {
           {hero.support && <p className="max-w-[620px] border-l-2 border-border pl-3 text-sm leading-relaxed text-ink-muted">{hero.support}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <TradeDeskButton
-              variant="brand"
               size="lg"
               // Alone on its line and wider than a phone (the EN and VI labels), the label wraps instead of widening the
               // page; on one line the button stays 48 px tall.

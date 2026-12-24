@@ -50,7 +50,7 @@ test('cassava guide: inline link to the product page; the CTA opens the Trade De
   assert.equal(tradeDesk, 'en_ethanol_guide');
   assert.ok(container.querySelector('.article-body p a[href="/products/dried-cassava-chips"]'));
   assert.ok(container.querySelector('.article-body p a[href="/products/dried-cassava-chips#quality"]'));
-  assert.equal(container.querySelector('.article-cta a[href="/#initiate-trade"]'), null);
+  assert.equal(container.querySelector('.article-cta a[href*="initiate-trade"]'), null);
   const opened = [];
   const onOpen = e => opened.push(e.detail);
   window.addEventListener(OPEN_TRADE_DESK, onOpen);
@@ -59,9 +59,10 @@ test('cassava guide: inline link to the product page; the CTA opens the Trade De
   assert.deepEqual(opened, [{ product: 'dried-cassava-chips', source: 'en_ethanol_guide' }]);
 });
 
+// The Quick RFQ is on the catalogue of HMV AgriTrade, not on the parent brand's home page.
 test('article without a Trade Desk source: the CTA stays the quotation link', async () => {
   await renderArticle('exporting-passion-fruit-eu');
-  assert.ok(container.querySelector('.article-cta a[href="/#initiate-trade"]'));
+  assert.ok(container.querySelector('.article-cta a[href="/ecosystem/agri-trade/products#initiate-trade"]'));
   assert.equal(container.querySelector('.article-cta button'), null);
 });
 
@@ -75,7 +76,7 @@ test('logistics guides: the CTA is the localized logistics lane of the Contact p
     ['vi', 'phi-dem-det-storage', '/vi/contact?service=logistics', 'Gửi yêu cầu đánh giá vận chuyển'],
   ]) {
     await renderArticle(slug, lang);
-    const cta = container.querySelector('.article-cta a.day-cta');
+    const cta = container.querySelector('.article-cta a[data-slot="button"]');
     assert.equal(cta.getAttribute('href'), href, slug);
     assert.equal(cta.textContent, label, slug);
     assert.equal(container.querySelector('.article-cta button'), null, `${slug}: no Trade Desk`);
@@ -85,10 +86,10 @@ test('logistics guides: the CTA is the localized logistics lane of the Contact p
 });
 
 // The FOB/CIF guide: the Trade Desk with the guide's own source and no locked product, in both languages.
-test('FOB/CIF guide: the CTA is the Contact page (Agricultural Sourcing by default), in the reader’s language, and opens no Trade Desk', async () => {
+test('FOB/CIF guide: the CTA is the Contact page (agricultural products by default), in the reader’s language, and opens no Trade Desk', async () => {
   for (const [lang, slug, href, label] of [['en', 'fob-vs-cif-buyer-guide', '/contact', 'Discuss Your Sourcing Requirements'], ['vi', 'fob-va-cif-khac-nhau-the-nao', '/vi/contact', 'Trao đổi nhu cầu thu mua']]) {
     await renderArticle(slug, lang);
-    const cta = container.querySelector('.article-cta a.day-cta');
+    const cta = container.querySelector('.article-cta a[data-slot="button"]');
     // No `service` and no `product`: the Contact page's default lane, whatever Trade Desk conversation was opened before.
     assert.equal(cta.getAttribute('href'), href, slug);
     assert.equal(cta.textContent, label, slug);
@@ -109,7 +110,7 @@ test('an article lane outside the table falls back to the default call to action
   for (const lane of ['constructor', '__proto__', 'https://example.com', undefined]) {
     await act(() => root.render(h(TestRouter, null, h(ArticleView, { lang: 'en', state: { status: 'ready', article: { ...article, lane } } }))));
     const hrefs = [...container.querySelectorAll('.article-cta a')].map(a => a.getAttribute('href'));
-    assert.deepEqual(hrefs, ['/#initiate-trade'], String(lane));
+    assert.deepEqual(hrefs, ['/ecosystem/agri-trade/products#initiate-trade'], String(lane));
   }
 });
 
@@ -222,7 +223,7 @@ test('the revised quotation guide renders its structure and its table, with no r
     assert.ok(body.lastElementChild === ctaBox, `${slug}: the call to action is last`);
     // No Markdown symbol, embed marker or HTML escape reaches the reader.
     assert.doesNotMatch(body.textContent, /\*\*|\]\(|^#{2,3} |::[a-z-]+|<\/?[a-z]+>/m, slug);
-    const link = container.querySelector('.article-cta a.day-cta');
+    const link = container.querySelector('.article-cta a[data-slot="button"]');
     assert.deepEqual([link.textContent, link.getAttribute('href')], [cta, contact], slug);
     assert.equal(container.querySelector('.article-cta button'), null, `${slug}: no Trade Desk`);
   }

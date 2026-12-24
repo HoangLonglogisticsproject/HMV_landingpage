@@ -20,7 +20,7 @@ export function ScopedPage({ c, locale, source, children }) {
   return (
     <>
       <ScopedHeader nav={c.nav} languages={<ScopedLanguages items={languages} />}>
-        <TradeDeskButton variant="brand" className="nav-support-btn" product={PRODUCT} source={`${source}_nav`} title={c.tradeDesk}>
+        <TradeDeskButton className="nav-support-btn" product={PRODUCT} source={`${source}_nav`} title={c.tradeDesk}>
           <ClipboardList size={15} />
           <span>HMV Trade Desk</span>
         </TradeDeskButton>

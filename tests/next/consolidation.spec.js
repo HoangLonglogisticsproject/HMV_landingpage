@@ -1,12 +1,12 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from './html.js';
 
 /**
  * The Vietnam–Cambodia consolidation page (/logistics/vietnam-cambodia-consolidation, /vi/…): server HTML and SEO, the
- * phone layout down to 320 px, and the route assessment form: validation, the request it sends (intercepted), the
- * real endpoint without a delivery adapter (503, the email draft offered), and the Trade Desk left as it was. Every URL's
- * head tags are also checked in next.spec.js.
+ * phone layout down to 320 px, and the route assessment form: validation, the request it sends (intercepted), the answer
+ * without a delivery adapter (503, intercepted too), and the Trade Desk left as it was. Every URL's head tags are also
+ * checked in next.spec.js.
  */
 const PAGES = {
   en: {
@@ -41,7 +41,7 @@ for (const [lang, p] of Object.entries(PAGES)) {
     expect([h.lang, h.title, h.h1, h.canonical]).toEqual([lang, p.title, p.h1, abs(p.path)]);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(h.hreflang).toEqual(ALTERNATES);
-    expect(html).toContain('nav-group');
+    expect(html).toContain('id="services-menu"');
     const hrefs = tags(html, 'a').map(a => a.href);
     expect(hrefs).toContain(p.hub);
     expect(hrefs).toContain(`${p.hub}#cross-border`);
@@ -127,16 +127,15 @@ for (const [lang, p] of Object.entries(PAGES)) {
   });
 }
 
-// No delivery adapter in this environment (playwright.next.config.js): the real endpoint validates, then refuses.
-test('the real endpoint without delivery: 400 for an invalid request, 503 for a valid one; the form keeps the answers and, with no commercial mailbox configured, offers the retry only', async ({ page, request }) => {
+test('the real endpoint refuses an invalid request (400); without delivery (503) the form keeps the answers and, with no commercial mailbox configured, offers the retry only', async ({ page, request }) => {
   const bad = await request.post('/api/route-assessment', { data: { service: 'vietnam-cambodia-consolidation' } });
   expect(bad.status()).toBe(400);
   expect((await bad.json()).fields).toEqual(expect.arrayContaining(['origin', 'contact.email', 'consent.contact']));
+  // The endpoint's own answer to a valid request without a delivery adapter (inquiry-endpoints.local-build.spec.js).
+  await page.route('**/api/route-assessment', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"unavailable"}' }));
   await page.goto(PAGES.en.path, { waitUntil: 'networkidle' });
   const form = await fill(page, PAGES.en);
-  const response = page.waitForResponse('**/api/route-assessment');
   await form.getByRole('button', { name: PAGES.en.submit }).click();
-  expect((await response).status()).toBe(503);
   const alert = form.getByRole('alert');
   await expect(alert).toContainText('The request could not be sent. Your answers are kept.');
   await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
@@ -160,11 +159,10 @@ test('the commodity Trade Desk is unchanged: it opens on this page, and its endp
   expect((await res.json()).fields).toContain('product');
 });
 
-test('/logistics links the page from its cross-border section, once', async ({ request }) => {
+test('HMV Border Trade (/logistics) links the page from its section on the crossing', async ({ request }) => {
   for (const [hub, href] of [['/logistics', PAGES.en.path], ['/vi/logistics', PAGES.vi.path]]) {
     const html = await (await request.get(hub)).text();
-    const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="trade-intelligence"'));
+    const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="problems"'));
     expect(tags(section, 'a').filter(a => a.href === href), hub).toHaveLength(1);
-    expect(tags(html, 'a').filter(a => a.href === href), hub).toHaveLength(1);
   }
 });

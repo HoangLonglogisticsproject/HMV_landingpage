@@ -26,10 +26,14 @@ afterEach(async () => {
 const render = (lang, path, view) => act(() => root.render(h(TestRouter, { path: localizePath(path, lang) }, view)));
 const cta = () => container.querySelector('section[aria-labelledby="cta-title"]');
 
-test('/corridors: the three corridors, each linking to its page', async () => {
+test('/corridors: the three corridors, each linking to its page, and the brands that work on them', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang, '/corridors', h(CorridorsView, { lang }));
     assert.equal(container.querySelectorAll('h1').length, 1);
+    // Corridors × brands in operation: 3 × 3 cells, 6 of them a brand working on the corridor; the brand in development has no column.
+    assert.deepEqual([...container.querySelectorAll('#brands thead th')].slice(1).map(th => th.dataset.brand), ['agri-trade', 'border-trade', 'sourcing']);
+    assert.deepEqual([...container.querySelectorAll('#brands tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => Boolean(td.querySelector('svg.lucide-check')))),
+      [[true, false, true], [true, false, true], [false, true, true]], lang);
     assert.deepEqual([...container.querySelectorAll('#corridors li a')].map(a => a.getAttribute('href')), CORRIDOR_IDS.map(id => localizePath(corridorPath(id), lang)));
   }
 });
@@ -37,7 +41,7 @@ test('/corridors: the three corridors, each linking to its page', async () => {
 test('C1, in development: no action that could not be completed, its notice instead; no tariff rate is stated', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang, '/corridors/us-vietnam', h(CorridorView, { lang, id: 'us-vietnam' }));
-    assert.equal(container.querySelector('h1').textContent, lang === 'en' ? 'U.S. – Vietnam' : 'Hoa Kỳ – Việt Nam');
+    assert.equal(container.querySelector('h1').textContent, lang === 'en' ? 'U.S. – Vietnam trade corridor' : 'Hành lang thương mại Hoa Kỳ – Việt Nam');
     // Proposed: no U.S. supply source is presented as established.
     assert.ok(container.querySelector('section[aria-labelledby="page-title"] [data-status="proposed"]'));
     assert.doesNotMatch(container.textContent, /\d\s?%/);
@@ -52,7 +56,7 @@ test('C1, in development: no action that could not be completed, its notice inst
   assert.match(container.querySelector('#goods').textContent, /Chưa có nguồn cung Hoa Kỳ được xác lập/);
   // The goods are product groups under study: nothing "moves on this corridor" yet.
   assert.equal(container.querySelector('#goods h2').textContent, 'Nhóm hàng đang nghiên cứu');
-  assert.deepEqual([...container.querySelectorAll('#lines a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/trade-solutions']);
+  assert.deepEqual([...container.querySelectorAll('#brands a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/trade-solutions']);
 });
 
 test('C2, a trade corridor of catalog products, opens the Trade Desk with its code as the source', async () => {

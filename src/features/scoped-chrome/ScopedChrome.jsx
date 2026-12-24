@@ -38,15 +38,13 @@ export function ScopedHeader({ nav, languages, children }) {
 /** The operating office address (the register's), after `addressLabel` (办公地址, 업무 사무소), and the copyright line. */
 export function ScopedFooter({ addressLabel }) {
   return (
-    <footer className="site-footer premium-footer scoped-footer">
-      <div className="content-width">
-        <p className="pf-row">
-          <MapPin size={16} />
-          {addressLabel} · {companyFacts.operatingOffice.address.en}
+    <footer className="border-t border-sky-deep bg-sky py-10 text-sm leading-relaxed text-ink-muted">
+      <div className="content-width grid gap-6">
+        <p className="flex gap-2.5">
+          <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+          <span>{addressLabel}: {companyFacts.operatingOffice.address.en}</span>
         </p>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} HMV Global</span>
-        </div>
+        <p className="border-t border-sky-deep pt-5 text-[13px]">© {new Date().getFullYear()} HMV Global</p>
       </div>
     </footer>
   );

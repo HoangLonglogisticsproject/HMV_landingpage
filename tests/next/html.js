@@ -14,6 +14,7 @@ const text = (html, re) => decode((html.match(re)?.[1] ?? '').replace(/<[^>]+>/g
 export const head = html => {
   const links = tags(html, 'link');
   const metas = tags(html, 'meta');
+  const structured = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
   const og = Object.fromEntries(metas.filter(m => m.property?.startsWith('og:')).map(m => [m.property.slice(3), m.content]));
   return {
     lang: html.match(/<html[^>]*\blang="([^"]+)"/)?.[1],
@@ -26,6 +27,8 @@ export const head = html => {
     og,
     twitter: Object.fromEntries(metas.filter(m => m.name?.startsWith('twitter:')).map(m => [m.name.slice(8), m.content])),
     hreflang: Object.fromEntries(links.filter(l => l.rel === 'alternate' && l.hreflang).map(l => [l.hreflang, l.href])),
-    jsonLd: JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? 'null'),
+    // The page's own structured data (an Article, a Service, the site's graph), beside the breadcrumb trail every inner page has.
+    jsonLd: structured.find(data => data['@type'] !== 'BreadcrumbList') ?? null,
+    breadcrumb: structured.find(data => data['@type'] === 'BreadcrumbList')?.itemListElement.map(({ name, item }) => [name, item]),
   };
 };

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { KO_CASSAVA_GUIDES, ZH_CASSAVA_GUIDES } from '../../src/i18n/routes.js';
 import { head, tags } from './html.js';
 

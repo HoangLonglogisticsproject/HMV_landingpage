@@ -34,7 +34,7 @@ export async function sitePagePaths(path: string): Promise<LocalePaths> {
   return Object.fromEntries(langs.filter((_, i) => live[i]).map(lang => [lang, path]));
 }
 
-export async function loadArticleList(lang: Lang, pageSize: number) {
+export async function loadArticleList(lang: Lang, pageSize = INDEX_SIZE) {
   if (!CMS) return listBundledArticles(lang, { pageSize });
   const items = (await fetchArticles(cmsGet, { locale: lang, pageSize })).filter(a => !BLOCKED.has(a.slug));
   return { status: items.length ? 'ready' : 'empty', items };

@@ -16,4 +16,6 @@ export const CMS_ENV = {
   REVALIDATE_SECRET,
   // Both translations of one article (tests/next-cms/mock-cms.js).
   CMS_BLOCKED_SLUGS: 'cms-blocked, cms-bi-chan',
+  // No delivery adapter, as in playwright.next.config.js.
+  INQUIRY_DELIVERY: '',
 };

@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { tags } from './html.js';
 
 /**
@@ -95,6 +95,9 @@ test('no other page shows the supply evidence or its photographs', async ({ requ
   }
 });
 
+/** The dialog has finished opening: it has its size, and hears a press outside (not yet in its first milliseconds). */
+const opened = dialog => dialog.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+
 // The lightbox (features/cassava/SupplyEvidencePreview): the production file whole, never an original.
 test('each photograph opens larger, the same optimized file with its caption, and closes by Escape, button or backdrop', async ({ page }) => {
   const requests = [];
@@ -106,13 +109,14 @@ test('each photograph opens larger, the same optimized file with its caption, an
     const dialog = page.getByRole('dialog');
     for (const [i, file] of FILES.entries()) {
       await frames.nth(i).click();
-      await expect(dialog, `${lang} ${file}`).toHaveAttribute('aria-label', COPY[lang].captions[i]);
+      await expect(dialog, `${lang} ${file}`).toHaveAccessibleName(COPY[lang].captions[i]);
       await expect(dialog.locator('figcaption')).toHaveText(COPY[lang].captions[i]);
       const img = dialog.locator('img');
       await expect(img).toHaveAttribute('alt', COPY[lang].alt[i]);
       expect(asset(await img.getAttribute('src'))).toBe(file);
-      // Whole and inside the viewport.
+      // Whole and inside the viewport, once it has zoomed in.
       await expect(img).toHaveCSS('object-fit', 'contain');
+      await opened(dialog);
       const box = await img.boundingBox();
       const view = page.viewportSize();
       expect(box && box.x >= 0 && box.y >= 0 && box.x + box.width <= (view?.width ?? 0) && box.y + box.height <= (view?.height ?? 0), file).toBe(true);
@@ -130,37 +134,34 @@ test('each photograph opens larger, the same optimized file with its caption, an
     await expect(frames.last()).toBeFocused();
     await page.keyboard.press(' ');
     await expect(dialog).toBeVisible();
-    await page.locator('.supply-evidence-preview').click({ position: { x: 5, y: 5 } });
+    await opened(dialog);
+    await page.mouse.click(5, 5);
     await expect(dialog).toBeHidden();
   }
   expect(requests.filter(url => /\.jpe?g/i.test(decodeURIComponent(url)))).toEqual([]);
 });
 
-// A modal dialog (showModal): the page behind is inert, so Tab and Shift+Tab never reach the photographs behind it.
-test('the open preview is modal: Tab and Shift+Tab stay out of the page behind; Escape gives focus back', async ({ page }) => {
+// The modal dialog (components/ui/dialog): focus stays inside it, and what is behind is hidden from assistive technology.
+test('the open preview is modal: Tab and Shift+Tab stay in it, the page behind is out of reach; Escape gives focus back', async ({ page }) => {
   await page.goto(PAGES.en);
   const frames = page.locator('#supply-evidence .supply-evidence-frame');
   await frames.nth(1).focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  expect(await dialog.evaluate(d => [d.tagName, d.matches(':modal'), d.getAttribute('role')])).toEqual(['DIALOG', true, null]);
+  // By role: only what assistive technology is given.
+  await expect(page.locator('#supply-evidence').getByRole('button')).toHaveCount(0);
   const close = dialog.getByRole('button', { name: COPY.en.close });
   await expect(close).toBeFocused();
-  // Where focus is: in the dialog, or in no element of the page (the browser's own controls).
-  const focus = () => page.evaluate(() => {
-    const active = document.activeElement;
-    return { inDialog: document.querySelector('dialog').contains(active), inPage: active !== null && active !== document.body, trigger: !!active?.closest('.supply-evidence-frame') };
-  });
+  const focusInside = () => dialog.evaluate(d => d.contains(document.activeElement));
   for (const keys of ['Tab', 'Shift+Tab', 'Tab', 'Shift+Tab']) {
     await page.keyboard.press(keys);
-    const at = await focus();
-    expect(at.trigger, keys).toBe(false);
-    expect(!at.inPage || at.inDialog, `${keys}: ${JSON.stringify(at)}`).toBe(true);
+    expect(await focusInside(), keys).toBe(true);
   }
-  // The photographs behind cannot take focus while it is open.
-  await frames.first().focus();
-  expect((await focus()).trigger).toBe(false);
+  // The photographs behind cannot take focus while it is open, nor can a click reach the page.
+  await frames.first().evaluate(el => el.focus());
+  expect(await focusInside()).toBe(true);
+  expect(await page.locator('body').evaluate(el => getComputedStyle(el).pointerEvents)).toBe('none');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(frames.nth(1)).toBeFocused();

@@ -1,7 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
+import nextConfig from '../../../next.config.ts';
 import {
-  LOCALES, PAGES, PAGE_LOCALES, PRODUCT_PATHS, PRODUCT_SEGMENTS, PRODUCT_SLUG_VI, SCOPED_CONTENT_PAGES, canonicalUrl, delocalizePath, legacyRedirect, localizePath, pageLocales,
+  CATALOGUE_PATH, CATEGORY_SLUG_VI, INDEX_ALIASES, LOCALES, PAGES, PAGE_LOCALES, PRODUCT_PATHS, PRODUCT_SEGMENTS, PRODUCT_SLUG_VI, SCOPED_CONTENT_PAGES, canonicalUrl, delocalizePath, legacyRedirect, localizePath, pageLocales,
   isProductSegment, segmentOfPage, switchHref,
 } from '@/i18n/routes.js';
 
@@ -39,10 +40,21 @@ const LEGACY = [
   ['/vi/products/nuts?utm_source=x', '/vi/san-pham/hat-dieu?utm_source=x'],
   ['/products/nuts?lang=vi', '/vi/san-pham/hat-dieu'],
   ['/en/products/nuts?lang=vi', '/vi/san-pham/hat-dieu'],
-  ['/products?lang=vi', '/vi/ecosystem/agri-trade'],
+  // The catalogue's first URL: the permanent redirect to HMV AgriTrade that production has sent, one hop from every form of it.
   ['/products', '/ecosystem/agri-trade'],
   ['/vi/san-pham', '/vi/ecosystem/agri-trade'],
   ['/vi/products', '/vi/ecosystem/agri-trade'],
+  ['/en/products', '/ecosystem/agri-trade'],
+  ['/products?lang=vi', '/vi/ecosystem/agri-trade'],
+  ['/vi/san-pham?lang=en', '/ecosystem/agri-trade'],
+  ['/products?utm_source=li', '/ecosystem/agri-trade?utm_source=li'],
+  ['/vi/products/fresh-fruit', '/vi/san-pham/trai-cay-tuoi'],
+  ['/products/cassava-starch?lang=vi', '/vi/san-pham/san-tinh-bot-san'],
+  // What was a program under logistics is HMV Commerce Network, a brand of its own.
+  ['/logistics/commerce-cargo', '/ecosystem/commerce-network'],
+  ['/vi/logistics/commerce-cargo', '/vi/ecosystem/commerce-network'],
+  ['/logistics/commerce-cargo?lang=vi', '/vi/ecosystem/commerce-network'],
+  ['/en/logistics/commerce-cargo?utm_source=li', '/ecosystem/commerce-network?utm_source=li'],
   ['/blog', '/insights'],
   ['/vi/tin-tuc', '/vi/insights'],
   ['/vi/blog/xuat-khau-chanh-day-eu', '/vi/tin-tuc/xuat-khau-chanh-day-eu'],
@@ -67,6 +79,57 @@ test('canonical URLs do not redirect again (no chains, no loops)', () => {
     const [path, query = ''] = url.split('?');
     assert.equal(legacyRedirect(path, query && `?${query}`), null, url);
     assert.equal(canonicalUrl(path, query), canonicalUrl(...(canonicalUrl(path, query).split('?'))), url);
+  }
+});
+
+// What next.config.ts answers before any page: the URLs the site no longer has, in both languages.
+test('next.config redirects: permanent, straight to a page of the site, one hop, `?lang=` left to the proxy', async () => {
+  const redirects = await nextConfig.redirects();
+  assert.deepEqual(redirects.map(r => [r.source, r.destination]), [
+    ['/products', '/ecosystem/agri-trade'], ['/vi/san-pham', '/vi/ecosystem/agri-trade'],
+    ['/logistics/commerce-cargo', '/ecosystem/commerce-network'], ['/vi/logistics/commerce-cargo', '/vi/ecosystem/commerce-network'],
+    ['/blog', '/insights'], ['/vi/tin-tuc', '/vi/insights'],
+  ]);
+  const pages = new Set(PAGES.flatMap(path => LOCALES.map(locale => localizePath(path, locale))));
+  const sources = new Set(redirects.map(r => r.source));
+  for (const { source, destination, permanent, missing } of redirects) {
+    assert.equal(permanent, true, source);
+    assert.ok(pages.has(destination), `${destination} is a page`);
+    assert.ok(!sources.has(destination) && !pages.has(source), `${source}: no chain, and no page behind it`);
+    assert.equal(legacyRedirect(destination), null, `${destination} is final`);
+    assert.deepEqual(missing, [{ type: 'query', key: 'lang' }]);
+  }
+  assert.equal(sources.size, Object.keys(INDEX_ALIASES).length * LOCALES.length);
+});
+
+// The URLs that were indexed before the four brands keep answering themselves: the architecture was fitted to them.
+test('the indexed URLs of the site are still pages, not redirects', () => {
+  for (const path of ['/ecosystem', '/ecosystem/agri-trade', '/trade-solutions', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/supply-chain', '/packaging-logistics',
+    '/corridors', '/about', '/about/strategic-projects', '/activities', '/insights', '/regulations', '/contact', '/privacy']) {
+    assert.ok(PAGES.includes(path), path);
+    for (const locale of LOCALES) assert.equal(legacyRedirect(localizePath(path, locale)), null, `${locale} ${path}`);
+  }
+});
+
+// Written out, not taken from the contract. A browser that stored the redirect of /products goes to HMV AgriTrade without asking
+// the site, so /products can never be a page again; the catalogue is one step from there, at a URL that never redirected.
+test('the catalogue has one URL per language under HMV AgriTrade; its first URL stays the redirect browsers have stored', () => {
+  assert.equal(CATALOGUE_PATH, '/ecosystem/agri-trade/products');
+  assert.deepEqual(LOCALES.map(locale => localizePath(CATALOGUE_PATH, locale)), ['/ecosystem/agri-trade/products', '/vi/ecosystem/agri-trade/products']);
+  assert.ok(PAGES.includes(CATALOGUE_PATH) && !PAGES.includes('/products'));
+  assert.equal(INDEX_ALIASES['/products'], '/ecosystem/agri-trade');
+  assert.equal(legacyRedirect('/ecosystem/agri-trade/products'), null);
+  assert.equal(legacyRedirect('/vi/ecosystem/agri-trade/products'), null);
+  assert.equal(switchHref('/vi/ecosystem/agri-trade/products', '?product=nuts', 'en'), '/ecosystem/agri-trade/products?product=nuts');
+});
+
+test('the product groups: a Vietnamese slug each, never one a product has', () => {
+  const slugs = [...Object.values(PRODUCT_SLUG_VI), ...Object.values(CATEGORY_SLUG_VI)];
+  assert.equal(new Set(slugs).size, slugs.length);
+  assert.equal(new Set([...Object.keys(PRODUCT_SLUG_VI), ...Object.keys(CATEGORY_SLUG_VI)]).size, slugs.length);
+  for (const [id, slug] of Object.entries(CATEGORY_SLUG_VI)) {
+    assert.equal(localizePath(`/products/${id}`, 'vi'), `/vi/san-pham/${slug}`);
+    assert.equal(switchHref(`/vi/san-pham/${slug}`, '', 'en'), `/products/${id}`);
   }
 });
 
@@ -217,7 +280,6 @@ test('unknown products and segments, wrong-form segments and ?lang= keep their U
   assert.deepEqual(pageLocales('/products/dried-cassava-chips'), ['zh-CN', 'ko']);
   assert.equal(localizePath('/products/dried-cassava-chips', 'zh-CN'), '/zh-cn/cassava-chips');
   assert.equal(delocalizePath('/ko/tapioca-chips').path, '/products/dried-cassava-chips');
-  assert.equal(legacyRedirect('/products'), '/ecosystem/agri-trade');
 });
 
 test('the segment of a page: the product’s own URL is export, a segment page its segment, in both languages; nothing else has one', () => {

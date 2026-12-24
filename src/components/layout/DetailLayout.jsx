@@ -1,27 +1,20 @@
-import { ArrowLeft } from 'lucide-react';
-import { Link } from '@/lib/navigation';
-import { Contact } from '@/features/inquiries/Contact';
-import { copy } from '@/data/hmv';
+import { CtaBand, PageHero } from '@/components/common/PageParts';
+import { ecosystem } from '@/data/ecosystem/ecosystem';
+import { IntentCtas } from '@/features/trade-desk/PageCta';
 
-// Inner-page frame: heading band, page content, then the contact CTA. Presentational and shared by both builds:
-// head tags come from the route's metadata (src/next/seo.ts).
-export function DetailLayout({ lang, title, description, eyebrow = 'HMV GLOBAL · CONNECTING THE WORLD', contactCta = true, children }) {
-  const t = copy[lang];
+// Inner-page frame: the hero with its breadcrumb trail (`trail`) and its panel (`aside`, PageHero), the page's content, then
+// the closing call to action, one per business need. Head tags come from the route's metadata (src/next/seo.ts).
+export function DetailLayout({ lang, trail, title, description, aside, contactCta = true, children }) {
+  const { labels, intents } = ecosystem(lang);
   return (
     <>
-      <header className="detail-heading">
-        <div className="content-width">
-          <Link className="back-link" to="/">
-            <ArrowLeft size={15} />
-            {t.back}
-          </Link>
-          <p className="eyebrow">{eyebrow}</p>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-      </header>
+      <PageHero lang={lang} trail={trail} title={title} lead={description} aside={aside} />
       {children}
-      {contactCta && <Contact lang={lang} />}
+      {contactCta && (
+        <CtaBand title={labels.deskTitle} text={labels.deskText}>
+          <IntentCtas intents={intents} source="page" />
+        </CtaBand>
+      )}
     </>
   );
 }

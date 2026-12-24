@@ -2,9 +2,6 @@
    photographs, filling their height; one column on phones. Sizes are fixed by the width and height attributes and the
    4:3 frames, so nothing shifts while the lazy images load. The quality results that follow share the background, so
    no bottom padding. */
-.supply-evidence-section {
-  padding-bottom: 0
-}
 
 .supply-evidence {
   display: grid;
@@ -82,86 +79,6 @@
 
 .supply-evidence-frame:is(:hover, :focus-visible) .supply-evidence-zoom {
   opacity: 1
-}
-
-/* The preview, a native modal <dialog>: the whole photograph on a dark layer over the full viewport, fitted to it,
-   its caption below. The dialog's defaults (centered box, margin, border, maximum size, light background) give way to
-   that layer, which paints the dark itself: the ::backdrop under it stays clear. */
-.supply-evidence-preview {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  border: 0;
-  padding: 64px 20px 24px;
-  background: rgba(0, 18, 51, 0.92)
-}
-
-.supply-evidence-preview[open] {
-  display: flex;
-  align-items: center;
-  justify-content: center
-}
-
-.supply-evidence-preview::backdrop {
-  background: transparent
-}
-
-.supply-evidence-preview figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  margin: 0
-}
-
-.supply-evidence-preview img {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: min(1100px, calc(100vw - 40px));
-  max-height: calc(100dvh - 150px);
-  object-fit: contain;
-  border-radius: 8px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5)
-}
-
-.supply-evidence-preview figcaption {
-  max-width: 640px;
-  color: #e2e8f0;
-  font-size: 14px;
-  line-height: 1.5;
-  text-align: center
-}
-
-.supply-evidence-preview-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid #8aa3cf;
-  border-radius: 50%;
-  background: #001d59;
-  color: #ffffff;
-  cursor: pointer
-}
-
-/* Opaque, so the contrast is fixed: white on #001d59 15.9:1, on #0a3a8a 10.6:1; the light border marks the button
-   on the dark layer. */
-.supply-evidence-preview-close:is(:hover, :focus-visible) {
-  background: #0a3a8a
-}
-
-.supply-evidence-preview-close:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px
 }
 
 @media(max-width:700px) {

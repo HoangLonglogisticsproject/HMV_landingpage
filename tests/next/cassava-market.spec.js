@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import { chinaChipImports } from '../../src/data/cassava/cassavaChinaMarket.js';
 import { abs, head, tags } from './html.js';
 
@@ -43,8 +43,8 @@ for (const { path, lang, h1, names, first, source, button, product } of EDITIONS
     expect(names.every(name => table.includes(`>${name}</th>`))).toBe(true);
     expect(table).toContain(`>${first}<`);
     expect(table).toContain(lang === 'vi' ? '924.460' : '924,460');
-    // Decorative bars are hidden from assistive technology; the table fits every width, so there is no scroll region.
-    expect(html).not.toMatch(/role="region"|tabindex="0"|overflow-x-auto/);
+    // Decorative bars are hidden from assistive technology; the table fits every width, so the article has no scroll region.
+    expect(html.slice(html.indexOf('<article'), html.indexOf('</article>'))).not.toMatch(/role="region"|tabindex="0"|overflow-x-auto/);
     expect(table.match(/aria-hidden="true"/g)).toHaveLength(6);
     // Every original source is linked, the table's scope and period beside it.
     for (const { url } of Object.values(chinaChipImports.sources)) expect(html, url).toContain(url);

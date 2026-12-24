@@ -3,7 +3,7 @@ import { deliveryAdapterFromEnv } from './adapters';
 import { createInquiryService } from './service';
 
 // Shipment inquiries of three services: the Vietnam–Cambodia consolidation route assessment behind POST /api/route-assessment,
-// the general logistics inquiry behind POST /api/logistics-inquiry and the cargo program's assessment behind POST
+// the general logistics inquiry behind POST /api/logistics-inquiry and HMV Commerce Network's assessment behind POST
 // /api/commerce-cargo. Each is the inquiry service with its own validation
 // and record, through the delivery adapter the Trade Desk uses (no new configuration). Every record carries `service`, which
 // routes them to the logistics sheet and its Telegram channel (sheets.js, telegram.js); the service's name tells them apart there.
@@ -46,7 +46,7 @@ export const routeAssessmentRecord = shipmentRecord(SERVICE);
 const generalLogisticsRecord = shipmentRecord(GENERAL_LOGISTICS);
 
 /**
- * A cargo program assessment as a shipment record, written by the server from the validated aggregates only: the partner's
+ * An HMV Commerce Network assessment as a shipment record, written by the server from the validated aggregates only: the partner's
  * SKUs, kilograms and CBM a month, the frequency and the lane by name. No text of the request but the partner's own contact
  * reaches the record, so none reaches the sheet's Raw Payload or the notification.
  */

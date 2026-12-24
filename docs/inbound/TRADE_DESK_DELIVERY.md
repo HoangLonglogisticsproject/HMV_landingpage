@@ -465,8 +465,8 @@ product. Measured on `next build` (initial `<script>` chunks of the page):
 
 ## The Quick RFQ (fast lane)
 
-The homepage `#initiate-trade` section (the Quick RFQ, a strip directly below the hero) is a second front end to this same pipeline, for a buyer who already knows what
-they need: step 1 product, destination, volume; step 2 company, work email and consent (name, phone and notes are
+The Quick RFQ (`#initiate-trade` on `/ecosystem/agri-trade` and in the catalogue, also on the product pages and the
+Contact page) is a second front end to this same pipeline, for a buyer who already knows what they need: step 1 product, destination, volume; step 2 company, work email and consent (name, phone and notes are
 optional, folded away). It posts the **same** inquiry to the **same** `POST /api/inquiry`: the same validation (so the
 work email stays required: WhatsApp-only submission would be an inquiry-contract change), the same idempotency key
 rules (`src/features/trade-desk/submission.js`), the same honeypot and visit context, the same adapter and webhook. A
@@ -578,9 +578,9 @@ column or Telegram channel — with `Service` = `General Logistics Inquiry` (the
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 
-## Cargo program assessments (fulfillment companies)
+## Partnership assessments of HMV Commerce Network (fulfillment companies)
 
-The form of `/logistics/commerce-cargo` posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
+The form of `/ecosystem/commerce-network` (until 2026-12 `/logistics/commerce-cargo`, which redirects there) posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
 `{ id: "commerce-cargo-assessment", name: "Commerce Cargo Assessment" }`. The program's customers are fulfillment companies;
 their sellers stay theirs, and **HMV records no seller data**. The contract (`validateCommerceCargo`,
 `src/features/route-assessment/validation.js`) therefore has **no free text**: SKUs and kilograms a month (whole numbers),

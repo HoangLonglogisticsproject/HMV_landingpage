@@ -134,7 +134,6 @@ export function MarketFigures({ market, c }) {
             </a>
           )}
           <TradeDeskButton
-            variant="brand"
             // As the hero's: a long label wraps inside the card instead of widening the page.
             className="h-auto min-h-11 shrink rounded-lg px-4 py-2 text-center text-sm font-semibold whitespace-normal"
             product={PRODUCT}

@@ -45,8 +45,12 @@ test('/ko/tapioca-chips: the Korean title and the cassava hreflang set; the page
 // The EN and VI product routes: the cassava page links the articles the content mode publishes (bundled: all of them);
 // any other product renders without asking for the article index.
 test('the EN and VI product pages: the cassava page with its article links, another product without the article index', async () => {
-  // The site's router is the test double's: the pages link with it.
-  const page = async (Page, params, path) => renderToStaticMarkup(h(TestRouter, { path }, await Page({ params: Promise.resolve(params) })));
+  // The site's router is the test double's: the pages link with it. The page's own component is async (it asks which articles
+  // are published), which this renderer does not wait for: it is resolved first, as the server renderer does.
+  const page = async (Page, params, path) => {
+    const { type, props } = await Page({ params: Promise.resolve(params) });
+    return renderToStaticMarkup(h(TestRouter, { path }, await type(props)));
+  };
   const en = await page(EnProductPage, { id: 'dried-cassava-chips' }, '/products/dried-cassava-chips');
   assert.match(en, /<section id="market"[\s\S]*href="\/blog\/china-cassava-chip-imports-2026"/);
   assert.match(en, /<section id="guides"/);

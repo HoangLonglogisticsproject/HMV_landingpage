@@ -68,7 +68,7 @@ function Signal({ signal }) {
 function CallToAction({ primary, secondary }) {
   return (
     <div className="money-actions">
-      <Button asChild size="lg" className="day-cta">
+      <Button asChild size="pill">
         <a href={primary.href}>
           {primary.label}
           <ArrowRight size={18} />

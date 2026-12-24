@@ -12,6 +12,7 @@
 // names the owner's editorial illustration (features/articles/bundled.js IMAGES): AI-generated, shown whole with a caption
 // saying so, not documentary evidence.
 import { MARKET_ARTICLE } from '../cassava/cassavaChinaMarket.js';
+import { ARTICLE_SLUGS } from './articleSlugs.js';
 import { quotationFacts as q } from './quotationExample.js';
 
 const QUOTATIONS = { en: '/blog/comparing-agricultural-supplier-quotations', vi: '/vi/tin-tuc/so-sanh-bao-gia-nha-cung-cap-nong-san' };
@@ -437,7 +438,7 @@ const artwork = (image, vi, en) => ({ image, alt: { vi, en } });
 
 export const commercialIntelligenceArticles = [
   {
-    ...GUIDE, id: 'supplier-quotation-guide', slug: { vi: 'so-sanh-bao-gia-nha-cung-cap-nong-san', en: 'comparing-agricultural-supplier-quotations' }, iso: '2026-12-03', modified: '2026-12-03',
+    ...GUIDE, id: 'supplier-quotation-guide', slug: ARTICLE_SLUGS['supplier-quotation-guide'], iso: '2026-12-03', modified: '2026-12-03',
     ...artwork('blog-supplier-quotation', 'Ảnh minh họa so sánh báo giá của hai nhà cung cấp với logo HMV Global.', 'Editorial illustration titled So sánh báo giá, with the HMV Global logo and two supplier quotations being compared.'),
     title: { vi: 'So sánh báo giá nhà cung cấp nông sản: 10 điều cần kiểm tra', en: 'How to Compare Agricultural Supplier Quotations: 10 Points to Check' },
     description: { vi: 'So sánh báo giá nhà cung cấp nông sản qua 10 điểm, từ quy cách, chất lượng, Incoterms đến thanh toán, chứng từ và khả năng cung ứng liên tục.', en: 'Compare agricultural supplier quotations on 10 points, from specification, quality and Incoterms to payment, documents and supply continuity.' },
@@ -446,7 +447,7 @@ export const commercialIntelligenceArticles = [
     body: { vi: quotationsVi, en: quotationsEn },
   },
   {
-    ...GUIDE, id: 'supply-agreement-guide', slug: { vi: 'dam-phan-hop-dong-cung-ung-nong-san-dai-han', en: 'negotiating-long-term-agricultural-supply-agreements' }, iso: '2026-12-03',
+    ...GUIDE, id: 'supply-agreement-guide', slug: ARTICLE_SLUGS['supply-agreement-guide'], iso: '2026-12-03',
     ...artwork('blog-supply-agreement', 'Ảnh minh họa hợp đồng và kế hoạch cung ứng nông sản dài hạn với logo HMV Global.', 'Editorial illustration titled Cung ứng dài hạn, with the HMV Global logo, a supply agreement and recurring agricultural supply planning.'),
     title: { vi: 'Những điều doanh nghiệp cần thống nhất khi đàm phán hợp đồng cung ứng nông sản dài hạn', en: 'How to Negotiate a Long-Term Agricultural Supply Agreement' },
     description: { vi: 'Những điều cần thống nhất trong hợp đồng cung ứng nông sản dài hạn: quy cách, sản lượng, lịch giao, cơ chế giá, thanh toán, chất lượng và khiếu nại.', en: 'What to agree in a long-term agricultural supply agreement: specification, volumes, schedule, pricing mechanism, payment, quality and claims.' },

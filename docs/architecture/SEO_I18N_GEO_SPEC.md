@@ -119,7 +119,7 @@ Absolute, `https://www.hmv-global.com`, no query, no fragment, no trailing slash
 
 ### 7.4 Open Graph and social
 
-`og:title` and `twitter:title` are the full title, as Vite does today. `og:url` is the canonical. `og:locale` is `en_US`/`vi_VN` with `og:locale:alternate`. `og:image` is `/og-image.jpg` (1200×630) or the article cover. `twitter:card` is `summary_large_image`. Articles also get `og:type=article` with the published and modified times. All of this is server-rendered, which fixes link previews (audit F-01).
+`og:title` and `twitter:title` are the full title, as Vite does today. `og:url` is the canonical. `og:locale` is `en_US`/`vi_VN` with `og:locale:alternate`. `og:image` is `/og-image.png` (1200×630, drawn at build time from approved assets, `app/og-image.png/route.tsx`; `/og-image.jpg` stays served for links shared earlier) or the article cover. `twitter:card` is `summary_large_image`. Articles also get `og:type=article` with the published and modified times. All of this is server-rendered, which fixes link previews (audit F-01).
 
 ### 7.5 XML sitemap (implemented)
 

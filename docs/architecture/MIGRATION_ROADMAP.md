@@ -227,7 +227,6 @@ Prioritized only when field data (Search Console Core Web Vitals, real-user meas
 | Self-hosted fonts (D-20) | Font architecture and typography | `wip/next-font`: CLS 0, FCP −0.4 s, a different font build for Windows and Linux |
 | Poppins Vietnamese coverage | Typography debt | Tone-marked letters render in the system font today |
 | Larger originals for 23 photographs | Content | [Image asset debt](IMAGE_ASSET_DEBT.md) |
-| Packaging lightbox size rule | Existing UX bug on Vite production too; design owner | Architecture R7-3 |
 
 ## 8. Rollback contract
 

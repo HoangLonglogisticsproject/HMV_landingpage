@@ -6,7 +6,7 @@ import { privacyMeta } from '../meta';
 export function PrivacyView({ lang }) {
   const t = privacyCopy[lang];
   return (
-    <DetailLayout lang={lang} {...privacyMeta(lang)} contactCta={false}>
+    <DetailLayout lang={lang} trail={[{ name: t.title, path: '/privacy' }]} {...privacyMeta(lang)} contactCta={false}>
       <section className="section-pad">
         <div className="content-width">
           <div className="privacy-notice">

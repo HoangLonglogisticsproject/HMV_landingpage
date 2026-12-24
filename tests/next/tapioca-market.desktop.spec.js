@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // The Korean market page's layout from desktop to phone widths: no horizontal overflow, the heading in the first
 // viewport, and layout shift under 0.05 while the page loads. The test sets each viewport itself, so it runs in the

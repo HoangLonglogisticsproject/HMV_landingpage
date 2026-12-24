@@ -13,7 +13,7 @@ import styles from './PassionFruit.module.css';
 // photographs elsewhere are packaging-format references. Never presented as an HMV pack, and there are no prices or shopping controls.
 
 const title = cn(styles.heading, styles.display, 'font-semibold text-(--pf-ink)');
-const solid = 'h-12 rounded-md bg-(--pf-accent) px-7 text-sm font-semibold text-[#f3efe3] hover:bg-(--pf-accent)/90';
+const solid = 'h-auto min-h-12 rounded-md py-2.5 whitespace-normal bg-(--pf-accent) px-7 text-sm font-semibold text-[#f3efe3] hover:bg-(--pf-accent)/90';
 const textLink = 'inline-flex min-h-11 items-center gap-2 border-b border-(--pf-gold) text-sm font-semibold text-(--pf-ink) no-underline outline-offset-4 outline-(--pf-ink) focus-visible:outline-2';
 
 const VALUE_ICONS = [Gem, Store, PackageOpen, ShieldCheck, CalendarDays];

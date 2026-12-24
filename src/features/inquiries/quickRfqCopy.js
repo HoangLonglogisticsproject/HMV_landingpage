@@ -1,14 +1,13 @@
 // Quick RFQ wording, each entry [English, Vietnamese]. The validation messages, the consent line and the privacy link say
-// what the Trade Desk's say (trade-desk/copy.js: not imported, its code stays out of the homepage until the desk is
+// what the Trade Desk's say (trade-desk/copy.js: not imported, its code stays out of the pages until the desk is
 // opened). Plain and short: no promise of price, availability, lead time or response time.
 const COPY = {
-  eyebrow: ['QUICK RFQ · FAST LANE', 'QUICK RFQ · GỬI NHANH'],
-  title: ['Tell us what you need', 'Cho HMV biết nhu cầu của bạn'],
+  title: ['Quick quotation request', 'Yêu cầu báo giá nhanh'],
   lead: [
     'Share the basics. HMV will review the sourcing requirement and follow up with you.',
     'Chỉ cần cung cấp các thông tin chính. HMV sẽ xem xét nhu cầu và liên hệ lại với bạn.',
   ],
-  form: ['Quick RFQ', 'Quick RFQ'],
+  form: ['Quick RFQ', 'Biểu mẫu báo giá nhanh'],
   progress: ['Progress', 'Tiến trình'],
   stepRequirement: ['Requirement', 'Yêu cầu'],
   stepContact: ['Contact', 'Liên hệ'],

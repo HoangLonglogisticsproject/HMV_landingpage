@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { commercialIntelligenceArticles } from '../../src/data/articles/commerci
  * Commercial Intelligence (PR #49, picture and quotation guide revised in PR #50): the two guides' four canonical URLs.
  * Server HTML and SEO (200, one h1, title, description, self canonical, reciprocal hreflang with x-default, Article data
  * with the guide's own picture, visible sources, crawlable localized links), the wrong-language slugs, the sitemap,
- * discovery from HMV Insights and the Logistics hub, the owner's editorial illustration shown whole with its caption, the
+ * discovery from HMV Insights and the catalogue, the owner's editorial illustration shown whole with its caption, the
  * call to action (the agricultural lane of the Contact page), the hypothetical comparison table and the phone layout. No
  * request reaches an inquiry endpoint: the call to action only navigates.
  */
@@ -80,8 +80,8 @@ test('sitemap: the four URLs, each with the EN/VI/x-default alternates', async (
   }
 });
 
-test('HMV Insights and the Logistics hub link both guides by their own language\'s slug', async ({ request }) => {
-  for (const [lang, listing, hub] of [['en', '/insights', '/logistics'], ['vi', '/vi/insights', '/vi/logistics']]) {
+test('HMV Insights and the spices and cashew group of the catalogue link both guides by their own language\'s slug', async ({ request }) => {
+  for (const [lang, listing, hub] of [['en', '/insights', '/products/spices-cashew-nuts'], ['vi', '/vi/insights', '/vi/san-pham/gia-vi-hat-dieu']]) {
     for (const page of [listing, hub]) {
       const hrefs = tags(await (await request.get(page)).text(), 'a').map(a => a.href);
       for (const g of GUIDES) expect(hrefs, `${page} → ${g[lang].path}`).toContain(g[lang].path);
@@ -109,7 +109,7 @@ for (const p of PAGES) {
     await expect(cta.getByRole('button')).toHaveCount(0);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact$`));
-    await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Thu mua nông sản/ : /Agricultural Sourcing/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Mua nông sản/ : /Agricultural products/ })).toBeChecked();
   });
 
   test(`${p.path}: no horizontal scroll from 320 px`, async ({ page }) => {

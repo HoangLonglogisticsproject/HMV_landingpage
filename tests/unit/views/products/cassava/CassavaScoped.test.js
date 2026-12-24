@@ -35,17 +35,6 @@ afterEach(async () => {
 });
 const render = View => act(() => root.render(h(View)));
 const texts = selector => [...container.querySelectorAll(selector)].map(e => e.textContent);
-// jsdom has no showModal() or close(): the previews' dialogs need them (tests/next/supply-evidence.spec.js uses the
-// browser's).
-const stubDialog = () => {
-  HTMLDialogElement.prototype.showModal ??= function showModal() {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close ??= function close() {
-    this.open = false;
-  };
-};
-
 for (const { name, View, c, lang, locale } of PAGES) {
   test(`${name}: section links to this page; the page in English, Vietnamese, Chinese and Korean, this one current`, async () => {
     await render(View);
@@ -169,7 +158,6 @@ for (const { name, View, c, lang } of PROCUREMENT) {
   });
 
   test(`${name} supply evidence: the HMV photographs between why HMV and quality, lazy, each opening larger`, async () => {
-    stubDialog();
     await render(View);
     const section = container.querySelector('section#supply-evidence');
     assert.equal(section.previousElementSibling.id, 'why-hmv');
@@ -182,8 +170,8 @@ for (const { name, View, c, lang } of PROCUREMENT) {
     const frames = section.querySelectorAll('button.supply-evidence-frame');
     assert.equal(frames.length, 3);
     await act(() => frames[1].click());
-    const dialog = section.querySelector('dialog.supply-evidence-preview');
-    assert.equal(dialog.getAttribute('aria-label'), cassavaEvidence.photos[1].caption[lang]);
+    const dialog = document.querySelector('[role="dialog"]');
+    assert.equal(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent, cassavaEvidence.photos[1].caption[lang]);
     assert.equal(dialog.querySelector('img').alt, cassavaEvidence.photos[1].alt[lang]);
   });
 

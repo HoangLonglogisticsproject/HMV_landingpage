@@ -2,7 +2,8 @@
 // views/meta.js; URLs from the shared route contract, so canonical, hreflang and links cannot disagree.
 import type { Metadata } from 'next';
 import { baseUrl } from '@/data/hmv';
-import { LOCALES, localizePath, pageLocales } from '@/i18n/routes';
+import { absoluteUrl } from '@/i18n/absoluteUrl';
+import { LOCALES, pageLocales } from '@/i18n/routes';
 import { isSiteIndexable } from './indexability';
 
 export type Lang = 'en' | 'vi';
@@ -15,16 +16,9 @@ const NOINDEX = { index: false, follow: false };
 
 const SITE_NAME = 'HMV Global';
 
-/**
- * The one formatter for absolute page URLs: canonical, hreflang, og:url and the sitemap all use it, so they are the
- * same strings. The root is the bare origin, which is also how Next.js writes it in head tags.
- */
-export function absoluteUrl(path: string, lang: PageLang) {
-  const localized = localizePath(path, lang);
-  return localized === '/' ? baseUrl : `${baseUrl}${localized}`;
-}
 const OG_LOCALE: Record<string, string> = { en: 'en_US', vi: 'vi_VN', 'zh-CN': 'zh_CN', ko: 'ko_KR' };
-const OG_IMAGE = { url: '/og-image.jpg', width: 1200, height: 630, alt: 'HMV Global — Rooted in the land. Connecting the world.' };
+// Drawn at build time (app/og-image.png/route.tsx) from the logo, the trade map and the four brand names.
+const OG_IMAGE = { url: '/og-image.png', width: 1200, height: 630, alt: 'HMV Global: an international B2B trade ecosystem. HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network.' };
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(baseUrl),

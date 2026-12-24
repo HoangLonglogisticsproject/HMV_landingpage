@@ -1,27 +1,29 @@
 // Page titles and descriptions, shared by every route's metadata (src/next/seo.ts), so both
-// builds emit the same values. Titles are without the " | HMV Global" suffix that both add. Pages framed by
-// DetailLayout also use them as their visible heading and lead; Supply Chain and product pages keep their nav label or
-// product name as the heading, and Trade Solutions its own hero (data/tradeSolutions.js), since their titles target buyer
-// search intent.
+// languages emit the same kind of values. Titles are without the " | HMV Global" suffix that pageMetadata adds. Each page
+// answers one search intent, and no two pages lead with the same one: the home page the parent brand, a brand page its
+// service, a catalogue page a product group, a product page the product (docs/architecture/SEO_KEYWORD_MAP.md, checked by
+// tests/unit/views/keyword-map.test.js). The visible h1 is the page's own; it never contradicts the title.
+import { absoluteUrl } from '@/i18n/absoluteUrl';
+import { jsonLd } from '@/lib/jsonLd';
 import { baseUrl, copy } from '@/data/hmv';
 import { companyFacts } from '@/data/company/companyFacts';
+import { architecture } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { insightsName } from '@/data/articles/insights';
 import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passion-fruit/passionFruitPages';
 import { productPages } from '@/data/productPages';
 import { privacyCopy } from '@/data/company/privacy';
 import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation';
-import { regulationCopy } from '@/data/regulations';
 import { articleCopy } from './article/copy';
 
 const HOME = {
   en: {
-    title: 'Agricultural Trade, International Sourcing & Logistics from Vietnam',
-    description: 'HMV Global: agricultural supply from Vietnam and Cambodia, sourcing on request and logistics services, coordinated through one commercial point of contact.',
+    title: 'International B2B Trade & Supply Chain Ecosystem',
+    description: 'HMV Global is a B2B ecosystem for international trade: agricultural supply, Vietnam–Cambodia trade operations, global sourcing and fulfillment partnerships.',
   },
   vi: {
-    title: 'Thương mại nông sản, tìm nguồn quốc tế & logistics từ Việt Nam',
-    description: 'HMV Global: nguồn nông sản Việt Nam và Campuchia, tìm nguồn theo yêu cầu và dịch vụ logistics, điều phối qua một đầu mối thương mại.',
+    title: 'Hệ sinh thái thương mại B2B & chuỗi cung ứng quốc tế',
+    description: 'HMV Global là hệ sinh thái B2B cho thương mại quốc tế: nguồn cung nông sản, vận hành thương mại Việt Nam – Campuchia, tìm nguồn toàn cầu, hợp tác fulfillment.',
   },
 };
 export const homeMeta = lang => HOME[lang];
@@ -35,143 +37,254 @@ export const aboutMeta = (lang, state) =>
       }
     : { title: copy[lang].about, description: '' };
 
-// The brand is appended once by pageMetadata (one ' | HMV Global' suffix, decision D-06), so the title carries the page's own words.
 const CONTACT = {
   en: {
-    title: 'Contact – Agricultural Trading & Logistics Inquiries',
-    description: 'Contact HMV Global: send an agricultural sourcing inquiry or a logistics shipment inquiry and our commercial team will review it with you.',
+    title: 'Contact Us: Products, Shipments, Sourcing & Partnerships',
+    description: 'Contact HMV Global about agricultural products, a Vietnam–Cambodia shipment, a product to source or a fulfillment partnership. Each request has its own form.',
   },
   vi: {
-    title: 'Liên hệ – Thu mua nông sản và Logistics',
-    description: 'Liên hệ HMV Global: gửi yêu cầu thu mua nông sản hoặc yêu cầu vận chuyển logistics, đội ngũ thương mại sẽ xem xét và trao đổi cùng bạn.',
+    title: 'Liên hệ: mua nông sản, vận chuyển, tìm nguồn & hợp tác',
+    description: 'Liên hệ HMV Global về nông sản, lô hàng Việt Nam – Campuchia, sản phẩm cần tìm nguồn hoặc hợp tác fulfillment. Mỗi nhu cầu có biểu mẫu riêng.',
   },
 };
 export const contactMeta = lang => CONTACT[lang];
+// The capability the four brands share, never a brand of its own.
 const SUPPLY_CHAIN = {
   en: {
-    title: 'Integrated Supply Chain: From Sourcing to Delivery',
-    description: 'How HMV Global connects agricultural trade, sourcing and logistics: sourcing, quality, documents and shipment coordinated through one point of contact.',
+    title: 'Logistics & Supply Chain Coordination from Vietnam',
+    description: 'The capability the four HMV brands share: sourcing, quality, packing, documents and transport planned as one order, with one commercial contact.',
   },
   vi: {
-    title: 'Chuỗi cung ứng tích hợp: từ nguồn hàng đến giao hàng',
-    description: 'Cách HMV Global kết nối thương mại nông sản, tìm nguồn và logistics: nguồn hàng, chất lượng, chứng từ và lô hàng được điều phối qua một đầu mối thương mại.',
+    title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam',
+    description: 'Năng lực dùng chung của bốn thương hiệu HMV: nguồn hàng, chất lượng, đóng gói, chứng từ và vận tải được lên kế hoạch như một đơn hàng, qua một đầu mối.',
   },
 };
 export const supplyChainMeta = lang => SUPPLY_CHAIN[lang];
-const TRADE_SOLUTIONS = {
-  en: {
-    title: 'Sourcing & International Trade: From Sourcing to Trade Execution',
-    description: 'HMV Global sources on request across B2B product groups and organises the trade: commercial negotiation, contract coordination, documentation and execution.',
-  },
-  vi: {
-    title: 'Tìm nguồn & Thương mại quốc tế: từ nguồn cung đến giao dịch',
-    description: 'HMV Global tìm nguồn theo yêu cầu cho nhiều nhóm hàng B2B và tổ chức giao dịch: đàm phán thương mại, điều phối hợp đồng, chứng từ và thực hiện.',
-  },
-};
-export const tradeSolutionsMeta = lang => TRADE_SOLUTIONS[lang];
 const STRATEGIC_PROJECTS = {
   en: {
     title: 'Strategic Projects: Wind & Solar Energy (Exploratory)',
-    description: 'Renewable-energy projects in Vietnam: advice on project opportunities and investor connections, exploratory and kept apart from HMV’s business lines.',
+    description: 'Renewable-energy projects in Vietnam: advice on project opportunities and investor connections, exploratory and kept apart from HMV’s four brands.',
   },
   vi: {
     title: 'Dự án chiến lược: điện gió & điện mặt trời (đang tìm hiểu)',
-    description: 'Dự án năng lượng tái tạo tại Việt Nam: tư vấn cơ hội dự án và kết nối nhà đầu tư, đang ở giai đoạn tìm hiểu, tách biệt với các mảng kinh doanh của HMV.',
+    description: 'Dự án năng lượng tái tạo tại Việt Nam: tư vấn cơ hội dự án và kết nối nhà đầu tư, đang ở giai đoạn tìm hiểu, tách biệt với bốn thương hiệu của HMV.',
   },
 };
 export const strategicProjectsMeta = lang => STRATEGIC_PROJECTS[lang];
 export const activitiesMeta = lang => ({ title: copy[lang].activities, description: copy[lang].fieldText });
-export const regulationsMeta = lang => ({ title: regulationCopy[lang].title, description: regulationCopy[lang].intro });
+const REGULATIONS = {
+  en: {
+    title: 'Vietnam Plant Quarantine & Food Safety Regulations',
+    description: 'Vietnamese circulars, notices and official letters on plant quarantine and imported-food safety inspection, with the original documents to read online.',
+  },
+  vi: {
+    title: 'Quy định kiểm dịch thực vật & an toàn thực phẩm nhập khẩu',
+    description: 'Thông tư, thông báo và công văn về kiểm dịch thực vật và kiểm tra nhà nước về an toàn thực phẩm hàng xuất nhập khẩu, kèm bản gốc để tra cứu.',
+  },
+};
+export const regulationsMeta = lang => REGULATIONS[lang];
 export const privacyMeta = lang => ({ title: privacyCopy[lang].title, description: privacyCopy[lang].intro });
 
 const INSIGHTS = {
-  en: 'HMV Insights: logistics, commercial and agricultural intelligence for importers, exporters and industrial buyers trading with Vietnam.',
-  vi: 'Góc nhìn HMV: kiến thức logistics, thương mại và nông sản cho doanh nghiệp xuất nhập khẩu và người mua công nghiệp giao thương với Việt Nam.',
-};
-export const insightsMeta = lang => ({ title: insightsName[lang], description: INSIGHTS[lang] });
-
-// No brand suffix here: both builds add " | HMV Global" (decision D-06). Logistics is an operational capability
-// inside HMV Global's supply-chain execution, not a standalone service offer; the page supports agricultural trade.
-const LOGISTICS = {
   en: {
-    title: 'Logistics, Customs & Port Coordination in Vietnam',
-    description: 'Explore HMV Global’s customs and port coordination approach, cross-border logistics and trade intelligence for business shipments and agricultural supply chains.',
+    title: 'HMV Insights: Vietnam Trade & Logistics Guides',
+    description: 'Logistics, commercial and agricultural guides for importers, exporters and industrial buyers trading with Vietnam, from HMV Global.',
   },
   vi: {
-    title: 'Logistics, hải quan và điều phối giao nhận tại cảng',
-    description: 'Tìm hiểu giải pháp điều phối hải quan, giao nhận tại cảng, logistics xuyên biên giới và kiến thức thương mại dành cho doanh nghiệp của HMV Global.',
+    title: 'Góc nhìn HMV: kiến thức xuất nhập khẩu & logistics',
+    description: 'Kiến thức logistics, thương mại và nông sản cho doanh nghiệp xuất nhập khẩu và người mua công nghiệp giao thương với Việt Nam, từ HMV Global.',
   },
 };
-export const logisticsMeta = lang => LOGISTICS[lang];
+export const insightsMeta = lang => INSIGHTS[lang];
+
 // The Vietnam–Cambodia consolidation page: its own heading (the page's h1), so the title is its search title only.
 export const consolidationMeta = lang => vnCambodiaConsolidation[lang].seo;
 
 const PACKAGING = {
   en: {
-    title: 'Packaging & Ocean Freight Logistics',
-    description: 'Operational evidence of export packaging standards, ISPM 15 palletization, mechanized forklift cross-docking, and container transport to EU & US ports.',
+    title: 'Export Packaging, ISPM 15 Pallets & Container Loading',
+    description: 'How export cargo is packed: ISPM 15 pallets, cartons, strapping and batch labels, then container loading and sealing, agreed with the buyer per shipment.',
   },
   vi: {
-    title: 'Quy cách đóng gói và vận chuyển xuất khẩu',
-    description: 'Thực tế năng lực đóng gói hàng hóa, bọc màng co pallet ISPM 15, xếp dỡ cơ giới và vận chuyển container đường biển an toàn xuất khẩu sang EU & Mỹ.',
+    title: 'Đóng gói xuất khẩu, pallet ISPM 15 & đóng container',
+    description: 'Hàng xuất khẩu được đóng gói thế nào: pallet ISPM 15, thùng carton, dây đai và nhãn lô hàng, đóng và niêm phong container, thống nhất theo từng lô hàng.',
   },
 };
 export const packagingMeta = lang => PACKAGING[lang];
 
+// The catalogue of HMV AgriTrade: the whole of it, a product group each, then the products. A group's page takes the group's
+// intent ("fresh fruit supplier"), never a product's ("Cavendish banana supplier").
+const CATALOGUE = {
+  en: {
+    title: 'Product Catalogue: Vietnamese Fruit, Spices & Cassava',
+    description: 'The HMV AgriTrade catalogue: golden passion fruit, Cavendish bananas, dragon fruit, spices, cashew nuts, dried cassava chips and tapioca starch.',
+  },
+  vi: {
+    title: 'Danh mục sản phẩm: trái cây, gia vị, sắn Việt Nam',
+    description: 'Danh mục HMV AgriTrade: chanh dây vàng, chuối Cavendish, thanh long, gia vị, hạt điều, sắn lát khô và tinh bột sắn, kèm quy cách cần nêu khi hỏi giá.',
+  },
+};
+export const catalogueMeta = lang => CATALOGUE[lang];
+const CATEGORY = {
+  'fresh-fruit': {
+    en: {
+      title: 'Vietnam Fresh Fruit Supplier for Importers',
+      description: 'Golden passion fruit, Cavendish bananas and dragon fruit for importers and distributors: the maturity, size, packing and documents to agree.',
+    },
+    vi: {
+      title: 'Trái cây tươi Việt Nam cho nhà nhập khẩu & phân phối',
+      description: 'Chanh dây vàng, chuối Cavendish và thanh long cho nhà nhập khẩu, phân phối: độ chín, kích cỡ, quy cách đóng gói và chứng từ cần thống nhất.',
+    },
+  },
+  'spices-cashew-nuts': {
+    en: {
+      title: 'Vietnam Spice & Cashew Supplier for Food Manufacturers',
+      description: 'Pepper, cinnamon, star anise and cashew kernels for food manufacturers and distributors: the grades, tests and documents to agree before you order.',
+    },
+    vi: {
+      title: 'Gia vị & hạt điều Việt Nam cho nhà sản xuất thực phẩm',
+      description: 'Tiêu, quế, hồi và nhân điều cho nhà sản xuất thực phẩm, nhà phân phối: phân hạng, kiểm nghiệm và chứng từ cần thống nhất trước khi đặt hàng.',
+    },
+  },
+  'cassava-starch': {
+    en: {
+      title: 'Cassava Chips & Tapioca Starch for Industrial Buyers',
+      description: 'Choose between dried cassava chips and tapioca starch for feed, starch, bioethanol, food or industrial use, and see what to specify for each.',
+    },
+    vi: {
+      title: 'Sắn lát khô & tinh bột sắn cho người mua công nghiệp',
+      description: 'Chọn sắn lát khô hay tinh bột sắn cho thức ăn chăn nuôi, sản xuất tinh bột, bioethanol, thực phẩm hoặc công nghiệp, và các điểm cần nêu quy cách.',
+    },
+  },
+};
+export const categoryMeta = (lang, id) => CATEGORY[id][lang];
+
+// Titles follow the wholesale buyer's search ("... supplier in Vietnam"). Products with a buyer page (data/productPages.js)
+// carry their own title and description; golden passion fruit one per buyer `segment` (export, foodservice, retail).
+const PRODUCT = {
+  bananas: {
+    en: {
+      title: 'Cavendish Banana Supplier in Vietnam for Wholesale Buyers',
+      description: 'Green Cavendish bananas from Vietnam for importers, ripening rooms and distributors: agree maturity at loading, carton weight and the cold chain first.',
+    },
+    vi: {
+      title: 'Nhà cung cấp chuối Cavendish Việt Nam cho người mua B2B',
+      description: 'Chuối Cavendish Việt Nam còn xanh cho nhà nhập khẩu, kho dú chín và nhà phân phối: độ chín khi xếp hàng, quy cách thùng và chuỗi lạnh cần thống nhất.',
+    },
+  },
+  'dragon-fruit': {
+    en: {
+      title: 'Dragon Fruit Supplier in Vietnam for Wholesale Buyers',
+      description: 'White or red-flesh dragon fruit from Vietnam for importers and distributors: fruit weight, grade, packing and the treatment your market asks for.',
+    },
+    vi: {
+      title: 'Nhà cung cấp thanh long Việt Nam cho người mua B2B',
+      description: 'Thanh long Việt Nam ruột trắng, ruột đỏ cho nhà nhập khẩu và phân phối: trọng lượng, phân hạng, đóng gói và biện pháp xử lý theo thị trường đến.',
+    },
+  },
+  spices: {
+    en: {
+      title: 'Vietnam Spice Supplier: Pepper, Cinnamon & Star Anise',
+      description: 'Vietnamese pepper, cinnamon and star anise, whole, broken or ground, for spice packers and food manufacturers: grade, moisture and food-safety tests.',
+    },
+    vi: {
+      title: 'Nhà cung cấp gia vị Việt Nam: tiêu, quế, hồi',
+      description: 'Tiêu, quế, hồi Việt Nam dạng nguyên, vỡ hoặc xay cho đơn vị đóng gói và nhà sản xuất thực phẩm: phân hạng, độ ẩm và kiểm nghiệm an toàn thực phẩm.',
+    },
+  },
+  nuts: {
+    en: {
+      title: 'Vietnam Cashew Nut Supplier for Wholesale Buyers',
+      description: 'Vietnamese cashew nuts for roasters, snack makers and distributors: whole, split or broken kernels, moisture, defect tolerance and packing to agree.',
+    },
+    vi: {
+      title: 'Nhà cung cấp hạt điều Việt Nam cho người mua B2B',
+      description: 'Hạt điều Việt Nam cho nhà rang, nhà sản xuất snack và nhà phân phối: nhân nguyên, vỡ đôi hay vỡ mảnh, độ ẩm, tỷ lệ lỗi và quy cách đóng gói.',
+    },
+  },
+  'tapioca-starch': {
+    en: {
+      title: 'Tapioca Starch Supplier in Vietnam for Food & Industry',
+      description: 'Tapioca starch from Vietnam for food manufacturers and paper, textile or adhesive makers: start from the application, then viscosity, whiteness and packing.',
+    },
+    vi: {
+      title: 'Nhà cung cấp tinh bột sắn Việt Nam cho người mua B2B',
+      description: 'Tinh bột sắn Việt Nam cho nhà sản xuất thực phẩm, giấy, dệt và keo dán: bắt đầu từ ứng dụng, rồi thống nhất độ nhớt, độ trắng và quy cách bao.',
+    },
+  },
+};
 // `product` is undefined only for an unknown id, which the routes answer with a 404.
-// Titles follow wholesale sourcing intent; the EN product name is title-cased ("Cavendish bananas" → "Cavendish Bananas").
-// Products with a buyer page (data/productPages.js) carry their own title and description; golden passion fruit one per
-// buyer `segment` (export, foodservice, retail).
 export const productMeta = (lang, product, segment) => {
-  if (!product) return { title: copy[lang].notfound, description: copy[lang].chainText };
+  if (!product) return { title: copy[lang].notfound, description: '' };
   if (product.id === PASSION_FRUIT) return passionFruitMeta(lang, segment);
-  const seo = productPages[product.id]?.seo[lang];
-  if (seo) return seo;
-  if (lang === 'vi') {
-    return {
-      title: `${product.vi} Việt Nam cho nhu cầu thu mua B2B`,
-      description: `Nguồn ${product.vi} Việt Nam cho khách hàng B2B — ${product.subVi}. Trao đổi dạng hàng, thông số, đóng gói, yêu cầu thị trường đích và điều kiện thương mại.`,
-    };
-  }
-  return {
-    title: `Vietnam ${product.en.replace(/\b\w/g, c => c.toUpperCase())} Sourcing for Wholesale Buyers`,
-    description: `${product.en} sourcing from Vietnam for wholesale buyers — ${product.subEn}. Discuss product form, specifications, packaging, destination requirements and commercial terms.`,
-  };
+  return productPages[product.id]?.seo[lang] ?? PRODUCT[product.id][lang];
 };
 
 export const notFoundMeta = { title: 'Page not found', description: 'Return to HMV Global.' };
 
-// The brand architecture's pages (data/ecosystem/ecosystem.js): the titles target search intent, the descriptions are
-// the pages' own summaries where they fit the 160 characters.
-const ECOSYSTEM_TITLES = {
+// The brand architecture's pages (data/ecosystem): Our Ecosystems, a landing page per brand, the trade corridors. A brand's
+// title is its name and the service it answers for; the parent brand's own intent stays with the home page.
+const ECOSYSTEM = {
   en: {
-    ecosystem: 'HMV Global Business Lines: Agricultural Trade, Sourcing & Logistics',
-    'agri-trade': 'Agricultural Trade: Vietnam & Cambodia Supply for B2B Buyers',
-    'commerce-cargo': 'Cargo Program for Fulfillment Companies (in Development)',
-    corridors: 'Trade Corridors: U.S., Vietnam & Cambodia',
+    title: 'Our Ecosystems: One Parent Brand, Four B2B Brands',
+    description: 'How HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network work together under HMV Global, and what the parent brand coordinates.',
   },
   vi: {
-    ecosystem: 'Các mảng kinh doanh HMV Global: nông sản, tìm nguồn & logistics',
-    'agri-trade': 'Thương mại nông sản: nguồn hàng Việt Nam & Campuchia cho B2B',
-    'commerce-cargo': 'Chương trình cargo cho doanh nghiệp fulfillment (đang phát triển)',
-    corridors: 'Hành lang thương mại: Hoa Kỳ, Việt Nam & Campuchia',
+    title: 'Hệ sinh thái HMV: một thương hiệu mẹ, bốn thương hiệu B2B',
+    description: 'HMV AgriTrade, HMV Border Trade, HMV Sourcing và HMV Commerce Network phối hợp ra sao dưới thương hiệu mẹ, và phần việc HMV Global điều phối.',
   },
 };
-const ECOSYSTEM_DESCRIPTION = {
-  en: 'HMV Global’s three business lines, agricultural trade, sourcing and international trade, and logistics services, connected by one integrated supply chain.',
-  vi: 'Ba mảng kinh doanh của HMV Global: thương mại nông sản, tìm nguồn và thương mại quốc tế, dịch vụ logistics, kết nối bằng một chuỗi cung ứng tích hợp.',
+export const ecosystemMeta = lang => ECOSYSTEM[lang];
+const BRAND = {
+  'agri-trade': {
+    en: {
+      title: 'HMV AgriTrade: Vietnam Agricultural Products Supplier',
+      description: 'Vietnamese fruit, spices, cashew and cassava for B2B buyers. HMV AgriTrade organises raw material, processing, quality checks, export packing and documents.',
+    },
+    vi: {
+      title: 'HMV AgriTrade: Nhà cung ứng nông sản Việt Nam cho B2B',
+      description: 'Trái cây, gia vị, hạt điều và sắn Việt Nam cho người mua B2B. HMV AgriTrade tổ chức nguyên liệu, chế biến, kiểm tra chất lượng, đóng gói, chứng từ xuất khẩu.',
+    },
+  },
+  'border-trade': {
+    en: {
+      title: 'HMV Border Trade: Vietnam–Cambodia Customs & Freight',
+      description: 'Vietnam–Cambodia cross-border logistics: trade documents, customs clearance coordination, cargo consolidation and road freight, planned for each shipment.',
+    },
+    vi: {
+      title: 'HMV Border Trade: Hải quan & vận tải Việt Nam – Campuchia',
+      description: 'Vận chuyển hàng Việt Nam – Campuchia cho doanh nghiệp: chứng từ, điều phối thủ tục hải quan, gom hàng và vận tải đường bộ, lên kế hoạch theo từng lô.',
+    },
+  },
+  sourcing: {
+    en: {
+      title: 'HMV Sourcing: Global Sourcing Company in Vietnam',
+      description: 'Supplier sourcing, negotiation and procurement support for B2B buyers across product groups, then contract, document and delivery coordination from Vietnam.',
+    },
+    vi: {
+      title: 'HMV Sourcing: Tìm nguồn hàng & nhà cung cấp B2B quốc tế',
+      description: 'Dịch vụ tìm nhà cung cấp, đàm phán và hỗ trợ mua hàng quốc tế cho doanh nghiệp ở nhiều nhóm hàng, kèm điều phối hợp đồng, chứng từ và giao hàng.',
+    },
+  },
+  'commerce-network': {
+    en: {
+      title: 'HMV Commerce Network: B2B Cargo & Fulfillment Network',
+      description: 'Cross-border cargo and fulfillment partnerships for fulfillment companies, dropshipping service providers and e-commerce operators. A network in development.',
+    },
+    vi: {
+      title: 'HMV Commerce Network: Mạng lưới cargo & fulfillment B2B',
+      description: 'Hợp tác cargo và fulfillment xuyên biên giới cho doanh nghiệp fulfillment, dịch vụ dropshipping và vận hành thương mại điện tử. Mạng lưới đang phát triển.',
+    },
+  },
 };
-export const ecosystemMeta = lang => ({ title: ECOSYSTEM_TITLES[lang].ecosystem, description: ECOSYSTEM_DESCRIPTION[lang] });
-/** The business line with its page under /ecosystem (Agricultural Trade), or the cargo program (`commerce-cargo`). */
-export const lineMeta = (lang, id) => {
-  const c = ecosystem(lang);
-  const page = id === c.commerceCargo.id ? c.commerceCargo : c.lines.find(line => line.id === id);
-  return { title: ECOSYSTEM_TITLES[lang][id], description: page.summary };
-};
-export const corridorsMeta = lang => ({ title: ECOSYSTEM_TITLES[lang].corridors, description: ecosystem(lang).corridorsPage.lead });
+export const brandMeta = (lang, id) => BRAND[id][lang];
+export const corridorsMeta = lang => ({
+  title: lang === 'vi' ? 'Hành lang thương mại: Hoa Kỳ, Việt Nam & Campuchia' : 'Trade Corridors: U.S., Vietnam & Cambodia',
+  description: ecosystem(lang).corridorsPage.lead,
+});
 export const corridorMeta = (lang, id) => {
   const corridor = ecosystem(lang).corridors.find(entry => entry.id === id);
-  return { title: lang === 'vi' ? `Hành lang thương mại ${corridor.name}` : `${corridor.name} Trade Corridor`, description: corridor.summary };
+  return { title: corridor.title, description: corridor.summary };
 };
 
 // `state` is an article resolution; without an article the title is the status message (CMS mode).
@@ -203,14 +316,14 @@ const ORGANIZATION_FACTS = {
   location: { '@type': 'Place', name: 'Operating office', address: postal(operatingOffice.structured) },
 };
 
-/** JSON-LD as a string that is safe inside <script>. */
-const jsonLd = data => JSON.stringify({ '@context': 'https://schema.org', ...data }).replaceAll('<', String.raw`\u003c`);
-
-/** Organization and WebSite, for the home page of each language. */
-export const siteJsonLd = () =>
+/** Organization, with its four brands as the page names them, and WebSite: for the home page of each language. */
+export const siteJsonLd = lang =>
   jsonLd({
     '@graph': [
-      ORGANIZATION_FACTS,
+      {
+        ...ORGANIZATION_FACTS,
+        brand: architecture(lang).brands.map(({ name, positioning, path }) => ({ '@type': 'Brand', name, description: positioning, url: absoluteUrl(path, lang) })),
+      },
       { '@type': 'WebSite', '@id': `${baseUrl}/#website`, name: 'HMV Global', url: baseUrl, inLanguage: ['en', 'vi'], publisher: { '@id': ORGANIZATION['@id'] } },
     ],
   });

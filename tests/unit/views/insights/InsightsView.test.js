@@ -5,10 +5,8 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
 import { articles } from '@/data/articles/articles';
-import { insightsName, insightsPillars, newestFirst } from '@/data/articles/insights';
+import { acrossPillars, insightsName, insightsPillars, newestFirst } from '@/data/articles/insights';
 import { listBundledArticles } from '@/features/articles/bundled';
-import { LatestInsights } from '@/views/home/sections/LatestInsights';
-import { LATEST_ARTICLES } from '@/views/home/HomeView';
 import { INSIGHTS_PAGE_SIZE, InsightsView } from '@/views/insights/InsightsView.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -49,17 +47,17 @@ test('the Insights page: its name, the pillar legend, every bundled article newe
   }
 });
 
-test('the home section keeps the agricultural articles first, in the bundled order, under the HMV Insights name', async () => {
-  for (const lang of ['en', 'vi']) {
-    const state = listBundledArticles(lang, { pageSize: LATEST_ARTICLES });
-    await act(() => root.render(h(TestRouter, { path: lang === 'vi' ? '/vi' : '/' }, h(LatestInsights, { lang, state }))));
-    assert.equal(container.querySelector('#insights-title').textContent, insightsName[lang]);
-    assert.equal(container.querySelector('.eyebrow').textContent, 'HMV INSIGHTS');
-    assert.deepEqual(cardHrefs(), articles.slice(0, 3).map(a => (lang === 'vi' ? `/vi/tin-tuc/${a.slug.vi}` : `/blog/${a.slug.en}`)), lang);
-    assert.deepEqual(articles.slice(0, 3).map(a => a.pillar), ['agricultural', 'agricultural', 'agricultural']);
-    // The home cards keep each article's category.
-    assert.deepEqual([...container.querySelectorAll('.insight-meta span')].map(e => e.textContent), articles.slice(0, 3).map(a => a.category[lang]), lang);
-  }
+test('acrossPillars, the home page’s choice: the newest of each pillar first, then the newest others, up to the count', () => {
+  const item = (key, pillar, iso) => ({ key, pillar, date: { iso } });
+  const items = [item('a', 'agricultural', '2026-12-05'), item('b', 'agricultural', '2026-12-04'), item('c', 'logistics', '2026-12-01'), item('d', 'commercial', '2026-11-01'), item('cms', undefined, '2026-12-06')];
+  const keys = count => acrossPillars({ status: 'ready', items }, count).items.map(i => i.key);
+  assert.deepEqual(keys(3), ['a', 'c', 'd']);
+  assert.deepEqual(keys(5), ['a', 'c', 'd', 'cms', 'b']);
+  // CMS articles have no pillar: then simply the newest.
+  const cms = { status: 'ready', items: [item('x', undefined, '2026-01-01'), item('y', undefined, '2026-02-01')] };
+  assert.deepEqual(acrossPillars(cms, 3).items.map(i => i.key), ['y', 'x']);
+  assert.equal(items[0].key, 'a', 'the given list is not reordered');
+  for (const other of [{ status: 'loading' }, { status: 'error' }, { status: 'empty' }]) assert.equal(acrossPillars(other, 3), other);
 });
 
 test('cards: the editorial illustrations are not zoomed; the editorial cover and the plain category panel remain the fallbacks', async () => {

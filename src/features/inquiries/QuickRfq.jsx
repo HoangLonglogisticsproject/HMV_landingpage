@@ -1,17 +1,18 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { QueryProvider } from '@/components/common/QueryProvider';
 import { track } from '@/lib/analytics';
-import { sendInquiry } from '@/lib/inquiry';
 import { defaultUnit, productById, unitsFor } from '@/features/trade-desk/rules';
 import { summarize, toInquiry } from '@/features/trade-desk/brief';
 import { LIMITS, contactErrors, isAmount, validateInquiry } from '@/features/trade-desk/validation';
-import { isAccepted, withKey } from '@/features/trade-desk/submission';
+import { withKey } from '@/features/trade-desk/submission';
 import { openTradeDesk } from '@/features/trade-desk/open';
 import { visitContext } from '@/features/trade-desk/visit';
 import { createInquiryMailto, hasEmailDraft } from './inquiry';
 import { FOCUS_QUICK_RFQ } from './focus';
 import { quickRfqCopy } from './quickRfqCopy';
 import { ContactStep, Guidance, RequirementStep, SentState, Steps } from './QuickRfqParts';
+import { useInquiryMutation } from './useInquiryMutation';
 
 // The Quick RFQ, the fast lane of the same lead pipeline as the HMV Trade Desk (the assisted lane): for a buyer who
 // already knows what they need. Step 1 the requirement (product, destination, volume), step 2 the contact (company,
@@ -27,7 +28,6 @@ const MORE = new Set(['contact.name', 'contact.phone', 'notes']);
 const ORDER = [...REQUIREMENT, 'contact.company', 'contact.email', ...MORE, 'consent.contact'];
 // `unit`: '' is the product's usual one.
 const BLANK = { product: '', destination: '', amount: '', unit: '', company: '', email: '', name: '', phone: '', notes: '', consent: false, website: '' };
-const REASON = { 400: 'invalid', 409: 'conflict', 503: 'unavailable' };
 
 /** The requirement and the contact the form's values stand for, trimmed: what is validated and sent. */
 function readValues(values, locked, segment) {
@@ -56,6 +56,12 @@ function requirementErrors({ brief }) {
 /** Every field the values fail on by the client's rules, both steps. */
 const localErrors = (read, consent) => [...requirementErrors(read), ...contactErrors(read.contact, consent)];
 
+/** Where the send stands: idle, sending, accepted, or how the last one failed (`failure`: failed or unconfirmed). */
+function statusOf({ isPending, isSuccess }, failure) {
+  if (isPending) return 'sending';
+  return isSuccess ? 'accepted' : (failure ?? 'idle');
+}
+
 /** Where the buyer is in the form, as the id key of the control that stands for it. */
 function placeOf(step, status, locked) {
   if (status === 'accepted') return 'sent';
@@ -75,7 +81,16 @@ function placeOf(step, status, locked) {
  * row says "I started and now need help", not a second copy of the same call to action). `strip`: a compact horizontal
  * layout of the same elements for a wide page (a band under the hero); one column on a phone.
  */
-export function QuickRfq({ lang, product, initialProduct, segment, source = 'quick_rfq', copy, intro, guidance = true, strip = false }) {
+export function QuickRfq(props) {
+  return (
+    <QueryProvider>
+      <QuickRfqForm {...props} />
+    </QueryProvider>
+  );
+}
+
+/** @param {Parameters<typeof QuickRfq>[0]} props */
+function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_rfq', copy, intro, guidance = true, strip = false }) {
   const c = { ...quickRfqCopy[lang], ...copy };
   const uid = useId().replaceAll(':', '');
   const id = key => `${uid}-${key}`;
@@ -85,8 +100,9 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
   const [values, setValues] = useState(() => ({ ...BLANK, product: productById(initialProduct)?.id ?? '' }));
   const [more, setMore] = useState(false);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
-  const [status, setStatus] = useState('idle'); // idle | sending | failed | accepted
-  const [reference, setReference] = useState('');
+  const inquiry = useInquiryMutation();
+  const [failure, setFailure] = useState(/** @type {'failed' | 'unconfirmed' | null} */ (null));
+  const status = statusOf(inquiry, failure);
   const [copied, setCopied] = useState(false);
   // The buyer has begun answering (any field but the honeypot): until then there is nothing to hand over.
   const [started, setStarted] = useState(false);
@@ -103,11 +119,12 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
   const { brief, contact } = read;
   const facts = stepName => ({ product: brief.product ?? undefined, locale: lang, step: stepName });
 
-  // Focus follows the buyer once the screen is updated: the next step's heading, the first field with an error, the
+  // Focus follows the buyer once the screen shows it: the next step's heading, the first field with an error, the
   // result. Never on load: only what the buyer did moves it.
   useEffect(() => {
-    if (!pendingFocus.current) return;
-    document.getElementById(id(pendingFocus.current))?.focus();
+    const target = pendingFocus.current && document.getElementById(id(pendingFocus.current));
+    if (!target) return;
+    target.focus();
     pendingFocus.current = null;
   });
 
@@ -180,61 +197,54 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
   const edit = () => {
     setStep('requirement');
     // The failure was of the inquiry as it was: what the buyer changes is sent anew.
-    setStatus('idle');
+    setFailure(null);
     pendingFocus.current = locked ? 'destination' : 'product';
   };
 
   const fail = reason => {
-    setStatus(reason === 'unconfirmed' ? 'unconfirmed' : 'failed');
+    setFailure(reason === 'unconfirmed' ? 'unconfirmed' : 'failed');
     pendingFocus.current = 'failed';
     track('quick_rfq_error', { ...facts('contact'), reason });
   };
 
-  // `test`: the server recorded a TEST submission (a test session or a Preview deployment), which is not a lead.
-  const accept = (ref, test) => {
-    setReference(ref);
-    setStatus('accepted');
+  /** The accepted inquiry is a lead, unless the server recorded it as a TEST submission. */
+  const accept = ({ test }) => {
     pendingFocus.current = 'sent';
     if (test) return;
     track('quick_rfq_success', { product: brief.product ?? undefined, locale: lang });
     track('generate_lead', { product: brief.product ?? undefined, locale: lang, route: 'rfq', source });
   };
 
-  /** The server's answer: the reference, the fields to correct, or a failure. */
-  const settle = response => {
-    if (isAccepted(response)) {
-      accept(response.body.reference, response.body.test === true);
-      return;
-    }
+  /** The server refused the inquiry (InquiryRefused): the fields to correct, or a failure. Without an answer: the network. */
+  const refuse = error => {
     // 409: this key was used for other content; the next attempt takes a new one.
-    if (response.status === 409) last.current = null;
-    const refused = response.status === 400 && showErrors(response.body.fields ?? []);
-    if (refused) setStatus('idle');
+    if (error.status === 409) last.current = null;
+    if (error.status === 400 && showErrors(error.fields)) return;
     // 'unconfirmed': the request may be stored, so a retry (same key) is safe.
-    else fail(response.body?.error === 'unconfirmed' ? 'unconfirmed' : REASON[response.status] ?? 'failed');
+    fail(error.reason ?? 'network');
   };
 
   async function send(event) {
     event.preventDefault();
     if (sending.current) return;
-    const { inquiry, fingerprint } = withKey(
+    const { inquiry: request, fingerprint } = withKey(
       toInquiry(brief, { contact, consent: values.consent, locale: lang, context: visitContext(), website: values.website }),
       last.current,
     );
-    const check = validateInquiry(inquiry);
+    const check = validateInquiry(request);
     if (!check.ok) {
       if (!showErrors(check.errors)) fail('invalid');
       return;
     }
-    last.current = { fingerprint, key: inquiry.idempotencyKey };
+    last.current = { fingerprint, key: request.idempotencyKey };
     sending.current = true;
     setErrors([]);
-    setStatus('sending');
+    setFailure(null);
     track('quick_rfq_submit', facts('contact'));
     try {
-      settle(await sendInquiry(inquiry));
-    } catch {
-      fail('network');
+      accept(await inquiry.mutateAsync(request));
+    } catch (error) {
+      refuse(error);
     } finally {
       sending.current = false;
     }
@@ -259,8 +269,8 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
     setValues(BLANK);
     setMore(false);
     setErrors([]);
-    setStatus('idle');
-    setReference('');
+    setFailure(null);
+    inquiry.reset();
     setCopied(false);
     setStarted(false);
     setStep('requirement');
@@ -271,7 +281,7 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
 
   const copyReference = async () => {
     try {
-      await navigator.clipboard.writeText(reference);
+      await navigator.clipboard.writeText(inquiry.data.reference);
       setCopied(true);
     } catch {
       // No clipboard permission: the reference stays on screen to copy by hand.
@@ -287,7 +297,7 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
       {/* Announces the send and the copy; the result is announced by the focus moving to it. */}
       <output className="sr-only">{announcement}</output>
       {status === 'accepted' ? (
-        <SentState c={c} id={id} reference={reference} copied={copied} strip={strip} onCopy={copyReference} onAnother={another} />
+        <SentState c={c} id={id} reference={inquiry.data.reference} copied={copied} strip={strip} onCopy={copyReference} onAnother={another} />
       ) : (
         <>
           <Steps c={c} step={step} intro={intro} strip={strip} onSubmit={step === 'requirement' ? goToContact : send}>
@@ -305,7 +315,7 @@ export function QuickRfq({ lang, product, initialProduct, segment, source = 'qui
                 status={status}
                 strip={strip}
                 onChange={change}
-                onToggleMore={() => setMore(m => !m)}
+                onMoreChange={setMore}
                 onEdit={edit}
                 onMailto={hasEmailDraft() ? mailto : undefined}
               />

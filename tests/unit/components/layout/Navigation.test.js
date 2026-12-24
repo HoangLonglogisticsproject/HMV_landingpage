@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, test } from 'vitest';
+import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
 import { localizePath } from '@/i18n/routes.js';
-import { copy, products } from '@/data/hmv.js';
-import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { Navigation } from '@/components/layout/Navigation.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -16,9 +14,13 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+// The wide header row (min-width: 1240px), where the menu follows the mouse and closes when the focus leaves it.
+let wide;
+globalThis.matchMedia = () => ({ matches: wide });
 
 let root, container;
 beforeEach(() => {
+  wide = true;
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
 });
@@ -30,104 +32,206 @@ afterEach(async () => {
 const render = (lang, path = '/') =>
   act(() => root.render(h(TestRouter, { key: path, path: localizePath(path, lang) }, h(Navigation, { lang }))));
 const $ = selector => container.querySelector(selector);
-const button = label => container.querySelector(`button[aria-label="${label}"]`);
 const click = el => act(() => el.click());
-const panel = () => $('.dropdown-panel');
-const linksOf = el => [...el.querySelectorAll(':scope > a')].map(a => [a.textContent, a.getAttribute('href'), a.classList.contains('dropdown-sub')]);
-const openMenu = label => click(button(`${label} submenu`));
+const services = () => $('#services-menu');
+const toggle = () => $('button.nav-toggle');
+const escape = () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+// A mouse or a finger as the browser reports it. The click of a tap says "mouse", as Safari's does: the menu must not believe it.
+const send = (el, type, pointerType, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType, ...more }));
+const enter = (el, pointerType) => act(() => { send(el, 'pointerover', pointerType); });
+const leave = (el, pointerType) => act(() => { send(el, 'pointerout', pointerType); });
+const press = (el, pointerType) => act(() => { send(el, 'pointerdown', pointerType); send(el, 'pointerup', pointerType); send(el, 'click', 'mouse', { detail: 1 }); });
+const tap = async el => { await enter(el, 'touch'); await press(el, 'touch'); await leave(el, 'touch'); };
+const drawerOpen = () => $('.nav-links-wrap').classList.contains('nav-open');
 
-test('the section of the current page is marked active, and only it', async () => {
-  for (const [path, active] of [
-    // The business lines' pages (the overview, Agricultural Trade, Sourcing & International Trade, Logistics Services and its
-    // cargo program, the integrated supply chain) are the Ecosystem's; the product pages are the Products menu's.
-    ['/ecosystem', '/ecosystem'], ['/ecosystem/agri-trade', '/ecosystem'], ['/trade-solutions', '/ecosystem'], ['/logistics', '/ecosystem'],
-    ['/logistics/commerce-cargo', '/ecosystem'], ['/supply-chain', '/ecosystem'],
-    ['/products/bananas', '/ecosystem/agri-trade'], ['/corridors/us-vietnam', '/corridors'],
-    ['/blog/x', '/insights'], ['/activities', '/about'], ['/', '/'],
+const BRANDS = [
+  ['HMV AgriTrade', '/ecosystem/agri-trade'],
+  ['HMV Border Trade', '/logistics'],
+  ['HMV Sourcing', '/trade-solutions'],
+  ['HMV Commerce Network', '/ecosystem/commerce-network'],
+];
+
+test('the entries follow the approved architecture, in both languages; no Products and no Our Brands entry', async () => {
+  for (const [lang, labels, menu, cta] of [
+    ['en', ['Home', 'Our Ecosystems', 'About Us', 'Insights', 'Contact'], 'Our Services', 'Partner with us'],
+    ['vi', ['Trang chủ', 'Hệ sinh thái', 'Về HMV', 'Góc nhìn', 'Liên hệ'], 'Dịch vụ', 'Hợp tác với HMV'],
   ]) {
-    await render('en', path);
-    const marked = [...container.querySelectorAll('.nav-center a.nav-active')].map(a => a.getAttribute('href'));
-    assert.deepEqual(marked, [active], path);
+    await render(lang);
+    const entries = [...container.querySelectorAll('.nav-center > a')];
+    assert.deepEqual(entries.map(a => a.textContent), labels, lang);
+    assert.deepEqual(entries.map(a => a.getAttribute('href')), ['/', '/ecosystem', '/about', '/insights', '/contact'].map(path => localizePath(path, lang)), lang);
+    // "Our Services" comes right after "Our Ecosystems" and is a button: it opens the brands, it is no page of its own.
+    assert.equal(toggle().textContent, menu, lang);
+    assert.equal(entries[1].nextElementSibling, toggle().parentElement, lang);
+    assert.deepEqual([$('.nav-cta').textContent, $('.nav-cta').getAttribute('href')], [cta, localizePath('/contact', lang)], lang);
+    assert.equal($('.wordmark').getAttribute('href'), localizePath('/', lang), lang);
+    assert.ok($('.wordmark img'), 'the official logo');
   }
-  // Regulations left the header (its page is in the footer): nothing is marked.
-  await render('en', '/regulations');
-  assert.equal(container.querySelectorAll('.nav-center a.nav-active').length, 0);
 });
 
-test('the header follows the brand architecture: Home, Ecosystem, Products, Markets, Insights, About, then the Trade Desk', async () => {
-  await render('en');
-  const top = [...container.querySelectorAll('.nav-center > a, .nav-center .nav-group > a')].map(a => [a.textContent, a.getAttribute('href')]);
-  assert.deepEqual(top, [['Home', '/'], ['Ecosystem', '/ecosystem'], ['Products', '/ecosystem/agri-trade'], ['Markets', '/corridors'], ['HMV Insights', '/insights'], ['About HMV', '/about']]);
-  assert.equal($('.nav-center a[href="/regulations"]'), null);
-  assert.equal(panel(), null);
-
-  // Three business lines, each on its one page; the cargo program in development right below Logistics Services; then the
-  // integrated supply chain that connects them, listed after the lines.
-  await openMenu('Ecosystem');
-  assert.deepEqual(linksOf(panel()), [
-    ['Agricultural Trade', '/ecosystem/agri-trade', false],
-    ['Sourcing & International Trade', '/trade-solutions', false],
-    ['Logistics Services', '/logistics', false],
-    ['Cargo program for fulfillment companies', '/logistics/commerce-cargo', true],
-    ['Integrated Supply Chain', '/supply-chain', false],
-  ]);
-  // One menu at a time.
-  await openMenu('Products');
-  assert.equal(container.querySelectorAll('.dropdown-panel').length, 1);
-  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [...products.map(p => [p.en, `/products/${p.id}`]), ['All products', '/ecosystem/agri-trade']]);
-  await openMenu('Markets');
-  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [
-    ['U.S. → Vietnam', '/corridors/us-vietnam'],
-    ['Vietnam & Cambodia → Global', '/corridors/vietnam-cambodia-global'],
-    ['Vietnam ↔ Cambodia', '/corridors/vietnam-cambodia'],
-  ]);
-  await openMenu(copy.en.about);
-  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [[copy.en.storyLabel, '/about'], [copy.en.activities, '/activities']]);
-
-  // Strategic Ventures is in no menu, and no menu is a cart.
-  for (const label of ['Ecosystem', 'Products', 'Markets']) {
-    await openMenu(label);
-    assert.doesNotMatch(container.textContent, /wind|strategic|venture|cart/i, label);
+test('Our Services lists exactly the four brands, each with its name, what it does, its image and its own page', async () => {
+  for (const lang of ['en', 'vi']) {
+    await render(lang);
+    const items = [...services().querySelectorAll('li')];
+    assert.deepEqual(items.map(li => [li.querySelector('.font-display').textContent, li.querySelector('a').getAttribute('href')]), BRANDS.map(([name, path]) => [name, localizePath(path, lang)]), lang);
+    for (const li of items) {
+      assert.ok(li.querySelector('img') && li.querySelector('svg'), 'its photograph and its sign');
+      assert.ok(li.querySelector('.text-ink-muted').textContent.length > 20, 'its short description');
+    }
+    // What is in development says so in the menu already.
+    assert.deepEqual(items.map(li => li.querySelector('[data-status]')?.textContent), [undefined, undefined, undefined, lang === 'vi' ? 'Đang phát triển' : 'In development']);
+    assert.equal(services().querySelectorAll('a').length, 4);
   }
-
-  // Escape closes the menu; a link closes it too.
-  await act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
-  assert.equal(panel(), null);
-  await openMenu('Ecosystem');
-  await click(panel().querySelector('a[href="/supply-chain"]'));
-  assert.equal(panel(), null);
 });
 
-test('Vietnamese: the entries, the menus and their links in Vietnamese, at the Vietnamese URLs', async () => {
-  await render('vi');
-  const top = [...container.querySelectorAll('.nav-center > a, .nav-center .nav-group > a')].map(a => a.textContent);
-  assert.deepEqual(top, ['Trang chủ', 'Hệ sinh thái HMV', 'Sản phẩm', 'Thị trường', 'Góc nhìn HMV', 'Về HMV']);
-  await openMenu('Hệ sinh thái HMV');
-  assert.deepEqual(linksOf(panel()).map(([label, href]) => [label, href]), [
-    ['Thương mại nông sản', '/vi/ecosystem/agri-trade'],
-    ['Tìm nguồn & Thương mại quốc tế', '/vi/trade-solutions'],
-    ['Dịch vụ logistics', '/vi/logistics'],
-    ['Chương trình cargo cho doanh nghiệp fulfillment', '/vi/logistics/commerce-cargo'],
-    ['Chuỗi cung ứng tích hợp', '/vi/supply-chain'],
-  ]);
-  await openMenu('Thị trường');
-  assert.deepEqual(linksOf(panel()).map(([label]) => label), ['Hoa Kỳ → Việt Nam', 'Việt Nam & Campuchia → Toàn cầu', 'Việt Nam ↔ Campuchia']);
-  await openMenu('Sản phẩm');
-  assert.deepEqual(linksOf(panel()).at(-1).slice(0, 2), ['Tất cả sản phẩm', '/vi/ecosystem/agri-trade']);
-});
-
-test('the phone drawer opens and closes; the Trade Desk button closes it and opens the desk', async () => {
+test('the menu is closed at first with its links in the HTML; the button, Escape, a brand and leaving it with the keyboard close it', async () => {
   await render('en');
-  const toggle = $('button.mobile-toggle');
-  assert.equal(toggle.getAttribute('aria-label'), copy.en.menu);
-  await click(toggle);
+  assert.equal(toggle().getAttribute('aria-controls'), services().id);
+  assert.deepEqual([services().hidden, toggle().getAttribute('aria-expanded')], [true, 'false']);
+  await click(toggle());
+  assert.deepEqual([services().hidden, toggle().getAttribute('aria-expanded')], [false, 'true']);
+  await click(toggle());
+  assert.equal(services().hidden, true);
+
+  await click(toggle());
+  await escape();
+  assert.equal(services().hidden, true);
+  assert.ok(document.activeElement === toggle(), 'the focus is back on the button');
+
+  await click(toggle());
+  await click(services().querySelector('a[href="/logistics"]'));
+  assert.equal(services().hidden, true);
+
+  await click(toggle());
+  await act(() => toggle().focus());
+  await act(() => services().querySelector('a').focus());
+  assert.equal(services().hidden, false, 'the focus moved into the menu');
+  await act(() => $('.nav-cta').focus());
+  assert.equal(services().hidden, true);
+});
+
+test('the mouse opens the brands on its way in, its click keeps them open, and they close some time after it has left', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    await render('en');
+    await enter(toggle(), 'mouse');
+    assert.equal(services().hidden, false);
+    await press(toggle(), 'mouse');
+    await press(services(), 'mouse');
+    assert.equal(services().hidden, false, 'a click on the button or in the list');
+    await leave(toggle(), 'mouse');
+    await act(() => vi.advanceTimersByTime(100));
+    assert.equal(services().hidden, false, 'time to come back');
+    await enter(services(), 'mouse');
+    await act(() => vi.advanceTimersByTime(1000));
+    assert.equal(services().hidden, false, 'it came back');
+    await leave(services(), 'mouse');
+    await act(() => vi.advanceTimersByTime(1000));
+    assert.equal(services().hidden, true);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a wide tablet: a tap opens the brands, a second one closes them, one inside keeps them, one anywhere else closes them', async () => {
+  await render('en');
+  await tap(toggle());
+  assert.equal(services().hidden, false);
+  await tap(services());
+  assert.equal(services().hidden, false, 'a tap inside');
+  await tap(toggle());
+  assert.equal(services().hidden, true, 'a second tap on the button');
+  // The page below and the rest of the header are outside; a press there does not take the focus back to the button.
+  for (const outside of [document.body, $('.nav-inner'), $('.hmv-lang-trigger')]) {
+    await tap(toggle());
+    assert.equal(services().hidden, false);
+    await tap(outside);
+    assert.equal(services().hidden, true, outside.className || 'the page');
+    assert.ok(document.activeElement !== toggle());
+  }
+  // The mouse too, when a key has opened them.
+  await click(toggle());
+  await press(document.body, 'mouse');
+  assert.equal(services().hidden, true);
+  // A mouse came by before the finger: the tap still closes.
+  await enter(toggle(), 'mouse');
+  await tap(toggle());
+  assert.equal(services().hidden, true);
+});
+
+test('the section of the current page is marked, and only it', async () => {
+  for (const [path, active] of [
+    ['/', 'Home'],
+    ['/ecosystem', 'Our Ecosystems'], ['/corridors', 'Our Ecosystems'], ['/corridors/us-vietnam', 'Our Ecosystems'], ['/supply-chain', 'Our Ecosystems'], ['/packaging-logistics', 'Our Ecosystems'],
+    // The brands' pages and what is under them: the catalogue of HMV AgriTrade, the consolidation service of HMV Border Trade.
+    ['/ecosystem/agri-trade', 'Our Services'], ['/ecosystem/agri-trade/products', 'Our Services'], ['/products/fresh-fruit', 'Our Services'], ['/products/bananas', 'Our Services'],
+    ['/logistics', 'Our Services'], ['/logistics/vietnam-cambodia-consolidation', 'Our Services'], ['/trade-solutions', 'Our Services'], ['/ecosystem/commerce-network', 'Our Services'],
+    ['/about', 'About Us'], ['/about/strategic-projects', 'About Us'], ['/activities', 'About Us'],
+    ['/insights', 'Insights'], ['/blog/x', 'Insights'], ['/contact', 'Contact'],
+    // In the footer only.
+    ['/regulations', undefined], ['/privacy', undefined],
+  ]) {
+    for (const lang of ['en', 'vi']) {
+      await render(lang, path);
+      const marked = [...container.querySelectorAll('.nav-center .nav-active')];
+      if (lang === 'en') assert.deepEqual(marked.map(el => el.textContent), active ? [active] : [], path);
+      else assert.equal(marked.length, active ? 1 : 0, `vi ${path}`);
+    }
+  }
+});
+
+test('the drawer of tablets and phones opens and closes; there the brands open on a tap and stay until it is closed', async () => {
+  wide = false;
+  await render('en');
+  const drawer = $('button.mobile-toggle');
+  assert.deepEqual([drawer.getAttribute('aria-label'), drawer.getAttribute('aria-expanded')], ['Open navigation', 'false']);
+  await click(drawer);
   assert.ok($('.nav-links-wrap').classList.contains('nav-open'));
-  assert.equal(toggle.getAttribute('aria-label'), 'Close navigation');
-  const opened = [];
-  const onOpen = e => opened.push(e.detail);
-  window.addEventListener(OPEN_TRADE_DESK, onOpen);
-  await click($('button.nav-support-btn'));
-  window.removeEventListener(OPEN_TRADE_DESK, onOpen);
-  assert.deepEqual(opened, [{ source: 'nav' }]);
-  assert.ok(!$('.nav-links-wrap').classList.contains('nav-open'));
+  assert.deepEqual([drawer.getAttribute('aria-label'), drawer.getAttribute('aria-expanded')], ['Close navigation', 'true']);
+  await click(toggle());
+  await act(() => toggle().focus());
+  await act(() => $('.nav-cta').focus());
+  assert.equal(services().hidden, false);
+  // Choosing a page closes both.
+  await click(services().querySelector('a'));
+  assert.equal(services().hidden, true);
+  assert.ok(!drawerOpen());
+});
+
+test('the drawer: a press outside closes it with the brands, one inside does not; Escape closes the brands, then the drawer', async () => {
+  wide = false;
+  await render('en');
+  const drawer = $('button.mobile-toggle');
+  await tap(drawer);
+  await tap(toggle());
+  await tap($('.nav-center'));
+  assert.deepEqual([drawerOpen(), services().hidden], [true, false], 'a press on the drawer itself');
+  await tap(document.body);
+  assert.deepEqual([drawerOpen(), services().hidden], [false, true]);
+  await tap(drawer);
+  await tap(drawer);
+  assert.equal(drawerOpen(), false, 'its button closes it, and does not open it again');
+
+  await tap(drawer);
+  await tap(toggle());
+  await escape();
+  assert.deepEqual([drawerOpen(), services().hidden], [true, true]);
+  assert.ok(document.activeElement === toggle(), 'the focus is on Our Services');
+  await escape();
+  assert.equal(drawerOpen(), false);
+  assert.ok(document.activeElement === drawer, 'the focus is on the button of the drawer');
+});
+
+test('the language menu, drawn outside the drawer, belongs to it: a press there keeps the drawer, and Escape closes only that menu', async () => {
+  wide = false;
+  await render('en');
+  await tap($('button.mobile-toggle'));
+  const options = () => document.querySelector('.hmv-lang-menu-content');
+  await act(() => { send($('.hmv-lang-trigger'), 'pointerdown', 'mouse', { button: 0 }); });
+  assert.ok(options() && !container.contains(options()));
+  await act(() => { send(options().querySelector('a'), 'pointerdown', 'touch'); });
+  assert.ok(drawerOpen(), 'still there for the click that follows');
+  await act(() => { options().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+  assert.equal(options(), null);
+  assert.ok(drawerOpen());
 });

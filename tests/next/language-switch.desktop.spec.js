@@ -1,5 +1,5 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
 
 // Language switch regressions: the old `lang` parameter must never bring the visitor back to the old language,
 // while product, UTM and #hash survive the switch.
@@ -12,12 +12,12 @@ test.describe('language switch', () => {
   test('/about?lang=vi, then English, stays English', async ({ page }) => {
     await page.goto('/about?lang=vi');
     await expect(page).toHaveURL(/\/vi\/about$/);
-    await expect(page.locator('h1').first()).toHaveText('Về HMV');
+    await expect(page.locator('h1').first()).toHaveText('Về HMV Global');
     await switchTo(page, 'English');
     await expect(page).toHaveURL(/\/about$/);
-    await expect(page.locator('h1').first()).toHaveText('About HMV');
+    await expect(page.locator('h1').first()).toHaveText('About HMV Global');
     await page.reload();
-    await expect(page.locator('h1').first()).toHaveText('About HMV');
+    await expect(page.locator('h1').first()).toHaveText('About HMV Global');
   });
 
   test('contact keeps the product and UTM parameters across the switch', async ({ page }) => {
@@ -40,6 +40,16 @@ test.describe('language switch', () => {
     await switchTo(page, 'English');
     await expect(page).toHaveURL(/\/products\/dried-cassava-chips$/);
     await expect(page.locator('h1').first()).toHaveText('Bulk Dried Cassava Chips Supply Managed by HMV Global');
+  });
+
+  test('a brand, the catalogue and a product group switch to their own pair', async ({ page }) => {
+    for (const [en, vi] of [['/ecosystem/commerce-network', '/vi/ecosystem/commerce-network'], ['/ecosystem/agri-trade/products', '/vi/ecosystem/agri-trade/products'], ['/products/cassava-starch', '/vi/san-pham/san-tinh-bot-san']]) {
+      await page.goto(en);
+      await switchTo(page, 'Tiếng Việt');
+      await expect(page).toHaveURL(new RegExp(`${vi}$`));
+      await switchTo(page, 'English');
+      await expect(page).toHaveURL(new RegExp(`${en}$`));
+    }
   });
 
   // Simplified Chinese and Korean are page-scoped (PAGE_LOCALES): offered on the EN and VI cassava pages only.
@@ -66,9 +76,9 @@ test.describe('language switch', () => {
   });
 
   test('the #hash survives the switch', async ({ page }) => {
-    await page.goto('/vi#initiate-trade');
+    await page.goto('/vi/ecosystem/agri-trade#initiate-trade');
     await switchTo(page, 'English');
-    await expect(page).toHaveURL(/\/#initiate-trade$/);
-    await expect(page.locator('h1').first()).toContainText('Rooted in the land');
+    await expect(page).toHaveURL(/\/ecosystem\/agri-trade#initiate-trade$/);
+    await expect(page.locator('h1').first()).toContainText('Vietnamese agricultural products');
   });
 });

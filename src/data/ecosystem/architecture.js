@@ -1,51 +1,78 @@
-// HMV Global's business architecture, small enough for the site header: three business lines, the integrated supply-chain
-// capability that connects them (not a line, and not logistics under another name), the cargo program for fulfillment
-// companies (a program of Logistics Services, in development), and the three trade corridors. Names are descriptive
-// labels, not brand names: the owner has not approved line names yet. Each line lives on one URL, an indexed page where
-// one already served that intent (/trade-solutions, /logistics), so no concept has two pages. Strategic Projects (wind
-// energy) are in no line and no menu. The pages' copy is ecosystem.js.
+// HMV Global's brand architecture, small enough for the site header: the parent brand, its four business brands (names,
+// positioning and status approved by the owner), the capability they share, and the three trade corridors. There is no
+// fifth, logistics, brand: Logistics & Supply Chain Coordination supports all four. Each brand has one landing page, on
+// the URL that already served its intent where one was indexed (/logistics, /trade-solutions), so no concept has two
+// pages. Strategic projects (wind energy) belong to no brand and to no menu. The pages' copy is in brand*.js (one file
+// per brand) and ecosystem.js.
 //
-// `pillars`: the internal pillars a line groups (P01 Agriculture & Agro Trade, P02 Global Sourcing & International Trade,
-// P03 Supply Chain & Logistics, P04 Commerce Logistics; P05 Strategic Ventures in none). They organise CRM, permissions,
-// reporting and lead routing and are never rendered.
+// `status: 'proposed'`: in development, shown as such wherever the brand appears. `tagline`: written here only once the owner
+// has confirmed it, in English in both languages; today HMV Border Trade alone has one. `pillar`: the internal pillar a brand
+// answers for (P01 Agriculture & Agro Trade, P02 Global Sourcing & International Trade, P03 Supply Chain & Logistics,
+// P04 Commerce Logistics). They organise CRM, permissions, reporting and lead routing and are never rendered.
 import { resolve } from '@/data/localized.js';
 
 const t = (en, vi) => lang => ({ en, vi })[lang];
 
-const LINES = [
+const BRANDS = [
   {
     id: 'agri-trade',
     path: '/ecosystem/agri-trade',
-    pillars: ['P01'],
+    pillar: 'P01',
     corridors: ['us-vietnam', 'vietnam-cambodia-global'],
-    name: t('Agricultural Trade', 'Thương mại nông sản'),
+    name: 'HMV AgriTrade',
+    positioning: t('Agricultural Products & Raw Materials', 'Nông sản & nguyên liệu nông nghiệp'),
+    summary: t(
+      'Fruit, spices, cashew and cassava from Vietnam, sourced to your specification.',
+      'Trái cây, gia vị, hạt điều và sắn Việt Nam, tổ chức nguồn hàng theo quy cách của bạn.',
+    ),
   },
   {
-    id: 'sourcing-trade',
-    path: '/trade-solutions',
-    pillars: ['P02'],
-    corridors: ['us-vietnam', 'vietnam-cambodia-global', 'vietnam-cambodia'],
-    name: t('Sourcing & International Trade', 'Tìm nguồn & Thương mại quốc tế'),
-  },
-  {
-    id: 'logistics',
+    id: 'border-trade',
     path: '/logistics',
-    pillars: ['P03'],
-    corridors: ['vietnam-cambodia-global', 'vietnam-cambodia'],
-    name: t('Logistics Services', 'Dịch vụ logistics'),
+    pillar: 'P03',
+    corridors: ['vietnam-cambodia'],
+    name: 'HMV Border Trade',
+    positioning: t('Specialist Customs & Vietnam–Cambodia Trade Operations', 'Chuyên sâu hải quan & vận hành thương mại Việt Nam – Campuchia'),
+    tagline: 'Complex Customs. Connected Trade.',
+    summary: t(
+      'Trade documents, customs coordination and consolidated road freight between Vietnam and Cambodia.',
+      'Chứng từ, điều phối hải quan và gom hàng đường bộ giữa Việt Nam và Campuchia.',
+    ),
+  },
+  {
+    id: 'sourcing',
+    path: '/trade-solutions',
+    pillar: 'P02',
+    corridors: ['us-vietnam', 'vietnam-cambodia-global', 'vietnam-cambodia'],
+    name: 'HMV Sourcing',
+    positioning: t('Global Sourcing & B2B Trade', 'Tìm nguồn toàn cầu & thương mại B2B'),
+    summary: t(
+      'Supplier search, negotiation and contract coordination across B2B product groups.',
+      'Tìm nhà cung cấp, đàm phán và điều phối hợp đồng cho nhiều nhóm hàng B2B.',
+    ),
+  },
+  {
+    id: 'commerce-network',
+    path: '/ecosystem/commerce-network',
+    pillar: 'P04',
+    corridors: [],
+    // The network is being built with its first partners: no fulfillment or cargo service is in commercial operation yet.
+    status: 'proposed',
+    name: 'HMV Commerce Network',
+    positioning: t('B2B Cargo & Fulfillment Network', 'Mạng lưới cargo & fulfillment B2B'),
+    summary: t(
+      'Cargo and fulfillment partnerships for companies that serve online sellers.',
+      'Hợp tác cargo và fulfillment cho doanh nghiệp phục vụ người bán hàng trực tuyến.',
+    ),
   },
 ];
 
-const COMMERCE_CARGO = {
-  id: 'commerce-cargo',
-  line: 'logistics',
-  path: '/logistics/commerce-cargo',
-  pillars: ['P04'],
-  name: t('Cargo program for fulfillment companies', 'Chương trình cargo cho doanh nghiệp fulfillment'),
+/** What the four brands share: a capability, never a brand of its own. */
+const SUPPLY_CHAIN = {
+  id: 'supply-chain',
+  path: '/supply-chain',
+  name: t('Logistics & Supply Chain Coordination', 'Điều phối logistics & chuỗi cung ứng'),
 };
-
-/** The capability that connects the lines: one commercial point of contact from sourcing to delivery. */
-const SUPPLY_CHAIN = { id: 'supply-chain', path: '/supply-chain', name: t('Integrated Supply Chain', 'Chuỗi cung ứng tích hợp') };
 
 const CORRIDORS = [
   { id: 'us-vietnam', code: 'C1', name: t('U.S. – Vietnam', 'Hoa Kỳ – Việt Nam'), route: t('U.S. → Vietnam', 'Hoa Kỳ → Việt Nam') },
@@ -58,24 +85,23 @@ const CORRIDORS = [
   { id: 'vietnam-cambodia', code: 'C3', name: t('Vietnam – Cambodia', 'Việt Nam – Campuchia'), route: t('Vietnam ↔ Cambodia', 'Việt Nam ↔ Campuchia') },
 ];
 
-const PATHS = Object.fromEntries([...LINES, COMMERCE_CARGO, SUPPLY_CHAIN].map(entry => [entry.id, entry.path]));
+const PATHS = Object.fromEntries([...BRANDS, SUPPLY_CHAIN].map(entry => [entry.id, entry.path]));
 
-/** The lines whose page is the business-line page under /ecosystem (the others are their service pages). */
-export const LINE_IDS = LINES.filter(line => line.path.startsWith('/ecosystem/')).map(line => line.id);
+/** The brands whose landing page is under /ecosystem (the others keep the URL they were indexed under). */
+export const ECOSYSTEM_BRAND_IDS = BRANDS.filter(brand => brand.path.startsWith('/ecosystem/')).map(brand => brand.id);
 export const CORRIDOR_IDS = CORRIDORS.map(corridor => corridor.id);
 
-/** The English key path of a business line, the cargo program or the supply-chain capability. */
-export const linePath = id => PATHS[id];
+/** The English key path of a brand's landing page, or of the shared capability (`supply-chain`). */
+export const brandPath = id => PATHS[id];
 export const corridorPath = id => `/corridors/${id}`;
 
-/** The architecture in `lang`: the lines, the cargo program, the capability and the corridors (each with its lines). */
+/** The architecture in `lang`: the four brands, the shared capability, the corridors (each with the brands that work on it). */
 export const architecture = lang =>
   resolve(
     {
-      lines: LINES,
-      commerceCargo: COMMERCE_CARGO,
+      brands: BRANDS,
       supplyChain: SUPPLY_CHAIN,
-      corridors: CORRIDORS.map(corridor => ({ ...corridor, lines: LINES.filter(line => line.corridors.includes(corridor.id)).map(line => line.id) })),
+      corridors: CORRIDORS.map(corridor => ({ ...corridor, brands: BRANDS.filter(brand => brand.corridors.includes(corridor.id)).map(brand => brand.id) })),
     },
     lang,
   );

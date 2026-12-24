@@ -4,6 +4,8 @@
 // External references are public sources of the rules, never a citation of an HMV shipment. Editorial copy awaiting owner
 // approval: no expert review is claimed, so the author is the organization (views/meta.js `articleJsonLd`).
 // Block shapes: bundled.js `toDoc`; inline links `[text](path)` are written per language.
+import { ARTICLE_SLUGS } from './articleSlugs.js';
+
 const RELEASE = { en: '/blog/cargo-arrived-at-port-not-released', vi: '/vi/tin-tuc/hang-ve-cang-chua-lay-duoc' };
 const CHARGES = { en: '/blog/demurrage-detention-storage-charges', vi: '/vi/tin-tuc/phi-dem-det-storage' };
 const FOB_CIF = { en: '/blog/fob-vs-cif-buyer-guide', vi: '/vi/tin-tuc/fob-va-cif-khac-nhau-the-nao' };
@@ -204,7 +206,7 @@ const LOGISTICS_ALT = {
 // the FOB/CIF one only that guide.
 export const tradeIntelligenceArticles = [
   {
-    id: 'port-release-guide', slug: { vi: 'hang-ve-cang-chua-lay-duoc', en: 'cargo-arrived-at-port-not-released' }, iso: '2026-12-02',
+    id: 'port-release-guide', slug: ARTICLE_SLUGS['port-release-guide'], iso: '2026-12-02',
     date: DATE, category: LOGISTICS_CATEGORY, pillar: 'logistics', image: 'blog-logistics', illustration: true, alt: LOGISTICS_ALT,
     title: { vi: 'Hàng về cảng nhưng chưa lấy được: Doanh nghiệp cần kiểm tra những gì?', en: 'Cargo Arrived at Port but Cannot Be Collected: What Should Importers Check?' },
     description: { vi: 'Phân biệt hàng cập cảng, thông quan và đủ điều kiện nhận hàng. Checklist giúp doanh nghiệp xác định vướng mắc trước khi điều xe.', en: 'Understand the difference between vessel arrival, customs clearance and cargo release. A practical checklist for importers planning port collection.' },
@@ -213,7 +215,7 @@ export const tradeIntelligenceArticles = [
     body: { vi: releaseVi, en: releaseEn },
   },
   {
-    id: 'dem-det-storage-guide', slug: { vi: 'phi-dem-det-storage', en: 'demurrage-detention-storage-charges' }, iso: '2026-12-02',
+    id: 'dem-det-storage-guide', slug: ARTICLE_SLUGS['dem-det-storage-guide'], iso: '2026-12-02',
     date: DATE, category: LOGISTICS_CATEGORY, pillar: 'logistics', image: 'blog-logistics', illustration: true, alt: LOGISTICS_ALT,
     title: { vi: 'Phí DEM, DET và Storage là gì? Phân biệt và dự trù chi phí container', en: 'Demurrage, Detention and Storage Charges: What Is the Difference?' },
     description: { vi: 'Phân biệt phí lưu container tại cảng, ngoài cảng và phí lưu bãi; ví dụ tính chi phí giả định và checklist kiểm tra free time.', en: 'Compare container demurrage, detention and terminal storage, with a hypothetical cost example and a checklist for reviewing free time.' },
@@ -222,7 +224,7 @@ export const tradeIntelligenceArticles = [
     body: { vi: chargesVi, en: chargesEn },
   },
   {
-    id: 'fob-cif-buyer-guide', slug: { vi: 'fob-va-cif-khac-nhau-the-nao', en: 'fob-vs-cif-buyer-guide' }, iso: '2026-12-02',
+    id: 'fob-cif-buyer-guide', slug: ARTICLE_SLUGS['fob-cif-buyer-guide'], iso: '2026-12-02',
     date: DATE, category: { vi: 'Kiến thức thương mại', en: 'Commercial Intelligence' }, pillar: 'commercial',
     image: 'blog-fob-cif', illustration: true,
     alt: {

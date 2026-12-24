@@ -4,8 +4,7 @@
 .site-nav {
   height: 92px;
   background: var(--nav-glass);
-  backdrop-filter: blur(16px) saturate(1.6);
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6); /* the build adds the prefix; written by hand it drops this line */
   position: sticky;
   top: 0;
   z-index: 50;
@@ -42,7 +41,7 @@
 }
 
 .nav-center>a,
-.nav-group>a {
+.nav-toggle {
   position: relative;
   padding: 8px 2px;
   color: var(--ink);
@@ -55,12 +54,12 @@
 }
 
 .nav-center>a:hover,
-.nav-group>a:hover {
-  color: var(--ocean-blue);
+.nav-toggle:hover {
+  color: var(--brand);
 }
 
 .nav-center>a::after,
-.nav-group>a::after {
+.nav-toggle::after {
   content: "";
   position: absolute;
   left: 0;
@@ -68,43 +67,69 @@
   bottom: 0;
   height: 2px;
   border-radius: 2px;
-  background: var(--ocean-blue);
+  background: var(--brand);
   transform: scaleX(0);
   transform-origin: right;
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .nav-center>a:hover::after,
-.nav-group>a:hover::after,
+.nav-toggle:hover::after,
 .nav-center>a.nav-active::after,
-.nav-group>a.nav-active::after {
+.nav-toggle.nav-active::after {
   transform: scaleX(1);
   transform-origin: left;
 }
 
 .nav-center>a.nav-active,
-.nav-group>a.nav-active {
+.nav-toggle.nav-active {
   color: var(--brand);
   font-weight: 600;
 }
 
-.nav-group {
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.nav-toggle:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The menu's wrapper is as tall as the header, so the mouse never crosses a gap on its way to the panel, which hangs below
+   the whole row (.nav-inner). */
+.nav-services {
   display: flex;
   align-items: center;
-  gap: 2px;
+  height: var(--site-header-height);
 }
 
-.nav-group button {
-  color: var(--ink-muted);
-  padding: 4px;
-  height: auto;
-  width: auto;
-  transition: transform 0.2s ease, color 0.2s ease;
+.nav-services-panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 60;
+  width: min(1120px, 100%);
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 0 0 20px 20px;
+  box-shadow: 0 32px 60px -28px rgb(0 41 123 / .35);
+  transform: translateX(-50%);
+  animation: servicesIn .2s cubic-bezier(.16, 1, .3, 1);
 }
 
-.nav-dropdown:hover .nav-group button {
-  color: var(--brand);
-  transform: rotate(180deg);
+@keyframes servicesIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
 }
 
 .nav-right {
@@ -287,73 +312,6 @@
   }
 }
 
-/* Dropdown panels */
-.nav-dropdown {
-  position: relative;
-  padding: 24px 0;
-}
-
-.dropdown-panel {
-  position: absolute;
-  top: calc(100% - 10px);
-  left: -12px;
-  min-width: 240px;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 16px 36px -10px rgba(0, 29, 89, 0.16), 0 0 0 1px var(--border);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  z-index: 60;
-  animation: megaPanelIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.dropdown-panel::before {
-  content: "";
-  position: absolute;
-  top: -16px;
-  left: 0;
-  right: 0;
-  height: 16px;
-}
-
-.dropdown-panel a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  text-decoration: none;
-  border-radius: 8px;
-  transition: background-color 0.2s, color 0.2s;
-}
-
-.dropdown-panel a:hover {
-  background: var(--surface);
-  color: var(--brand);
-}
-
-/* A program under the line above it (Commerce Cargo under HMV Supply Chain). */
-.dropdown-panel a.dropdown-sub {
-  padding-left: 28px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
-
-@keyframes megaPanelIn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media(max-width: 1100px) {
   .nav-inner {
     width: calc(100% - 48px);
@@ -364,7 +322,7 @@
   }
 
   .nav-center>a,
-  .nav-group>a {
+  .nav-toggle {
     font-size: 12.5px;
   }
 
@@ -373,16 +331,16 @@
   }
 }
 
-/* The site header's full row (six entries, four with a menu) from 1240 to 1399 px: the compact sizes and a narrower
-   language menu. The page-scoped header keeps its own sizes. */
+/* The site header's full row (six entries) from 1240 to 1399 px: the compact sizes and a narrower language menu. The
+   page-scoped header keeps its own sizes. */
 @media (min-width: 1240px) and (max-width: 1399px) {
   .nav-links-wrap .nav-center {
     gap: 20px;
   }
 
   .nav-links-wrap .nav-center>a,
-  .nav-links-wrap .nav-group>a {
-    font-size: 12.5px;
+  .nav-links-wrap .nav-toggle {
+    font-size: 13px;
   }
 
   .nav-links-wrap .nav-right {
@@ -394,10 +352,9 @@
   }
 }
 
-/* Tablet and phone: the drawer. The full row (logo, the six entries, language menu, HMV Trade Desk) is about 1100 px wide
-   in its compact sizes (the Vietnamese row, Windows Chromium; Linux renders text a little wider); with its 40 px gutters and
-   a classic 17 px scrollbar it needs about 1200 px, so it starts at 1240 px. Only the site header has the drawer
-   (.nav-links-wrap): the page-scoped header keeps its own row. */
+/* Tablet and phone: the drawer, up to 1239 px. The full row (logo, six entries, language menu, the partnership action)
+   needs about 1100 px in its compact sizes in Vietnamese. Only the site header has the drawer (.nav-links-wrap): the
+   page-scoped header keeps its own row. */
 @media(max-width: 1239px) {
   .mobile-toggle {
     display: inline-flex;
@@ -436,27 +393,30 @@
   }
 
   .nav-links-wrap .nav-center>a,
-  .nav-group>a {
+  .nav-toggle {
     padding: 12px 0;
-    font-size: 14px;
+    font-size: 15px;
   }
 
-  .nav-dropdown {
-    padding: 0;
+  .nav-services {
+    display: block;
+    height: auto;
   }
 
-  .nav-group {
+  .nav-toggle {
     justify-content: space-between;
+    width: 100%;
   }
 
-  .dropdown-panel {
+  /* The brands open in the drawer itself, below their entry. */
+  .nav-services-panel {
     position: static;
+    width: 100%;
+    padding: 4px 0 8px;
+    border: 0;
     box-shadow: none;
-    border: none;
-    border-left: 2px solid var(--border);
-    margin-left: 10px;
-    padding: 4px 8px;
-    background: transparent;
+    transform: none;
+    animation: none;
   }
 
   .nav-links-wrap .nav-right {
@@ -469,9 +429,8 @@
     border-top: 1px solid var(--border);
   }
 
-  .nav-links-wrap .nav-support-btn {
+  .nav-links-wrap .nav-cta {
     width: 100%;
-    justify-content: center;
   }
 }
 
@@ -494,31 +453,7 @@
   }
 }
 
-.badge-green {
-  background: #e2f7f0;
-  color: #047857;
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-
-.badge-cyan {
-  background: #d8eaf6;
-  color: #0369a1;
-  border: 1px solid rgba(2, 132, 199, 0.3);
-}
-
-.badge-navy {
-  background: #ebeef4;
-  color: #00297b;
-  border: 1px solid rgba(0, 41, 123, 0.2);
-}
-
-/* Products list inside dropdown */
-
-/* Energy cards */
-
-/* Logistics & Solutions list */
-
-/* HMV Trade Desk button (navigation) */
+/* The action of the page-scoped header (features/scoped-chrome): the HMV Trade Desk button. */
 .nav-support-btn {
   display: inline-flex;
   align-items: center;
@@ -541,16 +476,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-center>a::after,
-  .nav-group>a::after,
+  .nav-toggle::after,
   .nav-support-btn {
     transition: none
   }
 
-  .dropdown-panel {
+  .nav-services-panel {
     animation: none
   }
 
-  .nav-center>a, .nav-group>a, .nav-group button, .hmv-lang-trigger, .hmv-lang-chevron, .hmv-lang-menu-item, .dropdown-panel a {
+  .nav-center>a, .nav-toggle, .hmv-lang-trigger, .hmv-lang-chevron, .hmv-lang-menu-item {
     transition: none;
   }
 }

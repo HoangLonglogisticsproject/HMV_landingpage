@@ -2,7 +2,8 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { products } from '@/data/hmv.js';
 import { productMeta } from '@/views/meta.js';
-import { absoluteUrl, pageMetadata } from '@/next/seo';
+import { absoluteUrl } from '@/i18n/absoluteUrl';
+import { pageMetadata } from '@/next/seo';
 
 const SITE = 'https://www.hmv-global.com';
 

@@ -1,5 +1,6 @@
 'use client';
 import { Component, Suspense, lazy, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { products } from '@/data/hmv';
 import { track } from '@/lib/analytics';
 import { OPEN_TRADE_DESK } from './open';
@@ -56,8 +57,8 @@ export function TradeDeskHost({ lang }) {
     <div className="desk-overlay desk-loading" role="alert">
       <div className="desk-load-failed">
         <p>{t.failed}</p>
-        <button type="button" className="text-link" onClick={retry}>{t.retry}</button>
-        <button type="button" className="text-link" onClick={() => setRequest(null)}>{t.close}</button>
+        <Button type="button" size="pill" onClick={retry}>{t.retry}</Button>
+        <Button type="button" variant="link" size="text" className="min-h-11" onClick={() => setRequest(null)}>{t.close}</Button>
       </div>
     </div>
   );

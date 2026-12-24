@@ -55,8 +55,18 @@ imports it after `index.css`. Its order stays the legacy cascade order until the
   supports CSS Modules without configuration. The first one, `views/products/cassava/CassavaProcurement.module.css`,
   holds a single class: the legacy element rules on `h1`–`h3` (weight; size and line height of `h2` and `h3`) are
   unlayered, so they beat any utility on a heading; the class sets those three properties to `revert-layer`, which
-  hands them back to the heading's utilities. It goes once those element rules are migrated. The consolidation page
-  (`Consolidation.module.css`), the Quick RFQ (`features/inquiries/QuickRfq.module.css`) and the homepage's trust strip and closing call to action (`views/home/sections/HomeSections.module.css`) each carry the same class. Both of the last two also use a doubled class (`.card.card`, `.afterStrip.afterStrip`) to outrank a legacy rule that no utility can (the `.rfq-form` padding and gap, the `.section-pad` padding), as `.site-nav.site-nav` does in `styles/index.css`. The Packaging page (`views/packaging-logistics/PackagingView.module.css`) is migrated whole: its hero, cards, transport stages and product protection section are Tailwind utilities, so `52-packaging-logistics` kept only the photo preview. Its module carries `.heading` and `.tracked` (the small uppercase labels: `* { letter-spacing: 0 }` is unlayered too, so no `tracking-*` utility applies); spacing between a heading, a paragraph and what follows comes from `gap` utilities, since the legacy `margin: 0` on `h1`–`h3`, `p` and `figure` is unlayered as well.
+  hands them back to the heading's utilities. It goes once those element rules are migrated. The site's page system
+  (`components/common/PageParts.module.css`, `.heading`, already inside the `H1`, `H2` and `H3` class strings of
+  `components/common/pageClasses.js`) and the Quick RFQ (`features/inquiries/QuickRfq.module.css`) carry the same class.
+  The Quick RFQ also uses a doubled class (`.card.card`) to outrank a legacy rule that no utility can (the `.rfq-form`
+  padding and gap), as `.site-nav.site-nav` does in `styles/index.css`. Two more element rules to know: `* { letter-spacing: 0 }`
+  is unlayered, so no `tracking-*` utility applies, and so is `margin: 0` on `h1`–`h3`, `p` and `figure`, so the spacing
+  between a heading, a paragraph and what follows comes from `gap` utilities.
+- **The page system (2026-12, the four-brand redesign).** The homepage, the brand pages, Our Ecosystems, the shared
+  capability, the corridors, the catalogue, About, Contact, Activities, Packaging and the consolidation page are composed
+  from `components/common/PageParts.jsx` and `pageClasses.js` with Tailwind utilities only. A brand's tone is two custom
+  properties (`--tone`, `--tone-ink`) set by `data-brand` in `styles/index.css`. The legacy rules of the pages it replaced
+  (about 2,700 lines, six whole modules among them) were deleted with their markup.
 - Nothing new goes into `hmv.css` or the legacy modules.
 
 ## When authored CSS is right
@@ -97,27 +107,27 @@ The ranges were drawn at `main` b29652f. #30 then fixed 17 lines in place (below
 | Module | Contents | Lines of the former `hmv.css` (`main` at 73842d8) |
 |---|---|---|
 | `00-legacy-foundation` | Base elements and the first site layout (header, hero, sections, footer, detail pages), its breakpoints and reduced motion | 1–1406 |
-| `10-home-farm-journey` | Product photos, logo size, the scroll-driven farm journey hero | 1408–1829 |
-| `11-home-farm-art` | The full-bleed farm art hero, featured origins | 1831–2325 |
-| `12-home-commerce-motion` | Product card motion, QC reveal, origin inset, bento | 2327–2675 |
-| `20-home-cinematic` | Cinematic homepage: hero, journey split, commodities, global reach | 2677–3138 |
-| `21-home-daylight` | Daylight homepage, glass header, editorial hero, RFQ form | 3140–3755 |
-| `22-mobile-insights-footer` | Phone polish, the phone drawer background, RFQ states, insights cards, premium footer | 3757–4081 |
+| `10-home-farm-journey` | Logo size, the section padding and other base rules the first homepage left | 1408–1829 |
+| `11-home-farm-art` | Logo size by screen width | 1831–2325 |
+| ~~`12-home-commerce-motion`~~ | Product card motion, QC reveal, origin inset, bento; deleted with the four-brand redesign | 2327–2675 |
+| `20-home-cinematic` | The `.text-link` of the article and scoped pages | 2677–3138 |
+| `21-home-daylight` | The active entry of the header's menu | 3140–3755 |
+| `22-mobile-insights-footer` | Phone widths, the phone drawer background, the HMV Insights cards | 3757–4081 |
 | `30-articles` | Article reading layout, CMS rich content | 4083–4301 |
-| `31-living-logistics` | The animated logistics map (removed with the homepage map, PR #59) | 4303–4576 |
-| `40-header-navigation` | Site header, language menu, dropdowns, tablet and phone drawer, mega menu columns, Trade Desk button | 4578–5370 |
-| `41-privacy-contact` | Privacy notice, Trade Desk card on Contact | 5372–5423 |
-| `50-supply-chain` | Supply chain pillars, compliance banner (removed with the pillars, PR #59: `/supply-chain` is Tailwind) | 5425–5984 |
-| `51-compliance` | Compliance documentation layout | 5986–6869 |
-| `52-packaging-logistics` | The Packaging page's photo preview (the page itself is Tailwind, PR #50) | 6871–7429 |
+| ~~`31-living-logistics`~~ | The animated logistics map; removed with the homepage map, PR #59 | 4303–4576 |
+| `40-header-navigation` | Site header, language menu, the services menu, tablet and phone drawer | 4578–5370 |
+| `41-privacy-contact` | Privacy notice | 5372–5423 |
+| ~~`50-supply-chain`~~ | Supply chain pillars, compliance banner; removed with the pillars, PR #59 | 5425–5984 |
+| ~~`51-compliance`~~ | Compliance documentation layout; deleted with the four-brand redesign | 5986–6869 |
+| ~~`52-packaging-logistics`~~ | The Packaging page; its last rules, the photo preview, went with the shadcn dialog | 6871–7429 |
 | ~~`53-logistics-dropdown`~~ | The header's logistics text dropdown; deleted with the supply chain mega menu when the header took the brand architecture's menus | 7431–7557 |
-| `54-logistics-hub` | Logistics hub page | 7561–8282 |
-| `60-about` | About: vision, mission, values, leadership | 8284–8720 |
-| `61-logistics-in-action` | Logistics photo grid, supply chain stage photo | 8722–8825 |
-| `62-regulations` | Regulatory library, CMS status message | 8826–8941 |
-| `70-product-pages` | Product buyer pages: hero, evidence panel, tables, gallery | 8943–9416 |
-| `71-supply-evidence` | Cassava supply evidence and its photo preview | 9418–9597 |
-| `80-trade-desk` | HMV Trade Desk | 9599–10351 |
+| ~~`54-logistics-hub`~~ | Logistics hub page; deleted with the four-brand redesign | 7561–8282 |
+| ~~`60-about`~~ | About: vision, mission, values, leadership; deleted with the four-brand redesign | 8284–8720 |
+| ~~`61-logistics-in-action`~~ | Logistics photo grid, supply chain stage photo; deleted with the four-brand redesign | 8722–8825 |
+| ~~`62-regulations`~~ | Regulatory library, CMS status message; deleted with the four-brand redesign | 8826–8941 |
+| `70-product-pages` | Shared blocks of the Korean tapioca market page | 8943–9416 |
+| `71-supply-evidence` | Cassava supply evidence | 9418–9597 |
+| `80-trade-desk` | HMV Trade Desk: its layout, thread and summary (the dialog, buttons and fields are `components/ui`) | 9599–10351 |
 | `90-scoped-cassava` | Page-scoped Chinese and Korean cassava pages and their header | 10353–10502 |
 | `91-tapioca-market` | Korean tapioca market page | 10504–10823 |
 

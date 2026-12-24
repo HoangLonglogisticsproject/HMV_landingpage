@@ -1,12 +1,13 @@
 // @ts-check
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../support/e2e.js';
+import { localizePath } from '../../src/i18n/routes.js';
 
 /**
  * Site-level checks that the retired Vite suite (tests/*.spec.js) held and the other Next.js suites do not: the contact form and
  * its "draft prepared, never sent" copy, the footer, browser history, a hash deep link, and zero runtime errors on the key
  * pages in both languages with every image loaded. Everything else the Vite suite covered is in the files beside this one
  * (routes and SEO: next.spec.js; language: language-switch.desktop.spec.js; CMS: tests/next-cms; Trade Desk and Quick RFQ:
- * trade-desk.spec.js, quick-rfq.spec.js, home-journey.spec.js).
+ * trade-desk.spec.js, quick-rfq.spec.js, agri-trade.spec.js).
  */
 
 for (const [lang, path] of [['en', '/contact'], ['vi', '/vi/contact']]) {
@@ -15,7 +16,7 @@ for (const [lang, path] of [['en', '/contact'], ['vi', '/vi/contact']]) {
     const agriculture = page.locator('form.rfq-form');
     await expect(agriculture).toBeVisible();
     for (const field of ['select[id$="-product"]', 'input[id$="-destination"]', 'input[id$="-volume.amount"]']) await expect(agriculture.locator(field)).toBeAttached();
-    const logistics = page.locator('section[hidden] form');
+    const logistics = page.locator('section[hidden]').filter({ has: page.locator('[name="cargo"]') }).locator('form');
     for (const field of ['origin', 'destination', 'cargo', 'volume', 'company', 'email']) await expect(logistics.locator(`[name="${field}"]`)).toBeAttached();
     const text = (await page.locator('body').innerText()).toLowerCase();
     expect(text).not.toMatch(/(has been|was|is) (received|sent)|đã tiếp nhận|đã gửi/);
@@ -58,15 +59,16 @@ test('a hash deep link reaches its section: /supply-chain#steps', async ({ page 
 // Key pages, English and Vietnamese: no uncaught error, no console error, the main landmark and one h1 present, every image
 // loaded (below the fold included: the images are made eager first).
 const SMOKE = [
-  ['/', /rooted in the land|connecting the world/i], ['/about', /about hmv/i], ['/supply-chain', /supply chain/i],
-  ['/trade-solutions', /from sourcing to trade execution/i], ['/contact', /your next trade starts here/i], ['/products/passion-fruit', /passion fruit/i],
-  ['/insights', /hmv insights/i], ['/logistics', /logistics that supports international trade/i],
+  ['/', /international b2b trade ecosystem/i], ['/ecosystem', /four specialised brands/i], ['/ecosystem/agri-trade', /hmv agritrade/i], ['/logistics', /hmv border trade/i],
+  ['/trade-solutions', /hmv sourcing/i], ['/ecosystem/commerce-network', /hmv commerce network/i], ['/supply-chain', /supply chain/i], ['/corridors', /trade corridors/i],
+  ['/about', /about hmv/i], ['/contact', /your next trade starts here/i], ['/ecosystem/agri-trade/products', /product catalogue/i], ['/products/fresh-fruit', /fresh fruit/i],
+  ['/products/bananas', /banana/i], ['/products/passion-fruit', /passion fruit/i], ['/insights', /hmv insights/i], ['/packaging-logistics', /packaging/i],
 ];
 const harmless = text => /favicon\.ico|Download the React DevTools/.test(text);
 
 for (const [path, h1] of SMOKE) {
   for (const prefix of ['', '/vi']) {
-    const url = prefix ? (path === '/' ? '/vi' : `/vi${path === '/products/passion-fruit' ? '/san-pham/chanh-day' : path}`) : path;
+    const url = localizePath(path, prefix ? 'vi' : 'en');
     test(`smoke ${url}: no runtime error, one h1, every image loads`, async ({ page }) => {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));

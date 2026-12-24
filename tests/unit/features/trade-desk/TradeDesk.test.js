@@ -38,7 +38,7 @@ const panel = () => dialog().querySelector('.desk-panel').textContent;
 const assertFocus = el => assert.ok(el && document.activeElement === el, `focus is on ${document.activeElement?.outerHTML.slice(0, 120)}`);
 const assertAbsent = el => assert.ok(!el, `unexpected ${el?.outerHTML?.slice(0, 120)}`);
 const events = () => (window.dataLayer ?? []).map(e => e.event);
-const errors = () => [...dialog().querySelectorAll('.desk-error')].map(e => e.textContent);
+const errors = () => [...dialog().querySelectorAll('[data-slot="field-error"]')].map(e => e.textContent);
 // Technical questions the desk must never ask or list as missing.
 const TECHNICAL = /moisture|starch %|brix|incoterm|packaging|certification|\bFOB\b|\bCIF\b|destination port|delivery window|transport|application|độ ẩm|đóng gói|chứng nhận/i;
 
@@ -733,7 +733,7 @@ test('a new inquiry after a sent one asks for consent again and does not reuse t
   await click(button('Discuss with HMV'));
   assert.equal(field('contact.company').value, '');
   assert.equal(field('contact.email').value, '');
-  assert.equal(field('consent.contact').checked, false);
+  assert.equal(field('consent.contact').ariaChecked, 'false');
 });
 
 // Correcting an answer from the requirement panel.
@@ -830,7 +830,7 @@ test('editing after the contact card opened closes it; the typed contact details
   assert.equal(field('contact.company').value, 'Example Foods B.V.');
   assert.equal(field('contact.email').value, 'buyer@example.com');
   assert.equal(field('contact.phone').value, '+31 10 000 0000');
-  assert.equal(field('consent.contact').checked, true);
+  assert.equal(field('consent.contact').ariaChecked, 'true');
   // The card's start is counted once per conversation.
   assert.equal(events().filter(e => e === 'trade_contact_start').length, 1);
 });
