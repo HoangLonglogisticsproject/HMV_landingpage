@@ -1,4 +1,10 @@
-import { Buffer } from 'node:buffer';
+ifunction inquiryKind(record) {
+  if (!isClassified(record)) return 'Unclassified';
+  if (record.service) return 'Logistics';
+  return record.kind === 'non-catalog' ? 'Non-catalog' : 'Catalog';
+}
+
+mport { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
 import { CHANNELS } from '../../features/inquiries/messaging.js';
 import { classify, destinationOf, isClassified } from './classification.js';
@@ -36,7 +42,7 @@ export const COLUMNS = new Map(Object.entries({
   'Service': r => r.service?.name ?? (r.kind === 'non-catalog' ? classify(r).serviceCategory : ''),
   // A sourcing request names no catalogue product: the buyer's own description, marked as such.
   'Product': r => (r.kind === 'non-catalog' ? `Not in catalogue: ${r.sourcing?.description ?? ''}` : r.product?.name ?? ''),
-  'Inquiry Kind': r => (isClassified(r) ? (r.service ? 'Logistics' : { 'non-catalog': 'Non-catalog' }[r.kind] ?? 'Catalog') : 'Unclassified'),
+  'Inquiry Kind': inquiryKind,
   'Sourcing Category': r => r.sourcing?.category.name ?? '',
   // Decided on the server (record-type.js): TEST rows are never leads and are left out of every KPI.
   'Record Type': r => r.recordType ?? 'PRODUCTION',
@@ -96,7 +102,7 @@ export const REQUIRED = {
  */
 export const MANAGEMENT = ['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Record Type', 'Contact Name', 'Notes',
   'Messaging Preference', 'Messaging Contact', 'Inquiry Processing Consent', 'Messaging Contact Consent'];
-const lacking = (header, wanted) => { const names = header.map(normalise); return wanted.filter(h => !names.includes(normalise(h))); };
+const lacking = (header, wanted) => { const names = new Set(header.map(normalise)); return wanted.filter(h => !names.has(normalise(h))); };
 
 const KEY = normalise('Idempotency Key');
 const REF = normalise('Reference');

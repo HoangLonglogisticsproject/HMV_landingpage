@@ -191,7 +191,7 @@ export function checkContact(body, { fail, typed }) {
   if (!isEmailShape(contact.email)) fail('contact.email');
   if (!PHONE.test(contact.phone)) fail('contact.phone');
   const { value: messaging, errors } = checkMessaging(body.contact, body.consent);
-  errors.forEach(fail);
+  for (const field of errors) fail(field);
   if (body.consent?.contact !== true) fail('consent.contact');
   return { ...contact, ...messaging };
 }
