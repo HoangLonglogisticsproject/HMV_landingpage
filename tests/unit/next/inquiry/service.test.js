@@ -54,7 +54,7 @@ test('an accepted inquiry is delivered once as a labelled record with a public r
       notes: '',
       contact: { company: 'Example Foods', email: 'buyer@example.com', name: 'Jan', phone: '' },
       source: { page: '/products/passion-fruit', landingPage: '/', referrer: 'https://www.google.com', utm: { source: 'li', medium: '', campaign: '' } },
-      consent: { contactAcceptedAt: '2026-11-12T08:00:00.000Z' },
+      consent: { inquiryProcessing: 'Yes', messagingContact: 'Not provided', processingReceivedAt: '2026-11-12T08:00:00.000Z', checkboxTickedAt: 'Not recorded', version: 'Not recorded' },
     },
   );
 });

@@ -157,7 +157,7 @@ test('sticky: it takes the buyer back to the same form, with what they typed, fo
   await scrollTo(page, '#customers', 0);
   await expect(sticky(page)).toBeVisible();
   await stickyButton(page).click();
-  await expect(f.getByRole('heading', { name: 'Where should HMV contact you?' })).toBeFocused();
+  await expect(f.getByRole('heading', { name: 'Your contact details' })).toBeFocused();
   await expect(f.getByLabel('Company', { exact: true })).toHaveValue('Example Foods B.V.');
 });
 

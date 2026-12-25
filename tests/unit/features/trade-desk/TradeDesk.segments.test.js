@@ -92,8 +92,8 @@ afterEach(async () => {
   container.remove();
 });
 
-test('a segment page asks its own question in its own units, and its inquiry is sent from that page', async () => {
-  for (const [path, segment, expected] of [[EXPORT, 'export', EXPORT_UNITS], [FOOD, 'foodservice', KG_UNITS], [RETAIL, 'retail', KG_UNITS]]) {
+for (const [path, segment, expected] of [[EXPORT, 'export', EXPORT_UNITS], [FOOD, 'foodservice', KG_UNITS], [RETAIL, 'retail', KG_UNITS]]) {
+  test(`a segment page asks its own question in its own units, and its inquiry is sent from that page: ${segment}`, async () => {
     sendInquiry.mockClear();
     goTo(path);
     await open({ product: 'passion-fruit', segment, source: 'test' });
@@ -103,10 +103,9 @@ test('a segment page asks its own question in its own units, and its inquiry is 
     await finish();
     assert.equal(pageOfLast(), path);
     assert.deepEqual(Object.keys(sent()[0]).includes('segment'), false);
-    // The buyer has seen the result and closes: the next open of the desk is a new conversation.
     await closeDesk();
-  }
-});
+  });
+}
 
 test('a new inquiry after a sent one takes the segment of the page the buyer is on, with the history moved under the open desk', async () => {
   goTo(RETAIL);
@@ -301,21 +300,18 @@ test('language: switching the desk or the site language changes the words, not t
   assert.deepEqual(units(), KG_UNITS);
 });
 
-test('a segment that is not one of the product’s, whatever it is, is no segment: the usual question, units and page', async () => {
-  for (const segment of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'Export', 'FOODSERVICE', 'wholesale', ' retail', '5']) {
-    sendInquiry.mockClear();
+for (const segment of ['constructor', '__proto__', 'toString', 'hasOwnProperty', 'Export', 'FOODSERVICE', 'wholesale', ' retail', '5']) {
+  test(`a segment that is not one of the product’s ("${segment}") is no segment: the usual question, units and page`, async () => {
     goTo('/about');
     await open({ product: 'passion-fruit', segment, source: 'test' });
     await say('destination', 'Da Nang');
-    assert.equal(thread().at(-1), `HMV: ${ASKS.generic}`, segment);
-    assert.deepEqual(units(), TRADE_UNITS, segment);
+    assert.equal(thread().at(-1), `HMV: ${ASKS.generic}`);
+    assert.deepEqual(units(), TRADE_UNITS);
     await finish('3');
-    assert.equal(pageOfLast(), '/about', segment);
-    assert.deepEqual(sent().at(-1).volume, { amount: '3', unit: 'containers' }, segment);
-    // The buyer has seen the result and closes: the next open of the desk is a new conversation.
-    await closeDesk();
-  }
-});
+    assert.equal(pageOfLast(), '/about');
+    assert.deepEqual(sent().at(-1).volume, { amount: '3', unit: 'containers' });
+  });
+}
 
 test('a segment given for another product changes nothing about it: its units and its page are the usual ones', async () => {
   goTo(RETAIL);

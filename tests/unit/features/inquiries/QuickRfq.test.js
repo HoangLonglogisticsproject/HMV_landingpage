@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { sendInquiry } from '@/lib/inquiry';
@@ -9,6 +10,7 @@ import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry
 import { QuickRfq } from '@/features/inquiries/QuickRfq.jsx';
 import { QuickRfqStrip } from '@/features/inquiries/QuickRfqStrip.jsx';
 import { FOCUS_QUICK_RFQ, focusQuickRfq } from '@/features/inquiries/focus.js';
+import { CHANNELS } from '@/features/inquiries/messaging.js';
 import { quickRfqCopy } from '@/features/inquiries/quickRfqCopy.js';
 
 // The inquiry port is the only I/O: each test decides what the API answers.
@@ -128,7 +130,7 @@ test('step 1 → step 2: the requirement is kept in one line, the step’s headi
   await render();
   await toContact();
   const heading = container.querySelector('h3');
-  assert.equal(heading.textContent, 'Where should HMV contact you?');
+  assert.equal(heading.textContent, 'Your contact details');
   assertFocus(heading);
   assert.match(container.querySelector('[aria-current="step"]').textContent, /Contact$/);
   assert.ok(container.textContent.includes('Dried cassava chips · Busan, South Korea · 500 MT / month'));
@@ -147,7 +149,7 @@ test('step 2: company, work email and consent are required; name, phone and note
   await render();
   await toContact();
   const labels = () => [...fields().querySelectorAll('label')].map(l => l.textContent.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(labels(), ['Company', 'Work email', 'HMV may contact me about this inquiry. Privacy notice']);
+  assert.deepEqual(labels(), ['Company', 'Work email', ...Object.values(CHANNELS).map(c => c.name), 'HMV may process this inquiry and reply to me. Privacy notice']);
   const more = button('Add more details');
   assert.equal(more.getAttribute('aria-expanded'), 'false');
   assert.equal(field('consent.contact').ariaChecked, 'false');
@@ -157,7 +159,7 @@ test('step 2: company, work email and consent are required; name, phone and note
 
   await click(button('Send Request'));
   assert.equal(sendInquiry.mock.calls.length, 0);
-  assert.deepEqual(errors(), ['Enter your company name.', 'Enter a valid business email.', 'Confirm that HMV may contact you.']);
+  assert.deepEqual(errors(), ['Enter your company name.', 'Enter a valid business email.', 'Confirm that HMV may process your inquiry and reply.']);
   assertFocus(field('contact.company'));
   await type(field('contact.email'), 'not an email');
   assert.ok(errors().includes('Enter a valid business email.'));
@@ -167,7 +169,7 @@ test('step 2: company, work email and consent are required; name, phone and note
   await click(more);
   assert.equal(more.getAttribute('aria-expanded'), 'true');
   assert.ok(document.getElementById(more.getAttribute('aria-controls')).contains(field('contact.name')));
-  assert.deepEqual(labels(), ['Company', 'Work email', 'Name optional', 'WhatsApp / phone optional', 'Additional information optional', 'HMV may contact me about this inquiry. Privacy notice']);
+  assert.deepEqual(labels(), ['Company', 'Work email', ...Object.values(CHANNELS).map(c => c.name), 'Name optional', 'Phone optional', 'Additional information optional', 'HMV may process this inquiry and reply to me. Privacy notice']);
   await type(field('contact.phone'), 'call me');
   await click(button('Send Request'));
   assert.equal(sendInquiry.mock.calls.length, 0);
@@ -202,7 +204,7 @@ test('a send goes to /api/inquiry as the Trade Desk’s inquiry: controlled prod
     requirements: {},
     notes: 'Feed grade.',
     contact: { company: 'Example Foods B.V.', email: 'buyer@example.com', name: 'Kim Min-jun', phone: '+82 10 1234 5678' },
-    consent: { contact: true },
+    consent: { contact: true, version: CONSENT_VERSION },
     // The visit: this page, the landing page, the referrer's origin only and the campaign.
     context: { page: '/', landingPage: '/products/dried-cassava-chips', referrer: 'https://www.google.com/search?q=cassava', utm: { source: 'newsletter', medium: 'email', campaign: 'spring' } },
     website: '',
@@ -310,7 +312,7 @@ test('failed delivery: the details stay, nothing is claimed, "Try again" is the 
   vi.stubGlobal('location', { ...window.location, assign });
   await click(button('Send by email instead'));
   assert.deepEqual(createInquiryMailto.mock.calls, [[{
-    company: 'Example Foods B.V.', email: 'buyer@example.com', name: '', product: 'Dried cassava chips', destination: 'Busan, South Korea', volume: '500 MT / month', requirements: [['WhatsApp / phone', '']], message: '',
+    company: 'Example Foods B.V.', email: 'buyer@example.com', name: '', product: 'Dried cassava chips', destination: 'Busan, South Korea', volume: '500 MT / month', requirements: [['Phone', ''], ['Preferred contact', '']], message: '',
   }]]);
   assert.deepEqual(assign.mock.calls, [['#email-draft']]);
   vi.unstubAllGlobals();
@@ -345,7 +347,7 @@ test('the email draft keeps the optional name, phone and notes the buyer gave', 
   vi.stubGlobal('location', { ...window.location, assign: vi.fn() });
   await click(button('Send by email instead'));
   const [draft] = createInquiryMailto.mock.calls[0];
-  assert.deepEqual([draft.name, draft.requirements, draft.message], ['Kim Min-jun', [['WhatsApp / phone', '+82 10 1234 5678']], 'Feed grade.']);
+  assert.deepEqual([draft.name, draft.requirements, draft.message], ['Kim Min-jun', [['Phone', '+82 10 1234 5678'], ['Preferred contact', '']], 'Feed grade.']);
   vi.unstubAllGlobals();
 });
 
@@ -490,7 +492,7 @@ test('Vietnamese: every visible text of the form is Vietnamese, the inquiry carr
   await click(button('Tiếp tục'));
   assert.deepEqual(errors(), ['Chọn sản phẩm.', 'Nhập điểm đến.', 'Nhập một số, ví dụ 500.']);
   await toContact();
-  assert.equal(container.querySelector('h3').textContent, 'HMV có thể liên hệ với bạn qua đâu?');
+  assert.equal(container.querySelector('h3').textContent, 'Thông tin liên hệ của bạn');
   assert.ok(container.textContent.includes('Sắn lát khô · Busan, South Korea · 500 tấn / tháng'));
   assert.ok(container.querySelector('a[href="/vi/privacy"]'));
   await fillContact();
@@ -577,7 +579,7 @@ test('the page heading is the first step’s: the second has its own, so the car
   assert.equal(container.querySelectorAll('h2#rfq-title').length, 1);
   await toContact();
   assert.equal(container.querySelector('h2#rfq-title'), null);
-  assert.equal(container.querySelector('h3').textContent, 'Where should HMV contact you?');
+  assert.equal(container.querySelector('h3').textContent, 'Your contact details');
   await click(button('Edit'));
   assert.equal(container.querySelectorAll('h2#rfq-title').length, 1);
 });

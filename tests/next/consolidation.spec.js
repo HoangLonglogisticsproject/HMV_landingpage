@@ -16,7 +16,7 @@ const PAGES = {
     hub: '/logistics',
     submit: 'Request route assessment',
     labels: { origin: 'Origin (pickup)', destination: 'Destination (delivery)', cargo: 'Cargo description', volume: 'Weight / CBM / shipment volume', company: 'Company', email: 'Business email' },
-    consent: 'HMV may contact me about this request.',
+    consent: 'HMV may process this request and reply to me.',
   },
   vi: {
     path: '/vi/logistics/vietnam-cambodia-consolidation',
@@ -25,7 +25,7 @@ const PAGES = {
     hub: '/vi/logistics',
     submit: 'Gửi yêu cầu đánh giá tuyến',
     labels: { origin: 'Điểm nhận hàng', destination: 'Điểm giao hàng', cargo: 'Mô tả hàng hóa', volume: 'Trọng lượng / CBM / khối lượng lô hàng', company: 'Công ty', email: 'Email doanh nghiệp' },
-    consent: 'Tôi đồng ý để HMV liên hệ về yêu cầu này.',
+    consent: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.',
   },
 };
 const ALTERNATES = { en: abs(PAGES.en.path), vi: abs(PAGES.vi.path), 'x-default': abs(PAGES.en.path) };
@@ -93,7 +93,7 @@ test('validation: an empty request is not sent; each required field shows its er
   await expect(form.locator('[aria-invalid="true"]')).toHaveCount(7);
   await expect(form.getByLabel(PAGES.en.labels.origin)).toBeFocused();
   await expect(form).toContainText('Enter the pickup location.');
-  await expect(form).toContainText('Confirm that HMV may contact you.');
+  await expect(form).toContainText('Confirm that HMV may process your inquiry and reply.');
   expect(posted).toBe(0);
 });
 

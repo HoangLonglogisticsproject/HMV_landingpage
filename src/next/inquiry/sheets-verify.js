@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { consentRecord } from '../../features/inquiries/messaging.js';
 import { createReference } from './reference.js';
 import { inspectHeader, readStored, sheetsAdapter } from './sheets.js';
 
@@ -35,7 +36,7 @@ function testRecord(kind) {
     notes: 'TEST row - delete',
     contact: { company: FORMULA, email: 'test@example.invalid', name: 'Test', phone: PHONE },
     source: { page: '/check', landingPage: '/check', referrer: 'https://example.invalid', utm: { source: 'test', medium: 'test', campaign: 'test' }, ...(consol ? { cta: 'test' } : {}) },
-    consent: { contactAcceptedAt: new Date().toISOString() },
+    consent: consentRecord({}, new Date().toISOString()),
   };
 }
 

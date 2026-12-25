@@ -1,62 +1,74 @@
-// Telegram notifications for new leads, after the lead is stored in the CRM sheet (sheets.js calls `notify` once, only for
-// a newly confirmed row). Two private channels: agricultural leads and logistics (Consol) leads.
+// Telegram notifications for new leads, after the lead is stored in the Google Sheets lead sheet (sheets.js calls `notify` once, only for
+// a newly confirmed row). Two private channels: agricultural leads and logistics leads (classification.js).
 //
 // Not exactly-once, and not durable: one attempt per stored lead, no retry (a retry after an ambiguous answer could send
 // the message twice), nothing queued. A failure is logged (status only, never the token or lead data) and never changes
-// the outcome of the inquiry. A missed notification is a lead that is in the CRM sheet and was not announced; a duplicate
+// the outcome of the inquiry. A missed notification is a lead that is in the sheet and was not announced; a duplicate
 // is possible after a simultaneous double submit (sheets.js keeps both rows). See docs/inbound/TRADE_DESK_DELIVERY.md.
+
+import { allowsContactInTelegram } from '../../features/inquiries/consentText.js';
+import { classify, destinationOf, isClassified } from './classification.js';
+import { cellOf } from './sheets.js';
 
 const API = 'https://api.telegram.org';
 const TOKEN = /^\d{5,}:[\w-]{30,}$/;
-const CHAT = /^-?\d{5,}$/;
+// A channel's id, and nothing else: a positive id is a person and a short negative one a group, and a lead belongs in neither.
+const CHAT = /^-100\d{6,}$/;
+/** The Bot API refuses a longer text: the whole message would be lost, not its end. */
+const MESSAGE_LIMIT = 4096;
+const CUT = '… (full text in Google Sheets)';
 
-/** One line of plain text from lead data: control characters (line breaks included) become spaces, the length is bounded. */
-const clean = (value, max = 120) => String(value ?? '').replace(/\p{Cc}+/gu, ' ').trim().slice(0, max);
+/** One line of plain text: line breaks, control and text-direction characters become spaces, so no value can pass for another line. */
+const clean = (value, max = Infinity) => String(value ?? '').replace(/[\p{Cc}\p{Zl}\p{Zp}\u202A-\u202E\u2066-\u2069]+/gu, ' ').trim().slice(0, max);
 
-/** The origin of a referrer URL (never its path or query), or ''. */
-const origin = referrer => {
-  try {
-    return new URL(referrer).origin;
-  } catch {
-    return '';
-  }
-};
+/** All that the privacy notice before the consent versions (2026-12-01) said a message holds. A sourcing request's product is free text: its group only. */
+const LIMITED = new Set(['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Service', 'Company', 'Product', 'Product Group', 'Destination', 'Volume',
+  'Source Page', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Reference', 'Language', 'Google Sheets']);
+const isLimited = (record, label) => LIMITED.has(label) && !(label === 'Product' && record.kind === 'non-catalog');
 
-/**
- * The notification text: the stored reference, product or service, company, destination, volume, locale, the source
- * attribution that exists and the link to the restricted CRM spreadsheet. No email address, phone number, name or notes:
- * those stay in the CRM. Sent as plain text (no parse mode), so nothing in it is interpreted as markup.
- */
-function kindOf(record) {
-  if (record.service) return ['logistics lead', `Service: ${clean(record.service.name)}`];
-  // A sourcing request outside the catalogue: its product group only. The buyer's description is free text (like the
-  // notes) and stays in the CRM.
-  if (record.kind === 'non-catalog') return ['sourcing request (not in catalogue)', `Category: ${clean(record.sourcing.category.name)}`];
-  return ['agricultural lead', `Product: ${clean(record.product.name)}`];
+/** The message's blocks, as `[label, value]`. A value is the sheet's own cell (sheets.js), so the two never differ. */
+function blocksOf(record, sheetId) {
+  const { leadGroup } = classify(record);
+  const cell = (header, label = header) => [label, cellOf(record, header)];
+  return [
+    [['Lead Group', leadGroup.toUpperCase()], cell('Brand'), cell('Service Category'), cell('Inquiry Type'), ...(isClassified(record) ? [] : [cell('Service')])],
+    [cell('Company'), cell('Contact Name'), cell('Business Email'), cell('WhatsApp / Phone', 'Phone'), cell('Messaging Preference'), cell('Messaging Contact'), cell('Inquiry Processing Consent'), cell('Messaging Contact Consent')],
+    [
+      // A shipment's cargo and frequency are its requirements: named once.
+      ...(record.service ? [cell('Cargo')] : [cell('Product'), cell('Sourcing Category', 'Product Group')]),
+      cell('Origin'), cell('Destination'), cell('Volume'), cell('Frequency'), cell('Application'), cell('Transport'),
+      ...(record.service ? [] : [cell('Requirements')]),
+      cell('Notes'),
+    ],
+    ['Source Page', 'Landing Page', 'CTA Source', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign'].map(header => cell(header)),
+    [cell('Reference'), cell('Received At'), cell('Language'), ['Google Sheets', `https://docs.google.com/spreadsheets/d/${sheetId}/edit`]],
+  ];
 }
 
+/**
+ * The notification text: what Sales needs to reach the customer without opening the sheet (the owner's decision, 2026-12-24):
+ * the classification, the customer's contact details and consent, the requirement, the notes, the source, the reference and the
+ * Google Sheets link. It holds personal data: it goes to the two private channels only, is never logged, and the privacy notice
+ * (data/company/privacy.js) must say so before it is deployed. A line without a value is left out. Plain text (no parse mode),
+ * one line per value. An inquiry from a page whose notice did not say this (no consent version, or one without `contactInTelegram`)
+ * is announced without the contact details, and asks the manager to open the sheet, which has them. Too long for one message: the notes are cut first, then the requirements, and the line says so.
+ */
 export function leadMessage(record, sheetId) {
-  const [kind, subject] = kindOf(record);
-  const { page, cta, utm = {}, referrer } = record.source;
-  const attribution = [
-    ['Page', page],
-    ['CTA', cta],
-    ['UTM source', utm.source],
-    ['UTM medium', utm.medium],
-    ['UTM campaign', utm.campaign],
-    ['Referrer', origin(referrer)],
-  ].filter(([, value]) => clean(value));
-  return [
-    // A TEST record (record-type.js) says so first, so nobody in Sales takes it for a lead.
-    `${record.recordType === 'TEST' ? 'TEST — not a lead — ' : ''}New ${kind} ${clean(record.reference, 40)}`,
-    subject,
-    `Company: ${clean(record.contact.company)}`,
-    `Destination: ${clean(record.destination)}`,
-    `Volume: ${clean(record.volume)}`,
-    `Locale: ${clean(record.locale, 10)}`,
-    ...attribution.map(([label, value]) => `${label}: ${clean(value)}`),
-    `CRM: https://docs.google.com/spreadsheets/d/${sheetId}/edit`,
-  ].join('\n');
+  // A TEST record (record-type.js) says so first, so nobody in Sales takes it for a lead; an unclassified one asks for a person.
+  const full = allowsContactInTelegram(record.consent?.version);
+  const title = `${record.recordType === 'TEST' ? 'TEST — not a lead — ' : ''}NEW HMV INQUIRY${isClassified(record) ? '' : ' — CHECK BY HAND'}${full ? '' : ' — CHECK IN GOOGLE SHEETS'}`;
+  const blocks = blocksOf(record, sheetId)
+    .map(lines => lines.map(([label, value]) => [label, clean(value)]).filter(([label, value]) => value && (full || isLimited(record, label))))
+    .filter(lines => lines.length);
+  if (!full) blocks.unshift([['Contact details', 'in Google Sheets only (sent from an older page, consent version not confirmed)']]);
+  const text = () => [title, ...blocks.map(lines => lines.map(line => line.join(': ')).join('\n'))].join('\n\n');
+  for (const label of ['Notes', 'Requirements', 'Cargo', 'UTM Campaign']) {
+    const excess = text().length - MESSAGE_LIMIT;
+    const line = blocks.flat().find(([name]) => name === label);
+    // toWellFormed: a cut may fall inside an emoji.
+    if (excess > 0 && line) line[1] = line[1].slice(0, Math.max(0, line[1].length - excess - CUT.length)).toWellFormed() + CUT;
+  }
+  return text();
 }
 
 /** One Bot API call; resolves with Telegram's JSON, rejects with the HTTP status only. */
@@ -73,13 +85,16 @@ async function call(token, method, body, fetchImpl, timeoutMs) {
 }
 
 /**
- * `chats`: `{ leads, consol }` chat ids (a route assessment with no Consol chat is not announced). `notify(record, { target })`
+ * `chats`: `{ leads, consol }` chat ids (a logistics lead with no Consol chat is not announced). `notify(record, { target })`
  * never throws: one attempt, `timeoutMs` at most (the request waits for it, inside the browser's 15 s), no retry.
  */
 export function telegramNotifier({ token, chats, fetchImpl = fetch, timeoutMs = 3000 }) {
   return async function notify(record, { target }) {
-    const chat = record.service ? chats.consol : chats.leads;
-    if (!chat) return;
+    const chat = chats[destinationOf(record)];
+    if (!chat) {
+      console.error(`Telegram notification for ${clean(record.reference, 40)} not sent (no channel configured for this lead group)`);
+      return;
+    }
     try {
       await call(token, 'sendMessage', { chat_id: chat, text: leadMessage(record, target.id), link_preview_options: { is_disabled: true } }, fetchImpl, timeoutMs);
     } catch (error) {
@@ -91,7 +106,7 @@ export function telegramNotifier({ token, chats, fetchImpl = fetch, timeoutMs = 
 
 /**
  * The notifier of the environment, or null: TELEGRAM_NOTIFICATIONS_ENABLED must be `true`, with a bot token and the leads
- * chat id (and the Consol chat id for route assessments). Enabled but incomplete is reported once, without values.
+ * chat id (and the Consol chat id for logistics leads). Enabled but incomplete is reported once, without values.
  */
 export function telegramFromEnv(env) {
   if (env.TELEGRAM_NOTIFICATIONS_ENABLED !== 'true') return null;
@@ -100,8 +115,10 @@ export function telegramFromEnv(env) {
     console.warn('Telegram notifications are enabled but TELEGRAM_BOT_TOKEN or TELEGRAM_LEADS_CHAT_ID is missing or malformed: none will be sent');
     return null;
   }
-  if (!consol) console.warn('TELEGRAM_CONSOL_CHAT_ID is missing or malformed: route assessments will not be announced');
-  return telegramNotifier({ token: env.TELEGRAM_BOT_TOKEN, chats: { leads, consol } });
+  // One id for both would put the logistics customers in the agricultural channel.
+  const separate = consol === leads ? undefined : consol;
+  if (!separate) console.warn('TELEGRAM_CONSOL_CHAT_ID is missing, malformed or the same as TELEGRAM_LEADS_CHAT_ID: logistics leads will not be announced');
+  return telegramNotifier({ token: env.TELEGRAM_BOT_TOKEN, chats: { leads, consol: separate } });
 }
 
 /** The owner's setup tools (scripts/check-inquiry-sheet.mjs): a labelled test message, and the channels the bot has seen. */
@@ -112,7 +129,31 @@ export async function seenChannels(token, fetchImpl = fetch) {
   const chats = new Map();
   for (const update of result) {
     const chat = update.channel_post?.chat ?? update.my_chat_member?.chat;
-    if (chat) chats.set(chat.id, clean(chat.title ?? chat.username ?? chat.type));
+    if (chat) chats.set(chat.id, clean(chat.title ?? chat.username ?? chat.type, 120));
   }
   return [...chats].map(([id, title]) => ({ id, title }));
+}
+
+/** The channels' names, as the owner created them. */
+const TITLES = { leads: 'HMV Agricultural Leads', consol: 'HMV Logistics Leads' };
+
+/**
+ * What is wrong with a configured channel, read from Telegram without sending anything: `{ title, members, problems }`. Leads hold
+ * customers' contact details, so a channel must be private, be the one its variable names, and let the bot post.
+ * @param {'leads' | 'consol'} kind
+ */
+export async function inspectChannel(token, kind, chat, fetchImpl = fetch) {
+  if (!CHAT.test(chat ?? '')) return { title: '', members: 0, problems: ['the id is missing or not a channel id (-100...)'] };
+  const ask = async (method, body = {}) => (await call(token, method, body, fetchImpl, 8000)).result;
+  const { id } = await ask('getMe');
+  const channel = await ask('getChat', { chat_id: chat });
+  const bot = await ask('getChatMember', { chat_id: chat, user_id: id });
+  const problems = [
+    channel.type !== 'channel' && 'it is not a channel',
+    channel.username && 'it is PUBLIC: anyone can read it',
+    channel.title !== TITLES[kind] && `its title is not "${TITLES[kind]}"`,
+    channel.linked_chat_id && 'it has a discussion group, which receives every message too',
+    !(bot.status === 'administrator' && bot.can_post_messages) && 'the bot is not an administrator who can post',
+  ].filter(Boolean);
+  return { title: clean(channel.title, 120), members: await ask('getChatMemberCount', { chat_id: chat }), problems };
 }

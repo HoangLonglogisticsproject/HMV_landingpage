@@ -11,6 +11,7 @@ import { VOLUME_UNITS, productById, recognizeProduct, segmentOf, unitsFor } from
 import { track } from '@/lib/analytics';
 import { contactChannels } from '@/lib/inquiry';
 import { createInquiryMailto, hasEmailDraft } from '@/features/inquiries/inquiry';
+import { MESSAGING_FIELDS, NO_MESSAGING, messagingLine, remainingErrors } from '@/features/inquiries/messaging';
 import { useInquiryMutation } from '@/features/inquiries/useInquiryMutation';
 import { emptyBrief, fieldId, routeOf, stageOf, summarize, toInquiry } from './brief';
 import { contactErrors, validateInquiry } from './validation';
@@ -32,7 +33,7 @@ import {
 // `request`.
 
 // The contact card's fields in screen order: the first one with an error is focused.
-const CONTACT_ORDER = ['contact.company', 'contact.name', 'contact.email', 'contact.phone', 'consent.contact'];
+const CONTACT_ORDER = ['contact.company', 'contact.name', 'contact.email', 'contact.phone', ...MESSAGING_FIELDS, 'consent.contact'];
 const LANGUAGES = [['en', 'EN', 'English'], ['vi', 'VI', 'Tiếng Việt']];
 const emptyContact = () => ({ company: '', email: '', name: '', phone: '' });
 
@@ -104,6 +105,7 @@ function Desk({ lang: siteLang, request }) {
   const [contactOpen, setContactOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [contact, setContact] = useState(emptyContact);
+  const [messaging, setMessaging] = useState(NO_MESSAGING);
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState('');
   const [failure, setFailure] = useState(/** @type {'failed' | 'unconfirmed' | null} */ (null));
@@ -131,6 +133,7 @@ function Desk({ lang: siteLang, request }) {
       setContact(emptyContact());
       setWebsite('');
     }
+    setMessaging(held => (reference ? NO_MESSAGING : { ...held, consent: false }));
     setConsent(false);
     const known = productById(product) ? product : null;
     // Destination and volume come from an opener that already asked them (the Quick RFQ): they are answers, shown and
@@ -304,7 +307,7 @@ function Desk({ lang: siteLang, request }) {
   // The source page is the segment page the conversation started on only while it is about golden passion fruit: another
   // product, chosen later, is sent from the page the buyer is on, never as a passion fruit lead.
   const inquiryContext = () => (segment && startedOn && brief.product === 'passion-fruit' ? { ...visitContext(), page: startedOn } : visitContext());
-  const prepare = () => withKey(toInquiry(brief, { contact, consent, locale: lang, context: inquiryContext(), website }), submission);
+  const prepare = () => withKey(toInquiry(brief, { contact, consent, messaging, locale: lang, context: inquiryContext(), website }), submission);
 
   /** The server refused the inquiry on screen (InquiryRefused), or gave no answer: the fields to correct, or the failure. */
   const refuse = error => {
@@ -348,7 +351,7 @@ function Desk({ lang: siteLang, request }) {
   // The fallback when the API cannot take the inquiry: the same requirement as an email draft.
   const mailto = () => {
     const en = summarize(brief, 'en');
-    const draft = createInquiryMailto({ ...contact, product: en.product, destination: en.destination, volume: en.volume, message: brief.notes });
+    const draft = createInquiryMailto({ ...contact, product: en.product, destination: en.destination, volume: en.volume, requirements: [['Phone', contact.phone], ['Preferred contact', messagingLine(messaging)]], message: brief.notes });
     if (draft) window.location.assign(draft);
   };
 
@@ -361,6 +364,10 @@ function Desk({ lang: siteLang, request }) {
     const next = { ...contact, [name]: value };
     setContact(next);
     clearIfCorrected(`contact.${name}`, () => contactErrors(next, consent));
+  };
+  const changeMessaging = next => {
+    setMessaging(next);
+    setFieldErrors(list => remainingErrors(list, next));
   };
   const changeConsent = checked => {
     setConsent(checked);
@@ -442,6 +449,9 @@ function Desk({ lang: siteLang, request }) {
                     route={route}
                     contact={contact}
                     onContactChange={changeContact}
+                    messaging={messaging}
+                    onMessagingChange={changeMessaging}
+                    errors={fieldErrors}
                     consent={consent}
                     onConsentChange={changeConsent}
                     website={website}

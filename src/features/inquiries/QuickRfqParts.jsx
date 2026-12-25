@@ -10,6 +10,7 @@ import { products } from '@/data/hmv';
 import { VOLUME_UNITS } from '@/features/trade-desk/rules';
 import { LIMITS } from '@/features/trade-desk/validation';
 import { cn } from '@/lib/utils';
+import { MessagingPreference } from './MessagingPreference';
 import styles from './QuickRfq.module.css';
 
 // The Quick RFQ's screens. Presentational: state, validation and submission live in QuickRfq.jsx. `id(key)` is the DOM
@@ -87,8 +88,8 @@ export function RequirementStep({ c, lang, id, error, values, unit, units, locke
 
 const submitLabel = (c, status) => ({ sending: c.sending, failed: c.retry, unconfirmed: c.retry })[status] ?? c.submit;
 
-/** Step 2: company, work email, the optional details folded away, consent, the send and, after a failure, the retry. */
-export function ContactStep({ c, lang, id, error, values, summary, more, status, strip, onChange, onMoreChange, onEdit, onMailto }) {
+/** Step 2: company, work email, the preferred channel, the optional details folded away, consent, the send and, after a failure, the retry. */
+export function ContactStep({ c, lang, id, error, errors, values, messaging, summary, more, status, strip, onChange, onMessagingChange, onMoreChange, onEdit, onMailto }) {
   const sending = status === 'sending';
   // In a strip the contact step is a wide card of two columns from 900 px: the pairs side by side, the rest across.
   const wide = strip ? 'min-[900px]:col-span-2' : '';
@@ -112,6 +113,7 @@ export function ContactStep({ c, lang, id, error, values, summary, more, status,
           <Input id={id('contact.email')} type="email" required autoComplete="email" inputMode="email" maxLength={LIMITS['contact.email']} value={values.email} onChange={e => onChange('email', e.target.value)} {...aria} />
         )}
       </FormField>
+      <MessagingPreference fold lang={lang} id={id} held={messaging} phone={values.phone} errors={errors} onChange={onMessagingChange} className={wide} />
       <Collapsible open={more} onOpenChange={onMoreChange} className={cn('grid gap-4', wide)}>
         <CollapsibleTrigger asChild>
           <TextButton className="justify-self-start">

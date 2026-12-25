@@ -16,7 +16,7 @@ test('the record has every key of a Trade Desk record (one webhook format) and n
   const tradeDesk = toRecord(validateInquiry({
     idempotencyKey: 'k-12345678', product: 'dried-cassava-chips', contact: { company: 'Feed Co', email: 'b@example.com' }, consent: { contact: true },
   }).value, meta);
-  const record = routeAssessmentRecord(validateRouteAssessment({ ...assessment, frequency: 'weekly' }).value, meta);
+  const record = routeAssessmentRecord(validateRouteAssessment({ ...assessment, consent: { contact: true }, frequency: 'weekly' }).value, meta);
   for (const key of Object.keys(tradeDesk)) assert.ok(key in record, key);
   assert.deepEqual(record.product, { id: 'vietnam-cambodia-consolidation', name: 'Vietnam–Cambodia Consolidation' });
   assert.deepEqual(record.service, record.product);
@@ -26,7 +26,7 @@ test('the record has every key of a Trade Desk record (one webhook format) and n
     { key: 'frequency', label: 'Expected frequency', value: 'weekly' },
   ]);
   assert.deepEqual(record.source, { page: '/vi/logistics/vietnam-cambodia-consolidation', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'google', medium: '', campaign: '' }, cta: 'vi_route_assessment' });
-  assert.deepEqual(record.consent, { contactAcceptedAt: meta.createdAt });
+  assert.deepEqual(record.consent, { inquiryProcessing: 'Yes', messagingContact: 'Not provided', processingReceivedAt: meta.createdAt, checkboxTickedAt: 'Not recorded', version: 'Not recorded' });
   // An optional field left empty is not a requirement.
   assert.deepEqual(routeAssessmentRecord(validateRouteAssessment(assessment).value, meta).requirements.map(r => r.key), ['cargo']);
 });

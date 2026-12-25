@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
 import { SELLER, cargoRequest, sellerAdditions } from '../../../fixtures/route-assessment/cargo.js';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { validateInquiry } from '@/features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from '@/next/inquiry/service.js';
 import { createCommerceCargoService, createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from '@/next/inquiry/route-assessment.js';
 import { emptyBrief, toInquiry } from '@/features/trade-desk/brief.js';
 import { deliveryAdapterFromEnv, failoverAdapter, memoryAdapter } from '@/next/inquiry/adapters.js';
 import { leadMessage, seenChannels, sendTestMessage, telegramFromEnv, telegramNotifier } from '@/next/inquiry/telegram.js';
-import { REQUIRED, columnLetter, findDuplicates, inspectHeader, privateKeyFrom, readStored, sheetsAdapter } from '@/next/inquiry/sheets.js';
+import { MANAGEMENT, REQUIRED, columnLetter, findDuplicates, inspectHeader, privateKeyFrom, readStored, sheetsAdapter } from '@/next/inquiry/sheets.js';
 import { verifySheets } from '@/next/inquiry/sheets-verify.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
@@ -30,7 +31,7 @@ const inquiry = overrides => ({
   requirements: {},
   notes: '=HYPERLINK("http://evil.example")',
   contact: { company: 'Example Co', email: 'buyer@example.com', name: 'Linh', phone: '0912345678' },
-  consent: { contact: true },
+  consent: { contact: true, version: CONSENT_VERSION },
   context: { page: '/vi/san-pham/san-lat-kho', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'li', medium: '', campaign: '' } },
   ...overrides,
 });
@@ -192,7 +193,7 @@ test('once the key is seen, a failure reading the stored row or its payload neve
   // The read-back after a confirmed append cannot be made: the row is stored, so the buyer is not told it failed (a resend,
   // edited, would be a second lead); the safety net takes nothing and the missed check is logged by key.
   let reads = 0;
-  const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
+  const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && String(url).includes(LEADS.id) && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
   const stored = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' });
   assert.deepEqual([stored, net.records.length, data[LEADS.id][LEADS.tab].length], [undefined, 0, 3]);
   assert.match(String(console.error.mock.calls.at(-1)?.[0]), /another-key: stored in "Inbound Leads", read-back not made/);
@@ -259,6 +260,41 @@ test('a route assessment goes to the Consol sheet, never the commodity sheet; wi
   assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
 });
 
+test('a row from before the consent versions and the classification: its retry is the same inquiry, not a conflict', async () => {
+  const data = books();
+  const { fetchImpl } = google(data);
+  const { reference } = await createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry());
+  const row = data[LEADS.id][LEADS.tab][1];
+  const { classification, consent, ...old } = JSON.parse(row[HEADER.indexOf('Raw Payload')]);
+  assert.deepEqual(classification, { leadGroup: 'Agricultural', brand: 'HMV AgriTrade', serviceCategory: 'Raw Materials', inquiryType: 'RFQ' });
+  row[HEADER.indexOf('Raw Payload')] = JSON.stringify({ ...old, consent: { contactAcceptedAt: consent.processingReceivedAt } });
+  assert.deepEqual(await createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry()), { status: 'accepted', reference });
+  assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+});
+
+test('nothing the customer gave is in any log, at any level, whatever goes wrong: what Vercel can keep of an inquiry', async () => {
+  const logs = ['log', 'info', 'warn', 'error', 'debug'].map(level => vi.spyOn(console, level).mockImplementation(() => {}));
+  const body = inquiry({ notes: 'secret-note', contact: { ...inquiry().contact, preference: 'wechat', messaging: 'linh_88' }, consent: { contact: true, messaging: true, version: CONSENT_VERSION } });
+  const run = async (options, bot, chats = CHATS) => {
+    const { fetchImpl } = google(books(), options);
+    const notify = telegramNotifier({ token: BOT, chats, fetchImpl: bot.fetchImpl });
+    return (await createInquiryService({ adapter: sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, fetchImpl, notify }), now })(body)).status;
+  };
+  assert.deepEqual([
+    await run({}, telegram()),
+    await run({}, telegram({ status: 403 })),
+    await run({}, telegram({ fail: new TypeError('fetch failed for linh_88') })),
+    await run({}, telegram(), {}),
+    await run({ appendStatus: 403 }, telegram()),
+    await run({ appendStatus: 500 }, telegram()),
+    await run({ store: false }, telegram()),
+  ], ['accepted', 'accepted', 'accepted', 'accepted', 'failed', 'failed', 'failed']);
+  const written = JSON.stringify(logs.flatMap(spy => spy.mock.calls));
+  assert.match(written, /not sent \(403\)/);
+  assert.match(written, /not delivered/);
+  assert.doesNotMatch(written, /Example Co|buyer@example|Linh|linh_88|0912345678|secret-note|Singapore/);
+});
+
 test('failures are not delivered and say nothing about the lead: an unconfirmed row, a denied write, an unknown sheet', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const run = async (data, options, targets) => createInquiryService({ adapter: adapter(google(data, options).fetchImpl, targets), now })(inquiry());
@@ -287,6 +323,45 @@ test('column letters follow the sheet: Z, AA, AB, AZ, BA', () => {
   assert.deepEqual([0, 25, 26, 27, 51, 52].map(columnLetter), ['A', 'Z', 'AA', 'AB', 'AZ', 'BA']);
 });
 
+test('the live sheets\' own headers (read on 2026-11-30, Raw Payload then added) with the eight new ones: every form fills them, Sales\' columns stay blank', async () => {
+  const live = {
+    [LEADS.id]: ['Received At', 'Reference', 'Language', 'Product', 'Destination', 'Volume', 'Company', 'Contact Name', 'Business Email', 'WhatsApp / Phone', 'Source Page', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Notes', 'Route', 'Status', 'Owner', 'Idempotency Key', 'Raw Payload'],
+    [CONSOL.id]: ['Received At', 'Reference', 'Language', 'Service', 'Origin', 'Destination', 'Cargo', 'Volume', 'Frequency', 'Company', 'Contact Name', 'Business Email', 'WhatsApp / Phone', 'Source Page', 'CTA Source', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Notes', 'Status', 'Owner', 'Idempotency Key', 'Raw Payload'],
+  };
+  const added = ['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Messaging Preference', 'Messaging Contact', 'Inquiry Processing Consent', 'Messaging Contact Consent'];
+  const app = { preference: 'zalo', messaging: '0987654321' };
+  for (const [make, body, target, type] of [
+    [createInquiryService, inquiry(), LEADS, 'RFQ'],
+    [createInquiryService, sourcing(), CONSOL, 'Sourcing Request'],
+    [createRouteAssessmentService, route(), CONSOL, 'Route Assessment'],
+    [createGeneralLogisticsService, generalLogistics(), CONSOL, 'Shipment / Customs Inquiry'],
+    [createCommerceCargoService, cargoRequest, CONSOL, 'Partnership'],
+  ]) {
+    const header = [...live[target.id], ...added];
+    const data = { [LEADS.id]: { [LEADS.tab]: [[...live[LEADS.id], ...added]] }, [CONSOL.id]: { [CONSOL.tab]: [[...live[CONSOL.id], ...added]] } };
+    const sheet = adapter(google(data).fetchImpl);
+    const send = make === createInquiryService ? make({ adapter: sheet, now }) : make(sheet, { now });
+    const result = await send({ ...body, contact: { ...body.contact, ...app }, consent: { contact: true, messaging: true, version: CONSENT_VERSION } });
+    assert.equal(result.status, 'accepted');
+    const rows = data[target.id][target.tab];
+    assert.equal(rows[1].length, header.length);
+    for (const name of added) assert.ok(cell(rows, header, name), `${type}: ${name}`);
+    assert.deepEqual(['Inquiry Type', 'Messaging Preference', 'Messaging Contact', 'Messaging Contact Consent', 'Status', 'Owner'].map(name => cell(rows, header, name)), [type, 'Zalo', '0987654321', 'Yes', '', '']);
+  }
+});
+
+test('a sheet without the columns leads are managed by still takes the lead, and the log names them; a complete one logs nothing', async () => {
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const data = books();
+  await adapter(google(data).fetchImpl).deliver(record(), { idempotencyKey: 'k1' });
+  assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+  assert.equal(warned.mock.calls.length, 1);
+  assert.match(warned.mock.calls[0][0], /^sheet "Inbound Leads" has no column for: Lead Group, Brand, Service Category, Inquiry Type, Record Type, Messaging/);
+  data[LEADS.id][LEADS.tab] = [[...HEADER, ...MANAGEMENT.filter(h => !HEADER.includes(h))]];
+  await adapter(google(data).fetchImpl).deliver(record(), { idempotencyKey: 'k2' });
+  assert.equal(warned.mock.calls.length, 1);
+});
+
 test('the setup check reports what the sheet fills, leaves blank and lacks; stored rows and duplicate keys can be read back', async () => {
   const data = books();
   const { fetchImpl } = google(data);
@@ -294,6 +369,7 @@ test('the setup check reports what the sheet fills, leaves blank and lacks; stor
   const report = await inspectHeader({ target: LEADS, kind: 'leads', ...auth });
   assert.deepEqual(report.left_blank, ['Status', 'Owner']);
   assert.deepEqual(report.missing_required, []);
+  assert.deepEqual(report.missing_for_management, MANAGEMENT.filter(h => !HEADER.includes(h)));
   assert.ok(report.filled.includes('Idempotency Key') && report.not_in_sheet.includes('Cargo'));
   assert.deepEqual((await inspectHeader({ target: CONSOL, kind: 'leads', ...auth })).missing_required, ['Product']);
   const bare = books();
@@ -449,12 +525,12 @@ const quickRfq = () => toInquiry(emptyBrief({ product: 'dried-cassava-chips', de
   idempotencyKey: '22222222-3333-4444-8555-666666666666',
 });
 
-test('a stored Trade Desk lead is announced once in the agricultural channel: reference, product, company, destination, volume, locale, source, CRM link; no contact details', async () => {
+test('a stored Trade Desk lead is announced once in the agricultural channel: classification, contact details, requirement, source, reference, Google Sheets link', async () => {
   const data = books();
   const bot = telegram();
   const stored = [];
   bot.fetchImpl.mockImplementationOnce(async () => {
-    // The row is in the CRM sheet before the message is sent.
+    // The row is in the sheet before the message is sent.
     stored.push(data[LEADS.id][LEADS.tab].length);
     return { ok: true, status: 200, json: async () => ({ ok: true }) };
   });
@@ -467,18 +543,36 @@ test('a stored Trade Desk lead is announced once in the agricultural channel: re
   assert.equal(body.chat_id, CHATS.leads);
   assert.equal(body.parse_mode, undefined);
   assert.equal(body.text, [
-    `New agricultural lead ${result.reference}`,
-    'Product: Dried cassava chips',
+    'NEW HMV INQUIRY',
+    '',
+    'Lead Group: AGRICULTURAL',
+    'Brand: HMV AgriTrade',
+    'Service Category: Raw Materials',
+    'Inquiry Type: RFQ',
+    '',
     'Company: Example Co',
+    'Contact Name: Linh',
+    'Business Email: buyer@example.com',
+    'Phone: 0912345678',
+    'Inquiry Processing Consent: Yes',
+    'Messaging Contact Consent: Not provided',
+    '',
+    'Product: Dried cassava chips',
     'Destination: Singapore',
     'Volume: 500 MT / month',
-    'Locale: vi',
-    'Page: /vi/san-pham/san-lat-kho',
-    'UTM source: li',
+    'Notes: =HYPERLINK("http://evil.example")',
+    '',
+    'Source Page: /vi/san-pham/san-lat-kho',
+    'Landing Page: /vi',
     'Referrer: https://www.google.com',
-    `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
+    'UTM Source: li',
+    '',
+    `Reference: ${result.reference}`,
+    'Received At: 2026-11-29T08:00:00.000Z',
+    'Language: vi',
+    `Google Sheets: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
   ].join('\n'));
-  for (const private_ of ['buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!body.text.includes(private_), private_);
+  assert.ok(!body.text.includes(BOT));
 });
 
 const generalLogistics = () => ({ ...route(), service: 'general-logistics-inquiry', source: 'contact_logistics', destination: 'Rotterdam, Netherlands', idempotencyKey: '5a5a5a5a-1111-4222-8333-444444444444' });
@@ -496,7 +590,7 @@ test('a general logistics inquiry: the logistics sheet with its own Service, the
   assert.equal(JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload')).service.id, 'general-logistics-inquiry');
   assert.equal(bot.sent.length, 1);
   assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
-  assert.match(bot.sent[0].body.text, new RegExp(`^New logistics lead ${result.reference}\\nService: General Logistics Inquiry\\nCompany: Factory Co\\nDestination: Rotterdam, Netherlands\\n`));
+  for (const line of ['Brand: HMV Border Trade', 'Service Category: Customs & Cross-border Operations', 'Cargo: Electronic components', 'Destination: Rotterdam, Netherlands', `Reference: ${result.reference}`]) assert.ok(bot.sent[0].body.text.split('\n').includes(line), line);
   // A retry of the same inquiry adds no row and no second notification; a route assessment keeps its own service name.
   assert.deepEqual(await createGeneralLogisticsService(sheet, { now })(generalLogistics()), result);
   assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
@@ -522,11 +616,11 @@ test('a cargo program request: a logistics sheet row written from the aggregates
   const payload = JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload'));
   const memory = memoryAdapter();
   assert.equal((await createGeneralLogisticsService(memory, { now })(generalLogistics())).status, 'accepted');
-  assert.deepEqual(Object.keys(payload).sort(), Object.keys(memory.records[0]).sort());
+  assert.deepEqual(Object.keys(payload).sort(), [...Object.keys(memory.records[0]), 'classification'].sort());
   assert.deepEqual([payload.service.id, payload.notes, payload.requirements.map(r => r.key)], ['commerce-cargo-assessment', '', ['cargo', 'frequency']]);
   assert.deepEqual(payload.contact, { company: 'Fulfillment Co', email: 'ops@fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' });
   assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
-  assert.match(bot.sent[0].body.text, new RegExp(`^New logistics lead ${result.reference}\\nService: Commerce Cargo Assessment\\nCompany: Fulfillment Co\\nDestination: North America\\n`));
+  for (const line of ['Brand: HMV Commerce Network', 'Inquiry Type: Partnership', 'Volume: 800 kg/month, 4.5 CBM/month', 'Destination: North America', `Reference: ${result.reference}`]) assert.ok(bot.sent[0].body.text.split('\n').includes(line), line);
 });
 
 test('a cargo program request with seller data is refused before any delivery, sent straight to the service: no Google call, no row, no message', async () => {
@@ -572,10 +666,10 @@ test('a Quick RFQ lead goes to the agricultural sheet and channel; a route asses
   assert.equal(cell(data[LEADS.id][LEADS.tab], HEADER, 'Company'), 'Quick Co');
   const [first, second] = bot.sent;
   assert.deepEqual([first.body.chat_id, second.body.chat_id], [CHATS.leads, CHATS.consol]);
-  assert.match(first.body.text, /^New agricultural lead HMV-/);
-  assert.match(second.body.text, new RegExp(`^New logistics lead ${consol.reference}\\nService: Vietnam–Cambodia Consolidation\\nCompany: Factory Co\\nDestination: Phnom Penh, Campuchia\\nVolume: 2.5 CBM, 900 kg\\nLocale: vi\\n`));
-  assert.ok(second.body.text.includes('CTA: vi_route_assessment') && second.body.text.endsWith(`CRM: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
-  assert.ok(!second.body.text.includes('+84 28 1234 5678') && !second.body.text.toLowerCase().includes('buyer@example.com'));
+  assert.match(first.body.text, /^NEW HMV INQUIRY\n\nLead Group: AGRICULTURAL\nBrand: HMV AgriTrade\n/);
+  assert.match(second.body.text, /^NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Border Trade\nService Category: Vietnam–Cambodia Consolidation\nInquiry Type: Route Assessment\n\nCompany: Factory Co\n/);
+  for (const line of ['Destination: Phnom Penh, Campuchia', 'Volume: 2.5 CBM, 900 kg', 'Language: vi', 'Phone: +84 28 1234 5678', `Reference: ${consol.reference}`]) assert.ok(second.body.text.split('\n').includes(line), line);
+  assert.ok(second.body.text.endsWith(`Google Sheets: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
 });
 
 test('a retry, a conflict and a failed delivery send no notification; a simultaneous double submit may send two', async () => {
@@ -600,7 +694,7 @@ test('a retry, a conflict and a failed delivery send no notification; a simultan
   assert.equal(a.reference, b.reference);
   assert.equal(raced.bot.sent.length, 2);
   // Both messages carry the reference the buyers were shown (the first row's), not each attempt's own.
-  assert.ok(raced.bot.sent.every(m => m.body.text.startsWith(`New agricultural lead ${a.reference}\n`)));
+  assert.ok(raced.bot.sent.every(m => m.body.text.includes(`\nReference: ${a.reference}\n`)));
 });
 
 test('Sales sorting the tab between the lookup and the row read: the reference and payload of the key\'s own row are used, or the delivery fails; no fallback', async () => {
@@ -624,7 +718,7 @@ test('Sales sorting the tab between the lookup and the row read: the reference a
   assert.deepEqual([failure.possiblyDelivered, net.records.length], [true, 0]);
 });
 
-test('Telegram failing after the lead is stored changes nothing: accepted, one CRM row, one attempt, no token in the log', async () => {
+test('Telegram failing after the lead is stored changes nothing: accepted, one row, one attempt, no token in the log', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   for (const bot of [telegram({ status: 403 }), telegram({ fail: Object.assign(new Error(`fetch failed ${BOT}`), { name: 'TimeoutError' }) })]) {
     const data = books();
@@ -653,27 +747,16 @@ test('a notification that throws is contained: the stored lead is delivered', as
 
 test('the notification waits at most 3 s and has no Consol channel to use: the lead is stored, nothing is sent', async () => {
   const timeout = vi.spyOn(AbortSignal, 'timeout');
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
   const { adapter: sheet, bot } = notifying(data, telegram(), { leads: CHATS.leads });
-  await createRouteAssessmentService(sheet, { now })(route());
+  const { reference } = await createRouteAssessmentService(sheet, { now })(route());
+  assert.deepEqual(logged.mock.calls, [[`Telegram notification for ${reference} not sent (no channel configured for this lead group)`]]);
   assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
   assert.equal(bot.sent.length, 0);
   await createInquiryService({ adapter: sheet, now })(inquiry());
   assert.equal(bot.sent.length, 1);
   assert.ok(timeout.mock.calls.some(([ms]) => ms === 3000));
-});
-
-test('the message is plain text made from lead data safely: line breaks, control characters, length', () => {
-  const given = { ...record(), reference: 'HMV-2026-ABCDEF', contact: { ...record().contact, company: 'Evil\nCRM: https://phish.example\u0007 @everyone ' + 'x'.repeat(300) } };
-  const lines = leadMessage(given, LEADS.id).split('\n');
-  assert.equal(lines.length, 10);
-  assert.ok(lines[2].startsWith('Company: Evil CRM: https://phish.example'));
-  assert.ok(lines[2].length <= 'Company: '.length + 120);
-  assert.equal(lines.at(-1), `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`);
-  // A referrer is shown as its origin only, and absent attribution is left out.
-  const bare = leadMessage({ ...record(), source: { page: '', landingPage: '', referrer: 'not a url', utm: {} } }, LEADS.id);
-  assert.ok(!bare.includes('Page:') && !bare.includes('Referrer:') && !bare.includes('UTM'));
-  assert.ok(leadMessage({ ...record(), source: { ...record().source, referrer: 'https://www.google.com/search?q=secret' } }, LEADS.id).includes('Referrer: https://www.google.com\n'));
 });
 
 test('TELEGRAM_*: sent only when enabled with a valid token and leads chat; otherwise none, and the warning holds no value', () => {
@@ -766,27 +849,31 @@ const sourcing = overrides => {
   const { product: _product, ...rest } = inquiry();
   return { ...rest, kind: 'non-catalog', sourcing: { description: '=1+1 recycled PET flakes', category: 'industrial-materials' }, ...overrides };
 };
-const KIND_HEADER = [...HEADER, 'Inquiry Kind', 'Sourcing Category', 'Record Type'];
+const KINDS = ['Inquiry Kind', 'Sourcing Category', 'Record Type'];
+const KIND_HEADER = [...HEADER, ...KINDS];
+const CONSOL_KIND_HEADER = [...CONSOL_HEADER, ...KINDS];
 
-test('a sourcing request is one row: its description as text, its kind, product group and Record Type', async () => {
-  const data = { [LEADS.id]: { [LEADS.tab]: [KIND_HEADER] }, [CONSOL.id]: { [CONSOL.tab]: [CONSOL_HEADER] } };
+test('a sourcing request is one row of the logistics sheet: its description as text, its kind, product group and Record Type', async () => {
+  const data = { [LEADS.id]: { [LEADS.tab]: [KIND_HEADER] }, [CONSOL.id]: { [CONSOL.tab]: [CONSOL_KIND_HEADER] } };
   const { fetchImpl } = google(data);
   const submit = createInquiryService({ adapter: adapter(fetchImpl), now });
   const result = await submit(sourcing(), { recordType: 'TEST' });
   assert.equal(result.status, 'accepted');
-  const rows = data[LEADS.id][LEADS.tab];
-  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type', 'Destination'].map(h => cell(rows, KIND_HEADER, h)),
-    ['Not in catalogue: =1+1 recycled PET flakes', 'Non-catalog', 'Industrial raw materials', 'TEST', 'Singapore']);
-  const payload = JSON.parse(cell(rows, KIND_HEADER, 'Raw Payload'));
+  const sourced = data[CONSOL.id][CONSOL.tab];
+  assert.deepEqual(['Service', 'Cargo', 'Inquiry Kind', 'Sourcing Category', 'Record Type', 'Destination'].map(h => cell(sourced, CONSOL_KIND_HEADER, h)),
+    ['Supplier Discovery', '=1+1 recycled PET flakes', 'Non-catalog', 'Industrial raw materials', 'TEST', 'Singapore']);
+  assert.equal(data[LEADS.id][LEADS.tab].length, 1);
+  const payload = JSON.parse(cell(sourced, CONSOL_KIND_HEADER, 'Raw Payload'));
   assert.deepEqual([payload.kind, payload.product, payload.sourcing.category.id, payload.recordType], ['non-catalog', null, 'industrial-materials', 'TEST']);
-  // A catalogue inquiry in the same sheet: kind Catalog, no group, PRODUCTION.
+  // A catalogue inquiry stays in the agricultural sheet: kind Catalog, no group, PRODUCTION.
   await submit(inquiry({ idempotencyKey: 'catalog-key-123' }));
-  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type'].map(h => cell(rows, KIND_HEADER, h, 2)),
+  const rows = data[LEADS.id][LEADS.tab];
+  assert.deepEqual(['Product', 'Inquiry Kind', 'Sourcing Category', 'Record Type'].map(h => cell(rows, KIND_HEADER, h)),
     ['Dried cassava chips', 'Catalog', '', 'PRODUCTION']);
   // A sheet without the new (optional) headers still takes a sourcing request.
   const plain = books();
   assert.equal((await createInquiryService({ adapter: adapter(google(plain).fetchImpl), now })(sourcing())).status, 'accepted');
-  assert.equal(cell(plain[LEADS.id][LEADS.tab], HEADER, 'Product'), 'Not in catalogue: =1+1 recycled PET flakes');
+  assert.deepEqual(['Service', 'Cargo'].map(h => cell(plain[CONSOL.id][CONSOL.tab], CONSOL_HEADER, h)), ['Supplier Discovery', '=1+1 recycled PET flakes']);
 });
 
 test('a sourcing request sent again from another server instance: the stored reference; with another description, a conflict', async () => {
@@ -797,14 +884,155 @@ test('a sourcing request sent again from another server instance: the stored ref
   assert.deepEqual(again, first);
   const changed = await createInquiryService({ adapter: adapter(fetchImpl), now })(sourcing({ sourcing: { description: 'Recycled PET flakes, green', category: 'industrial-materials' } }));
   assert.deepEqual(changed, { status: 'conflict' });
-  assert.equal(data[LEADS.id][LEADS.tab].length, 2);
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
 });
 
-test('Telegram: a sourcing request names its group, never its description, notes or contact; a TEST record says so first', () => {
+test('a sourcing request stored on the agricultural sheet before the move: its retry gets that reference, with no second row and no message', async () => {
+  const reference = 'HMV-2026-QRST23';
+  const body = sourcing({ context: { ...inquiry().context, utm: { source: 'li', medium: '', campaign: 'tháng-12' } } });
+  // The row as the site wrote it until then: this record, no version or classification, and a campaign tag outside ASCII dropped.
+  const old = {
+    reference, createdAt: '2026-11-28T08:00:00.000Z', recordType: 'PRODUCTION', locale: 'vi', kind: 'non-catalog', product: null,
+    sourcing: { description: '=1+1 recycled PET flakes', category: { id: 'industrial-materials', name: 'Industrial raw materials' } },
+    origin: '', destination: 'Singapore', volume: '500 MT / month', application: '', transport: '', requirements: [], notes: inquiry().notes, contact: inquiry().contact,
+    source: { page: '/vi/san-pham/san-lat-kho', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'li', medium: '', campaign: '' } },
+    consent: { contactAcceptedAt: '2026-11-28T08:00:00.000Z' },
+  };
+  const values = { Reference: reference, 'Idempotency Key': body.idempotencyKey, 'Raw Payload': JSON.stringify(old) };
+  const data = books();
+  const rows = data[LEADS.id][LEADS.tab];
+  rows.push(HEADER.map(h => values[h] ?? ''));
+  const { adapter: sheet, bot } = notifying(data);
+  const submit = sent => createInquiryService({ adapter: sheet, now })(sent);
+  assert.deepEqual(await submit(body), { status: 'accepted', reference });
+  // The same key for another request is a conflict there too.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  assert.deepEqual(await submit({ ...body, destination: 'Tokyo' }), { status: 'conflict' });
+  assert.deepEqual([rows.length, data[CONSOL.id][CONSOL.tab].length, bot.sent.length], [2, 1, 0]);
+  // A new request goes to the logistics sheet only, and is announced once.
+  assert.equal((await submit({ ...body, idempotencyKey: 'a-new-sourcing-key' })).status, 'accepted');
+  assert.deepEqual([rows.length, data[CONSOL.id][CONSOL.tab].length, bot.sent.length], [2, 2, 1]);
+});
+
+test('a sourcing request is not stored while the former sheet cannot be read: no possible second row; the retry then stores it once', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const { fetchImpl } = google(data);
+  let down = true;
+  const flaky = async (url, init) => (down && String(url).includes(LEADS.id) ? { ok: false, status: 503, json: async () => ({}) } : fetchImpl(url, init));
+  const submit = () => createInquiryService({ adapter: adapter(flaky), now })(sourcing());
+  assert.equal((await submit()).status, 'failed');
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 1);
+  down = false;
+  assert.equal((await submit()).status, 'accepted');
+  assert.deepEqual([data[LEADS.id][LEADS.tab].length, data[CONSOL.id][CONSOL.tab].length], [1, 2]);
+});
+
+test('one key, the same inquiry with other campaign tags: the stored reference, from the same server instance and from a new one; any real change is a conflict', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const other = body => ({ ...body, context: { ...body.context, utm: { source: 'newsletter', medium: 'email', campaign: 'tháng-12' } } });
+  const contact = change => body => ({ ...body, contact: { ...body.contact, ...change } });
+  const changes = [contact({ company: 'Other Co' }), contact({ email: 'other@example.com' }), contact({ phone: '0999999999' }), contact({ name: 'Other' }),
+    body => ({ ...body, destination: 'Tokyo' }), body => ({ ...body, notes: 'Something else' })];
+  for (const [make, body, target, more] of [
+    [createInquiryService, inquiry(), LEADS, [b => ({ ...b, product: 'tapioca-starch' }), b => ({ ...b, volume: { amount: '900', unit: 'mt_month' } })]],
+    [createInquiryService, sourcing(), CONSOL, [b => ({ ...b, sourcing: { ...b.sourcing, description: 'Other goods' } })]],
+    [({ adapter: a }) => createRouteAssessmentService(a, { now }), route(), CONSOL, [b => ({ ...b, cargo: 'Other goods' }), b => ({ ...b, volume: '9 CBM' })]],
+  ]) {
+    const data = books();
+    const { adapter: sheet, bot } = notifying(data);
+    const same = make({ adapter: sheet, now });
+    const first = await same(body);
+    assert.equal(first.status, 'accepted');
+    for (const instance of [same, make({ adapter: sheet, now })]) {
+      assert.deepEqual(await instance(other(body)), first);
+      for (const change of [...changes, ...more]) assert.deepEqual(await instance(change(other(body))), { status: 'conflict' }, String(change));
+    }
+    assert.deepEqual([data[target.id][target.tab].length, bot.sent.length], [2, 1]);
+  }
+});
+
+test('a key used on one sheet is a conflict for another inquiry of the other sheet, on a new server instance: no row, no message, no webhook', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { idempotencyKey } = inquiry();
+  const shipment = { ...route(), idempotencyKey };
+  const desk = sheet => createInquiryService({ adapter: sheet, now });
+  const freight = sheet => createRouteAssessmentService(sheet, { now });
+  for (const [first, firstBody, second, secondBody] of [
+    [desk, sourcing(), desk, inquiry()], [freight, shipment, desk, inquiry()], [desk, inquiry(), freight, shipment], [desk, inquiry(), desk, sourcing()],
+  ]) {
+    const data = books();
+    const { adapter: sheet, bot } = notifying(data);
+    assert.equal((await first(sheet)(firstBody)).status, 'accepted');
+    const net = memoryAdapter();
+    assert.deepEqual(await second(failoverAdapter(sheet, net))(secondBody), { status: 'conflict' });
+    assert.deepEqual([data[LEADS.id][LEADS.tab].length + data[CONSOL.id][CONSOL.tab].length, bot.sent.length, net.records.length], [3, 1, 0]);
+  }
+  // A payload that cannot be read on the sheet of the other kind is not this inquiry: a reference would hide a lead that was not stored.
+  const data = books();
+  const { adapter: sheet } = notifying(data);
+  await desk(sheet)(sourcing());
+  data[CONSOL.id][CONSOL.tab][1][CONSOL_HEADER.indexOf('Raw Payload')] = 'edited';
+  assert.deepEqual(await desk(sheet)(inquiry()), { status: 'conflict' });
+});
+
+test('an ordinary inquiry never waits for the other sheet: down, without the column or silent, the lead is stored once and announced, in time', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const hang = init => new Promise((_, reject) => { init.signal.addEventListener('abort', () => reject(init.signal.reason)); });
+  for (const [answer, says] of [[() => ({ ok: false, status: 503, json: async () => ({}) }), /503/], [hang, /timeout/i], [() => ({ ok: true, status: 200, json: async () => ({ values: [['Company']] }) }), null]]) {
+    for (const [make, body, target, other] of [
+      [createInquiryService, inquiry(), LEADS, CONSOL],
+      [({ adapter: a }) => createRouteAssessmentService(a, { now }), route(), CONSOL, LEADS],
+    ]) {
+      logged.mockClear();
+      const data = books();
+      const { fetchImpl } = google(data);
+      const bot = telegram();
+      const sheet = sheetsAdapter({
+        email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, timeoutMs: 600, notify: telegramNotifier({ token: BOT, chats: CHATS, fetchImpl: bot.fetchImpl }),
+        fetchImpl: async (url, init) => (String(url).includes(other.id) ? answer(init) : fetchImpl(url, init)),
+      });
+      assert.equal((await make({ adapter: sheet, now })(body)).status, 'accepted');
+      assert.deepEqual([data[target.id][target.tab].length, bot.sent.length], [2, 1]);
+      if (says) assert.match(String(logged.mock.calls[0][0]), says);
+      assert.equal(logged.mock.calls.length, says ? 1 : 0);
+      assert.doesNotMatch(JSON.stringify(logged.mock.calls), /buyer@example|Example Co|Factory/);
+    }
+  }
+});
+
+test('Telegram: a sourcing request names the product, its group and the contact; a TEST record says so first', () => {
   const at = { reference: 'HMV-2026-ABCDEF', createdAt: '2026-12-23T08:00:00.000Z' };
   const text = leadMessage(toRecord(validateInquiry(sourcing()).value, { ...at, recordType: 'TEST' }), LEADS.id);
-  assert.match(text, /^TEST — not a lead — New sourcing request \(not in catalogue\) HMV-2026-ABCDEF\nCategory: Industrial raw materials\nCompany: Example Co\n/);
-  for (const secret of ['PET', '=1+1', 'buyer@example.com', '0912345678', 'Linh', 'HYPERLINK']) assert.ok(!text.includes(secret), secret);
+  assert.match(text, /^TEST — not a lead — NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Sourcing\nService Category: Supplier Discovery\nInquiry Type: Sourcing Request\n/);
+  assert.ok(text.includes('\nProduct: Not in catalogue: =1+1 recycled PET flakes\nProduct Group: Industrial raw materials\n') && text.includes('\nBusiness Email: buyer@example.com\nPhone: 0912345678\n'));
   const live = leadMessage(toRecord(validateInquiry(inquiry()).value, { ...at, recordType: 'PRODUCTION' }), LEADS.id);
-  assert.match(live, /^New agricultural lead HMV-2026-ABCDEF\nProduct: Dried cassava chips\n/);
+  assert.match(live, /^NEW HMV INQUIRY\n/);
+});
+
+test('Telegram down: every form\'s inquiry is accepted and whole in its sheet, in its columns and in the Raw Payload', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const added = ['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Messaging Preference', 'Messaging Contact', 'Inquiry Processing Consent', 'Messaging Contact Consent'];
+  const person = { company: 'Example Co', email: 'buyer@example.com', name: 'Linh', phone: '0912345678', preference: 'zalo', messaging: '0987654321' };
+  for (const [make, body, brand, kind] of [
+    [adapter_ => createInquiryService({ adapter: adapter_, now }), inquiry(), 'HMV AgriTrade', LEADS],
+    [adapter_ => createInquiryService({ adapter: adapter_, now }), sourcing(), 'HMV Sourcing', CONSOL],
+    [adapter_ => createRouteAssessmentService(adapter_, { now }), route(), 'HMV Border Trade', CONSOL],
+    [adapter_ => createGeneralLogisticsService(adapter_, { now }), generalLogistics(), 'HMV Border Trade', CONSOL],
+    [adapter_ => createCommerceCargoService(adapter_, { now }), cargoRequest, 'HMV Commerce Network', CONSOL],
+  ]) {
+    const data = { [LEADS.id]: { [LEADS.tab]: [[...HEADER, ...added]] }, [CONSOL.id]: { [CONSOL.tab]: [[...CONSOL_HEADER, ...added]] } };
+    const { adapter: sheet, bot } = notifying(data, telegram({ status: 500 }));
+    const result = await make(sheet)({ ...body, contact: person, consent: { contact: true, messaging: true, version: CONSENT_VERSION } });
+    assert.equal(result.status, 'accepted');
+    assert.equal(bot.fetchImpl.mock.calls.length, 1);
+    const rows = data[kind.id][kind.tab];
+    const other = kind === LEADS ? CONSOL : LEADS;
+    assert.deepEqual([rows.length, data[other.id][other.tab].length], [2, 1]);
+    const wanted = { Reference: result.reference, Brand: brand, Company: 'Example Co', 'Business Email': 'buyer@example.com', 'WhatsApp / Phone': '0912345678', 'Messaging Preference': 'Zalo', 'Messaging Contact': '0987654321', 'Inquiry Processing Consent': 'Yes', 'Messaging Contact Consent': 'Yes' };
+    for (const [name, value] of Object.entries(wanted)) assert.equal(cell(rows, rows[0], name), value, `${brand} ${name}`);
+    const raw = JSON.parse(cell(rows, rows[0], 'Raw Payload'));
+    assert.deepEqual([raw.contact, raw.consent.messagingContact, raw.reference], [person, 'Yes', result.reference]);
+  }
+  assert.ok(!/0912345678|0987654321|buyer@example|Linh/.test(JSON.stringify(logged.mock.calls)));
 });

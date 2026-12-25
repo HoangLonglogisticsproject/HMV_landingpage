@@ -159,7 +159,7 @@ test('what the buyer typed survives scrolling away, the closing call to action a
   await f.getByLabel('Company', { exact: true }).fill('Example Foods B.V.');
   await closing(page).scrollIntoViewIfNeeded();
   await closing(page).getByRole('button', { name: 'Request a quotation' }).click();
-  await expect(f.getByRole('heading', { name: 'Where should HMV contact you?' })).toBeFocused();
+  await expect(f.getByRole('heading', { name: 'Your contact details' })).toBeFocused();
   await expect(f.getByLabel('Company', { exact: true })).toHaveValue('Example Foods B.V.');
   await expect(f).toHaveAttribute('data-mounted-once', 'yes');
 

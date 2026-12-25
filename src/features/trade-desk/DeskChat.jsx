@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { products } from '@/data/hmv';
 import { own } from '@/lib/own';
+import { MessagingPreference } from '@/features/inquiries/MessagingPreference';
 import { cn } from '@/lib/utils';
 import { SOURCING_CATEGORIES, VOLUME_UNITS, asksForSupplier, asksForTraceability } from './rules';
 import { fieldId, isRfqReady, summarize } from './brief';
@@ -333,7 +334,7 @@ const submitText = (t, status) => {
  * The contact card, inline in the conversation once the buyer chose a route: the buyer's details, consent with its
  * privacy notice, the honeypot, and the send state (retry and the email draft after a failure).
  */
-export function ContactForm({ uid, lang, t, route, contact, onContactChange, consent, onConsentChange, website, setWebsite, status, errorFor, onSubmit, onMailto }) {
+export function ContactForm({ uid, lang, t, route, contact, onContactChange, messaging, onMessagingChange, errors, consent, onConsentChange, website, setWebsite, status, errorFor, onSubmit, onMailto }) {
   const sending = status === 'sending';
   return (
     <form className="desk-contact" onSubmit={onSubmit} noValidate aria-labelledby={fieldId(uid, 'contact-title')}>
@@ -351,6 +352,7 @@ export function ContactForm({ uid, lang, t, route, contact, onContactChange, con
           );
         })}
       </div>
+      <MessagingPreference lang={lang} id={field => fieldId(uid, field)} held={messaging} phone={contact.phone} errors={errors} onChange={onMessagingChange} />
       {/* Honeypot: hidden from people and assistive technology; bots fill it. */}
       <input className="desk-hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={e => setWebsite(e.target.value)} />
       <ConsentField id={fieldId(uid, 'consent.contact')} checked={consent} onChange={onConsentChange} error={errorFor('consent.contact')}>

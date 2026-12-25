@@ -6,7 +6,7 @@ import { companyFacts } from './companyFacts';
 
 const { legalName, taxId, operatingOffice, registeredAddress } = companyFacts;
 
-export const PRIVACY_UPDATED = '2026-12-01';
+export const PRIVACY_UPDATED = '2026-12-25';
 
 export const privacyCopy = {
   en: {
@@ -16,17 +16,18 @@ export const privacyCopy = {
     sections: [
       ['Who we are', [`${legalName.en} (HMV Global), tax ID ${taxId}. Operating office: ${operatingOffice.address.en}. Registered address: ${registeredAddress.address.en}.`]],
       ['What we collect', [
-        'When you send an inquiry: your company name and work email; your name and phone number if you give them; the trade requirement you describe (product or goods, origin, destination, volume, specifications and notes); and the time you agreed to be contacted.',
-        'With it, to understand where the inquiry came from: the page you sent it from, the website that referred you (its domain only, never the full address) and campaign tags (utm_source, utm_medium, utm_campaign) if the link you followed had them.',
+        'When you send an inquiry: your company name and work email; your name and phone number if you give them; your preferred contact channel if you choose one and, for a messaging app, your number or ID on it; the trade requirement you describe (product or goods, origin, destination, volume, specifications and notes); and your agreements: the text of each box you ticked, with its version and that of this notice, and the time our server received your inquiry (the moment you ticked a box is not recorded).',
+        'With it, to understand where the inquiry came from: the page you sent it from, on some forms a code for the form or button, the first page you opened in that visit, the website that referred you (its domain only, never the full address) and campaign tags (utm_source, utm_medium, utm_campaign) if the link you followed had them.',
         'An email draft prepared from a form on this site is sent by you, from your own email application; the site does not receive it.',
       ]],
       ['Why we use it', [
-        'To answer your inquiry, prepare a commercial proposal and contact you about it: you agree to this with the checkbox before sending.',
+        'To process your inquiry, reply to you and prepare a commercial proposal: you agree to this with the checkbox before sending.',
+        'To contact you on a messaging app, only if you chose that app and ticked its own, separate checkbox. Agreeing to the first is not agreeing to this.',
         'We do not sell your details and do not use them for unrelated marketing.',
       ]],
       ['Where it goes', [
-        'Inquiries are stored in HMV’s sales records: a Google Sheets spreadsheet with restricted access, open only to HMV’s commercial team and the service account that writes to it.',
-        'When an inquiry is stored, HMV’s commercial team is notified in a private Telegram channel. The notification holds the inquiry reference, the product or service, your company name, the destination, the volume, the language and the page the inquiry came from (with campaign tags if there were any). Your email address, phone number, name and notes are not sent to Telegram.',
+        'Inquiries are stored in HMV’s sales records: a Google Sheets spreadsheet with restricted access, open only to HMV’s commercial team and the service account that writes to it. The spreadsheet holds everything listed above, with the inquiry’s reference, language and classification (the HMV brand, the service and the type of request).',
+        'When an inquiry is stored, HMV’s commercial team is notified in a private Telegram channel. The notification holds the details you gave, so that the team can contact you: your company name, name, work email, phone number, preferred contact channel with your number or ID on it, whether you gave each agreement, your requirement and your notes (a very long text may be shortened). It also holds the inquiry’s reference, time, language and classification, the page you sent it from, the website that referred you and any campaign tags.',
         'Google (the spreadsheet), Telegram (the notification) and the website’s hosting provider process this data on HMV’s behalf, and may do so on servers outside Vietnam.',
         'Site usage events (for example, that the Trade Desk was opened or an inquiry was sent) never include your contact details or the content of your inquiry.',
         'If you choose to continue on WhatsApp, Zalo or email after sending, that conversation is subject to that service’s own terms.',
@@ -42,17 +43,18 @@ export const privacyCopy = {
     sections: [
       ['Chúng tôi là ai', [`${legalName.vi} (HMV Global), mã số thuế ${taxId}. Văn phòng giao dịch: ${operatingOffice.address.vi}. Địa chỉ đăng ký: ${registeredAddress.address.vi}.`]],
       ['Thông tin chúng tôi thu thập', [
-        'Khi bạn gửi yêu cầu: tên công ty và email công việc; họ tên và số điện thoại nếu bạn cung cấp; yêu cầu giao thương bạn mô tả (sản phẩm hoặc hàng hóa, xuất xứ, điểm đến, khối lượng, quy cách và ghi chú); và thời điểm bạn đồng ý để được liên hệ.',
-        'Kèm theo đó, để biết yêu cầu đến từ đâu: trang bạn gửi yêu cầu, trang web đã dẫn bạn đến (chỉ tên miền, không bao giờ là địa chỉ đầy đủ) và thẻ chiến dịch (utm_source, utm_medium, utm_campaign) nếu đường dẫn bạn mở có các thẻ này.',
+        'Khi bạn gửi yêu cầu: tên công ty và email công việc; họ tên và số điện thoại nếu bạn cung cấp; kênh liên hệ ưu tiên nếu bạn chọn và, với ứng dụng nhắn tin, số hoặc ID của bạn trên ứng dụng đó; yêu cầu giao thương bạn mô tả (sản phẩm hoặc hàng hóa, xuất xứ, điểm đến, khối lượng, quy cách và ghi chú); và các sự đồng ý của bạn: nội dung từng ô bạn đã đánh dấu, kèm phiên bản của nội dung đó và của thông báo này, và thời điểm máy chủ của chúng tôi nhận yêu cầu (thời điểm bạn đánh dấu ô không được ghi nhận).',
+        'Kèm theo đó, để biết yêu cầu đến từ đâu: trang bạn gửi yêu cầu, ở một số biểu mẫu có mã của biểu mẫu hoặc nút đã dùng, trang đầu tiên bạn mở trong lần truy cập đó, trang web đã dẫn bạn đến (chỉ tên miền, không bao giờ là địa chỉ đầy đủ) và thẻ chiến dịch (utm_source, utm_medium, utm_campaign) nếu đường dẫn bạn mở có các thẻ này.',
         'Bản nháp email được chuẩn bị từ biểu mẫu trên trang do chính bạn gửi từ ứng dụng email của bạn; trang web không nhận được email đó.',
       ]],
       ['Mục đích sử dụng', [
-        'Để phản hồi yêu cầu, chuẩn bị đề xuất thương mại và liên hệ với bạn về yêu cầu đó: bạn đồng ý bằng ô xác nhận trước khi gửi.',
+        'Để xử lý yêu cầu, phản hồi bạn và chuẩn bị đề xuất thương mại: bạn đồng ý bằng ô xác nhận trước khi gửi.',
+        'Để liên hệ với bạn qua ứng dụng nhắn tin, chỉ khi bạn đã chọn ứng dụng đó và đánh dấu ô đồng ý riêng. Đồng ý với mục đích thứ nhất không phải là đồng ý với mục đích này.',
         'Chúng tôi không bán thông tin của bạn và không dùng cho tiếp thị không liên quan.',
       ]],
       ['Thông tin được lưu ở đâu', [
-        'Yêu cầu được lưu trong hồ sơ bán hàng của HMV: một bảng tính Google Sheets có giới hạn quyền truy cập, chỉ bộ phận kinh doanh của HMV và tài khoản dịch vụ ghi dữ liệu mới mở được.',
-        'Khi một yêu cầu được lưu, bộ phận kinh doanh của HMV nhận thông báo trong một kênh Telegram riêng tư. Thông báo gồm mã yêu cầu, sản phẩm hoặc dịch vụ, tên công ty của bạn, điểm đến, khối lượng, ngôn ngữ và trang bạn gửi yêu cầu (kèm thẻ chiến dịch nếu có). Địa chỉ email, số điện thoại, họ tên và ghi chú của bạn không được gửi lên Telegram.',
+        'Yêu cầu được lưu trong hồ sơ bán hàng của HMV: một bảng tính Google Sheets có giới hạn quyền truy cập, chỉ bộ phận kinh doanh của HMV và tài khoản dịch vụ ghi dữ liệu mới mở được. Bảng tính chứa toàn bộ thông tin nêu trên, cùng mã yêu cầu, ngôn ngữ và phân loại của yêu cầu (thương hiệu HMV, dịch vụ và loại yêu cầu).',
+        'Khi một yêu cầu được lưu, bộ phận kinh doanh của HMV nhận thông báo trong một kênh Telegram riêng tư. Thông báo gồm thông tin bạn cung cấp để bộ phận kinh doanh liên hệ với bạn: tên công ty, họ tên, email công việc, số điện thoại, kênh liên hệ ưu tiên cùng số hoặc ID của bạn trên kênh đó, việc bạn có đồng ý từng nội dung hay không, yêu cầu và ghi chú của bạn (nội dung quá dài có thể được rút gọn). Thông báo cũng gồm mã yêu cầu, thời điểm, ngôn ngữ, phân loại, trang bạn gửi yêu cầu, trang web đã dẫn bạn đến và thẻ chiến dịch nếu có.',
         'Google (bảng tính), Telegram (thông báo) và nhà cung cấp lưu trữ trang web xử lý dữ liệu này thay mặt HMV, và có thể xử lý trên máy chủ ngoài Việt Nam.',
         'Dữ liệu sử dụng trang (ví dụ: Trade Desk được mở hoặc một yêu cầu đã được gửi) không bao giờ bao gồm thông tin liên hệ hay nội dung yêu cầu của bạn.',
         'Nếu bạn chọn trao đổi tiếp qua WhatsApp, Zalo hoặc email sau khi gửi, cuộc trao đổi đó tuân theo điều khoản của dịch vụ tương ứng.',

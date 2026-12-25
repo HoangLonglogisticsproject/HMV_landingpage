@@ -15,7 +15,8 @@ const TEXT = {
   en: { about: 'The parent brand of a B2B ecosystem for international trade, sourcing and supply chain coordination, based in Vietnam.', services: 'Our Services', company: 'HMV Global', ecosystem: 'Our Ecosystems', network: 'Global Network', packaging: 'Packaging and handling', strategic: 'Strategic projects', privacy: 'Privacy notice', map: 'HMV Global operating office map' },
   vi: { about: 'Thương hiệu mẹ của hệ sinh thái B2B về thương mại quốc tế, tìm nguồn hàng và điều phối chuỗi cung ứng, đặt tại Việt Nam.', services: 'Dịch vụ', company: 'HMV Global', ecosystem: 'Hệ sinh thái', network: 'Mạng lưới toàn cầu', packaging: 'Đóng gói và xếp dỡ', strategic: 'Dự án chiến lược', privacy: 'Thông báo quyền riêng tư', map: 'Bản đồ văn phòng giao dịch HMV Global' },
 };
-// The map shows the operating office, never the registered address.
+// The map shows the operating office, never the registered address. Its `referrerPolicy` gives Google the site's origin only, never the
+// page or its campaign tags (owner's decision).
 const MAP = `https://www.google.com/maps?q=${encodeURIComponent(companyFacts.operatingOffice.mapQuery)}&z=15&output=embed`;
 const TITLE = 'font-display text-[15px] font-bold text-navy';
 const LINK = cn('rounded-sm text-sm leading-snug text-ink-muted underline-offset-4 hover:text-brand hover:underline', FOCUS);
@@ -88,7 +89,7 @@ export function Footer({ lang }) {
               <a className={cn(LINK, 'text-[13px]')} href={managementPhoneHref}>{managementContact.phone}</a>
             </p>
           </div>
-          <iframe title={t.map} src={MAP} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-[190px] w-full rounded-2xl border border-sky-deep" />
+          <iframe title={t.map} src={MAP} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="h-[190px] w-full rounded-2xl border border-sky-deep" />
         </div>
         <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-sky-deep pt-6 text-[13px] text-ink-muted max-sm:pr-16">
           <span>© {new Date().getFullYear()} {legalName[lang]}. {copy[lang].rights}</span>

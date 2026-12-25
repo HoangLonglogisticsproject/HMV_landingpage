@@ -10,6 +10,7 @@ import { openTradeDesk } from '@/features/trade-desk/open';
 import { visitContext } from '@/features/trade-desk/visit';
 import { createInquiryMailto, hasEmailDraft } from './inquiry';
 import { FOCUS_QUICK_RFQ } from './focus';
+import { MESSAGING_FIELDS, NO_MESSAGING, messagingLine, remainingErrors } from './messaging';
 import { quickRfqCopy } from './quickRfqCopy';
 import { ContactStep, Guidance, RequirementStep, SentState, Steps } from './QuickRfqParts';
 import { useInquiryMutation } from './useInquiryMutation';
@@ -25,7 +26,7 @@ const FIELD = { product: 'product', destination: 'destination', amount: 'volume.
 const REQUIREMENT = new Set(['product', 'destination', 'volume.amount']);
 const MORE = new Set(['contact.name', 'contact.phone', 'notes']);
 // Fields in screen order: the first one with an error is focused.
-const ORDER = [...REQUIREMENT, 'contact.company', 'contact.email', ...MORE, 'consent.contact'];
+const ORDER = [...REQUIREMENT, 'contact.company', 'contact.email', ...MESSAGING_FIELDS, ...MORE, 'consent.contact'];
 // `unit`: '' is the product's usual one.
 const BLANK = { product: '', destination: '', amount: '', unit: '', company: '', email: '', name: '', phone: '', notes: '', consent: false, website: '' };
 
@@ -98,6 +99,7 @@ function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_
   const locked = fixed?.id;
   const [step, setStep] = useState('requirement');
   const [values, setValues] = useState(() => ({ ...BLANK, product: productById(initialProduct)?.id ?? '' }));
+  const [messaging, setMessaging] = useState(NO_MESSAGING);
   const [more, setMore] = useState(false);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
   const inquiry = useInquiryMutation();
@@ -176,6 +178,11 @@ function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_
     }
   };
 
+  const changeMessaging = next => {
+    setMessaging(next);
+    setErrors(e => remainingErrors(e, next));
+  };
+
   const goToContact = event => {
     event.preventDefault();
     const bad = requirementErrors(read);
@@ -228,7 +235,7 @@ function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_
     event.preventDefault();
     if (sending.current) return;
     const { inquiry: request, fingerprint } = withKey(
-      toInquiry(brief, { contact, consent: values.consent, locale: lang, context: visitContext(), website: values.website }),
+      toInquiry(brief, { contact, consent: values.consent, messaging, locale: lang, context: visitContext(), website: values.website }),
       last.current,
     );
     const check = validateInquiry(request);
@@ -255,7 +262,7 @@ function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_
   const mailto = () => {
     const en = summarize(brief, 'en');
     const { company, name, email, phone } = contact;
-    const draft = createInquiryMailto({ company, name, email, product: en.product, destination: en.destination, volume: en.volume, requirements: [['WhatsApp / phone', phone]], message: brief.notes });
+    const draft = createInquiryMailto({ company, name, email, product: en.product, destination: en.destination, volume: en.volume, requirements: [['Phone', phone], ['Preferred contact', messagingLine(messaging)]], message: brief.notes });
     if (draft) window.location.assign(draft);
   };
 
@@ -267,6 +274,7 @@ function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_
 
   const another = () => {
     setValues(BLANK);
+    setMessaging(NO_MESSAGING);
     setMore(false);
     setErrors([]);
     setFailure(null);
@@ -310,6 +318,9 @@ function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_
                 id={id}
                 error={error}
                 values={values}
+                messaging={messaging}
+                errors={errors}
+                onMessagingChange={changeMessaging}
                 summary={summarize(brief, lang)}
                 more={more}
                 status={status}

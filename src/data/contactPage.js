@@ -85,7 +85,7 @@ const form = {
     company: pair('Company', 'Công ty'),
     name: pair('Contact person', 'Người liên hệ'),
     email: pair('Business email', 'Email doanh nghiệp'),
-    phone: pair('Phone / WhatsApp', 'Điện thoại / WhatsApp'),
+    phone: pair('Phone', 'Điện thoại'),
   },
   hints: {
     origin: pair('e.g. Binh Duong, Vietnam', 'VD: Bình Dương, Việt Nam'),
@@ -95,7 +95,7 @@ const form = {
     frequency: pair('e.g. one-off, weekly, monthly', 'VD: một lần, hằng tuần, hằng tháng'),
   },
   optional: pair('optional', 'không bắt buộc'),
-  consent: pair('HMV may contact me about this inquiry.', 'Tôi đồng ý để HMV liên hệ về yêu cầu này.'),
+  consent: pair('HMV may process this inquiry and reply to me.', 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.'),
   privacy: pair('Privacy notice', 'Thông báo quyền riêng tư'),
   submit: pair('Request Shipment Assessment', 'Gửi yêu cầu đánh giá vận chuyển'),
   sending: pair('Sending…', 'Đang gửi…'),
@@ -110,7 +110,7 @@ const form = {
     'contact.email': pair('Enter a valid business email.', 'Nhập email doanh nghiệp hợp lệ.'),
     'contact.name': pair('Shorten this answer.', 'Rút gọn câu trả lời này.'),
     'contact.phone': pair('Use digits, spaces and + ( ) - only.', 'Chỉ dùng chữ số, khoảng trắng và + ( ) -.'),
-    'consent.contact': pair('Confirm that HMV may contact you.', 'Xác nhận HMV có thể liên hệ với bạn.'),
+    'consent.contact': pair('Confirm that HMV may process your inquiry and reply.', 'Xác nhận HMV có thể xử lý và phản hồi yêu cầu của bạn.'),
   },
   sent: {
     title: pair('Your inquiry has been received.', 'HMV đã tiếp nhận yêu cầu của bạn.'),

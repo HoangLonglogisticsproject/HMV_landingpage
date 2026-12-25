@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { contactChannels, sendInquiry } from '@/lib/inquiry';
@@ -353,14 +354,14 @@ test('a corrected contact field loses its error at once; other errors stay; noth
   await toContact({ company: '', email: 'not-an-email' }, { consent: false });
   await send();
   assert.equal(sendInquiry.mock.calls.length, 0);
-  assert.deepEqual(errors(), ['Enter your company name.', 'Enter a valid business email.', 'Confirm that HMV may contact you.']);
+  assert.deepEqual(errors(), ['Enter your company name.', 'Enter a valid business email.', 'Confirm that HMV may process your inquiry and reply.']);
 
   // Still invalid: the error stays.
   await type(field('contact.email'), 'buyer..name@example.com');
   assert.equal(field('contact.email').getAttribute('aria-invalid'), 'true');
   // Corrected: its error, aria-invalid and aria-describedby go; the company and consent errors stay.
   await type(field('contact.email'), 'buyer@example.com');
-  assert.deepEqual(errors(), ['Enter your company name.', 'Confirm that HMV may contact you.']);
+  assert.deepEqual(errors(), ['Enter your company name.', 'Confirm that HMV may process your inquiry and reply.']);
   assert.equal(field('contact.email').hasAttribute('aria-invalid'), false);
   assert.equal(field('contact.email').hasAttribute('aria-describedby'), false);
   assert.equal(field('contact.company').getAttribute('aria-invalid'), 'true');
@@ -386,7 +387,7 @@ test('consent is required: without it nothing is sent and the checkbox is pointe
   await toContact(undefined, { consent: false });
   await send();
   assert.equal(sendInquiry.mock.calls.length, 0);
-  assert.deepEqual(errors(), ['Confirm that HMV may contact you.']);
+  assert.deepEqual(errors(), ['Confirm that HMV may process your inquiry and reply.']);
   assertFocus(field('consent.contact'));
 });
 
@@ -409,7 +410,7 @@ test('RFQ accepted: one request even on a double click, the reference and the co
   // Nothing fabricated for the fields the desk does not ask.
   assert.deepEqual([inquiry.application, inquiry.transport, inquiry.requirements, inquiry.notes], ['', '', {}, '']);
   assert.deepEqual(inquiry.contact, { company: 'Example Foods B.V.', email: 'buyer@example.com', name: '', phone: '' });
-  assert.deepEqual(inquiry.consent, { contact: true });
+  assert.deepEqual(inquiry.consent, { contact: true, version: CONSENT_VERSION });
   assert.equal(inquiry.website, '');
   assert.match(inquiry.idempotencyKey, /^[A-Za-z0-9-]{8,64}$/);
 

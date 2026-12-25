@@ -2,6 +2,7 @@
 // route and the inquiry. The desk asks three things, product, destination and volume; nothing else is asked, inferred
 // or filled in. Pure functions only.
 import { SOURCING_CATEGORIES, VOLUME_UNITS, defaultUnit, productById, unitsFor } from './rules';
+import { withMessaging } from '@/features/inquiries/messaging';
 import { LIMITS, isAmount } from './validation';
 
 /**
@@ -82,7 +83,8 @@ export function summarize(brief, lang) {
  * The inquiry sent to POST /api/inquiry, validated again there. The contract's application, transport and
  * requirements stay empty: the desk does not ask them, and nothing is filled in for them.
  */
-export function toInquiry(brief, { contact, consent, locale, context, idempotencyKey, website = '' }) {
+export function toInquiry(brief, { contact, consent, messaging, locale, context, idempotencyKey, website = '' }) {
+  const person = withMessaging(contact, consent, messaging);
   if (brief.sourcing) {
     // A sourcing request names no catalogue product; nothing product-specific is sent (validation.js checkSourcing).
     return {
@@ -93,8 +95,7 @@ export function toInquiry(brief, { contact, consent, locale, context, idempotenc
       destination: brief.destination,
       volume: brief.volume,
       notes: '',
-      contact,
-      consent: { contact: consent === true },
+      ...person,
       context,
       website,
     };
@@ -109,8 +110,7 @@ export function toInquiry(brief, { contact, consent, locale, context, idempotenc
     transport: '',
     requirements: {},
     notes: brief.notes,
-    contact,
-    consent: { contact: consent === true },
+    ...person,
     context,
     website,
   };
