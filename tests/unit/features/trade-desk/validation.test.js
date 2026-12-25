@@ -158,11 +158,19 @@ test('contactErrors: the contact fields and consent that the send would refuse, 
   assert.deepEqual(contactErrors({ ...ok, company: 'E', email: 'buyer..name@example.com', phone: 'call me' }, false), ['contact.company', 'contact.email', 'contact.phone', 'consent.contact']);
 });
 
+test('a referrer whose host no DNS name can have is dropped, however short it was typed', () => {
+  assert.equal(sourceContext({ referrer: `https://${'ü'.repeat(60)}.example/a?b` }).referrer.startsWith('https://xn--'), true);
+  assert.equal(sourceContext({ referrer: `https://${Array.from({ length: 200 }, () => 'ü').join('.')}/` }).referrer, '');
+});
+
 test('campaign tags: any script and punctuation is kept as written; only control characters, an email address and excess length change', () => {
   const kept = value => sourceContext({ utm: { campaign: value } }).utm.campaign;
-  for (const tag of ['tháng-12_trái-cây', '春季|展会', '바나나 2026', 'Q4: 50%_off (EU/US) & more!', 'año+nuevo', '{{campaign.name}}', '@hmvglobal', '🍌-sale', 'x'.repeat(200)]) assert.equal(kept(tag), tag);
+  for (const tag of ['tháng-12_trái-cây', '春季|展会', '바나나 2026', 'Q4: 50%_off (EU/US) & more!', 'año+nuevo', '{{campaign.name}}', '@hmvglobal', '🍌-sale', 'tea@2.50', 'giảm%20giá%2050%', 'hmv-global.com', 'a@b', 'x'.repeat(200)]) assert.equal(kept(tag), tag);
   assert.equal(kept('tha\u0301ng'), 'tháng');
   assert.equal(kept(' a\nb\u0007 '), 'a b');
   assert.equal(kept('ă'.repeat(201)), `${'ă'.repeat(200)}…`);
-  for (const none of ['buyer@example.com', 'to buyer@example.com', null, 5, ['x'], {}]) assert.equal(kept(none), '');
+  for (const none of ['(buyer@example.com)', '<buyer@example.com>', '"buyer@example.com".', 'mailto:buyer@example.com', 'spring|buyer@example.com|2026', 'tháng-12/buyer@example.com',
+    'a@example.com,b@example.com', 'a@example.com;b@example.com', 'a@example.com b@example.com', 'x@y@example.com', 'buyer%40example.com', 'buyer%2540example%252Ecom', 'buyer＠example．com',
+    'buyer @ example.com', 'buyer\n@example.com', 'buyer@exam\u200Bple.c\u200Bom', `${'x'.repeat(300)} buyer@example.com`, 'người.mua@ví-dụ.vn',
+    'buyer@example.com', 'to buyer@example.com', null, 5, ['x'], {}]) assert.equal(kept(none), '');
 });

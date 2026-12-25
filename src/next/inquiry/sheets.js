@@ -144,9 +144,8 @@ function tokenSource({ email, privateKey, fetchImpl, now }) {
   };
 }
 
-/** The calls on one tab of one sheet, all within one deadline. Row numbers are 1-based, column indexes 0-based. */
-function sheetClient(getToken, fetchImpl, timeoutMs, { id, tab }) {
-  const signal = AbortSignal.timeout(timeoutMs);
+/** The calls on one tab of one sheet, all within the deadline of `signal`. Row numbers are 1-based, column indexes 0-based. */
+function sheetClient(getToken, fetchImpl, signal, { id, tab }) {
   const call = async (path, what, init = {}) => {
     const headers = { authorization: `Bearer ${await getToken(signal)}`, 'content-type': 'application/json' };
     return checked(await fetchImpl(`${SHEETS}/${id}${path}`, { ...init, headers, signal }), what);
@@ -190,8 +189,11 @@ const flagged = (error, possiblyDelivered, extra = {}) => Object.assign(error, {
 const content = ({ reference: _reference, createdAt: _createdAt, consent: _consent, classification: _classification, source, ...rest }) =>
   JSON.stringify({ ...rest, source: { ...source, utm: undefined } });
 
-/** The key in one sheet (`names`: its normalised headers): `lookup` finds the rows holding it, `existing` answers from the first of them. */
-function keyIn(sheet, tab, names, key, record) {
+/**
+ * The key in one sheet (`names`: its normalised headers): `lookup` finds the rows holding it, `existing` answers from the first of them.
+ * `foreign`: the sheet does not take this kind of inquiry, so a payload that cannot be compared is another inquiry's.
+ */
+function keyIn({ sheet, tab, names, key, record, foreign = false }) {
   const [keyAt, refAt, rawAt] = [KEY, REF, RAW].map(name => names.indexOf(name));
   const lookup = async () => {
     const [keys] = await sheet.columns(keyAt);
@@ -214,9 +216,10 @@ function keyIn(sheet, tab, names, key, record) {
   const existing = async found => {
     try {
       const { cells, count } = await firstRow(found);
-      // A payload that cannot be read or parsed (edited, empty) cannot be compared: the key is taken as the same inquiry.
+      // A payload that cannot be read or parsed (edited, empty) cannot be compared: the key is taken as the same inquiry,
+      // on the sheet that takes this kind.
       const stored = parsed(cells[rawAt]);
-      if (stored && content(stored) !== content(record)) {
+      if (stored ? content(stored) !== content(record) : foreign) {
         throw flagged(new Error(`the key is already stored (${count} row${count > 1 ? 's' : ''}) for another inquiry`), true, { conflict: true });
       }
       // The reference of the first row holding the key: the one the sales team has.
@@ -229,17 +232,31 @@ function keyIn(sheet, tab, names, key, record) {
   return { lookup, existing };
 }
 
-/** Where sourcing requests were stored until 2026-12, the agricultural sheet: one sent then and retried now is looked for there too. */
-const formerTarget = (record, targets) => (destinationOf(record) === 'consol' && !record.service ? targets.leads : undefined);
-
-/** The receipt of an inquiry its former sheet (if it has one) already holds, or null; a sheet that cannot be read fails the delivery (nothing is written yet). */
-async function storedIn(sheet, tab, key, record) {
-  if (!sheet) return null;
-  const names = (await sheet.header()).map(normalise);
-  if (!names.includes(KEY)) return null;
-  const { lookup, existing } = keyIn(sheet, tab, names, key, record);
-  const found = await lookup();
-  return found.rows.length ? existing(found) : null;
+/**
+ * The receipt of an inquiry the other of the two sheets already holds, a conflict when its key is another inquiry's there, or null.
+ *
+ * Sourcing requests were on the agricultural sheet until 2026-12: one sent then may be retried now, so theirs must be read, and the
+ * delivery fails (nothing is written yet) when it cannot be. For any other inquiry the key is there only when a caller reuses one (the
+ * forms draw a new key for new content): that sheet gets a third of the time, and when it does not answer the lead is stored all the same.
+ */
+async function storedElsewhere({ kind, targets, token, fetchImpl, signal, timeoutMs, key, record }) {
+  const target = targets[kind === 'leads' ? 'consol' : 'leads'];
+  if (!target) return null;
+  const moved = kind === 'consol' && !record.service;
+  const sheet = sheetClient(token, fetchImpl, moved ? signal : AbortSignal.any([signal, AbortSignal.timeout(Math.floor(timeoutMs / 3))]), target);
+  let held;
+  let found;
+  try {
+    const names = (await sheet.header()).map(normalise);
+    if (!names.includes(KEY)) return null;
+    held = keyIn({ sheet, tab: target.tab, names, key, record, foreign: !moved });
+    found = await held.lookup();
+  } catch (error) {
+    if (moved) throw error;
+    console.error(`inquiry ${key}: "${target.tab}" not checked for the key (${error instanceof Error ? error.message : error}), the inquiry is stored without it`);
+    return null;
+  }
+  return found.rows.length ? held.existing(found) : null;
 }
 
 /**
@@ -257,6 +274,9 @@ async function storedIn(sheet, tab, key, record) {
  * and never "repaired" by deleting or clearing anything: row numbers change when sales sorts or inserts, and a kept
  * duplicate is reconciled by hand by key (`findDuplicates`), a wrongly cleared lead cannot be.
  *
+ * One key is one inquiry across both sheets (`storedElsewhere`): used on the other one, it is a conflict there too, as far as that
+ * sheet can be read in time.
+ *
  * Errors carry `possiblyDelivered` when the inquiry may be in the sheet (an unanswered or unconfirmed write, a key that
  * is stored, and any failure after the key was seen): nothing else may deliver it then (failoverAdapter).
  *
@@ -272,10 +292,9 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const kind = destinationOf(record);
       const target = targets[kind];
       if (!target) throw new Error('no sheet is configured for this kind of inquiry');
-      const sheet = sheetClient(token, fetchImpl, timeoutMs, target);
-      // Made here, so both sheets share one deadline.
-      const former = formerTarget(record, targets);
-      const formerSheet = former && sheetClient(token, fetchImpl, timeoutMs, former);
+      // One deadline for both sheets.
+      const signal = AbortSignal.timeout(timeoutMs);
+      const sheet = sheetClient(token, fetchImpl, signal, target);
       const key = inquiry.idempotencyKey;
       if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
 
@@ -285,12 +304,12 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const unfiled = lacking(header, MANAGEMENT);
       if (unfiled.length) console.warn(`sheet "${target.tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
       const names = header.map(normalise);
-      const { lookup, existing } = keyIn(sheet, target.tab, names, key, record);
+      const { lookup, existing } = keyIn({ sheet, tab: target.tab, names, key, record });
 
       const before = await lookup();
       if (before.rows.length) return existing(before);
-      const past = await storedIn(formerSheet, former?.tab, key, record);
-      if (past) return past;
+      const elsewhere = await storedElsewhere({ kind, targets, token, fetchImpl, signal, timeoutMs, key, record });
+      if (elsewhere) return elsewhere;
 
       const row = names.map(name => COLUMNS.get(name)?.value(record, key) ?? '');
       // A lost or unanswered write (no response, a 5xx) may have been stored; a refused one (4xx) was not.
@@ -326,7 +345,7 @@ const authFor = ({ email, privateKey, fetchImpl = fetch, now = Date.now, timeout
 /** The sheet's header row against the columns the adapter fills, for the owner's setup check (scripts/check-inquiry-sheet.mjs). */
 export async function inspectHeader({ target, kind, ...auth }) {
   const { getToken, fetchImpl, timeoutMs } = authFor(auth);
-  const header = await sheetClient(getToken, fetchImpl, timeoutMs, target).header();
+  const header = await sheetClient(getToken, fetchImpl, AbortSignal.timeout(timeoutMs), target).header();
   const names = new Set(header.map(normalise));
   return {
     filled: header.filter(h => COLUMNS.has(normalise(h))),
@@ -340,7 +359,7 @@ export async function inspectHeader({ target, kind, ...auth }) {
 /** The rows holding `key`, as stored and typed, keyed by normalised header: what the real-sheet verification reads back. */
 export async function readStored({ target, key, ...auth }) {
   const { getToken, fetchImpl, timeoutMs } = authFor(auth);
-  const sheet = sheetClient(getToken, fetchImpl, timeoutMs, target);
+  const sheet = sheetClient(getToken, fetchImpl, AbortSignal.timeout(timeoutMs), target);
   const header = (await sheet.header()).map(normalise);
   const keyAt = header.indexOf(KEY);
   if (keyAt < 0) return [];
@@ -352,7 +371,7 @@ export async function readStored({ target, key, ...auth }) {
 /** Idempotency keys that occur in more than one row (reconciliation): `[{ key, rows }]`; keys only, no lead data. */
 export async function findDuplicates({ target, ...auth }) {
   const { getToken, fetchImpl, timeoutMs } = authFor(auth);
-  const sheet = sheetClient(getToken, fetchImpl, timeoutMs, target);
+  const sheet = sheetClient(getToken, fetchImpl, AbortSignal.timeout(timeoutMs), target);
   const keyAt = (await sheet.header()).map(normalise).indexOf(KEY);
   if (keyAt < 0) return [];
   const [keys] = await sheet.columns(keyAt);

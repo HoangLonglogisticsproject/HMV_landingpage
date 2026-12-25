@@ -43,7 +43,8 @@ const path = value => {
 const origin = value => {
   try {
     const url = new URL(str(value, 500));
-    return /^https?:$/.test(url.protocol) ? url.origin : '';
+    // No real host is longer (DNS: 253 characters); a non-ASCII one grows when it is encoded, and would push a Telegram message over its limit.
+    return /^https?:$/.test(url.protocol) && url.origin.length <= 270 ? url.origin : '';
   } catch {
     return '';
   }
@@ -208,13 +209,22 @@ export function contactErrors(contact, consent) {
 
 const UTM_LIMIT = 200;
 /**
+ * Whether an email address is anywhere in a tag: among other words or punctuation (`(a@b.com)`, `a@b.com,c@d.com|spring`), with its
+ * `@` or dot still percent-encoded, in full-width characters, or split by spaces or invisible characters. `@handle` and `tea@2.50` are none.
+ */
+function holdsEmail(tag) {
+  const plain = tag.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]+/gu, '').replace(/%(?:25)*40/gi, '@').replace(/%(?:25)*2e/gi, '.').replace(/\s+/g, ' ').replace(/ ?@ ?/g, '@');
+  return /[^\s@]@[^\s@]*[^\s@.]\.\p{L}{2}/u.test(plain);
+}
+
+/**
  * A campaign tag as the campaign wrote it, in any script and with any punctuation (`tháng-12`, `春季|展会`, `50%_off`): control
- * characters become spaces, one longer than the limit is cut and ends in `…`. Only an email address is refused, as it always
- * was: that is a person (a mailing tool's mistake), not a campaign.
+ * characters become spaces, one longer than the limit is cut and ends in `…`. A tag holding an email address is refused
+ * whole: that is a person (a mailing tool's mistake), not a campaign.
  */
 function campaignTag(value) {
-  const tag = typeof value === 'string' ? value.replace(/\p{Cc}+/gu, ' ').trim().normalize('NFC') : '';
-  if (tag.split(' ').some(isEmailShape)) return '';
+  if (typeof value !== 'string' || holdsEmail(value)) return '';
+  const tag = value.replace(/\p{Cc}+/gu, ' ').trim().normalize('NFC');
   const letters = [...tag];
   return letters.length > UTM_LIMIT ? `${letters.slice(0, UTM_LIMIT).join('')}…` : tag;
 }

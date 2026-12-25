@@ -193,7 +193,7 @@ test('once the key is seen, a failure reading the stored row or its payload neve
   // The read-back after a confirmed append cannot be made: the row is stored, so the buyer is not told it failed (a resend,
   // edited, would be a second lead); the safety net takes nothing and the missed check is logged by key.
   let reads = 0;
-  const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
+  const lateFailure = vi.fn(async (url, init) => { if (String(url).includes('batchGet') && String(url).includes(LEADS.id) && ++reads === 2) throw new TypeError('socket closed'); return sheet.fetchImpl(url, init); });
   const stored = await failoverAdapter(adapter(lateFailure), net).deliver(record(), { idempotencyKey: 'another-key' });
   assert.deepEqual([stored, net.records.length, data[LEADS.id][LEADS.tab].length], [undefined, 0, 3]);
   assert.match(String(console.error.mock.calls.at(-1)?.[0]), /another-key: stored in "Inbound Leads", read-back not made/);
@@ -949,6 +949,55 @@ test('one key, the same inquiry with other campaign tags: the stored reference, 
       for (const change of [...changes, ...more]) assert.deepEqual(await instance(change(other(body))), { status: 'conflict' }, String(change));
     }
     assert.deepEqual([data[target.id][target.tab].length, bot.sent.length], [2, 1]);
+  }
+});
+
+test('a key used on one sheet is a conflict for another inquiry of the other sheet, on a new server instance: no row, no message, no webhook', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { idempotencyKey } = inquiry();
+  const shipment = { ...route(), idempotencyKey };
+  const desk = sheet => createInquiryService({ adapter: sheet, now });
+  const freight = sheet => createRouteAssessmentService(sheet, { now });
+  for (const [first, firstBody, second, secondBody] of [
+    [desk, sourcing(), desk, inquiry()], [freight, shipment, desk, inquiry()], [desk, inquiry(), freight, shipment], [desk, inquiry(), desk, sourcing()],
+  ]) {
+    const data = books();
+    const { adapter: sheet, bot } = notifying(data);
+    assert.equal((await first(sheet)(firstBody)).status, 'accepted');
+    const net = memoryAdapter();
+    assert.deepEqual(await second(failoverAdapter(sheet, net))(secondBody), { status: 'conflict' });
+    assert.deepEqual([data[LEADS.id][LEADS.tab].length + data[CONSOL.id][CONSOL.tab].length, bot.sent.length, net.records.length], [3, 1, 0]);
+  }
+  // A payload that cannot be read on the sheet of the other kind is not this inquiry: a reference would hide a lead that was not stored.
+  const data = books();
+  const { adapter: sheet } = notifying(data);
+  await desk(sheet)(sourcing());
+  data[CONSOL.id][CONSOL.tab][1][CONSOL_HEADER.indexOf('Raw Payload')] = 'edited';
+  assert.deepEqual(await desk(sheet)(inquiry()), { status: 'conflict' });
+});
+
+test('an ordinary inquiry never waits for the other sheet: down, without the column or silent, the lead is stored once and announced, in time', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const hang = init => new Promise((_, reject) => { init.signal.addEventListener('abort', () => reject(init.signal.reason)); });
+  for (const [answer, says] of [[() => ({ ok: false, status: 503, json: async () => ({}) }), /503/], [hang, /timeout/i], [() => ({ ok: true, status: 200, json: async () => ({ values: [['Company']] }) }), null]]) {
+    for (const [make, body, target, other] of [
+      [createInquiryService, inquiry(), LEADS, CONSOL],
+      [({ adapter: a }) => createRouteAssessmentService(a, { now }), route(), CONSOL, LEADS],
+    ]) {
+      logged.mockClear();
+      const data = books();
+      const { fetchImpl } = google(data);
+      const bot = telegram();
+      const sheet = sheetsAdapter({
+        email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, timeoutMs: 600, notify: telegramNotifier({ token: BOT, chats: CHATS, fetchImpl: bot.fetchImpl }),
+        fetchImpl: async (url, init) => (String(url).includes(other.id) ? answer(init) : fetchImpl(url, init)),
+      });
+      assert.equal((await make({ adapter: sheet, now })(body)).status, 'accepted');
+      assert.deepEqual([data[target.id][target.tab].length, bot.sent.length], [2, 1]);
+      if (says) assert.match(String(logged.mock.calls[0][0]), says);
+      assert.equal(logged.mock.calls.length, says ? 1 : 0);
+      assert.doesNotMatch(JSON.stringify(logged.mock.calls), /buyer@example|Example Co|Factory/);
+    }
   }
 });
 

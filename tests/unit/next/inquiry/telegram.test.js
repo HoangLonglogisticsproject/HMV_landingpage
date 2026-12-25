@@ -7,7 +7,7 @@ import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { memoryAdapter } from '@/next/inquiry/adapters.js';
 import { createCommerceCargoService, createGeneralLogisticsService, createRouteAssessmentService } from '@/next/inquiry/route-assessment.js';
 import { createInquiryService } from '@/next/inquiry/service.js';
-import { cellOf } from '@/next/inquiry/sheets.js';
+import { COLUMNS, cellOf } from '@/next/inquiry/sheets.js';
 import { inspectChannel, telegramFromEnv, telegramNotifier } from '@/next/inquiry/telegram.js';
 
 // What Sales gets in the two private channels: everything the customer gave, in every form, the same as the sheet has; in the right
@@ -99,6 +99,21 @@ test.each(FORMS)('%s: from a page without a known consent version the message ho
     assert.equal(cellOf(record, 'Business Email'), contact.email);
     const raw = JSON.parse(cellOf(record, 'Raw Payload'));
     assert.deepEqual([raw.contact, raw.consent.version], [contact, 'Not recorded']);
+  }
+});
+
+test.each(FORMS)('%s: an email address in any campaign tag is in no cell, no Raw Payload and no message, full or limited; the other tags are kept', async (_, make, body) => {
+  const utm = { source: 'news,(leak1@example.com)', medium: 'leak2@example.com;leak3@example.com', campaign: 'tháng-12|leak4%40example.com' };
+  for (const version of [CONSENT_VERSION, undefined]) {
+    const { record, sent: [{ text }] } = await announced(make, { ...body, contact, consent: { ...consent, version }, context: { ...context, utm } });
+    const cells = [...COLUMNS.keys()].map(header => cellOf(record, header)).join('\n');
+    assert.doesNotMatch(`${text}\n${cells}\n${JSON.stringify(record)}`, /leak/);
+    assert.doesNotMatch(text, /UTM/);
+    for (const field of ['source', 'medium', 'campaign']) {
+      const { sent: [message] } = await announced(make, { ...body, contact, consent: { ...consent, version }, context: { ...context, utm: { ...context.utm, [field]: utm[field] } } });
+      assert.doesNotMatch(message.text, /leak/);
+      assert.equal(message.text.match(/\nUTM /g).length, 2);
+    }
   }
 });
 

@@ -180,6 +180,9 @@ append. **Strict cross-instance uniqueness is not guaranteed.** What the adapter
   `Raw Payload`) is a 409, whether the other row was there before the request or appeared during it. Both rows stay.
 - A sourcing request is also looked for on the agricultural sheet, where these were stored until 2026-12: found there, it gets that
   row's Reference, with no second row and no message. While that sheet cannot be read, nothing is stored and the buyer retries.
+- Any other inquiry whose key is on the other sheet is a conflict (409). That check is best effort, a third of the time limit: when the
+  other sheet does not answer, the lead is stored all the same and the log says `not checked for the key`. The forms draw a new key for
+  new content, so only a caller of the API can get there.
 - It **never deletes or clears anything.** Row numbers change whenever Sales sorts, filters, inserts or moves rows, so
   an automatic cleanup by row number could erase a legitimate lead; a duplicate kept for reconciliation costs a minute,
   a lead deleted by mistake cannot be recovered. A duplicate row is therefore a normal, harmless-to-data outcome.
@@ -305,8 +308,8 @@ Values come from the customer: line breaks, control and text-direction character
 line, and a link in the notes is the customer's, not HMV's. Telegram takes 4,096 characters: a longer message has its notes cut
 first (then the requirements), marked `… (full text in Google Sheets)`; the contact details are never cut.
 
-Campaign tags are stored as the campaign wrote them, in any script (up to 200 characters; a longer one ends in `…`). Only a
-tag holding an email address is refused. The CMS contract takes ASCII tags only: `cmsPayload` leaves any other out and logs it.
+Campaign tags are stored as the campaign wrote them, in any script (up to 200 characters; a longer one ends in `…`). A
+tag with an email address anywhere in it is dropped whole, from the sheet, `Raw Payload` and Telegram alike. The CMS contract takes ASCII tags only: `cmsPayload` leaves any other out and logs it.
 
 **When it is sent.** Once, after the row is confirmed by the read-back, and only for a newly written row. Never for a
 retry of a stored key, a conflict, or a delivery that failed. It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
