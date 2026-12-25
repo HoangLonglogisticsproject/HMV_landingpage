@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
 import { SELLER, cargoRequest, sellerAdditions } from '../../../fixtures/route-assessment/cargo.js';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { validateInquiry } from '@/features/trade-desk/validation.js';
 import { createInquiryService, toRecord } from '@/next/inquiry/service.js';
 import { createCommerceCargoService, createGeneralLogisticsService, createRouteAssessmentService, logisticsAdapterFromEnv } from '@/next/inquiry/route-assessment.js';
@@ -30,7 +31,7 @@ const inquiry = overrides => ({
   requirements: {},
   notes: '=HYPERLINK("http://evil.example")',
   contact: { company: 'Example Co', email: 'buyer@example.com', name: 'Linh', phone: '0912345678' },
-  consent: { contact: true },
+  consent: { contact: true, version: CONSENT_VERSION },
   context: { page: '/vi/san-pham/san-lat-kho', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'li', medium: '', campaign: '' } },
   ...overrides,
 });
@@ -273,7 +274,7 @@ test('a row from before the consent versions and the classification: its retry i
 
 test('nothing the customer gave is in any log, at any level, whatever goes wrong: what Vercel can keep of an inquiry', async () => {
   const logs = ['log', 'info', 'warn', 'error', 'debug'].map(level => vi.spyOn(console, level).mockImplementation(() => {}));
-  const body = inquiry({ notes: 'secret-note', contact: { ...inquiry().contact, preference: 'wechat', messaging: 'linh_88' }, consent: { contact: true, messaging: true } });
+  const body = inquiry({ notes: 'secret-note', contact: { ...inquiry().contact, preference: 'wechat', messaging: 'linh_88' }, consent: { contact: true, messaging: true, version: CONSENT_VERSION } });
   const run = async (options, bot, chats = CHATS) => {
     const { fetchImpl } = google(books(), options);
     const notify = telegramNotifier({ token: BOT, chats, fetchImpl: bot.fetchImpl });
@@ -340,7 +341,7 @@ test('the live sheets\' own headers (read on 2026-11-30, Raw Payload then added)
     const data = { [LEADS.id]: { [LEADS.tab]: [[...live[LEADS.id], ...added]] }, [CONSOL.id]: { [CONSOL.tab]: [[...live[CONSOL.id], ...added]] } };
     const sheet = adapter(google(data).fetchImpl);
     const send = make === createInquiryService ? make({ adapter: sheet, now }) : make(sheet, { now });
-    const result = await send({ ...body, contact: { ...body.contact, ...app }, consent: { contact: true, messaging: true } });
+    const result = await send({ ...body, contact: { ...body.contact, ...app }, consent: { contact: true, messaging: true, version: CONSENT_VERSION } });
     assert.equal(result.status, 'accepted');
     const rows = data[target.id][target.tab];
     assert.equal(rows[1].length, header.length);
@@ -524,12 +525,12 @@ const quickRfq = () => toInquiry(emptyBrief({ product: 'dried-cassava-chips', de
   idempotencyKey: '22222222-3333-4444-8555-666666666666',
 });
 
-test('a stored Trade Desk lead is announced once in the agricultural channel: classification, contact details, requirement, source, reference, CRM link', async () => {
+test('a stored Trade Desk lead is announced once in the agricultural channel: classification, contact details, requirement, source, reference, Google Sheets link', async () => {
   const data = books();
   const bot = telegram();
   const stored = [];
   bot.fetchImpl.mockImplementationOnce(async () => {
-    // The row is in the CRM sheet before the message is sent.
+    // The row is in the sheet before the message is sent.
     stored.push(data[LEADS.id][LEADS.tab].length);
     return { ok: true, status: 200, json: async () => ({ ok: true }) };
   });
@@ -568,7 +569,7 @@ test('a stored Trade Desk lead is announced once in the agricultural channel: cl
     `Reference: ${result.reference}`,
     'Received At: 2026-11-29T08:00:00.000Z',
     'Language: vi',
-    `CRM: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
+    `Google Sheets: https://docs.google.com/spreadsheets/d/${LEADS.id}/edit`,
   ].join('\n'));
   assert.ok(!body.text.includes(BOT));
 });
@@ -667,7 +668,7 @@ test('a Quick RFQ lead goes to the agricultural sheet and channel; a route asses
   assert.match(first.body.text, /^NEW HMV INQUIRY\n\nLead Group: AGRICULTURAL\nBrand: HMV AgriTrade\n/);
   assert.match(second.body.text, /^NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Border Trade\nService Category: Vietnam–Cambodia Consolidation\nInquiry Type: Route Assessment\n\nCompany: Factory Co\n/);
   for (const line of ['Destination: Phnom Penh, Campuchia', 'Volume: 2.5 CBM, 900 kg', 'Language: vi', 'Phone: +84 28 1234 5678', `Reference: ${consol.reference}`]) assert.ok(second.body.text.split('\n').includes(line), line);
-  assert.ok(second.body.text.endsWith(`CRM: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
+  assert.ok(second.body.text.endsWith(`Google Sheets: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
 });
 
 test('a retry, a conflict and a failed delivery send no notification; a simultaneous double submit may send two', async () => {
@@ -716,7 +717,7 @@ test('Sales sorting the tab between the lookup and the row read: the reference a
   assert.deepEqual([failure.possiblyDelivered, net.records.length], [true, 0]);
 });
 
-test('Telegram failing after the lead is stored changes nothing: accepted, one CRM row, one attempt, no token in the log', async () => {
+test('Telegram failing after the lead is stored changes nothing: accepted, one row, one attempt, no token in the log', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   for (const bot of [telegram({ status: 403 }), telegram({ fail: Object.assign(new Error(`fetch failed ${BOT}`), { name: 'TimeoutError' }) })]) {
     const data = books();
@@ -885,6 +886,47 @@ test('a sourcing request sent again from another server instance: the stored ref
   assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
 });
 
+test('a sourcing request stored on the agricultural sheet before the move: its retry gets that reference, with no second row and no message', async () => {
+  const reference = 'HMV-2026-QRST23';
+  const body = sourcing({ context: { ...inquiry().context, utm: { source: 'li', medium: '', campaign: 'tháng-12' } } });
+  // The row as the site wrote it until then: this record, no version or classification, and a campaign tag outside ASCII dropped.
+  const old = {
+    reference, createdAt: '2026-11-28T08:00:00.000Z', recordType: 'PRODUCTION', locale: 'vi', kind: 'non-catalog', product: null,
+    sourcing: { description: '=1+1 recycled PET flakes', category: { id: 'industrial-materials', name: 'Industrial raw materials' } },
+    origin: '', destination: 'Singapore', volume: '500 MT / month', application: '', transport: '', requirements: [], notes: inquiry().notes, contact: inquiry().contact,
+    source: { page: '/vi/san-pham/san-lat-kho', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'li', medium: '', campaign: '' } },
+    consent: { contactAcceptedAt: '2026-11-28T08:00:00.000Z' },
+  };
+  const values = { Reference: reference, 'Idempotency Key': body.idempotencyKey, 'Raw Payload': JSON.stringify(old) };
+  const data = books();
+  const rows = data[LEADS.id][LEADS.tab];
+  rows.push(HEADER.map(h => values[h] ?? ''));
+  const { adapter: sheet, bot } = notifying(data);
+  const submit = sent => createInquiryService({ adapter: sheet, now })(sent);
+  assert.deepEqual(await submit(body), { status: 'accepted', reference });
+  // The same key for another request is a conflict there too.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  assert.deepEqual(await submit({ ...body, destination: 'Tokyo' }), { status: 'conflict' });
+  assert.deepEqual([rows.length, data[CONSOL.id][CONSOL.tab].length, bot.sent.length], [2, 1, 0]);
+  // A new request goes to the logistics sheet only, and is announced once.
+  assert.equal((await submit({ ...body, idempotencyKey: 'a-new-sourcing-key' })).status, 'accepted');
+  assert.deepEqual([rows.length, data[CONSOL.id][CONSOL.tab].length, bot.sent.length], [2, 2, 1]);
+});
+
+test('a sourcing request is not stored while the former sheet cannot be read: no possible second row; the retry then stores it once', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const { fetchImpl } = google(data);
+  let down = true;
+  const flaky = async (url, init) => (down && String(url).includes(LEADS.id) ? { ok: false, status: 503, json: async () => ({}) } : fetchImpl(url, init));
+  const submit = () => createInquiryService({ adapter: adapter(flaky), now })(sourcing());
+  assert.equal((await submit()).status, 'failed');
+  assert.equal(data[CONSOL.id][CONSOL.tab].length, 1);
+  down = false;
+  assert.equal((await submit()).status, 'accepted');
+  assert.deepEqual([data[LEADS.id][LEADS.tab].length, data[CONSOL.id][CONSOL.tab].length], [1, 2]);
+});
+
 test('Telegram: a sourcing request names the product, its group and the contact; a TEST record says so first', () => {
   const at = { reference: 'HMV-2026-ABCDEF', createdAt: '2026-12-23T08:00:00.000Z' };
   const text = leadMessage(toRecord(validateInquiry(sourcing()).value, { ...at, recordType: 'TEST' }), LEADS.id);
@@ -907,7 +949,7 @@ test('Telegram down: every form\'s inquiry is accepted and whole in its sheet, i
   ]) {
     const data = { [LEADS.id]: { [LEADS.tab]: [[...HEADER, ...added]] }, [CONSOL.id]: { [CONSOL.tab]: [[...CONSOL_HEADER, ...added]] } };
     const { adapter: sheet, bot } = notifying(data, telegram({ status: 500 }));
-    const result = await make(sheet)({ ...body, contact: person, consent: { contact: true, messaging: true } });
+    const result = await make(sheet)({ ...body, contact: person, consent: { contact: true, messaging: true, version: CONSENT_VERSION } });
     assert.equal(result.status, 'accepted');
     assert.equal(bot.fetchImpl.mock.calls.length, 1);
     const rows = data[kind.id][kind.tab];

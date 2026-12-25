@@ -2,6 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
 import { SELLER, cargoRequest, sellerAdditions } from '../../../fixtures/route-assessment/cargo.js';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { GENERAL_LOGISTICS, LIMITS, SERVICE, validateCommerceCargo, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation.js';
 
 test('a complete request: trimmed, the email lower-cased, the visit context reduced to paths and an origin', () => {
@@ -20,7 +21,7 @@ test('a complete request: trimmed, the email lower-cased, the visit context redu
     frequency: '',
     notes: '',
     contact: { company: 'Factory Co', email: 'buyer@example.com', name: '', phone: '+84 28 1234 5678' },
-    consentVersion: '',
+    consentVersion: CONSENT_VERSION,
     context: { page: '/vi/logistics/vietnam-cambodia-consolidation', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'google', medium: '', campaign: '' } },
   });
 });
@@ -86,7 +87,7 @@ test('cargo program: amounts as numbers (a decimal comma read), choices by id, t
     origin: 'vietnam',
     destination: 'north-america',
     contact: { company: 'Fulfillment Co', email: 'ops@fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' },
-    consentVersion: '',
+    consentVersion: CONSENT_VERSION,
     context: { page: '/vi/logistics/commerce-cargo', landingPage: '/vi', referrer: 'https://www.google.com', utm: { source: 'google', medium: '', campaign: '' } },
   });
   // JSON numbers too; CBM may be left out.

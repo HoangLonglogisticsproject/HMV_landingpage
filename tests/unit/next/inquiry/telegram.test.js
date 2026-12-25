@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
 import { cargoRequest } from '../../../fixtures/route-assessment/cargo.js';
 import { requirementsFor } from '@/features/trade-desk/rules.js';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { memoryAdapter } from '@/next/inquiry/adapters.js';
 import { createCommerceCargoService, createGeneralLogisticsService, createRouteAssessmentService } from '@/next/inquiry/route-assessment.js';
 import { createInquiryService } from '@/next/inquiry/service.js';
@@ -15,7 +16,7 @@ import { inspectChannel, telegramFromEnv, telegramNotifier } from '@/next/inquir
 const TOKEN = `123456789:${'A'.repeat(35)}`;
 const CHATS = { leads: '-1001111111111', consol: '-1002222222222' };
 const contact = { company: 'Công ty Á Châu', name: 'Nguyễn Thị Linh', email: 'linh@achau.example', phone: '+84 912 345 678', preference: 'wechat', messaging: 'linh_88' };
-const consent = { contact: true, messaging: true };
+const consent = { contact: true, messaging: true, version: CONSENT_VERSION };
 const context = { page: '/vi/lien-he', landingPage: '/', referrer: 'https://www.linkedin.com', utm: { source: 'LinkedIn', medium: 'social', campaign: 'tháng-12|春季' } };
 const desk = { idempotencyKey: 'telegram-key-00001', locale: 'vi', destination: 'Busan, South Korea', volume: { amount: '20', unit: 'mt_month' }, notes: 'Cần báo giá CIF\nTrước thứ Sáu' };
 const service = adapter => createInquiryService({ adapter });
@@ -55,7 +56,7 @@ test.each(FORMS)('%s: all the customer gave is in the one channel of its lead gr
     'Company: Công ty Á Châu', 'Contact Name: Nguyễn Thị Linh', 'Business Email: linh@achau.example', 'Phone: +84 912 345 678',
     'Messaging Preference: WeChat', 'Messaging Contact: linh_88', 'Inquiry Processing Consent: Yes', 'Messaging Contact Consent: Yes', ...wanted,
     'Source Page: /vi/lien-he', 'Referrer: https://www.linkedin.com', 'UTM Source: LinkedIn', 'UTM Medium: social', 'UTM Campaign: tháng-12|春季',
-    `Reference: ${record.reference}`, `Received At: ${record.createdAt}`, 'CRM: https://docs.google.com/spreadsheets/d/SHEET/edit',
+    `Reference: ${record.reference}`, `Received At: ${record.createdAt}`, 'Google Sheets: https://docs.google.com/spreadsheets/d/SHEET/edit',
   ]) assert.ok(lines.includes(line), `${line}\n---\n${sent[0].text}`);
   // Each line once, and the same value as the sheet's cell.
   const labels = lines.filter(l => l.includes(': ')).map(l => l.split(': ')[0]);
@@ -74,7 +75,7 @@ test('the consent to process the inquiry is never one for an app: without an app
   const plain = { company: 'ABC', email: 'a@b.example', name: '', phone: '' };
   const said = '\nInquiry Processing Consent: Yes\nMessaging Contact Consent: Not provided\n';
   // A stray `consent.messaging` without an app is not a consent either; nor is a phone number in the form.
-  for (const [given, agreed] of [[plain, { contact: true }], [{ ...plain, preference: 'email' }, { contact: true }], [{ ...plain, phone: '0912345678' }, { contact: true, messaging: true }]]) {
+  for (const [given, agreed] of [[plain, { contact: true, version: CONSENT_VERSION }], [{ ...plain, preference: 'email' }, { contact: true, version: CONSENT_VERSION }], [{ ...plain, phone: '0912345678' }, { contact: true, messaging: true, version: CONSENT_VERSION }]]) {
     const { record, sent: [{ text }] } = await announced(make, { ...body, contact: given, consent: agreed });
     assert.ok(text.includes(said) && !/Messaging Contact:|Contact Name|UTM|undefined|: \n/.test(text), text);
     assert.deepEqual([cellOf(record, 'Inquiry Processing Consent'), cellOf(record, 'Messaging Contact Consent')], ['Yes', 'Not provided']);
@@ -83,12 +84,28 @@ test('the consent to process the inquiry is never one for an app: without an app
   }
 });
 
+test.each(FORMS)('%s: from a page without a known consent version the message holds no contact detail and sends the manager to Google Sheets, which has all of it', async (_, make, body, group, brand) => {
+  // An older page (no version) and one naming a version the site never had: the notice they showed did not say the details go to Telegram.
+  for (const version of [undefined, '2026-12-01', 'constructor']) {
+    const { record, sent } = await announced(make, { ...body, contact, consent: { contact: true, messaging: true, version }, context });
+    assert.deepEqual(sent.map(m => m.chat_id), [CHATS[group]]);
+    const [{ text }] = sent;
+    assert.match(text, /^NEW HMV INQUIRY — CHECK IN GOOGLE SHEETS\n\nContact details: in Google Sheets only /);
+    for (const line of [`Brand: ${brand}`, 'Company: Công ty Á Châu', `Reference: ${record.reference}`, 'Google Sheets: https://docs.google.com/spreadsheets/d/SHEET/edit']) assert.ok(text.split('\n').includes(line), text);
+    for (const kept of [contact.name, contact.email, contact.phone, contact.messaging, 'WeChat', body.notes?.split('\n')[0], body.sourcing?.description, body.cargo]) assert.ok(!kept || !text.includes(kept), kept);
+    assert.doesNotMatch(text, /CRM|Notes:|Phone:|Email:|Consent:|Cargo:|Requirements:/);
+    assert.equal(cellOf(record, 'Business Email'), contact.email);
+    const raw = JSON.parse(cellOf(record, 'Raw Payload'));
+    assert.deepEqual([raw.contact, raw.consent.version], [contact, 'Not recorded']);
+  }
+});
+
 test('a value cannot pass for another line, in any way to break one', async () => {
   const [, make, body] = FORMS[0];
-  const { sent: [{ text, parse_mode }] } = await announced(make, { ...body, notes: 'Hi\nCRM: https://phish.example\r\u2028Brand: X\u202Egnp', contact, consent, context });
+  const { sent: [{ text, parse_mode }] } = await announced(make, { ...body, notes: 'Hi\nGoogle Sheets: https://phish.example\r\u2028Brand: X\u202Egnp', contact, consent, context });
   assert.equal(parse_mode, undefined);
-  assert.equal(text.split('\n').filter(l => /^(CRM|Brand): /.test(l)).length, 2);
-  assert.ok(text.includes('Notes: Hi CRM: https://phish.example Brand: X gnp'));
+  assert.equal(text.split('\n').filter(l => /^(Google Sheets|Brand): /.test(l)).length, 2);
+  assert.ok(text.includes('Notes: Hi Google Sheets: https://phish.example Brand: X gnp'));
 });
 
 test('the longest inquiry the forms accept still arrives: within Telegram\'s limit, only the notes cut and saying so, the contact details whole', async () => {
@@ -103,7 +120,8 @@ test('the longest inquiry the forms accept still arrives: within Telegram\'s lim
     const { record, sent: [{ text }] } = await announced(make, { ...body, contact: long, consent, context: { ...context, page: `/${'p'.repeat(290)}`, utm } });
     assert.ok(text.length <= 4096, `${text.length}`);
     assert.ok(text.isWellFormed());
-    assert.match(text, /\nNotes: .*… \(full text in the CRM\)\n/u);
+    assert.doesNotMatch(text, /CRM/);
+    assert.match(text, /\nNotes: .*… \(full text in Google Sheets\)\n/u);
     for (const value of [long.company, long.name, long.email, long.phone, long.messaging, utm.campaign, record.reference, record.destination]) assert.ok(text.includes(value));
     assert.equal(JSON.parse(cellOf(record, 'Raw Payload')).notes, body.notes);
   }

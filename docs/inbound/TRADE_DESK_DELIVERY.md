@@ -178,6 +178,8 @@ append. **Strict cross-instance uniqueness is not guaranteed.** What the adapter
   data), and both buyers are answered with the reference stored in the **first** row holding the key.
 - It **rejects a conflict where it sees one**: the same key with a different payload (compared with the first row's
   `Raw Payload`) is a 409, whether the other row was there before the request or appeared during it. Both rows stay.
+- A sourcing request is also looked for on the agricultural sheet, where these were stored until 2026-12: found there, it gets that
+  row's Reference, with no second row and no message. While that sheet cannot be read, nothing is stored and the buyer retries.
 - It **never deletes or clears anything.** Row numbers change whenever Sales sorts, filters, inserts or moves rows, so
   an automatic cleanup by row number could erase a legitimate lead; a duplicate kept for reconciliation costs a minute,
   a lead deleted by mistake cannot be recovered. A duplicate row is therefore a normal, harmless-to-data outcome.
@@ -236,7 +238,7 @@ actually operational (rollback = set `INQUIRY_DELIVERY=webhook` and redeploy). T
 
 ### Telegram notifications (new leads)
 
-`Next.js API → Google Sheets CRM → Telegram`. `src/next/inquiry/telegram.js`, the Bot API called directly (no n8n, no
+`Next.js API → Google Sheets → Telegram`. `src/next/inquiry/telegram.js`, the Bot API called directly (no n8n, no
 other platform). Two **private channels**: *HMV Agricultural Leads* (Trade Desk and Quick RFQ inquiries) and *HMV
 Logistics Leads* (shipments, sourcing requests, partnerships), each with the bot as an administrator.
 
@@ -280,7 +282,7 @@ UTM Source: linkedin
 Reference: HMV-2026-7KQ4XM
 Received At: 2026-12-24T08:00:00.000Z
 Language: en
-CRM: https://docs.google.com/spreadsheets/d/<sheet id>/edit
+Google Sheets: https://docs.google.com/spreadsheets/d/<sheet id>/edit
 ```
 
 **Everything Sales needs, by the owner's decision (2026-12-24):** the customer's contact details, consent, requirement and notes
@@ -288,6 +290,9 @@ are in the message. Each value is the sheet's own cell (`cellOf`, `sheets.js`), 
 `Cargo` and `Frequency`; a line without a value is left out. The message holds personal data, therefore:
 
 - **The privacy notice says so** (`src/data/company/privacy.js`): a change to what the message holds changes the notice with it.
+- **Only for a consent version whose notice says it** (`contactInTelegram`, `consentText.js`). A page opened before the release sends no
+  version (`Not recorded`): its message is titled `CHECK IN GOOGLE SHEETS` and holds only what the earlier notice named, without the
+  contact name, email, phone, messaging contact, notes or cargo. The row has everything: work that lead from the sheet.
 - It goes to one channel, the lead group's. Only a channel id (`-100...`) is accepted, never a person or a group; one id in both
   variables announces no logistics lead rather than put its customers in the agricultural channel.
 - `node --env-file=<file> scripts/check-inquiry-sheet.mjs --telegram-check` reads, without sending anything, whether each channel
@@ -297,7 +302,7 @@ are in the message. Each value is the sheet's own cell (`cellOf`, `sheets.js`), 
 
 Values come from the customer: line breaks, control and text-direction characters become spaces, so none can pass for another
 line, and a link in the notes is the customer's, not HMV's. Telegram takes 4,096 characters: a longer message has its notes cut
-first (then the requirements), marked `… (full text in the CRM)`; the contact details are never cut.
+first (then the requirements), marked `… (full text in Google Sheets)`; the contact details are never cut.
 
 Campaign tags are stored as the campaign wrote them, in any script (up to 200 characters; a longer one ends in `…`). Only a
 tag holding an email address is refused. The CMS contract takes ASCII tags only: `cmsPayload` leaves any other out and logs it.
@@ -312,7 +317,7 @@ stored, the buyer sees success, nothing is written again; it is logged as
 **Not exactly-once, not durable.** There is no queue or outbox, so:
 
 - *Missed*: Telegram down or slow, a wrong chat id, the bot removed from a channel, or the function ending after the
-  row was stored. The lead is in the CRM and was not announced; nothing replays it. Watch the logs for `not sent`
+  row was stored. The lead is in the sheet and was not announced; nothing replays it. Watch the logs for `not sent`
   (a Vercel log alert), and compare the sheet with the channel (below).
 - *Duplicate*: both rows of a simultaneous double submit (above) are new writes, so each announces its row (same reference).
   A message Telegram accepted but whose answer was lost is logged as not sent and **not** repeated.
@@ -346,7 +351,7 @@ SendGrid, Nodemailer or other email service is used or needed, and **no Google S
 (do not set one up; it would be a second, unverified channel). Nothing about email is part of the deployment
 requirements or the verification.
 
-What stays: the buyer's email address is still a field of the inquiry, stored in the CRM sheet; the manual email contact
+What stays: the buyer's email address is still a field of the inquiry, stored in the lead sheet; the manual email contact
 options and the email draft the buyer is offered when delivery fails (a draft the buyer sends from their own mail
 application) are unchanged; and Sales contacts buyers by email by hand as before.
 

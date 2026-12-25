@@ -1,11 +1,12 @@
-// Telegram notifications for new leads, after the lead is stored in the CRM sheet (sheets.js calls `notify` once, only for
+// Telegram notifications for new leads, after the lead is stored in the Google Sheets lead sheet (sheets.js calls `notify` once, only for
 // a newly confirmed row). Two private channels: agricultural leads and logistics leads (classification.js).
 //
 // Not exactly-once, and not durable: one attempt per stored lead, no retry (a retry after an ambiguous answer could send
 // the message twice), nothing queued. A failure is logged (status only, never the token or lead data) and never changes
-// the outcome of the inquiry. A missed notification is a lead that is in the CRM sheet and was not announced; a duplicate
+// the outcome of the inquiry. A missed notification is a lead that is in the sheet and was not announced; a duplicate
 // is possible after a simultaneous double submit (sheets.js keeps both rows). See docs/inbound/TRADE_DESK_DELIVERY.md.
 
+import { allowsContactInTelegram } from '../../features/inquiries/consentText.js';
 import { classify, destinationOf, isClassified } from './classification.js';
 import { cellOf } from './sheets.js';
 
@@ -15,10 +16,15 @@ const TOKEN = /^\d{5,}:[\w-]{30,}$/;
 const CHAT = /^-100\d{6,}$/;
 /** The Bot API refuses a longer text: the whole message would be lost, not its end. */
 const MESSAGE_LIMIT = 4096;
-const CUT = '… (full text in the CRM)';
+const CUT = '… (full text in Google Sheets)';
 
 /** One line of plain text: line breaks, control and text-direction characters become spaces, so no value can pass for another line. */
 const clean = (value, max = Infinity) => String(value ?? '').replace(/[\p{Cc}\p{Zl}\p{Zp}\u202A-\u202E\u2066-\u2069]+/gu, ' ').trim().slice(0, max);
+
+/** All that the privacy notice before the consent versions (2026-12-01) said a message holds. A sourcing request's product is free text: its group only. */
+const LIMITED = new Set(['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Service', 'Company', 'Product', 'Product Group', 'Destination', 'Volume',
+  'Source Page', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Reference', 'Language', 'Google Sheets']);
+const isLimited = (record, label) => LIMITED.has(label) && !(label === 'Product' && record.kind === 'non-catalog');
 
 /** The message's blocks, as `[label, value]`. A value is the sheet's own cell (sheets.js), so the two never differ. */
 function blocksOf(record, sheetId) {
@@ -35,21 +41,26 @@ function blocksOf(record, sheetId) {
       cell('Notes'),
     ],
     ['Source Page', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign'].map(header => cell(header)),
-    [cell('Reference'), cell('Received At'), cell('Language'), ['CRM', `https://docs.google.com/spreadsheets/d/${sheetId}/edit`]],
+    [cell('Reference'), cell('Received At'), cell('Language'), ['Google Sheets', `https://docs.google.com/spreadsheets/d/${sheetId}/edit`]],
   ];
 }
 
 /**
  * The notification text: what Sales needs to reach the customer without opening the sheet (the owner's decision, 2026-12-24):
  * the classification, the customer's contact details and consent, the requirement, the notes, the source, the reference and the
- * CRM link. It holds personal data: it goes to the two private channels only, is never logged, and the privacy notice
+ * Google Sheets link. It holds personal data: it goes to the two private channels only, is never logged, and the privacy notice
  * (data/company/privacy.js) must say so before it is deployed. A line without a value is left out. Plain text (no parse mode),
- * one line per value. Too long for one message: the notes are cut first, then the requirements, and the line says so.
+ * one line per value. An inquiry from a page whose notice did not say this (no consent version, or one without `contactInTelegram`)
+ * is announced without the contact details, and asks the manager to open the sheet, which has them. Too long for one message: the notes are cut first, then the requirements, and the line says so.
  */
 export function leadMessage(record, sheetId) {
   // A TEST record (record-type.js) says so first, so nobody in Sales takes it for a lead; an unclassified one asks for a person.
-  const title = `${record.recordType === 'TEST' ? 'TEST — not a lead — ' : ''}NEW HMV INQUIRY${isClassified(record) ? '' : ' — CHECK BY HAND'}`;
-  const blocks = blocksOf(record, sheetId).map(lines => lines.map(([label, value]) => [label, clean(value)]).filter(([, value]) => value)).filter(lines => lines.length);
+  const full = allowsContactInTelegram(record.consent?.version);
+  const title = `${record.recordType === 'TEST' ? 'TEST — not a lead — ' : ''}NEW HMV INQUIRY${isClassified(record) ? '' : ' — CHECK BY HAND'}${full ? '' : ' — CHECK IN GOOGLE SHEETS'}`;
+  const blocks = blocksOf(record, sheetId)
+    .map(lines => lines.map(([label, value]) => [label, clean(value)]).filter(([label, value]) => value && (full || isLimited(record, label))))
+    .filter(lines => lines.length);
+  if (!full) blocks.unshift([['Contact details', 'in Google Sheets only (sent from an older page, consent version not confirmed)']]);
   const text = () => [title, ...blocks.map(lines => lines.map(line => line.join(': ')).join('\n'))].join('\n\n');
   for (const label of ['Notes', 'Requirements', 'Cargo', 'UTM Campaign']) {
     const excess = text().length - MESSAGE_LIMIT;

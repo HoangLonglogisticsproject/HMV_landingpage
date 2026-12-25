@@ -14,6 +14,8 @@ const VERSIONS = new Map([
   ['2026-12-25', {
     privacy: '2026-12-25',
     privacySha256: 'fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041',
+    // The notice says that the buyer's contact details are sent to HMV's private Telegram channel.
+    contactInTelegram: true,
     // The consolidation page and HMV Commerce Network say "request", every other form "inquiry".
     inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
     request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
@@ -24,6 +26,9 @@ const REQUEST_FORMS = new Set(['vietnam-cambodia-consolidation', 'commerce-cargo
 
 /** The version a request names, or '' when it names none the site has had: never an error, a lead is not lost for it. */
 export const consentVersionOf = body => (VERSIONS.has(body?.consent?.version) ? body.consent.version : '');
+
+/** Whether the notice of `version` said that contact details go to Telegram: never for an unknown or missing version. */
+export const allowsContactInTelegram = version => VERSIONS.get(version)?.contactInTelegram === true;
 
 /** The wording of `version` in the form's language: `{ privacyVersion, privacySha256, processingText, messagingText? }` (`app`: the chosen app's name). */
 export function consentWording(version, { locale, service, app }) {

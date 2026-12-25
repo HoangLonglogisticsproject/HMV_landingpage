@@ -1,3 +1,5 @@
+import { CONSENT_VERSION } from '../../../src/features/inquiries/consentText.js';
+
 // A complete route assessment, as the form sends it.
 export const assessment = {
   idempotencyKey: '7c1e2a90-4b5d-4c3e-8f21-0a9b8c7d6e5f',
@@ -11,7 +13,7 @@ export const assessment = {
   frequency: '',
   notes: '',
   contact: { company: 'Factory Co', email: 'Buyer@Example.com', name: '', phone: '+84 28 1234 5678' },
-  consent: { contact: true },
+  consent: { contact: true, version: CONSENT_VERSION },
   context: { page: '/vi/logistics/vietnam-cambodia-consolidation?x=1', landingPage: '/vi', referrer: 'https://www.google.com/search?q=x', utm: { source: 'google' } },
   website: '',
 };

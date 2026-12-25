@@ -1,3 +1,5 @@
+import { CONSENT_VERSION } from '../../../src/features/inquiries/consentText.js';
+
 // A complete assessment request of the cargo program for fulfillment companies, as the form sends it (amounts as typed).
 export const cargoRequest = {
   idempotencyKey: '5d2c8e10-3a4b-4c6d-9e8f-1a2b3c4d5e6f',
@@ -11,7 +13,7 @@ export const cargoRequest = {
   origin: 'vietnam',
   destination: 'north-america',
   contact: { company: 'Fulfillment Co', email: 'Ops@Fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' },
-  consent: { contact: true },
+  consent: { contact: true, version: CONSENT_VERSION },
   context: { page: '/vi/logistics/commerce-cargo', landingPage: '/vi', referrer: 'https://www.google.com/search?q=x', utm: { source: 'google' } },
   website: '',
 };

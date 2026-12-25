@@ -183,8 +183,60 @@ const parsed = cell => {
   }
 };
 const flagged = (error, possiblyDelivered, extra = {}) => Object.assign(error, { possiblyDelivered, ...extra });
-/** An inquiry's content: its record without what each attempt draws anew (reference, time, consent) and what is derived from it. */
-const content = record => JSON.stringify(Object.fromEntries(Object.entries(record).filter(([k]) => !['reference', 'createdAt', 'consent', 'classification'].includes(k))));
+/**
+ * An inquiry's content: its record without what each attempt draws anew (reference, time, consent), what is derived from it, and the
+ * campaign tags: how they are cleaned has changed between versions, and they never make it another inquiry.
+ */
+const content = ({ reference: _reference, createdAt: _createdAt, consent: _consent, classification: _classification, source, ...rest }) =>
+  JSON.stringify({ ...rest, source: { ...source, utm: undefined } });
+
+/** The key in one sheet (`names`: its normalised headers): `lookup` finds the rows holding it, `existing` answers from the first of them. */
+function keyIn(sheet, tab, names, key, record) {
+  const [keyAt, refAt, rawAt] = [KEY, REF, RAW].map(name => names.indexOf(name));
+  const lookup = async () => {
+    const [keys] = await sheet.columns(keyAt);
+    return { rows: keys.flatMap((k, i) => (k === key ? [i + 2] : [])) };
+  };
+  /**
+   * The first row holding the key, read whole in one response: its key, reference and payload then belong together
+   * even if Sales sorts the tab between two requests (the key is checked in the row that was read, and the lookup
+   * repeated when it moved).
+   */
+  const firstRow = async found => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const rows = attempt ? (await lookup()).rows : found.rows;
+      const cells = rows.length ? await sheet.row(rows[0]) : [];
+      if (cells[keyAt] === key) return { cells, count: rows.length };
+    }
+    throw new Error(`the row holding the key in "${tab}" keeps moving`);
+  };
+  /** The key is stored: from here on any failure is flagged, so no other destination may take the inquiry. */
+  const existing = async found => {
+    try {
+      const { cells, count } = await firstRow(found);
+      // A payload that cannot be read or parsed (edited, empty) cannot be compared: the key is taken as the same inquiry.
+      const stored = parsed(cells[rawAt]);
+      if (stored && content(stored) !== content(record)) {
+        throw flagged(new Error(`the key is already stored (${count} row${count > 1 ? 's' : ''}) for another inquiry`), true, { conflict: true });
+      }
+      // The reference of the first row holding the key: the one the sales team has.
+      if (!REFERENCE.test(cells[refAt])) throw flagged(new Error(`the first row of "${tab}" holding the key has no valid Reference: repair it`), true);
+      return { reference: cells[refAt] };
+    } catch (error) {
+      throw error.possiblyDelivered ? error : flagged(error, true);
+    }
+  };
+  return { lookup, existing };
+}
+
+/** The receipt of an inquiry another sheet already holds, or null; a sheet that cannot be read fails the delivery (nothing is written yet). */
+async function storedIn(sheet, tab, key, record) {
+  const names = (await sheet.header()).map(normalise);
+  if (!names.includes(KEY)) return null;
+  const { lookup, existing } = keyIn(sheet, tab, names, key, record);
+  const found = await lookup();
+  return found.rows.length ? existing(found) : null;
+}
 
 /**
  * One row per inquiry in `targets.leads` (agricultural leads) or `targets.consol` (logistics leads: shipments, sourcing
@@ -217,6 +269,10 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const target = targets[kind];
       if (!target) throw new Error('no sheet is configured for this kind of inquiry');
       const sheet = sheetClient(token, fetchImpl, timeoutMs, target);
+      // Sourcing requests were stored on the agricultural sheet until 2026-12: one sent then and retried now is looked for there too.
+      // Made here, so both sheets share one deadline.
+      const formerKind = record.service ? 'consol' : 'leads';
+      const former = formerKind !== kind && targets[formerKind] ? sheetClient(token, fetchImpl, timeoutMs, targets[formerKind]) : null;
       const key = inquiry.idempotencyKey;
       if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
 
@@ -226,44 +282,12 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const unfiled = lacking(header, MANAGEMENT);
       if (unfiled.length) console.warn(`sheet "${target.tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
       const names = header.map(normalise);
-      const [keyAt, refAt, rawAt] = [KEY, REF, RAW].map(name => names.indexOf(name));
-
-      const lookup = async () => {
-        const [keys] = await sheet.columns(keyAt);
-        return { rows: keys.flatMap((k, i) => (k === key ? [i + 2] : [])) };
-      };
-      /**
-       * The first row holding the key, read whole in one response: its key, reference and payload then belong together
-       * even if Sales sorts the tab between two requests (the key is checked in the row that was read, and the lookup
-       * repeated when it moved).
-       */
-      const firstRow = async found => {
-        for (let attempt = 0; attempt < 3; attempt += 1) {
-          const rows = attempt ? (await lookup()).rows : found.rows;
-          const cells = rows.length ? await sheet.row(rows[0]) : [];
-          if (cells[keyAt] === key) return { cells, count: rows.length };
-        }
-        throw new Error(`the row holding the key in "${target.tab}" keeps moving`);
-      };
-      /** The key is stored: from here on any failure is flagged, so no other destination may take the inquiry. */
-      const existing = async found => {
-        try {
-          const { cells, count } = await firstRow(found);
-          // A payload that cannot be read or parsed (edited, empty) cannot be compared: the key is taken as the same inquiry.
-          const stored = parsed(cells[rawAt]);
-          if (stored && content(stored) !== content(record)) {
-            throw flagged(new Error(`the key is already stored (${count} row${count > 1 ? 's' : ''}) for another inquiry`), true, { conflict: true });
-          }
-          // The reference of the first row holding the key: the one the sales team has.
-          if (!REFERENCE.test(cells[refAt])) throw flagged(new Error(`the first row of "${target.tab}" holding the key has no valid Reference: repair it`), true);
-          return { reference: cells[refAt] };
-        } catch (error) {
-          throw error.possiblyDelivered ? error : flagged(error, true);
-        }
-      };
+      const { lookup, existing } = keyIn(sheet, target.tab, names, key, record);
 
       const before = await lookup();
       if (before.rows.length) return existing(before);
+      const past = former && await storedIn(former, targets[formerKind].tab, key, record);
+      if (past) return past;
 
       const row = names.map(name => COLUMNS.get(name)?.value(record, key) ?? '');
       // A lost or unanswered write (no response, a 5xx) may have been stored; a refused one (4xx) was not.

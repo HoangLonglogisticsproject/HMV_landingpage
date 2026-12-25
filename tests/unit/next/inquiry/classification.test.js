@@ -2,6 +2,7 @@ import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { assessment } from '../../../fixtures/route-assessment/assessment.js';
 import { cargoRequest } from '../../../fixtures/route-assessment/cargo.js';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { architecture } from '@/data/ecosystem/architecture.js';
 import { productCategories } from '@/data/productCategories.js';
 import { products } from '@/data/hmv.js';
@@ -21,7 +22,7 @@ const desk = {
   destination: 'United States',
   volume: { amount: '20', unit: 'mt' },
   contact: { company: 'ABC Trading Ltd.', email: 'buyer@example.com', name: 'Ann', phone: '+1 555 0100' },
-  consent: { contact: true },
+  consent: { contact: true, version: CONSENT_VERSION },
 };
 const sourced = { ...desk, kind: 'non-catalog', sourcing: { description: 'Durian, frozen', category: 'fresh-produce' } };
 const general = { ...assessment, service: 'general-logistics-inquiry', source: 'contact_logistics' };
@@ -65,7 +66,7 @@ test.each(FORMS)('%s without any attribution: accepted, and classified the same'
 });
 
 test('an inquiry no rule covers: no group and no brand is guessed; it is stored, marked for a check by hand, and never an error', () => {
-  const shared = { reference: 'HMV-2026-ABCDEF', locale: 'en', origin: '', destination: 'Japan', volume: '', requirements: [], notes: '', source: { page: '/contact' }, contact: {}, consent: {} };
+  const shared = { reference: 'HMV-2026-ABCDEF', locale: 'en', origin: '', destination: 'Japan', volume: '', requirements: [], notes: '', source: { page: '/contact' }, contact: {}, consent: { version: CONSENT_VERSION } };
   for (const [what, storedOn] of [
     [{ service: { id: 'constructor', name: 'New service' }, product: null }, 'consol'],
     [{ service: null, product: null }, 'leads'],
