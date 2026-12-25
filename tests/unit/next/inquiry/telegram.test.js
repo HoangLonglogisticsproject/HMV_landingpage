@@ -17,7 +17,7 @@ const TOKEN = `123456789:${'A'.repeat(35)}`;
 const CHATS = { leads: '-1001111111111', consol: '-1002222222222' };
 const contact = { company: 'Công ty Á Châu', name: 'Nguyễn Thị Linh', email: 'linh@achau.example', phone: '+84 912 345 678', preference: 'wechat', messaging: 'linh_88' };
 const consent = { contact: true, messaging: true, version: CONSENT_VERSION };
-const context = { page: '/vi/lien-he', landingPage: '/', referrer: 'https://www.linkedin.com', utm: { source: 'LinkedIn', medium: 'social', campaign: 'tháng-12|春季' } };
+const context = { page: '/vi/lien-he', landingPage: '/san-pham', referrer: 'https://www.linkedin.com', utm: { source: 'LinkedIn', medium: 'social', campaign: 'tháng-12|春季' } };
 const desk = { idempotencyKey: 'telegram-key-00001', locale: 'vi', destination: 'Busan, South Korea', volume: { amount: '20', unit: 'mt_month' }, notes: 'Cần báo giá CIF\nTrước thứ Sáu' };
 const service = adapter => createInquiryService({ adapter });
 const shipment = { ...assessment, origin: 'Bình Dương, Việt Nam', frequency: 'Weekly', notes: 'Handle with care' };
@@ -55,13 +55,15 @@ test.each(FORMS)('%s: all the customer gave is in the one channel of its lead gr
     `Lead Group: ${group === 'leads' ? 'AGRICULTURAL' : 'LOGISTICS'}`, `Brand: ${brand}`,
     'Company: Công ty Á Châu', 'Contact Name: Nguyễn Thị Linh', 'Business Email: linh@achau.example', 'Phone: +84 912 345 678',
     'Messaging Preference: WeChat', 'Messaging Contact: linh_88', 'Inquiry Processing Consent: Yes', 'Messaging Contact Consent: Yes', ...wanted,
-    'Source Page: /vi/lien-he', 'Referrer: https://www.linkedin.com', 'UTM Source: LinkedIn', 'UTM Medium: social', 'UTM Campaign: tháng-12|春季',
+    'Source Page: /vi/lien-he', 'Landing Page: /san-pham', ...(body.source ? [`CTA Source: ${body.source}`] : []), 'Referrer: https://www.linkedin.com', 'UTM Source: LinkedIn', 'UTM Medium: social', 'UTM Campaign: tháng-12|春季',
     `Reference: ${record.reference}`, `Received At: ${record.createdAt}`, 'Google Sheets: https://docs.google.com/spreadsheets/d/SHEET/edit',
   ]) assert.ok(lines.includes(line), `${line}\n---\n${sent[0].text}`);
+  // Only the shipment forms have a code for the form or button; the sheet's cell is blank for the others too.
+  assert.equal(lines.some(l => l.startsWith('CTA Source: ')), cellOf(record, 'CTA Source') !== '');
   // Each line once, and the same value as the sheet's cell.
   const labels = lines.filter(l => l.includes(': ')).map(l => l.split(': ')[0]);
   assert.equal(new Set(labels).size, labels.length);
-  for (const header of ['Brand', 'Service Category', 'Inquiry Type', 'Company', 'Contact Name', 'Business Email', 'Messaging Preference', 'Messaging Contact', 'Destination', 'Volume', 'UTM Campaign', 'Received At']) {
+  for (const header of ['Brand', 'Service Category', 'Inquiry Type', 'Company', 'Contact Name', 'Business Email', 'Messaging Preference', 'Messaging Contact', 'Destination', 'Volume', 'UTM Campaign', 'Landing Page', 'Received At']) {
     assert.ok(lines.includes(`${header}: ${cellOf(record, header)}`), header);
   }
   // The Raw Payload keeps what was typed, line breaks included.
@@ -93,7 +95,7 @@ test.each(FORMS)('%s: from a page without a known consent version the message ho
     assert.match(text, /^NEW HMV INQUIRY — CHECK IN GOOGLE SHEETS\n\nContact details: in Google Sheets only /);
     for (const line of [`Brand: ${brand}`, 'Company: Công ty Á Châu', `Reference: ${record.reference}`, 'Google Sheets: https://docs.google.com/spreadsheets/d/SHEET/edit']) assert.ok(text.split('\n').includes(line), text);
     for (const kept of [contact.name, contact.email, contact.phone, contact.messaging, 'WeChat', body.notes?.split('\n')[0], body.sourcing?.description, body.cargo]) assert.ok(!kept || !text.includes(kept), kept);
-    assert.doesNotMatch(text, /CRM|Notes:|Phone:|Email:|Consent:|Cargo:|Requirements:/);
+    assert.doesNotMatch(text, /CRM|Landing Page|CTA Source|san-pham|Notes:|Phone:|Email:|Consent:|Cargo:|Requirements:/);
     assert.equal(cellOf(record, 'Business Email'), contact.email);
     const raw = JSON.parse(cellOf(record, 'Raw Payload'));
     assert.deepEqual([raw.contact, raw.consent.version], [contact, 'Not recorded']);
@@ -115,14 +117,15 @@ test('the longest inquiry the forms accept still arrives: within Telegram\'s lim
   const utm = { source: 's'.repeat(200), medium: 'm'.repeat(200), campaign: 'c'.repeat(200) };
   for (const [make, body] of [
     [service, { ...desk, product, requirements, destination: 'd'.repeat(120), notes: '🍌'.repeat(1000) }],
-    [createRouteAssessmentService, { ...assessment, cargo: 'g'.repeat(500), origin: 'o'.repeat(120), destination: 'd'.repeat(120), volume: 'v'.repeat(120), frequency: 'f'.repeat(120), notes: 'n'.repeat(2000) }],
+    [service, { ...desk, kind: 'non-catalog', sourcing: { description: 'x'.repeat(300), category: 'other-b2b' }, destination: 'd'.repeat(120), notes: 'n'.repeat(2000) }],
+    [createRouteAssessmentService, { ...assessment, source: 'c'.repeat(40), cargo: 'g'.repeat(500), origin: 'o'.repeat(120), destination: 'd'.repeat(120), volume: 'v'.repeat(120), frequency: 'f'.repeat(120), notes: 'n'.repeat(2000) }],
   ]) {
-    const { record, sent: [{ text }] } = await announced(make, { ...body, contact: long, consent, context: { ...context, page: `/${'p'.repeat(290)}`, utm } });
+    const { record, sent: [{ text }] } = await announced(make, { ...body, contact: long, consent, context: { page: `/${'p'.repeat(299)}`, landingPage: `/${'q'.repeat(299)}`, referrer: `https://${'r'.repeat(240)}.example`, utm } });
     assert.ok(text.length <= 4096, `${text.length}`);
     assert.ok(text.isWellFormed());
     assert.doesNotMatch(text, /CRM/);
     assert.match(text, /\nNotes: .*… \(full text in Google Sheets\)\n/u);
-    for (const value of [long.company, long.name, long.email, long.phone, long.messaging, utm.campaign, record.reference, record.destination]) assert.ok(text.includes(value));
+    for (const value of [long.company, long.name, long.email, long.phone, long.messaging, `/${'q'.repeat(299)}`, utm.campaign, record.reference, record.destination, ...(body.source ? [`CTA Source: ${body.source}`] : [])]) assert.ok(text.includes(value));
     assert.equal(JSON.parse(cellOf(record, 'Raw Payload')).notes, body.notes);
   }
 });

@@ -563,6 +563,7 @@ test('a stored Trade Desk lead is announced once in the agricultural channel: cl
     'Notes: =HYPERLINK("http://evil.example")',
     '',
     'Source Page: /vi/san-pham/san-lat-kho',
+    'Landing Page: /vi',
     'Referrer: https://www.google.com',
     'UTM Source: li',
     '',
@@ -925,6 +926,30 @@ test('a sourcing request is not stored while the former sheet cannot be read: no
   down = false;
   assert.equal((await submit()).status, 'accepted');
   assert.deepEqual([data[LEADS.id][LEADS.tab].length, data[CONSOL.id][CONSOL.tab].length], [1, 2]);
+});
+
+test('one key, the same inquiry with other campaign tags: the stored reference, from the same server instance and from a new one; any real change is a conflict', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const other = body => ({ ...body, context: { ...body.context, utm: { source: 'newsletter', medium: 'email', campaign: 'tháng-12' } } });
+  const contact = change => body => ({ ...body, contact: { ...body.contact, ...change } });
+  const changes = [contact({ company: 'Other Co' }), contact({ email: 'other@example.com' }), contact({ phone: '0999999999' }), contact({ name: 'Other' }),
+    body => ({ ...body, destination: 'Tokyo' }), body => ({ ...body, notes: 'Something else' })];
+  for (const [make, body, target, more] of [
+    [createInquiryService, inquiry(), LEADS, [b => ({ ...b, product: 'tapioca-starch' }), b => ({ ...b, volume: { amount: '900', unit: 'mt_month' } })]],
+    [createInquiryService, sourcing(), CONSOL, [b => ({ ...b, sourcing: { ...b.sourcing, description: 'Other goods' } })]],
+    [({ adapter: a }) => createRouteAssessmentService(a, { now }), route(), CONSOL, [b => ({ ...b, cargo: 'Other goods' }), b => ({ ...b, volume: '9 CBM' })]],
+  ]) {
+    const data = books();
+    const { adapter: sheet, bot } = notifying(data);
+    const same = make({ adapter: sheet, now });
+    const first = await same(body);
+    assert.equal(first.status, 'accepted');
+    for (const instance of [same, make({ adapter: sheet, now })]) {
+      assert.deepEqual(await instance(other(body)), first);
+      for (const change of [...changes, ...more]) assert.deepEqual(await instance(change(other(body))), { status: 'conflict' }, String(change));
+    }
+    assert.deepEqual([data[target.id][target.tab].length, bot.sent.length], [2, 1]);
+  }
 });
 
 test('Telegram: a sourcing request names the product, its group and the contact; a TEST record says so first', () => {

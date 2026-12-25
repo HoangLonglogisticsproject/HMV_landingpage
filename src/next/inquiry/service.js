@@ -114,7 +114,9 @@ export function createInquiryService({ adapter, now = () => new Date(), newRefer
     // ponytail: per server instance; across instances the CMS's unique idempotency key makes it durable (a webhook
     // destination must deduplicate on its own).
     const key = result.value.idempotencyKey;
-    const fingerprint = inquiryFingerprint({ ...result.value, recordType });
+    // The campaign tags and the consent version are no part of it, as in the sheet's own comparison (sheets.js `content`).
+    const { consentVersion: _version, context, ...asked } = result.value;
+    const fingerprint = inquiryFingerprint({ ...asked, context: { ...context, utm: undefined }, recordType });
     const clock = now().getTime();
     const prior = cache.get(key);
     if (prior && prior.expires > clock) return prior.fingerprint === fingerprint ? prior.result : { status: 'conflict' };

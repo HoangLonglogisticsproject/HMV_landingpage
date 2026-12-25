@@ -276,6 +276,7 @@ Volume: 500 MT / month
 Notes: Monthly contract
 
 Source Page: /trade-solutions
+Landing Page: /
 Referrer: https://www.google.com
 UTM Source: linkedin
 
@@ -287,7 +288,7 @@ Google Sheets: https://docs.google.com/spreadsheets/d/<sheet id>/edit
 
 **Everything Sales needs, by the owner's decision (2026-12-24):** the customer's contact details, consent, requirement and notes
 are in the message. Each value is the sheet's own cell (`cellOf`, `sheets.js`), so the two never differ. A shipment shows
-`Cargo` and `Frequency`; a line without a value is left out. The message holds personal data, therefore:
+`Cargo`, `Frequency` and `CTA Source` (the Trade Desk and the Quick RFQ have no such code); a line without a value is left out. The message holds personal data, therefore:
 
 - **The privacy notice says so** (`src/data/company/privacy.js`): a change to what the message holds changes the notice with it.
 - **Only for a consent version whose notice says it** (`contactInTelegram`, `consentText.js`). A page opened before the release sends no
