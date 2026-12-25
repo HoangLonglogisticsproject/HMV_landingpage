@@ -229,8 +229,12 @@ function keyIn(sheet, tab, names, key, record) {
   return { lookup, existing };
 }
 
-/** The receipt of an inquiry another sheet already holds, or null; a sheet that cannot be read fails the delivery (nothing is written yet). */
+/** Where sourcing requests were stored until 2026-12, the agricultural sheet: one sent then and retried now is looked for there too. */
+const formerTarget = (record, targets) => (destinationOf(record) === 'consol' && !record.service ? targets.leads : undefined);
+
+/** The receipt of an inquiry its former sheet (if it has one) already holds, or null; a sheet that cannot be read fails the delivery (nothing is written yet). */
 async function storedIn(sheet, tab, key, record) {
+  if (!sheet) return null;
   const names = (await sheet.header()).map(normalise);
   if (!names.includes(KEY)) return null;
   const { lookup, existing } = keyIn(sheet, tab, names, key, record);
@@ -269,10 +273,9 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
       const target = targets[kind];
       if (!target) throw new Error('no sheet is configured for this kind of inquiry');
       const sheet = sheetClient(token, fetchImpl, timeoutMs, target);
-      // Sourcing requests were stored on the agricultural sheet until 2026-12: one sent then and retried now is looked for there too.
       // Made here, so both sheets share one deadline.
-      const formerKind = record.service ? 'consol' : 'leads';
-      const former = formerKind !== kind && targets[formerKind] ? sheetClient(token, fetchImpl, timeoutMs, targets[formerKind]) : null;
+      const former = formerTarget(record, targets);
+      const formerSheet = former && sheetClient(token, fetchImpl, timeoutMs, former);
       const key = inquiry.idempotencyKey;
       if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
 
@@ -286,7 +289,7 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
 
       const before = await lookup();
       if (before.rows.length) return existing(before);
-      const past = former && await storedIn(former, targets[formerKind].tab, key, record);
+      const past = await storedIn(formerSheet, former?.tab, key, record);
       if (past) return past;
 
       const row = names.map(name => COLUMNS.get(name)?.value(record, key) ?? '');
