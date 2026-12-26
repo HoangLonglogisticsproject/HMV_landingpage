@@ -136,6 +136,9 @@ const page = {
     email: pair('Prepare an email instead', 'Soạn email thay thế'),
     // The request may be stored: a retry (same key) is safe; no other channel is offered.
     unconfirmed: pair('We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'),
+    // The answers are no longer those of the request that may be stored.
+    changed: pair('An earlier request may already have been recorded, and the details have changed since. Sending now makes a new request.', 'Yêu cầu gửi trước đó có thể đã được ghi nhận, và thông tin đã thay đổi. Nếu gửi bây giờ, đây sẽ là một yêu cầu mới.'),
+    restore: pair('Restore the details sent', 'Khôi phục thông tin đã gửi'),
     sent: {
       title: pair('Your inquiry has been received.', 'HMV đã tiếp nhận yêu cầu của bạn.'),
       text: pair(

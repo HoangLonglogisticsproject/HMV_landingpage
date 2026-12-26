@@ -37,6 +37,8 @@ const firstCountry = () => ZONES[Intl.DateTimeFormat().resolvedOptions().timeZon
 
 /** Without accents or case: "han quoc" finds "Hàn Quốc". */
 const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase()
+/** Digits typed with no country to read them in: kept as typed, without the "+" of an international number. */
+const isOpen = (number) => !!number && !number.startsWith("+")
 const possible = (number) => !!number && isPossiblePhoneNumber(number)
 
 function Flag({ country }) {
@@ -165,8 +167,9 @@ function CountrySelect({ value, options, onChange, disabled, onFocus, onBlur, te
 }
 
 /**
- * `value`: the international number ("+84912345678"), '' for none; typed with or without its country code. `onChange(value,
- * possible)`: `possible` is false for a number whose length no line of its country has. The other props go to the number's input.
+ * `value`: the international number ("+84912345678"), '' for none; typed with or without its country code. Digits without a country
+ * yet are the value as typed ("13800138000"). `onChange(value, possible)`: `possible` is false for these, and for a number whose
+ * length no line of its country has. The other props go to the number's input.
  * @param {{ lang: 'en' | 'vi', value: string, onChange: (value: string, possible: boolean) => void, className?: string, [prop: string]: any }} props
  */
 function PhoneInput({ lang, value, onChange, className, ...props }) {
@@ -184,9 +187,8 @@ function PhoneInput({ lang, value, onChange, className, ...props }) {
   // Without a country the library puts a "+" before any digits and reads them as an international number: the Chinese
   // 13800138000 as one of the United States. So what the buyer typed is told from what the library made of it:
   // 'international' (their own "+"), 'national' (digits, in the country shown) or 'open' (digits and no country yet).
-  const typed = useRef(/** @type {'' | 'international' | 'national' | 'open'} */ (""))
-  const settled = useRef(Boolean(defaultCountry || value))
-  const [open, setOpen] = useState(false)
+  const typed = useRef(/** @type {'' | 'international' | 'national' | 'open'} */ (isOpen(value) ? "open" : ""))
+  const settled = useRef(!isOpen(value) && Boolean(defaultCountry || value))
   const read = (raw, data) => {
     if (!raw) {
       // An international number erased takes its country with it (the library's rule).
@@ -197,9 +199,8 @@ function PhoneInput({ lang, value, onChange, className, ...props }) {
   }
   // An open number is no one's yet: never complete, so the form asks for the country instead of sending a guess.
   const change = (next) => {
-    const waiting = typed.current === "open" && !!next
-    setOpen(waiting)
-    onChange(next ?? "", !next || (!waiting && possible(next)))
+    if (next && typed.current === "open") onChange(next.slice(1), false)
+    else onChange(next ?? "", !next || possible(next))
   }
 
   // The first country chosen says whose digits an open number's are. Any later change, and one to a number typed with its
@@ -235,10 +236,10 @@ function PhoneInput({ lang, value, onChange, className, ...props }) {
         labels={labels}
         locales={lang}
         defaultCountry={defaultCountry}
-        value={value || undefined}
+        value={isOpen(value) ? `+${value}` : value || undefined}
         onChange={change}
       />
-      {!open && possible(value) && <p className="text-[13px] text-ink-muted">{text.full} <span className="font-semibold whitespace-nowrap text-ink">{formatPhoneNumberIntl(value)}</span></p>}
+      {!isOpen(value) && possible(value) && <p className="text-[13px] text-ink-muted">{text.full} <span className="font-semibold whitespace-nowrap text-ink">{formatPhoneNumberIntl(value)}</span></p>}
     </>
   )
 }

@@ -1,6 +1,6 @@
 'use client';
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, Check, Mail } from 'lucide-react';
+import { ArrowRight, Check, Mail, RotateCcw } from 'lucide-react';
 import { BrandName } from '@/components/common/BrandMark';
 import { ConsentField, FormField } from '@/components/common/FormField';
 import { H2, H3, TEXT, TEXT_LINK } from '@/components/common/pageClasses';
@@ -108,15 +108,32 @@ function Control({ question, lang, c, service, values, onChange, ...props }) {
   );
 }
 
-/** Why it was not sent and the ways on: the retry below, and after a definite failure an email the buyer writes. */
-function Failure({ c, failure, onMailto }) {
+/** What an inquiry asks and for whom, to tell it from another one: without its consents, which are ticked again. */
+const askedOf = (service, values) => inquiryFingerprint({ ...requestOf(service, values), contact: personOf(values).contact });
+
+/**
+ * Where the answers on screen stand. `unsure`: the inquiries that may be stored, with their answers.
+ * 'unconfirmed': these answers are one of them; 'failed': the last send was refused; 'changed': an earlier one of this service may
+ * be stored, and these answers are not its own any more, so sending them is a new request (`earlier`: that one).
+ */
+function outcomeOf(service, values, unsure, failed) {
+  const own = unsure.filter(u => u.service === service);
+  const asked = own.length ? askedOf(service, values) : '';
+  if (own.some(u => u.asked === asked)) return { failure: 'unconfirmed' };
+  if (failed) return { failure: 'failed' };
+  return own.length ? { failure: 'changed', earlier: own.at(-1) } : { failure: null };
+}
+
+/** Why it was not sent and the ways on: the button below, an email the buyer writes, or the answers as they were sent. */
+function Failure({ c, failure, onMailto, onRestore }) {
+  const [Icon, label, act] = onRestore ? [RotateCcw, c.restore, onRestore] : [Mail, c.email, onMailto];
   return (
     <Alert>
       <p>{c[failure]}</p>
-      {onMailto && (
-        <Button type="button" variant="link" size="text" className="min-h-8 text-sm" onClick={onMailto}>
-          <Mail aria-hidden="true" />
-          {c.email}
+      {act && (
+        <Button type="button" variant="link" size="text" className="min-h-8 text-sm" onClick={act}>
+          <Icon aria-hidden="true" />
+          {label}
         </Button>
       )}
     </Alert>
@@ -142,8 +159,8 @@ function InquiryForm({ lang, initial }) {
   const uid = useId();
   const id = field => `${uid}-${field}`;
   const form = useRef(/** @type {HTMLFormElement | null} */ (null));
-  // The inquiries sent and not accepted yet, by their content: each keeps its idempotency key, and whether it may be stored.
-  const pending = useRef(/** @type {Map<string, { fingerprint: string, key: string, unsure?: boolean }>} */ (new Map()));
+  // The inquiries sent and not accepted yet, by their content: each keeps its idempotency key.
+  const pending = useRef(/** @type {Map<string, { fingerprint: string, key: string }>} */ (new Map()));
   // The answers of the services left, to come back to.
   const left = useRef({});
   // The first field with an error takes the focus once the form shows it (a disabled field takes none).
@@ -152,11 +169,13 @@ function InquiryForm({ lang, initial }) {
   const [values, setValues] = useState({ ...BLANK, product: initial.product ?? '' });
   const [phonePossible, setPhonePossible] = useState(true);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
-  // By service: what became of its last send.
-  const [failures, setFailures] = useState(/** @type {Record<string, 'failed' | 'unconfirmed' | null>} */ ({}));
+  // By service: whether its last send was refused. Then the inquiries that may be stored.
+  const [failures, setFailures] = useState(/** @type {Record<string, boolean>} */ ({}));
+  const [unsure, setUnsure] = useState(/** @type {{ service: string, asked: string, values: any }[]} */ ([]));
+  const [restored, setRestored] = useState(0);
   const [dropped, setDropped] = useState(/** @type {{ amount: string, unit: string } | null} */ (null));
-  const failure = failures[service];
-  const setFailure = next => setFailures(all => ({ ...all, [service]: next }));
+  const { failure, earlier } = outcomeOf(service, values, unsure, failures[service]);
+  const setFailed = next => setFailures(all => ({ ...all, [service]: next }));
   const { endpoint, validate, questions, lead, draft } = SERVICES[service];
   const inquiry = useInquiryMutation(endpoint);
   const sending = inquiry.isPending;
@@ -216,13 +235,15 @@ function InquiryForm({ lang, initial }) {
     return phoneWrong ? [...found, phoneField] : found;
   };
 
-  const refuse = (error, sent) => {
+  const refuse = (error, fingerprint) => {
     // 409: this key was used for other content; the next attempt takes a new one.
-    if (error.status === 409) pending.current.delete(sent.fingerprint);
+    if (error.status === 409) pending.current.delete(fingerprint);
     if (error.status === 400 && showErrors(error.fields)) return;
     // Once it may be stored it stays so, whatever a later attempt is answered: a retry (same key) is safe, an email could make a second lead.
-    sent.unsure ||= maybeStored(error);
-    setFailure(sent.unsure ? 'unconfirmed' : 'failed');
+    const asked = askedOf(service, values);
+    if (unsure.some(u => u.asked === asked)) return;
+    if (maybeStored(error)) setUnsure(list => [...list, { service, asked, values }]);
+    else setFailed(true);
   };
 
   async function submit(event) {
@@ -232,20 +253,20 @@ function InquiryForm({ lang, initial }) {
     const { inquiry: request, fingerprint } = withKey(content, pending.current.get(inquiryFingerprint(content)) ?? null);
     const found = errorsOf(request);
     if (found.length) {
-      if (!showErrors(found)) setFailure('failed');
+      if (!showErrors(found)) setFailed(true);
       return;
     }
-    const sent = pending.current.get(fingerprint) ?? { fingerprint, key: request.idempotencyKey };
-    pending.current.set(fingerprint, sent);
+    pending.current.set(fingerprint, { fingerprint, key: request.idempotencyKey });
     setErrors([]);
-    setFailure(null);
+    setFailed(false);
     try {
       const { test } = await inquiry.mutateAsync(request);
       pending.current.delete(fingerprint);
+      setUnsure(list => list.filter(u => u.service !== service));
       // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
       if (!test) track('generate_lead', { ...lead(values), locale: lang, source: `contact_${service}` });
     } catch (error) {
-      refuse(error, sent);
+      refuse(error, fingerprint);
     }
   }
 
@@ -255,6 +276,16 @@ function InquiryForm({ lang, initial }) {
     const { requirements = [], ...asked } = draft(values);
     const url = createInquiryMailto({ ...contact, ...asked, requirements: [...requirements, ['Phone', contact.phone], ['Preferred contact', messagingLine({ messaging: '', ...contact })]] });
     if (url) window.location.assign(url);
+  };
+
+  // The answers as they were sent, for the exact retry; the consents stay as they are now.
+  const restore = () => {
+    const { preference } = earlier.values;
+    setValues({ ...earlier.values, consent: values.consent, messagingConsent: values.messagingConsent && preference === values.preference });
+    setPhonePossible(true);
+    setDropped(null);
+    setErrors([]);
+    setRestored(n => n + 1);
   };
 
   // The other services keep their answers, and an inquiry of theirs not confirmed yet its key.
@@ -309,6 +340,7 @@ function InquiryForm({ lang, initial }) {
           <div className="grid gap-3">
             <h3 className={H3}>{c.contact}</h3>
             <ChannelAccount
+              key={restored}
               lang={lang}
               c={c}
               id={id}
@@ -355,9 +387,9 @@ function InquiryForm({ lang, initial }) {
           </div>
           {/* A field hidden from people: filled in, the request is accepted and never delivered. */}
           <input className="desk-hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={e => set({ website: e.target.value })} />
-          {failure && !sending && <Failure c={c} failure={failure} onMailto={failure === 'failed' && draft && hasEmailDraft() ? mailto : undefined} />}
+          {failure && !sending && <Failure c={c} failure={failure} onMailto={failure === 'failed' && draft && hasEmailDraft() ? mailto : undefined} onRestore={earlier && restore} />}
           <Button type="submit" size="pill" className="w-full" aria-busy={sending}>
-            {sending ? c.sending : (failure && c.retry) || c.submit}
+            {sending ? c.sending : (failure && failure !== 'changed' && c.retry) || c.submit}
             <ArrowRight aria-hidden="true" />
           </Button>
         </div>

@@ -289,6 +289,23 @@ test('national digits typed before the country are read in the country chosen, e
   }
 });
 
+test('digits without a country stay without one while the field is away, and after an edit', async () => {
+  await render('/contact?product=bananas');
+  await answer({ 'contact.email': 'ops@factory.example', 'contact.phone': '13800138000' });
+  await click(field('consent.contact'));
+  await click(radio('email'));
+  await click(radio('whatsapp'));
+  await click(radio('email'));
+  await click([...container.querySelectorAll('button')].find(b => b.textContent === 'Clear selection'));
+  await answer({ 'contact.phone': field('contact.phone').value.slice(0, -1) + '1' });
+  await send();
+  assert.equal(sendInquiry.mock.calls.length, 0);
+  assert.deepEqual(errors(), [c.errors.phone]);
+  await pick('china');
+  await send();
+  assert.equal(sent()[0].contact.phone, '+8613800138001');
+});
+
 test('an international number keeps its own code; a later change of country is the buyer\'s, not a first choice', async () => {
   await render('/contact?product=bananas');
   await answer({ 'contact.email': 'ops@factory.example' });
@@ -368,6 +385,7 @@ test('an inquiry not confirmed keeps its key and its answers while another servi
   await click(field('consent.contact'));
   await send();
   assert.deepEqual(sent()[0], first);
+  assert.equal($('[role="alert"]').textContent, c.unconfirmed);
   // Other content is another inquiry; the first content again is the first one.
   await answer({ destination: 'Incheon' });
   await send();
@@ -375,6 +393,43 @@ test('an inquiry not confirmed keeps its key and its answers while another servi
   await answer({ destination: 'Busan' });
   await send();
   assert.equal(sent()[0].idempotencyKey, first.idempotencyKey);
+});
+
+test('the retry says which request it sends: changed contact details make a new one, and the ones sent can be put back', async () => {
+  sendInquiry.mockResolvedValue({ status: 502, body: { error: 'unconfirmed' } });
+  await render('/contact?product=bananas');
+  await answer({ destination: 'Busan', ...CONTACT, 'contact.phone': '+84912345678' });
+  await click(field('consent.contact'));
+  await send();
+  const [first] = sent();
+  await click(radio('logistics'));
+  await answer({ 'contact.email': 'other@factory.example', 'contact.phone': '+81312345678' });
+  await click(radio('agriculture'));
+  assert.ok($('[role="alert"]').textContent.startsWith(c.changed));
+  assert.equal($('button[type="submit"]').textContent, c.submit, 'not a retry');
+  await click($('[role="alert"] button'));
+  assert.equal(field('contact.email').value, 'ops@factory.example');
+  assert.ok(container.textContent.includes('+84 912 345 678'));
+  assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+  assert.equal($('button[type="submit"]').textContent, c.retry);
+  await send();
+  assert.deepEqual(sent()[0], first);
+});
+
+test('the email draft follows the answers on screen: offered for a refused inquiry, not for the earlier one that may be stored', async () => {
+  contactChannels.email = 'sales@hmv-sales.com';
+  sendInquiry.mockResolvedValue({ status: 502, body: { error: 'unconfirmed' } });
+  await render('/contact?product=bananas');
+  await answer({ destination: 'Busan', ...CONTACT });
+  await click(field('consent.contact'));
+  await send();
+  await answer({ destination: 'Incheon' });
+  sendInquiry.mockResolvedValue({ status: 502, body: { error: 'failed' } });
+  await send();
+  assert.equal($('[role="alert"] button').textContent, c.email);
+  await answer({ destination: 'Busan' });
+  assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+  assert.equal($('[role="alert"] button'), null);
 });
 
 test('an accepted inquiry gives its key up, and a key refused as used (409) is replaced', async () => {
