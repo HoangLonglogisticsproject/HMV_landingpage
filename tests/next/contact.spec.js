@@ -159,6 +159,63 @@ for (const c of LANGS) {
   });
 }
 
+test('a national number typed before its country is kept for the country chosen; the unit of an amount is never replaced', async ({ browser, baseURL }) => {
+  // A computer whose clock names no single country: nothing is suggested.
+  const context = await browser.newContext({ baseURL, timezoneId: 'UTC' });
+  const page = await context.newPage();
+  const posted = await answerWith(page, '/api/inquiry');
+  await goto(page, '/contact?service=sourcing');
+  await field(page, 'volume.amount').fill('50');
+  await page.getByLabel('Unit').selectOption('kg');
+  await brand(page, 'HMV AgriTrade').click();
+  await expect(field(page, 'volume.amount')).toHaveValue('');
+  await expect(form(page).getByRole('alert')).toContainText('You entered 50 kg');
+  await field(page, 'product').selectOption('bananas');
+  await field(page, 'volume.amount').fill('2');
+  await expect(form(page).getByRole('alert')).toHaveCount(0);
+  await field(page, 'contact.email').fill('ops@example.com');
+  await field(page, 'consent.contact').check();
+  await field(page, 'contact.phone').pressSequentially('13800138000');
+  await page.getByRole('button', { name: 'Send inquiry' }).click();
+  await expect(field(page, 'contact.phone')).toBeFocused();
+  expect(posted).toEqual([]);
+  await page.locator('[data-slot="phone-country"]').click();
+  await page.locator('input[role="combobox"]').fill('china');
+  await page.locator('[role="option"]').first().click();
+  await expect(form(page)).toContainText('International number: +86 138 0013 8000');
+  await page.getByRole('button', { name: 'Send inquiry' }).click();
+  await expect(page.getByText('Your inquiry has been received.')).toBeVisible();
+  expect(posted[0]).toMatchObject({ product: 'bananas', volume: { amount: '2', unit: 'containers' }, contact: { phone: '+8613800138000' } });
+  await context.close();
+});
+
+test('an inquiry not confirmed is retried with its own key after another service was sent', async ({ page }) => {
+  const outcome = { status: 502, body: { error: 'unconfirmed' } };
+  const posted = [];
+  await page.route('**/api/inquiry', async route => {
+    posted.push(route.request().postDataJSON());
+    await route.fulfill({ status: outcome.status, contentType: 'application/json', body: JSON.stringify(outcome.body) });
+  });
+  const submit = page.locator('main form button[type="submit"]');
+  await goto(page, '/contact?product=bananas');
+  await fill(page, { destination: 'Busan', ...CONTACT });
+  await field(page, 'consent.contact').check();
+  await submit.click();
+  await expect(form(page).getByRole('alert')).toContainText('could not confirm');
+  await brand(page, 'HMV Sourcing').click();
+  await field(page, 'sourcing.category').selectOption('packaging-materials');
+  await fill(page, { 'sourcing.description': 'Kraft paper bags', destination: 'Tokyo' });
+  await submit.click();
+  await expect.poll(() => posted.length).toBe(2);
+  await expect(submit).toBeEnabled();
+  await brand(page, 'HMV AgriTrade').click();
+  await expect(form(page).getByRole('alert')).toContainText('could not confirm');
+  await submit.click();
+  await expect.poll(() => posted.length).toBe(3);
+  expect(posted[1].idempotencyKey).not.toBe(posted[0].idempotencyKey);
+  expect(posted[2]).toEqual(posted[0]);
+});
+
 test('the phone field\'s code cannot load: a plain telephone field, and the inquiry is still sent', async ({ page }) => {
   const posted = await answerWith(page, '/api/inquiry');
   // Its chunk is the one with the select's name.

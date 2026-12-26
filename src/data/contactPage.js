@@ -59,6 +59,8 @@ const page = {
     choose: pair('Select', 'Chọn'),
     optional: pair('optional', 'không bắt buộc'),
     unit: pair('Unit', 'Đơn vị'),
+    // The unit of the amount typed is not offered for the service or the product now chosen.
+    quantityAgain: pair('You entered {quantity}, a unit not used for this selection. Please enter the quantity again.', 'Bạn đã nhập {quantity}, đơn vị này không dùng cho lựa chọn hiện tại. Vui lòng nhập lại số lượng.'),
     // By question (contactServices.js); the errors below by the same names.
     labels: {
       product: pair('Product', 'Sản phẩm'),
@@ -130,6 +132,8 @@ const page = {
       'Your inquiry could not be sent. Your information has been retained. Please try again.',
       'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ. Vui lòng thử lại.',
     ),
+    // Only after a definite failure, and only with a commercial mailbox configured (inquiries/inquiry.js).
+    email: pair('Prepare an email instead', 'Soạn email thay thế'),
     // The request may be stored: a retry (same key) is safe; no other channel is offered.
     unconfirmed: pair('We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'),
     sent: {

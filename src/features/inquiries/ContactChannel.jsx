@@ -46,9 +46,10 @@ export function ChannelList({ lang, c, preference, onChange }) {
 
 /**
  * The one contact field besides the email: a phone number with its country (optional; the number of WhatsApp or Zalo when one of
- * them is chosen), or the ID or number on an app that has IDs. Email asks nothing more: it is the address already given. `phone` and `account` are kept apart, so changing one's mind loses nothing.
+ * them is chosen), or the ID or number on an app that has IDs. Email asks nothing more: it is the address already given.
+ * `phone` is one number for every use of it; `account` is the chosen app's own, never another's.
  */
-export function ChannelAccount({ lang, c, id, preference, phone, account, errors, onPhone, onPhoneLeft, onAccount }) {
+export function ChannelAccount({ lang, c, id, preference, phone, account, errors, onPhone, onAccount }) {
   const app = isApp(preference);
   const words = messagingCopy(lang, preference);
   const field = app ? 'contact.messaging' : 'contact.phone';
@@ -65,21 +66,11 @@ export function ChannelAccount({ lang, c, id, preference, phone, account, errors
       </FormField>
     );
   }
+  // Without a number an app still needs it; one that is there is incomplete.
+  const problem = app && !phone ? words.errors[field] : c.errors.phone;
   return (
-    <FormField key="phone" id={id(field)} label={app ? words.label : c.labels.phone} note={app ? undefined : `(${c.optional})`} error={wrong ? (phone ? c.errors.phone : words.errors[field]) : null}>
-      {aria => (
-        <PhoneField
-          {...shared}
-          lang={lang}
-          value={phone}
-          onChange={onPhone}
-          onBlur={e => {
-            // Leaving for the country is not leaving the number.
-            if (e.relatedTarget?.dataset.slot !== 'phone-country') onPhoneLeft();
-          }}
-          {...aria}
-        />
-      )}
+    <FormField key="phone" id={id(field)} label={app ? words.label : c.labels.phone} note={app ? undefined : `(${c.optional})`} error={wrong ? problem : null}>
+      {aria => <PhoneField {...shared} lang={lang} value={phone} onChange={onPhone} {...aria} />}
     </FormField>
   );
 }

@@ -8,14 +8,16 @@ import { products } from '@/data/hmv';
 // optional there. Analytics gets the ids of `lead` only.
 //
 // A question: `name` in the form (and in the copy), `at` the request field it answers when that differs (what a 400 names),
-// `kind` (text by default), `options(lang)` of a select, `wide` across both columns.
+// `kind` (text by default), `options(lang)` of a select, `wide` across both columns. `draft`: the same answers for an email
+// (inquiry.js), in English as the records are; HMV Commerce Network has none, as on its own page: a draft could carry sellers' data.
 
 const namesOf = choices => lang => Object.entries(choices).map(([id, name]) => [id, name[lang]]);
 const digits = { inputMode: 'numeric', maxLength: 9 };
 const destination = { name: 'destination', required: true, maxLength: LIMITS.destination };
+const inEnglish = ({ quantity: amount, unit }) => (amount.trim() ? `${amount.trim()} ${VOLUME_UNITS[unit].en}` : '');
 const quantity = { name: 'quantity', at: 'volume.amount', kind: 'quantity', wide: true };
 
-/** @type {Record<string, { brand: string, service?: string, endpoint?: string, validate: (request: any) => any, questions: any[], request: (v: any) => object, lead: (v: any) => object }>} */
+/** @type {Record<string, { brand: string, service?: string, endpoint?: string, validate: (request: any) => any, questions: any[], request: (v: any) => object, draft?: (v: any) => object, lead: (v: any) => object }>} */
 export const SERVICES = {
   agriculture: {
     brand: 'agri-trade',
@@ -27,6 +29,7 @@ export const SERVICES = {
       { name: 'notes', kind: 'area', wide: true, maxLength: LIMITS.notes },
     ],
     request: v => ({ product: v.product, destination: v.destination, volume: volumeOf('agriculture', v), notes: v.notes }),
+    draft: v => ({ product: products.find(p => p.id === v.product)?.en ?? '', destination: v.destination, volume: inEnglish(v), message: v.notes }),
     lead: v => ({ product: v.product, route: 'rfq' }),
   },
   logistics: {
@@ -41,6 +44,7 @@ export const SERVICES = {
       { name: 'load', at: 'volume', required: true, wide: true, maxLength: 120 },
     ],
     request: v => ({ origin: v.origin, destination: v.destination, cargo: v.cargo, volume: v.load }),
+    draft: v => ({ product: GENERAL_LOGISTICS.name, destination: v.destination, volume: v.load, requirements: [['Origin', v.origin], ['Cargo', v.cargo]], message: '' }),
     lead: () => ({ product: GENERAL_LOGISTICS.id, route: 'general_logistics_inquiry' }),
   },
   sourcing: {
@@ -53,6 +57,7 @@ export const SERVICES = {
       quantity,
     ],
     request: v => ({ kind: 'non-catalog', sourcing: { description: v.description, category: v.category }, destination: v.destination, volume: volumeOf('sourcing', v) }),
+    draft: v => ({ product: `${v.description} · ${SOURCING_CATEGORIES[v.category].en}`, destination: v.destination, volume: inEnglish(v), message: '' }),
     lead: v => ({ product: 'non-catalog', category: v.category, route: 'rfq' }),
   },
   // Totals and choices only: the endpoint refuses any other key, so no seller's data can be sent.
@@ -76,11 +81,21 @@ export const SERVICES = {
 /** The units a quantity may be given in: the product's own, or every unit of the contract for a product to source. */
 export const unitsOf = (id, { product }) => (id === 'sourcing' ? Object.keys(VOLUME_UNITS) : unitsFor(product));
 
-/** The quantity as sent: a unit chosen for another product or service gives way to the usual one. */
-export function volumeOf(id, values) {
-  const usual = id === 'sourcing' ? 'mt' : defaultUnit(values.product);
-  return { amount: values.quantity, unit: unitsOf(id, values).includes(values.unit) ? values.unit : usual };
+/** The quantity as shown and sent: in the usual unit until an amount is typed or a unit chosen (then `unit` is set: fitQuantity). */
+export const volumeOf = (id, { product, quantity: amount, unit }) => ({ amount, unit: unit || (id === 'sourcing' ? 'mt' : defaultUnit(product)) });
+
+/**
+ * The answers once the service or the product has changed. An amount means nothing without its unit: when that unit is not
+ * offered any more both go, never the amount alone into another unit, and `dropped` is what to ask the buyer again.
+ */
+export function fitQuantity(id, values) {
+  const asked = SERVICES[id].questions.includes(quantity);
+  if (!asked || !values.unit || unitsOf(id, values).includes(values.unit)) return { values, dropped: null };
+  return { values: { ...values, quantity: '', unit: '' }, dropped: values.quantity.trim() ? { amount: values.quantity.trim(), unit: values.unit } : null };
 }
+
+/** The answers to a service's own questions, to come back to. */
+export const answersOf = (id, values) => Object.fromEntries([...SERVICES[id].questions.map(q => q.name), 'unit'].map(name => [name, values[name]]));
 
 /** The request without its contact, consents and visit: `service` and `source` only where the endpoint has them. */
 export function requestOf(id, values) {

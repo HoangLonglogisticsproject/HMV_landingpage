@@ -1,6 +1,6 @@
 'use client';
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, Mail } from 'lucide-react';
 import { BrandName } from '@/components/common/BrandMark';
 import { ConsentField, FormField } from '@/components/common/FormField';
 import { H2, H3, TEXT, TEXT_LINK } from '@/components/common/pageClasses';
@@ -14,6 +14,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { contactPage } from '@/data/contactPage';
 import { brandMedia } from '@/data/ecosystem/brandMedia';
 import { VOLUME_UNITS } from '@/features/trade-desk/rules';
+import { inquiryFingerprint } from '@/features/trade-desk/fingerprint';
 import { withKey } from '@/features/trade-desk/submission';
 import { LIMITS } from '@/features/trade-desk/validation';
 import { visitContext } from '@/features/trade-desk/visit';
@@ -24,20 +25,22 @@ import { cn } from '@/lib/utils';
 import { ChannelAccount, ChannelConsent, ChannelList } from './ContactChannel';
 import { CONSENT_VERSION, consentWording } from './consentText';
 import { contactSelection } from './contactParams';
-import { SERVICES, requestOf, unitsOf, volumeOf } from './contactServices';
-import { CHANNELS, isApp, withMessaging } from './messaging';
+import { SERVICES, answersOf, fitQuantity, requestOf, unitsOf, volumeOf } from './contactServices';
+import { createInquiryMailto, hasEmailDraft } from './inquiry';
+import { CHANNELS, isApp, messagingLine, withMessaging } from './messaging';
 import { useInquiryMutation } from './useInquiryMutation';
 
 // The Contact page's inquiry form, on one screen: the service (one per HMV brand), the few questions it needs, the preferred
 // channel, the contact, the consents. The questions, the endpoint and the request of each service are contactServices.js's; the
 // discipline is the other forms': the server's own validation checked here first, one idempotency key per exact content (an
-// exact retry reuses it), "received" only after a 201, otherwise the answers kept with a retry. What the buyer types stays when
-// the service changes, never reaches analytics, and only what is on screen is sent.
+// exact retry reuses it, whatever was sent for another service since), "received" only after a 201, otherwise the answers kept
+// with a retry. What the buyer types carries over to a service opened for the first time, and each service keeps its own answers
+// to come back to; it never reaches analytics, and only what is on screen is sent.
 const CARD = 'relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-border bg-white transition-colors sm:flex-row sm:p-1.5 hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand)]';
 const BLANK = {
   product: '', destination: '', quantity: '', unit: '', notes: '', origin: '', cargo: '', load: '', category: '', description: '',
   skus: '', monthlyKg: '', cargoOrigin: '', cargoDestination: '', frequency: '', company: '', email: '',
-  preference: '', phone: '', account: '', consent: false, messagingConsent: false, website: '',
+  preference: '', phone: '', accounts: {}, consent: false, messagingConsent: false, website: '',
 };
 
 const consentOf = (lang, id) => consentWording(CONSENT_VERSION, { locale: lang, service: SERVICES[id].service }).processingText;
@@ -47,10 +50,17 @@ const NO_COMPANY = 'Not provided';
 
 /** The contact and the consents of the request: only the account of the channel on screen, once, where that channel puts it. */
 function personOf(v) {
-  const account = CHANNELS[v.preference]?.account === 'id' ? v.account : v.phone;
+  const account = CHANNELS[v.preference]?.account === 'id' ? (v.accounts[v.preference] ?? '') : v.phone;
   const contact = { company: v.company.trim() || NO_COMPANY, email: v.email, name: '', phone: v.preference ? '' : v.phone };
   return withMessaging(contact, v.consent, { preference: v.preference, messaging: account, consent: v.messagingConsent });
 }
+
+/**
+ * Whether the inquiry may have been stored although it was not accepted: no usable answer, the server says so, or the platform
+ * cut the request short (500, 504). Only a retry with the same key is safe then. Any other error is the endpoint's own refusal
+ * (next/inquiry/http.js).
+ */
+const maybeStored = ({ status = 0, reason }) => status < 400 || reason === 'unconfirmed' || status === 500 || status === 504;
 
 /** The service cards: a photograph, the brand and what it takes. */
 function Services({ c, uid, value, onChange }) {
@@ -98,6 +108,21 @@ function Control({ question, lang, c, service, values, onChange, ...props }) {
   );
 }
 
+/** Why it was not sent and the ways on: the retry below, and after a definite failure an email the buyer writes. */
+function Failure({ c, failure, onMailto }) {
+  return (
+    <Alert>
+      <p>{c[failure]}</p>
+      {onMailto && (
+        <Button type="button" variant="link" size="text" className="min-h-8 text-sm" onClick={onMailto}>
+          <Mail aria-hidden="true" />
+          {c.email}
+        </Button>
+      )}
+    </Alert>
+  );
+}
+
 function Sent({ c, reference, onAnother }) {
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   useEffect(() => heading.current?.focus(), []);
@@ -117,16 +142,22 @@ function InquiryForm({ lang, initial }) {
   const uid = useId();
   const id = field => `${uid}-${field}`;
   const form = useRef(/** @type {HTMLFormElement | null} */ (null));
-  // The last submission: its content fingerprint and idempotency key.
-  const submission = useRef(/** @type {{ fingerprint: string, key: string } | null} */ (null));
+  // The inquiries sent and not accepted yet, by their content: each keeps its idempotency key, and whether it may be stored.
+  const pending = useRef(/** @type {Map<string, { fingerprint: string, key: string, unsure?: boolean }>} */ (new Map()));
+  // The answers of the services left, to come back to.
+  const left = useRef({});
   // The first field with an error takes the focus once the form shows it (a disabled field takes none).
   const refocus = useRef(false);
   const [service, setService] = useState(initial.lane);
   const [values, setValues] = useState({ ...BLANK, product: initial.product ?? '' });
   const [phonePossible, setPhonePossible] = useState(true);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
-  const [failure, setFailure] = useState(/** @type {'failed' | 'unconfirmed' | null} */ (null));
-  const { endpoint, validate, questions, lead } = SERVICES[service];
+  // By service: what became of its last send.
+  const [failures, setFailures] = useState(/** @type {Record<string, 'failed' | 'unconfirmed' | null>} */ ({}));
+  const [dropped, setDropped] = useState(/** @type {{ amount: string, unit: string } | null} */ (null));
+  const failure = failures[service];
+  const setFailure = next => setFailures(all => ({ ...all, [service]: next }));
+  const { endpoint, validate, questions, lead, draft } = SERVICES[service];
   const inquiry = useInquiryMutation(endpoint);
   const sending = inquiry.isPending;
 
@@ -138,18 +169,29 @@ function InquiryForm({ lang, initial }) {
 
   const set = changed => setValues(v => ({ ...v, ...changed }));
   const settle = (...fields) => setErrors(list => list.filter(f => !fields.includes(f)));
+  /** Shows the answers with a quantity that is still what the buyer meant. */
+  const fit = (id, next) => {
+    const fitted = fitQuantity(id, next);
+    setValues(fitted.values);
+    setDropped(fitted.dropped);
+  };
   const answer = (name, value) => {
-    set({ [name]: value });
+    if (name === 'product') fit(service, { ...values, product: value });
+    // The unit on screen is the unit of what is typed.
+    else if (name === 'quantity') set({ quantity: value, unit: volumeOf(service, values).unit });
+    else set({ [name]: value });
+    if (name === 'quantity') setDropped(null);
     const question = questions.find(q => q.name === name);
     settle(question?.at ?? name);
   };
 
   // Consent is to the words beside the box: a service whose sentence differs asks again.
   const choose = next => {
-    if (consentOf(lang, next) !== consentOf(lang, service)) set({ consent: false });
+    const consent = values.consent && consentOf(lang, next) === consentOf(lang, service);
+    left.current[service] = answersOf(service, values);
+    fit(next, { ...values, ...left.current[next], consent });
     setService(next);
     setErrors([]);
-    setFailure(null);
   };
   // As is the consent to an app, which names it.
   const prefer = preference => {
@@ -174,41 +216,53 @@ function InquiryForm({ lang, initial }) {
     return phoneWrong ? [...found, phoneField] : found;
   };
 
-  const refuse = error => {
+  const refuse = (error, sent) => {
     // 409: this key was used for other content; the next attempt takes a new one.
-    if (error.status === 409) submission.current = null;
+    if (error.status === 409) pending.current.delete(sent.fingerprint);
     if (error.status === 400 && showErrors(error.fields)) return;
-    // 'unconfirmed': the request may be stored, so a retry (same key) is safe.
-    setFailure(error.reason === 'unconfirmed' ? 'unconfirmed' : 'failed');
+    // Once it may be stored it stays so, whatever a later attempt is answered: a retry (same key) is safe, an email could make a second lead.
+    sent.unsure ||= maybeStored(error);
+    setFailure(sent.unsure ? 'unconfirmed' : 'failed');
   };
 
   async function submit(event) {
     event.preventDefault();
     if (sending) return;
-    const draft = { locale: lang, ...requestOf(service, values), ...personOf(values), context: visitContext(), website: values.website };
-    const { inquiry: request, fingerprint } = withKey(draft, submission.current);
+    const content = { locale: lang, ...requestOf(service, values), ...personOf(values), context: visitContext(), website: values.website };
+    const { inquiry: request, fingerprint } = withKey(content, pending.current.get(inquiryFingerprint(content)) ?? null);
     const found = errorsOf(request);
     if (found.length) {
       if (!showErrors(found)) setFailure('failed');
       return;
     }
-    submission.current = { fingerprint, key: request.idempotencyKey };
+    const sent = pending.current.get(fingerprint) ?? { fingerprint, key: request.idempotencyKey };
+    pending.current.set(fingerprint, sent);
     setErrors([]);
     setFailure(null);
     try {
       const { test } = await inquiry.mutateAsync(request);
+      pending.current.delete(fingerprint);
       // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
       if (!test) track('generate_lead', { ...lead(values), locale: lang, source: `contact_${service}` });
     } catch (error) {
-      refuse(error);
+      refuse(error, sent);
     }
   }
 
+  // The fallback when the endpoint cannot take the inquiry: the same answers as an email draft.
+  const mailto = () => {
+    const { contact } = personOf(values);
+    const { requirements = [], ...asked } = draft(values);
+    const url = createInquiryMailto({ ...contact, ...asked, requirements: [...requirements, ['Phone', contact.phone], ['Preferred contact', messagingLine({ messaging: '', ...contact })]] });
+    if (url) window.location.assign(url);
+  };
+
+  // The other services keep their answers, and an inquiry of theirs not confirmed yet its key.
   const another = () => {
+    delete left.current[service];
     setValues(BLANK);
     setPhonePossible(true);
     inquiry.reset();
-    submission.current = null;
   };
 
   if (inquiry.isSuccess) return <Sent c={c} reference={inquiry.data.reference} onAnother={another} />;
@@ -242,6 +296,7 @@ function InquiryForm({ lang, initial }) {
                 );
               })}
             </div>
+            {dropped && <Alert><p>{c.quantityAgain.replace('{quantity}', `${dropped.amount} ${VOLUME_UNITS[dropped.unit][lang]}`)}</p></Alert>}
             {link && <p><Link to={link.to} className={cn(TEXT_LINK, 'text-left text-[13px] whitespace-normal')}>{link.label}</Link></p>}
           </div>
           <div className="grid gap-4 sm:grid-cols-[3fr_2fr]">
@@ -259,16 +314,15 @@ function InquiryForm({ lang, initial }) {
               id={id}
               preference={values.preference}
               phone={values.phone}
-              account={values.account}
+              account={values.accounts[values.preference] ?? ''}
               errors={errors}
               onPhone={(phone, possible) => {
                 set({ phone });
                 setPhonePossible(possible);
                 settle('contact.phone', 'contact.messaging');
               }}
-              onPhoneLeft={() => phoneWrong && setErrors(list => [...new Set([...list, phoneField])])}
               onAccount={account => {
-                set({ account });
+                set({ accounts: { ...values.accounts, [values.preference]: account } });
                 settle('contact.messaging');
               }}
             />
@@ -301,7 +355,7 @@ function InquiryForm({ lang, initial }) {
           </div>
           {/* A field hidden from people: filled in, the request is accepted and never delivered. */}
           <input className="desk-hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={e => set({ website: e.target.value })} />
-          {failure && !sending && <Alert><p>{c[failure]}</p></Alert>}
+          {failure && !sending && <Failure c={c} failure={failure} onMailto={failure === 'failed' && draft && hasEmailDraft() ? mailto : undefined} />}
           <Button type="submit" size="pill" className="w-full" aria-busy={sending}>
             {sending ? c.sending : (failure && c.retry) || c.submit}
             <ArrowRight aria-hidden="true" />

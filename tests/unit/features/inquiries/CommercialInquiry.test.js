@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
-import { sendInquiry } from '@/lib/inquiry';
+import { contactChannels, sendInquiry } from '@/lib/inquiry';
 import { contactPage } from '@/data/contactPage';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { CommercialInquiry } from '@/features/inquiries/CommercialInquiry.jsx';
@@ -63,6 +63,7 @@ beforeEach(() => {
   window.dataLayer = [];
   Element.prototype.scrollIntoView = () => undefined;
   inZone('Europe/Paris');
+  contactChannels.email = undefined;
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -188,15 +189,17 @@ test('a number with or without its code is the same number; one typed before the
   }
 });
 
-test('a number that cannot be complete is said so on leaving it, in words, and is never sent', async () => {
+test('a number that cannot be complete is said so in words on sending, and is never sent', async () => {
   inZone('Asia/Seoul');
   await render('/contact?product=bananas');
   await answer({ 'contact.phone': '010 12', 'contact.email': 'ops@factory.example' });
-  assert.deepEqual(errors(), []);
-  await act(async () => field('contact.phone').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: field('contact.email') })));
-  assert.deepEqual(errors(), [c.errors.phone]);
   await click(field('consent.contact'));
+  // Not on leaving the field: a message above the button moves it from under the press that caused it.
+  await act(async () => field('contact.phone').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: field('contact.email') })));
+  assert.deepEqual(errors(), []);
   await send();
+  assert.deepEqual(errors(), [c.errors.phone]);
+  assert.equal(document.activeElement, field('contact.phone'));
   assert.equal(sendInquiry.mock.calls.length, 0);
   await answer({ 'contact.phone': '010-1234-5678' });
   assert.deepEqual(errors(), []);
@@ -237,19 +240,254 @@ test('WhatsApp and Zalo need the number, already typed or not, sent once, with a
   assert.deepEqual([contact.preference, contact.messaging, contact.phone, consent.messaging], ['whatsapp', '+84912345678', '', true]);
 });
 
-test('an app with IDs takes one; another channel asks its consent again; clearing it needs no account', async () => {
+test('an ID belongs to the app it was typed for: never another\'s, there again on coming back; the consent is asked each time', async () => {
   await render('/contact?product=bananas');
-  await answer(CONTACT);
+  await answer({ ...CONTACT, 'contact.phone': '+84912345678' });
   await click(field('consent.contact'));
   await click(radio('wechat'));
   assert.equal(country(), null);
   await answer({ 'contact.messaging': 'li_ming-88' });
   await click(field('consent.messaging'));
-  await click(radio('telegram'));
+  for (const app of ['telegram', 'line', 'kakaotalk']) {
+    await click(radio(app));
+    assert.equal(field('contact.messaging').value, '', app);
+    assert.equal(field('consent.messaging').ariaChecked, 'false', app);
+    await click(field('consent.messaging'));
+    await send();
+    assert.equal(sendInquiry.mock.calls.length, 0, 'the account of this app is asked');
+  }
+  // A phone number is the buyer's own, whichever app uses it.
+  for (const app of ['whatsapp', 'zalo']) {
+    await click(radio(app));
+    assert.ok(container.textContent.includes('+84 912 345 678'), app);
+    assert.equal(field('consent.messaging').ariaChecked, 'false', app);
+  }
+  await click(radio('wechat'));
+  assert.equal(field('contact.messaging').value, 'li_ming-88');
   assert.equal(field('consent.messaging').ariaChecked, 'false');
   await click(field('consent.messaging'));
   await send();
-  assert.deepEqual([sent()[0].contact.preference, sent()[0].contact.messaging], ['telegram', 'li_ming-88']);
+  assert.deepEqual([sent()[0].contact.preference, sent()[0].contact.messaging, sent()[0].contact.phone], ['wechat', 'li_ming-88', '']);
+});
+
+test('national digits typed before the country are read in the country chosen, even when they look like another country\'s', async () => {
+  // Read as international numbers these are +1 380…, +20 2 555… (Egypt) and +91 2345… (India).
+  for (const [typed, query, number] of [['13800138000', 'china', '+8613800138000'], ['2025550123', 'united states', '+12025550123'], ['912345678', 'vietnam', '+84912345678'], ['8613800138000', 'china', '+8613800138000'], ['008613800138000', 'china', '+8613800138000']]) {
+    await again('/contact?product=bananas');
+    await answer({ 'contact.email': 'ops@factory.example' });
+    // One key after the other, as on a keyboard: the field formats what is there each time.
+    for (const digit of typed) await type(field('contact.phone'), field('contact.phone').value + digit);
+    await click(field('consent.contact'));
+    await send();
+    assert.equal(sendInquiry.mock.calls.length, 0, `${typed}: not sent as a guess`);
+    assert.deepEqual(errors(), [c.errors.phone]);
+    assert.ok(!container.textContent.includes('International number'));
+    await pick(query);
+    await send();
+    assert.equal(sent()[0].contact.phone, number, typed);
+    sendInquiry.mockClear();
+  }
+});
+
+test('an international number keeps its own code; a later change of country is the buyer\'s, not a first choice', async () => {
+  await render('/contact?product=bananas');
+  await answer({ 'contact.email': 'ops@factory.example' });
+  await click(field('consent.contact'));
+  for (const digit of '+8613800138000') await type(field('contact.phone'), field('contact.phone').value + digit);
+  assert.equal(country().textContent, '+86');
+  assert.ok(container.textContent.includes('International number: +86 138 0013 8000'));
+  await pick('china');
+  assert.ok(container.textContent.includes('International number: +86 138 0013 8000'));
+  // Another country's code: the digits typed with the Chinese one are never presented as that country's number.
+  await pick('vietnam');
+  assert.ok(!container.textContent.includes('International number'));
+  await answer({ 'contact.phone': '0912345678' });
+  await send();
+  assert.equal(sent()[0].contact.phone, '+84912345678');
+  // Pasted over digits that had no country yet: the "+" is the buyer's, so nothing is left to ask.
+  await again('/contact');
+  await answer({ 'contact.phone': '138' });
+  await act(async () => field('contact.phone').dispatchEvent(Object.assign(new Event('paste', { bubbles: true }), { clipboardData: { getData: () => '+8613800138000' } })));
+  await answer({ 'contact.phone': '+8613800138000' });
+  assert.ok(container.textContent.includes('International number: +86 138 0013 8000'));
+});
+
+test('the first country chosen, then another: the national digits stay and are read in the new one', async () => {
+  await render('/contact?product=bananas');
+  await answer({ 'contact.phone': '2025550123' });
+  await pick('united states');
+  assert.ok(container.textContent.includes('+1 202 555 0123'));
+  await pick('canada');
+  assert.equal(field('contact.phone').value.replace(/\D/g, ''), '2025550123');
+  assert.ok(container.textContent.includes('+1 202 555 0123'));
+});
+
+test('the country is an option that can be pressed, and an empty search is announced where a screen reader already listens', async () => {
+  await render();
+  await click(country());
+  const live = document.querySelector('[aria-live="polite"]');
+  assert.equal(live.textContent, '');
+  await type(search(), 'zzz');
+  assert.equal(document.querySelector('[aria-live="polite"]'), live);
+  assert.equal(live.textContent, 'No country found');
+  await type(search(), 'japan');
+  const option = document.querySelector('[role="option"]');
+  assert.deepEqual([option.tagName, option.tabIndex, search().getAttribute('aria-activedescendant')], ['BUTTON', -1, option.id]);
+  await click(option);
+  assert.equal(country().textContent, '+81');
+});
+
+test('an inquiry not confirmed keeps its key and its answers while another service is used, even after that one was sent', async () => {
+  const unconfirmed = { status: 502, body: { error: 'unconfirmed' } };
+  sendInquiry.mockResolvedValue(unconfirmed);
+  await render('/contact?product=bananas');
+  await answer({ destination: 'Busan', 'volume.amount': '2', ...CONTACT });
+  await click(field('consent.contact'));
+  await send();
+  const [first] = sent();
+  await click(radio('sourcing'));
+  assert.equal($('[role="alert"]'), null, 'the failure was the other service\'s');
+  await answer({ 'sourcing.category': 'packaging-materials', 'sourcing.description': 'Kraft paper bags', destination: 'Tokyo', 'volume.amount': '20' });
+  await send();
+  const [second] = sent();
+  assert.notEqual(second.idempotencyKey, first.idempotencyKey);
+  await click(radio('agriculture'));
+  assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+  await send();
+  assert.deepEqual(sent()[0], first, 'an exact retry, under the same key');
+  await click(radio('sourcing'));
+  await send();
+  assert.deepEqual(sent()[0], second);
+  // The second one is accepted and a new form started: the first can still be retried as it was.
+  sendInquiry.mockResolvedValue(ACCEPTED);
+  await send();
+  await click($('button[class*="min-h-11"]'));
+  sendInquiry.mockResolvedValue(unconfirmed);
+  await click(radio('agriculture'));
+  await answer(CONTACT);
+  await click(field('consent.contact'));
+  await send();
+  assert.deepEqual(sent()[0], first);
+  // Other content is another inquiry; the first content again is the first one.
+  await answer({ destination: 'Incheon' });
+  await send();
+  assert.notEqual(sent()[0].idempotencyKey, first.idempotencyKey);
+  await answer({ destination: 'Busan' });
+  await send();
+  assert.equal(sent()[0].idempotencyKey, first.idempotencyKey);
+});
+
+test('an accepted inquiry gives its key up, and a key refused as used (409) is replaced', async () => {
+  await render('/contact?product=bananas');
+  const once = async () => {
+    await answer({ product: 'bananas', ...CONTACT });
+    await click(field('consent.contact'));
+    await send();
+    return sent()[0].idempotencyKey;
+  };
+  const accepted = await once();
+  await click($('button[class*="min-h-11"]'));
+  sendInquiry.mockResolvedValue({ status: 409, body: { error: 'conflict' } });
+  const refused = await once();
+  assert.notEqual(refused, accepted, 'the same content on purpose is a new inquiry');
+  await send();
+  assert.notEqual(sent()[0].idempotencyKey, refused);
+});
+
+test('an amount goes with its unit: never into another unit when the service or the product changes', async () => {
+  await render('/contact?service=sourcing');
+  const unit = () => $(`[aria-label="${c.unit}"]`);
+  await answer({ 'volume.amount': '50', ...CONTACT });
+  await type(unit(), 'kg');
+  await click(radio('agriculture'));
+  assert.deepEqual([field('volume.amount').value, unit().value], ['', 'containers']);
+  assert.equal($('[role="alert"]').textContent, c.quantityAgain.replace('{quantity}', '50 kg'));
+  // Optional here: left empty, no amount is sent.
+  await answer({ product: 'bananas' });
+  await click(field('consent.contact'));
+  sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
+  await send();
+  assert.equal(sent()[0].volume?.amount || '', '');
+  await answer({ 'volume.amount': '2' });
+  assert.equal(container.textContent.includes('50 kg'), false);
+  await send();
+  assert.deepEqual(sent()[0].volume, { amount: '2', unit: 'containers' });
+  // Back: Sourcing still has what was typed there.
+  await click(radio('sourcing'));
+  assert.deepEqual([field('volume.amount').value, unit().value], ['50', 'kg']);
+});
+
+test('the unit on screen is the unit of what is typed: AgriTrade to Sourcing and one product to another keep the pair', async () => {
+  await render();
+  const pair = () => [field('volume.amount').value, $(`[aria-label="${c.unit}"]`).value];
+  await answer({ 'volume.amount': '3' });
+  // Dried cassava chips start in tonnes a month: 3 containers never become 3 tonnes.
+  await answer({ product: 'dried-cassava-chips' });
+  assert.deepEqual(pair(), ['3', 'containers']);
+  await click(radio('sourcing'));
+  assert.deepEqual(pair(), ['3', 'containers']);
+  assert.equal($('[role="alert"]'), null);
+});
+
+test('an email draft only after a definite failure and with a commercial mailbox; never for one that may be stored, never a lead', async () => {
+  const assign = vi.fn();
+  const { href, origin, pathname, search, hostname, protocol } = window.location;
+  vi.stubGlobal('location', { href, origin, pathname, search, hostname, protocol, assign });
+  const offered = () => [...container.querySelectorAll('[role="alert"] button')];
+  const failed = { status: 502, body: { error: 'failed' } };
+  try {
+    for (const mailbox of [undefined, 'not an address', 'sales@example.com']) {
+      contactChannels.email = mailbox;
+      sendInquiry.mockResolvedValue(failed);
+      await again('/contact?service=sourcing');
+      await answer(CASES.sourcing.answers);
+      await click(field('consent.contact'));
+      await send();
+      assert.equal($('[role="alert"]').textContent, c.failed);
+      assert.equal(offered().length, 0, String(mailbox));
+    }
+    contactChannels.email = 'sales@hmv-sales.com';
+    for (const [id, product, wanted] of [['agriculture', 'Product: Cavendish bananas', []], ['logistics', 'Product: General Logistics Inquiry', ['Origin: Binh Duong, Vietnam', 'Cargo: Cartons of machine parts', 'Estimated volume: 3 CBM']], ['sourcing', 'Product: Kraft paper bags', ['Estimated volume: 20 MT', 'Destination: Busan']]]) {
+      sendInquiry.mockResolvedValue(failed);
+      await again(`/contact?service=${id}`);
+      await answer(CASES[id].answers);
+      await click(field('consent.contact'));
+      await send();
+      assert.equal(offered().length, 1, id);
+      await click(offered()[0]);
+      const url = decodeURIComponent(assign.mock.calls.at(-1)[0]);
+      assert.ok(url.startsWith('mailto:sales@hmv-sales.com?'), url);
+      for (const line of [product, 'Company: Factory Co', 'Business email: ops@factory.example', ...wanted]) assert.ok(url.includes(line), `${id}: ${line} in ${url}`);
+      assert.ok(!container.textContent.includes(c.sent.title));
+      // It may be stored now: no draft, also when a later attempt fails outright.
+      for (const answered of [{ status: 502, body: { error: 'unconfirmed' } }, { status: 503, body: { error: 'unavailable' } }]) {
+        sendInquiry.mockResolvedValue(answered);
+        await send();
+        assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+        assert.equal(offered().length, 0);
+      }
+    }
+    // No answer at all, or the platform's own error: it may be stored as well.
+    for (const outcome of [() => Promise.reject(new TypeError('Failed to fetch')), async () => ({ status: 504, body: {} })]) {
+      sendInquiry.mockImplementation(outcome);
+      await again('/contact');
+      await answer(CASES.agriculture.answers);
+      await click(field('consent.contact'));
+      await send();
+      assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+    }
+    // HMV Commerce Network has no draft, as before.
+    sendInquiry.mockReset().mockResolvedValue(failed);
+    await again('/contact?service=fulfillment');
+    await answer(CASES.fulfillment.answers);
+    await click(field('consent.contact'));
+    await send();
+    assert.equal($('[role="alert"]').textContent, c.failed);
+    assert.equal(offered().length, 0);
+    assert.deepEqual(window.dataLayer, []);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test('a failed send keeps the answers and offers the retry, under the same key; a changed inquiry takes a new one', async () => {

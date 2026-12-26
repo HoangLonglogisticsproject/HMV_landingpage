@@ -53,7 +53,7 @@ function CountryList({ value, options, words, text, onPick }) {
   const id = useId()
   const [query, setQuery] = useState("")
   const [active, setActive] = useState(0)
-  const list = useRef(/** @type {HTMLUListElement | null} */ (null))
+  const list = useRef(/** @type {HTMLDivElement | null} */ (null))
   const wanted = plain(query.trim()).replace(/^(\+|00)(?=\d)/, "")
   const digits = /^\d+$/.test(wanted)
   // The library's own "no country" entry has no value: without that entry it would choose the first country by itself.
@@ -94,24 +94,28 @@ function CountryList({ value, options, words, text, onPick }) {
           onKeyDown={onKeyDown}
         />
       </div>
-      <ul ref={list} id={id} role="listbox" aria-label={text.country} className="min-h-0 overflow-y-auto overscroll-contain p-1">
+      {/* Buttons, so that a choice made on the option itself (a screen reader's, a switch's) works as well as the search box's. */}
+      <div ref={list} id={id} role="listbox" aria-label={text.country} className="min-h-0 overflow-y-auto overscroll-contain p-1">
         {found.map(({ value: country, label }, i) => (
-          <li
+          <button
             key={country}
+            type="button"
+            tabIndex={-1}
             id={`${id}-${country}`}
             role="option"
             aria-selected={country === value}
-            className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-[15px] text-ink", i === active ? "bg-sky" : "hover:bg-sky/60")}
+            className={cn("flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-[15px] text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50", i === active ? "bg-sky" : "hover:bg-sky/60")}
             onClick={() => onPick(country)}
           >
             <Flag country={country} />
             <span className="min-w-0 flex-1">{label}</span>
             {country === value && <CheckIcon className="size-4 text-brand" aria-hidden="true" />}
             <span className="text-ink-muted">+{getCountryCallingCode(country)}</span>
-          </li>
+          </button>
         ))}
-      </ul>
-      {!found.length && <p role="status" className="px-4 pt-1 pb-4 text-sm text-ink-muted">{text.none}</p>}
+      </div>
+      {/* Always there: a live region is announced when its words change, not when it appears with them. */}
+      <p aria-live="polite" className={cn("text-sm text-ink-muted", !found.length && "px-4 pt-1 pb-4")}>{!found.length && text.none}</p>
     </>
   )
 }
@@ -177,14 +181,36 @@ function PhoneInput({ lang, value, onChange, className, ...props }) {
     }
   }, [lang])
   const [defaultCountry] = useState(firstCountry)
-  const change = (next) => onChange(next ?? "", !next || possible(next))
+  // Without a country the library puts a "+" before any digits and reads them as an international number: the Chinese
+  // 13800138000 as one of the United States. So what the buyer typed is told from what the library made of it:
+  // 'international' (their own "+"), 'national' (digits, in the country shown) or 'open' (digits and no country yet).
+  const typed = useRef(/** @type {'' | 'international' | 'national' | 'open'} */ (""))
+  const settled = useRef(Boolean(defaultCountry || value))
+  const [open, setOpen] = useState(false)
+  const read = (raw, data) => {
+    if (!raw) {
+      // An international number erased takes its country with it (the library's rule).
+      if (typed.current === "international") settled.current = Boolean(defaultCountry)
+      typed.current = ""
+    } else if (!raw.startsWith("+")) typed.current = settled.current ? "national" : "open"
+    else if (typed.current !== "open" || data?.trim().startsWith("+")) typed.current = "international"
+  }
+  // An open number is no one's yet: never complete, so the form asks for the country instead of sending a guess.
+  const change = (next) => {
+    const waiting = typed.current === "open" && !!next
+    setOpen(waiting)
+    onChange(next ?? "", !next || (!waiting && possible(next)))
+  }
 
-  // Digits typed before any country was chosen are a number of the country chosen now: the library would clear them.
+  // The first country chosen says whose digits an open number's are. Any later change, and one to a number typed with its
+  // own code, is the library's.
   const beforePick = (country, pickCountry) => {
-    const typed = input.current?.value.replace(/\D/g, "")
+    const digits = typed.current === "open" ? input.current?.value.replace(/\D/g, "") : ""
+    settled.current = true
+    if (digits) typed.current = "national"
     // The library reports the change once it is on screen: ours comes after it.
     flushSync(() => pickCountry(country))
-    const number = typed && !possible(value) ? parsePhoneNumber(typed, country)?.number : undefined
+    const number = digits && parsePhoneNumber(digits.replace(/^00/, "+"), country)?.number
     if (number) change(number)
   }
   return (
@@ -194,7 +220,13 @@ function PhoneInput({ lang, value, onChange, className, ...props }) {
         autoComplete="tel"
         {...props}
         className="flex min-w-0"
-        numberInputProps={{ className: cn(CONTROL, "h-12 flex-1 rounded-l-none", className) }}
+        numberInputProps={{
+          className: cn(CONTROL, "h-12 flex-1 rounded-l-none", className),
+          onInputCapture: (event) => read(event.currentTarget.value.trim(), event.nativeEvent.data),
+          onPasteCapture: (event) => {
+            if (event.clipboardData.getData("text").trim().startsWith("+")) typed.current = "international"
+          },
+        }}
         inputComponent={Input}
         countrySelectComponent={CountrySelect}
         countrySelectProps={{ text, words, beforePick }}
@@ -206,7 +238,7 @@ function PhoneInput({ lang, value, onChange, className, ...props }) {
         value={value || undefined}
         onChange={change}
       />
-      {possible(value) && <p className="text-[13px] text-ink-muted">{text.full} <span className="font-semibold whitespace-nowrap text-ink">{formatPhoneNumberIntl(value)}</span></p>}
+      {!open && possible(value) && <p className="text-[13px] text-ink-muted">{text.full} <span className="font-semibold whitespace-nowrap text-ink">{formatPhoneNumberIntl(value)}</span></p>}
     </>
   )
 }
