@@ -1,7 +1,7 @@
-// Copy of the Contact page (/contact, /vi/contact): the heading, one lane per business need (and the HMV brand that takes
-// it), the HMV Trade Desk card and the general logistics form. The corporate facts are in companyFacts.js. Wording promises
-// no response time, no price, no acceptance of any cargo and names no kind of regulated or special goods: the logistics
-// inquiry is neutral and compliance-oriented, and what HMV can carry is decided after the assessment.
+// Copy of the Contact page (/contact, /vi/contact): the heading, the inquiry form (one service per HMV brand) and what surrounds
+// it. The corporate facts are in companyFacts.js; the consent sentences are features/inquiries/consentText.js's. Wording promises
+// no response time, no price, no acceptance of any cargo and names no kind of regulated or special goods: what HMV can supply
+// or carry is decided after the request is reviewed.
 const pair = (en, vi) => ({ en, vi });
 const pick = (value, lang) => {
   if (typeof value === 'object' && value !== null && 'en' in value && 'vi' in value) return value[lang];
@@ -13,45 +13,14 @@ const pick = (value, lang) => {
 const page = {
   title: pair('Your next trade starts here.', 'Cùng mở ra cơ hội thương mại.'),
   lead: pair(
-    'Choose the need that is yours. The HMV team that handles it reviews your request and discusses the next steps with you.',
-    'Hãy chọn nhu cầu của bạn. Đội ngũ HMV phụ trách sẽ tiếp nhận yêu cầu và trao đổi về phương án phù hợp.',
+    'Choose the service you need. The HMV team that handles it reviews your request and discusses the next steps with you.',
+    'Hãy chọn dịch vụ bạn cần. Đội ngũ HMV phụ trách sẽ tiếp nhận yêu cầu và trao đổi về phương án phù hợp.',
   ),
-  // One lane per need, in the brands' order. `sourcing` and `fulfillment` lead to the intake of their own: the Trade Desk's
-  // sourcing request and the partnership assessment on the brand's page.
-  lanes: {
-    label: pair('What do you need?', 'Bạn cần gì?'),
-    agriculture: { name: pair('Agricultural products', 'Mua nông sản'), brand: 'HMV AgriTrade' },
-    logistics: { name: pair('Shipments & customs', 'Vận chuyển & hải quan'), brand: 'HMV Border Trade' },
-    sourcing: {
-      name: pair('A product to source', 'Tìm nguồn hàng'),
-      brand: 'HMV Sourcing',
-      title: pair('Send a sourcing request', 'Gửi yêu cầu tìm nguồn hàng'),
-      text: pair(
-        'For any B2B product outside the agricultural catalogue. HMV Trade Desk asks for the product, its use, the quantity and the destination, then passes your request to HMV Sourcing for review.',
-        'Dành cho mọi mặt hàng B2B ngoài danh mục nông sản. HMV Trade Desk hỏi về sản phẩm, mục đích sử dụng, số lượng và nơi đến, rồi chuyển yêu cầu cho HMV Sourcing xem xét.',
-      ),
-      cta: { desk: true, mode: 'sourcing', label: pair('Describe the product', 'Mô tả sản phẩm cần tìm') },
-    },
-    fulfillment: {
-      name: pair('A fulfillment partnership', 'Hợp tác fulfillment'),
-      brand: 'HMV Commerce Network',
-      title: pair('Request a partnership assessment', 'Yêu cầu đánh giá hợp tác'),
-      text: pair(
-        'For fulfillment, dropshipping-service, e-commerce operations and logistics companies. The network is in development; its form takes your company’s aggregated volumes only, never seller names or contact details.',
-        'Dành cho doanh nghiệp fulfillment, dịch vụ dropshipping, vận hành thương mại điện tử và logistics. Mạng lưới đang phát triển; biểu mẫu chỉ nhận số liệu tổng của doanh nghiệp, không nhận tên hay thông tin liên hệ của seller.',
-      ),
-      cta: { to: '/ecosystem/commerce-network#request', label: pair('Open the assessment form', 'Mở biểu mẫu đánh giá') },
-    },
-  },
-  // Replaces the Quick RFQ's own wording on this page (features/inquiries/QuickRfq `copy`).
-  rfq: {
-    submit: pair('Submit Commercial Inquiry', 'Gửi yêu cầu thương mại'),
-    sentTitle: pair('Your inquiry has been received.', 'HMV đã tiếp nhận yêu cầu của bạn.'),
-    sentText: pair(
-      'Our commercial team will review your requirements and contact you using the information provided.',
-      'Đội ngũ thương mại sẽ xem xét nhu cầu và liên hệ với bạn qua thông tin đã cung cấp.',
-    ),
-  },
+  points: [
+    { title: pair('Read by the right team', 'Đúng đội ngũ phụ trách'), text: pair('Your request goes to the HMV team of the service you choose.', 'Yêu cầu được chuyển đến đội ngũ HMV của dịch vụ bạn chọn.') },
+    { title: pair('A reply where you prefer', 'Phản hồi qua kênh bạn chọn'), text: pair('By email, or on the messaging app you agree to.', 'Qua email, hoặc ứng dụng nhắn tin mà bạn đồng ý.') },
+    { title: pair('One point of contact', 'Một đầu mối liên hệ'), text: pair('You work with HMV; we coordinate with suppliers and carriers.', 'Bạn làm việc với HMV; HMV phối hợp với nhà cung cấp và đơn vị vận chuyển.') },
+  ],
   tradeDesk: {
     title: pair('HMV Trade Desk', 'HMV Trade Desk'),
     text: pair(
@@ -60,77 +29,119 @@ const page = {
     ),
     cta: pair('Open HMV Trade Desk', 'Mở HMV Trade Desk'),
   },
-  consolidation: pair(
-    'Shipping between Vietnam and Cambodia? Request a route assessment instead.',
-    'Bạn cần gửi hàng Việt Nam – Campuchia? Hãy gửi yêu cầu đánh giá tuyến.',
-  ),
-};
-
-// The general logistics form, in the shape of the route assessment's (data/logistics/vnCambodiaConsolidation.js `form`): no origin or
-// destination country is assumed.
-const form = {
-  title: pair('Shipment assessment', 'Đánh giá vận chuyển'),
-  lead: pair(
-    'Tell us about your shipment, destination and handling requirements. Our team will assess the request and discuss suitable options, subject to applicable regulations and service availability.',
-    'Chia sẻ thông tin lô hàng, điểm đến và yêu cầu xử lý. Đội ngũ HMV sẽ đánh giá nhu cầu và trao đổi phương án phù hợp, tùy theo quy định áp dụng và khả năng cung cấp dịch vụ.',
-  ),
-  groups: { shipment: pair('Shipment requirements', 'Thông tin lô hàng'), contact: pair('Contact information', 'Thông tin liên hệ') },
-  labels: {
-    origin: pair('Origin / pickup location', 'Điểm xuất phát / nhận hàng'),
-    destination: pair('Destination', 'Điểm đến'),
-    cargo: pair('Cargo description', 'Mô tả hàng hóa'),
-    volume: pair('Estimated weight, volume or CBM', 'Trọng lượng, thể tích hoặc CBM ước tính'),
-    frequency: pair('Expected frequency', 'Tần suất dự kiến'),
-    notes: pair('Special handling requirements and notes', 'Yêu cầu xử lý đặc biệt và ghi chú'),
-    company: pair('Company', 'Công ty'),
-    name: pair('Contact person', 'Người liên hệ'),
-    email: pair('Business email', 'Email doanh nghiệp'),
-    phone: pair('Phone', 'Điện thoại'),
-  },
-  hints: {
-    origin: pair('e.g. Binh Duong, Vietnam', 'VD: Bình Dương, Việt Nam'),
-    destination: pair('e.g. Rotterdam, Netherlands', 'VD: Rotterdam, Hà Lan'),
-    cargo: pair('Goods, packaging (cartons, pallets, bags)', 'Hàng hóa, quy cách đóng gói (thùng, pallet, bao)'),
-    volume: pair('e.g. 4 pallets, 2.5 CBM, 900 kg', 'VD: 4 pallet, 2,5 CBM, 900 kg'),
-    frequency: pair('e.g. one-off, weekly, monthly', 'VD: một lần, hằng tuần, hằng tháng'),
-  },
-  optional: pair('optional', 'không bắt buộc'),
-  consent: pair('HMV may process this inquiry and reply to me.', 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.'),
-  privacy: pair('Privacy notice', 'Thông báo quyền riêng tư'),
-  submit: pair('Request Shipment Assessment', 'Gửi yêu cầu đánh giá vận chuyển'),
-  sending: pair('Sending…', 'Đang gửi…'),
-  errors: {
-    origin: pair('Enter the origin or pickup location.', 'Nhập điểm xuất phát hoặc nhận hàng.'),
-    destination: pair('Enter the destination.', 'Nhập điểm đến.'),
-    cargo: pair('Describe the cargo.', 'Mô tả hàng hóa.'),
-    volume: pair('Enter the weight, volume or CBM.', 'Nhập trọng lượng, thể tích hoặc CBM.'),
-    frequency: pair('Shorten this answer.', 'Rút gọn câu trả lời này.'),
-    notes: pair('Shorten this answer.', 'Rút gọn câu trả lời này.'),
-    'contact.company': pair('Enter your company name.', 'Nhập tên công ty.'),
-    'contact.email': pair('Enter a valid business email.', 'Nhập email doanh nghiệp hợp lệ.'),
-    'contact.name': pair('Shorten this answer.', 'Rút gọn câu trả lời này.'),
-    'contact.phone': pair('Use digits, spaces and + ( ) - only.', 'Chỉ dùng chữ số, khoảng trắng và + ( ) -.'),
-    'consent.contact': pair('Confirm that HMV may process your inquiry and reply.', 'Xác nhận HMV có thể xử lý và phản hồi yêu cầu của bạn.'),
-  },
-  sent: {
-    title: pair('Your inquiry has been received.', 'HMV đã tiếp nhận yêu cầu của bạn.'),
-    text: pair(
-      'Our commercial team will review your requirements and contact you using the information provided. Your reference:',
-      'Đội ngũ thương mại sẽ xem xét nhu cầu và liên hệ với bạn qua thông tin đã cung cấp. Mã tham chiếu của bạn:',
-    ),
-    another: pair('Send another inquiry', 'Gửi yêu cầu khác'),
-  },
-  failed: {
-    text: pair(
+  form: {
+    title: pair('Request a quote', 'Yêu cầu báo giá'),
+    lead: pair('Choose a service and tell us the essentials.', 'Chọn dịch vụ và cho HMV biết các thông tin chính.'),
+    servicesLabel: pair('Our services', 'Dịch vụ của chúng tôi'),
+    // By service (contactServices.js). `note`: what the buyer should know before answering.
+    services: {
+      agriculture: { brand: 'HMV AgriTrade', text: pair('Agricultural products & raw materials', 'Nông sản & nguyên liệu') },
+      logistics: {
+        brand: 'HMV Border Trade',
+        text: pair('Shipments, customs & Vietnam–Cambodia trade', 'Vận chuyển, hải quan & thương mại Việt Nam – Campuchia'),
+        link: {
+          to: '/logistics/vietnam-cambodia-consolidation#route-assessment',
+          label: pair('Shipping between Vietnam and Cambodia? Request a route assessment instead.', 'Bạn cần gửi hàng Việt Nam – Campuchia? Hãy gửi yêu cầu đánh giá tuyến.'),
+        },
+      },
+      sourcing: { brand: 'HMV Sourcing', text: pair('B2B products outside the agricultural catalogue', 'Hàng hóa B2B ngoài danh mục nông sản') },
+      fulfillment: {
+        brand: 'HMV Commerce Network',
+        text: pair('B2B cargo & fulfillment partnership', 'Hợp tác cargo B2B & fulfillment'),
+        note: pair(
+          'For fulfillment and e-commerce operators. The network is in development. Totals of your company only: never seller names or contact details.',
+          'Dành cho doanh nghiệp fulfillment và vận hành thương mại điện tử. Mạng lưới đang phát triển. Chỉ nhập số liệu tổng của doanh nghiệp: không nhập tên hay thông tin liên hệ của seller.',
+        ),
+      },
+    },
+    requirements: pair('Your requirements', 'Nhu cầu của bạn'),
+    contact: pair('Your contact', 'Thông tin liên hệ của bạn'),
+    choose: pair('Select', 'Chọn'),
+    optional: pair('optional', 'không bắt buộc'),
+    unit: pair('Unit', 'Đơn vị'),
+    // By question (contactServices.js); the errors below by the same names.
+    labels: {
+      product: pair('Product', 'Sản phẩm'),
+      destination: pair('Destination', 'Điểm đến'),
+      quantity: pair('Estimated quantity', 'Số lượng dự kiến'),
+      notes: pair('Tell us more about your needs', 'Mô tả thêm nhu cầu của bạn'),
+      origin: pair('Pickup location', 'Điểm nhận hàng'),
+      cargo: pair('Cargo description', 'Mô tả hàng hóa'),
+      load: pair('Estimated weight, volume or CBM', 'Trọng lượng, thể tích hoặc CBM ước tính'),
+      category: pair('Product group', 'Nhóm sản phẩm'),
+      description: pair('What are you looking for?', 'Bạn đang tìm sản phẩm gì?'),
+      skus: pair('Number of SKUs', 'Số lượng SKU'),
+      monthlyKg: pair('Kilograms per month', 'Số kg mỗi tháng'),
+      cargoOrigin: pair('Origin', 'Nơi đi'),
+      cargoDestination: pair('Main destination', 'Điểm đến chính'),
+      frequency: pair('Shipping frequency', 'Tần suất gửi hàng'),
+      company: pair('Company', 'Công ty'),
+      email: pair('Work email', 'Email công việc'),
+      phone: pair('Phone number', 'Số điện thoại'),
+    },
+    hints: {
+      destination: pair('e.g. Busan, Korea', 'VD: Busan, Hàn Quốc'),
+      quantity: pair('e.g. 500', 'VD: 500'),
+      notes: pair('Specification, packaging, schedule…', 'Quy cách, đóng gói, thời gian…'),
+      origin: pair('e.g. Binh Duong', 'VD: Bình Dương'),
+      cargo: pair('Goods, packaging (cartons, pallets, bags)', 'Hàng hóa, quy cách đóng gói (thùng, pallet, bao)'),
+      load: pair('e.g. 4 pallets, 2.5 CBM, 900 kg', 'VD: 4 pallet, 2,5 CBM, 900 kg'),
+      description: pair('Product, use, specification', 'Sản phẩm, mục đích sử dụng, quy cách'),
+      skus: pair('Digits only', 'Chỉ nhập chữ số'),
+      monthlyKg: pair('Digits only', 'Chỉ nhập chữ số'),
+      account: pair('ID, or +84 912 345 678', 'ID, hoặc +84 912 345 678'),
+    },
+    errors: {
+      product: pair('Choose a product.', 'Chọn sản phẩm.'),
+      destination: pair('Enter the destination.', 'Nhập điểm đến.'),
+      quantity: pair('Enter a number, for example 500.', 'Nhập một số, ví dụ 500.'),
+      notes: pair('Shorten this answer.', 'Rút gọn câu trả lời này.'),
+      origin: pair('Enter the pickup location.', 'Nhập điểm nhận hàng.'),
+      cargo: pair('Describe the cargo.', 'Mô tả hàng hóa.'),
+      load: pair('Enter the weight, volume or CBM.', 'Nhập trọng lượng, thể tích hoặc CBM.'),
+      category: pair('Choose a product group.', 'Chọn nhóm sản phẩm.'),
+      description: pair('Describe the product.', 'Mô tả sản phẩm.'),
+      skus: pair('Enter the number of SKUs, in digits.', 'Nhập số lượng SKU bằng chữ số.'),
+      monthlyKg: pair('Enter the kilograms per month, in digits.', 'Nhập số kg mỗi tháng bằng chữ số.'),
+      cargoOrigin: pair('Select the origin.', 'Chọn nơi đi.'),
+      cargoDestination: pair('Select the main destination.', 'Chọn điểm đến chính.'),
+      frequency: pair('Select a frequency.', 'Chọn tần suất.'),
+      company: pair('Use at least 2 characters, or leave it empty.', 'Nhập ít nhất 2 ký tự, hoặc để trống.'),
+      email: pair('Enter a valid business email.', 'Nhập email doanh nghiệp hợp lệ.'),
+      phone: pair('This number does not look complete. Check the country and the digits.', 'Số điện thoại có vẻ chưa đúng. Vui lòng kiểm tra quốc gia và các chữ số.'),
+      consent: pair('Confirm that HMV may process your inquiry and reply.', 'Xác nhận HMV có thể xử lý và phản hồi yêu cầu của bạn.'),
+    },
+    channelLead: pair('Choose your preferred channel.', 'Chọn kênh thuận tiện nhất cho bạn.'),
+    // Where each app is mostly used, as an aid to choosing.
+    channels: {
+      whatsapp: pair('Global', 'Toàn cầu'),
+      wechat: pair('China', 'Trung Quốc'),
+      zalo: pair('Vietnam', 'Việt Nam'),
+      telegram: pair('Global', 'Toàn cầu'),
+      line: pair('Japan', 'Nhật Bản'),
+      kakaotalk: pair('Korea', 'Hàn Quốc'),
+      email: pair('For documents', 'Gửi tài liệu'),
+    },
+    privacy: pair('Privacy notice', 'Thông báo quyền riêng tư'),
+    submit: pair('Send inquiry', 'Gửi yêu cầu'),
+    sending: pair('Sending…', 'Đang gửi…'),
+    retry: pair('Try again', 'Thử lại'),
+    failed: pair(
       'Your inquiry could not be sent. Your information has been retained. Please try again.',
       'Chưa gửi được yêu cầu. Thông tin bạn nhập vẫn được giữ. Vui lòng thử lại.',
     ),
-    retry: pair('Try again', 'Thử lại'),
-    email: pair('Prepare an email instead', 'Soạn email thay thế'),
     // The request may be stored: a retry (same key) is safe; no other channel is offered.
     unconfirmed: pair('We could not confirm that your request was recorded. Please try again: sending the same details again does not create a second request.', 'Chưa xác nhận được yêu cầu đã được ghi nhận. Vui lòng thử lại: gửi lại cùng thông tin sẽ không tạo thêm yêu cầu thứ hai.'),
+    sent: {
+      title: pair('Your inquiry has been received.', 'HMV đã tiếp nhận yêu cầu của bạn.'),
+      text: pair(
+        'Our team will review your requirements and contact you using the information provided.',
+        'Đội ngũ HMV sẽ xem xét nhu cầu và liên hệ với bạn qua thông tin đã cung cấp.',
+      ),
+      reference: pair('Reference', 'Mã tham chiếu'),
+      another: pair('Send another inquiry', 'Gửi yêu cầu khác'),
+    },
   },
 };
 
 export const contactPage = { en: pick(page, 'en'), vi: pick(page, 'vi') };
-export const generalLogisticsForm = { en: pick(form, 'en'), vi: pick(form, 'vi') };

@@ -29,11 +29,11 @@ for (const lang of ['en', 'vi']) {
   const c = contactPage[lang];
   const { legalName, taxId, operatingOffice, registeredAddress, managementContact } = companyFacts;
 
-  test(`${lang}: the heading, then the business need and its form, the Trade Desk, the corporate identity and the management contact`, async () => {
+  test(`${lang}: the heading, then the form with its services first, the Trade Desk, the corporate identity and the management contact`, async () => {
     await render(h(ContactView, { lang }), lang === 'vi' ? '/vi/contact' : '/contact');
     assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [c.title]);
     assert.equal($('h1 + p').textContent, c.lead);
-    const order = [$('h1'), $('[role="radiogroup"]'), $('form'), $('#trade-desk-title'), $('#corporate-title'), $('#corporate-title').closest('section').querySelector('a[href^="mailto:"]')];
+    const order = [$('h1'), $('form'), $('form [role="radiogroup"]'), $('#trade-desk-title'), $('#corporate-title'), $('#corporate-title').closest('section').querySelector('a[href^="mailto:"]')];
     order.forEach((element, i) => { assert.ok(element, String(i)); if (i) assert.ok(before(order[i - 1], element), `step ${i}`); });
     // One heading per level of the page: no form is nested in another and the corporate block is not an inquiry form.
     assert.equal(container.querySelectorAll('form form').length, 0);

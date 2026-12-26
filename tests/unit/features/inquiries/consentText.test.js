@@ -1,7 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { generalLogisticsForm } from '@/data/contactPage.js';
 import { PRIVACY_UPDATED, privacyCopy } from '@/data/company/privacy.js';
 import { CONSENT_VERSION, consentVersionOf, consentWording } from '@/features/inquiries/consentText.js';
 import { CHANNELS, consentRecord, isApp, withMessaging } from '@/features/inquiries/messaging.js';
@@ -10,7 +9,7 @@ import { quickRfqCopy } from '@/features/inquiries/quickRfqCopy.js';
 import { deskCopy } from '@/features/trade-desk/copy.js';
 import { COMMERCE_NETWORK } from '@/data/ecosystem/brandCommerceNetwork.js';
 import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation.js';
-import { COMMERCE_CARGO, GENERAL_LOGISTICS, SERVICE } from '@/features/route-assessment/validation.js';
+import { COMMERCE_CARGO, SERVICE } from '@/features/route-assessment/validation.js';
 
 test('the current version names the privacy notice the site publishes, and that notice is the text it was', () => {
   // A changed text without a new date and a new consent version fails here.
@@ -23,7 +22,6 @@ test('the current version is, word for word, what every form shows in both langu
     const shown = service => consentWording(CONSENT_VERSION, { locale: lang, service }).processingText;
     assert.equal(quickRfqCopy[lang].consent, shown());
     assert.equal(deskCopy[lang].consent, shown());
-    assert.equal(generalLogisticsForm[lang].consent, shown(GENERAL_LOGISTICS.id));
     assert.equal(vnCambodiaConsolidation[lang].form.consent, shown(SERVICE.id));
     assert.equal(COMMERCE_NETWORK.form.consent(lang), shown(COMMERCE_CARGO.id));
     for (const id of Object.keys(CHANNELS).filter(isApp)) {
