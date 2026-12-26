@@ -113,23 +113,28 @@ const askedOf = (service, values) => inquiryFingerprint({ ...requestOf(service, 
 
 /**
  * Where the answers on screen stand. `unsure`: the inquiries that may be stored, with their answers.
- * 'unconfirmed': these answers are one of them; 'failed': the last send was refused; 'changed': an earlier one of this service may
- * be stored, and these answers are not its own any more, so sending them is a new request (`earlier`: that one).
+ * 'unconfirmed': these answers are one of them; 'failed': the last send was refused; 'changed': neither, but an earlier one of this
+ * service may be stored. `earlier`: that one, whenever the answers are not its own any more, so that sending them is a new request.
  */
 function outcomeOf(service, values, unsure, failed) {
   const own = unsure.filter(u => u.service === service);
   const asked = own.length ? askedOf(service, values) : '';
   if (own.some(u => u.asked === asked)) return { failure: 'unconfirmed' };
-  if (failed) return { failure: 'failed' };
-  return own.length ? { failure: 'changed', earlier: own.at(-1) } : { failure: null };
+  const earlier = own.at(-1);
+  if (failed) return { failure: 'failed', earlier };
+  return { failure: earlier ? 'changed' : null, earlier };
 }
 
-/** Why it was not sent and the ways on: the button below, an email the buyer writes, or the answers as they were sent. */
+/**
+ * Why it was not sent and the ways on: the button below, and the answers of an earlier request that may be stored or, without one,
+ * an email the buyer writes (with one it could make a second lead).
+ */
 function Failure({ c, failure, onMailto, onRestore }) {
   const [Icon, label, act] = onRestore ? [RotateCcw, c.restore, onRestore] : [Mail, c.email, onMailto];
   return (
     <Alert>
       <p>{c[failure]}</p>
+      {onRestore && failure !== 'changed' && <p>{c.changed}</p>}
       {act && (
         <Button type="button" variant="link" size="text" className="min-h-8 text-sm" onClick={act}>
           <Icon aria-hidden="true" />
@@ -262,7 +267,7 @@ function InquiryForm({ lang, initial }) {
     try {
       const { test } = await inquiry.mutateAsync(request);
       pending.current.delete(fingerprint);
-      setUnsure(list => list.filter(u => u.service !== service));
+      setUnsure(list => list.filter(u => u.service !== service || u.asked !== askedOf(service, values)));
       // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
       if (!test) track('generate_lead', { ...lead(values), locale: lang, source: `contact_${service}` });
     } catch (error) {

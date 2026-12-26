@@ -416,7 +416,7 @@ test('the retry says which request it sends: changed contact details make a new 
   assert.deepEqual(sent()[0], first);
 });
 
-test('the email draft follows the answers on screen: offered for a refused inquiry, not for the earlier one that may be stored', async () => {
+test('while an earlier inquiry may be stored it can be put back, and no email draft is offered, whatever became of a later one', async () => {
   contactChannels.email = 'sales@hmv-sales.com';
   sendInquiry.mockResolvedValue({ status: 502, body: { error: 'unconfirmed' } });
   await render('/contact?product=bananas');
@@ -426,10 +426,26 @@ test('the email draft follows the answers on screen: offered for a refused inqui
   await answer({ destination: 'Incheon' });
   sendInquiry.mockResolvedValue({ status: 502, body: { error: 'failed' } });
   await send();
-  assert.equal($('[role="alert"] button').textContent, c.email);
+  assert.equal($('[role="alert"]').textContent, c.failed + c.changed + c.restore);
   await answer({ destination: 'Busan' });
   assert.equal($('[role="alert"]').textContent, c.unconfirmed);
-  assert.equal($('[role="alert"] button'), null);
+  // Another version is accepted: the first one is still not confirmed.
+  await answer({ destination: 'Incheon' });
+  sendInquiry.mockResolvedValue(ACCEPTED);
+  await send();
+  await click($('button[class*="min-h-11"]'));
+  assert.equal($('[role="alert"]').textContent, c.changed + c.restore);
+  await click($('[role="alert"] button'));
+  await click(field('consent.contact'));
+  sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
+  await send();
+  assert.equal(sent()[0].idempotencyKey, sendInquiry.mock.calls[0][0].idempotencyKey);
+  assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+  // Accepted itself, it leaves nothing to warn of.
+  sendInquiry.mockResolvedValue(ACCEPTED);
+  await send();
+  await click($('button[class*="min-h-11"]'));
+  assert.equal($('[role="alert"]'), null);
 });
 
 test('an accepted inquiry gives its key up, and a key refused as used (409) is replaced', async () => {
