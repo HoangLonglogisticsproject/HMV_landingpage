@@ -6,7 +6,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
 import { sendInquiry } from '@/lib/inquiry';
-import { generalLogisticsForm } from '@/data/contactPage';
+import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation.js';
 import { QuickRfq } from '@/features/inquiries/QuickRfq.jsx';
 import { RouteAssessmentForm } from '@/features/route-assessment/RouteAssessmentForm.jsx';
 import { TradeDesk } from '@/features/trade-desk/TradeDesk.jsx';
@@ -58,7 +58,7 @@ const FORMS = {
     await type(field('contact.email'), 'buyer@example.com');
   },
   async shipment() {
-    await render(h(RouteAssessmentForm, { lang: 'en', copy: generalLogisticsForm.en, source: 'contact_logistics', kind: 'general' }));
+    await render(h(RouteAssessmentForm, { lang: 'en', copy: vnCambodiaConsolidation.en.form, source: 'en_route_assessment' }));
     for (const [name, value] of Object.entries({ origin: 'Hai Phong', destination: 'Busan', cargo: 'Parts', volume: '3 CBM', company: 'Example Foods', email: 'buyer@example.com' })) await type($(`[name="${name}"]`), value);
   },
 };

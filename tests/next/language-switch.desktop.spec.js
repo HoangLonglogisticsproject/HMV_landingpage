@@ -24,7 +24,7 @@ test.describe('language switch', () => {
     await page.goto('/contact?product=Passion%20fruit&utm_source=li&lang=vi');
     await expect(page).toHaveURL(/\/vi\/contact\?product=Passion\+fruit&utm_source=li$/);
     // The historical English label resolves to the controlled product id.
-    const select = page.locator('form.rfq-form select[id$="-product"]');
+    const select = page.locator('main form [data-field="product"]');
     await expect(select).toHaveValue('passion-fruit');
     await switchTo(page, 'English');
     await expect(page).toHaveURL(/\/contact\?product=Passion\+fruit&utm_source=li$/);

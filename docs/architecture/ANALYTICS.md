@@ -42,7 +42,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `trade_route_discovery` | The buyer is still exploring, or the product is outside the catalogue | `product`, `category` |
 | `trade_contact_start` | The contact card opens, once per conversation | `product`, `route`, `category` |
 
-Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, and `features/route-assessment/RouteAssessmentForm.jsx` (shipments and customs, the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only).
+Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only).
 
 ## 3. What HMV must provide
 

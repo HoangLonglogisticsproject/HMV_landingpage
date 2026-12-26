@@ -20,8 +20,8 @@ import { track } from '@/lib/analytics';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-// The shipment form, in three configurations (FORMS): the route assessment of the Vietnam–Cambodia consolidation page
-// (POST /api/route-assessment), the general logistics inquiry of the Contact page (POST /api/logistics-inquiry) and HMV Commerce
+// The shipment form, in two configurations (FORMS): the route assessment of the Vietnam–Cambodia consolidation page
+// (POST /api/route-assessment) and HMV Commerce
 // Network's partnership assessment (POST /api/commerce-cargo: aggregated volumes and choices, no free text). Through the
 // inquiry port (`@/lib/inquiry`), with the Trade Desk's discipline: the server's validation checked here first, one idempotency
 // key per exact content (an exact retry reuses it), "sent" and its reference only after a 201, otherwise the answers
@@ -73,7 +73,7 @@ export function RouteAssessmentForm(props) {
 }
 
 function ShipmentForm({ lang, copy, source, kind = 'consolidation' }) {
-  const { service, endpoint, validate, route, trackSource, fields = SHIPMENT, choices, emailDraft = true } = FORMS[kind];
+  const { service, endpoint, validate, route, fields = SHIPMENT, choices, emailDraft = true } = FORMS[kind];
   const required = requiredOf(FORMS[kind].required);
   const uid = useId();
   const form = useRef(null);
@@ -137,7 +137,7 @@ function ShipmentForm({ lang, copy, source, kind = 'consolidation' }) {
     try {
       const { test } = await inquiry.mutateAsync(request);
       // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
-      if (!test) track('generate_lead', { product: service.id, locale: lang, route, ...(trackSource && { source }) });
+      if (!test) track('generate_lead', { product: service.id, locale: lang, route });
     } catch (error) {
       refuse(error);
     }
