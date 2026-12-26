@@ -270,6 +270,33 @@ test('an ID belongs to the app it was typed for: never another\'s, there again o
   assert.deepEqual([sent()[0].contact.preference, sent()[0].contact.messaging, sent()[0].contact.phone], ['wechat', 'li_ming-88', '']);
 });
 
+test('the consent to an app is for one inquiry: another service asks it again; the email draft names the app and the account', async () => {
+  const assign = vi.fn();
+  const { href, origin, pathname, search, hostname, protocol } = window.location;
+  contactChannels.email = 'sales@hmv-sales.com';
+  sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
+  await render('/contact?service=logistics');
+  await answer({ ...SHIPMENT, ...CONTACT });
+  await click(field('consent.contact'));
+  await click(radio('wechat'));
+  await answer({ 'contact.messaging': 'li_ming-88' });
+  await click(field('consent.messaging'));
+  await click(radio('agriculture'));
+  assert.deepEqual([field('contact.messaging').value, field('consent.messaging').ariaChecked], ['li_ming-88', 'false']);
+  await answer({ product: 'bananas' });
+  await send();
+  assert.equal(sendInquiry.mock.calls.length, 0);
+  await click(field('consent.messaging'));
+  await send();
+  vi.stubGlobal('location', { href, origin, pathname, search, hostname, protocol, assign });
+  try {
+    await click($('[role="alert"] button'));
+    assert.ok(decodeURIComponent(assign.mock.calls[0][0]).includes('Preferred contact: WeChat: li_ming-88'));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('national digits typed before the country are read in the country chosen, even when they look like another country\'s', async () => {
   // Read as international numbers these are +1 380…, +20 2 555… (Egypt) and +91 2345… (India).
   for (const [typed, query, number] of [['13800138000', 'china', '+8613800138000'], ['2025550123', 'united states', '+12025550123'], ['912345678', 'vietnam', '+84912345678'], ['8613800138000', 'china', '+8613800138000'], ['008613800138000', 'china', '+8613800138000']]) {

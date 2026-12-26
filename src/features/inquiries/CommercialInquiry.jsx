@@ -209,11 +209,11 @@ function InquiryForm({ lang, initial }) {
     settle(question?.at ?? name);
   };
 
-  // Consent is to the words beside the box: a service whose sentence differs asks again.
+  // Consent is to the words beside the box: a service whose sentence differs asks again. An app's is for one inquiry: always again.
   const choose = next => {
     const consent = values.consent && consentOf(lang, next) === consentOf(lang, service);
     left.current[service] = answersOf(service, values);
-    fit(next, { ...values, ...left.current[next], consent });
+    fit(next, { ...values, ...left.current[next], consent, messagingConsent: false });
     setService(next);
     setErrors([]);
   };
