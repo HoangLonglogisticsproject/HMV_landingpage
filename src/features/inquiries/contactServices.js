@@ -95,8 +95,8 @@ export function fitQuantity(id, values) {
   return { values: { ...values, quantity: '', unit: '' }, dropped: values.quantity.trim() ? { amount: values.quantity.trim(), unit: values.unit } : null };
 }
 
-/** The answers to a service's own questions, to come back to. */
-export const answersOf = (id, values) => Object.fromEntries([...SERVICES[id].questions.map(q => q.name), 'unit'].map(name => [name, values[name]]));
+/** The answers to a service's own questions, to come back to: the unit with its amount, or neither. */
+export const answersOf = (id, values) => Object.fromEntries(SERVICES[id].questions.flatMap(q => (q === quantity ? ['quantity', 'unit'] : [q.name])).map(name => [name, values[name]]));
 
 /** The request without its contact, consents and visit: `service` and `source` only where the endpoint has them. */
 export function requestOf(id, values) {

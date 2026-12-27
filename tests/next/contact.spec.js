@@ -230,14 +230,19 @@ test('a gateway answers in the endpoint\'s place (empty, HTML, malformed): the i
   for (const status of [502, 503]) {
     for (const body of ['', '<html><body>Bad Gateway</body></html>', '{"error":"fail']) {
       reply = { status, body };
-      const sends = posted.length;
-      await page.locator('main form button[type="submit"]').click();
-      await expect.poll(() => posted.length).toBe(sends + 1);
-      await expect(form(page).getByRole('alert')).toContainText('could not confirm');
-      await expect(form(page).getByRole('alert').getByRole('button')).toHaveCount(0);
+      // Another inquiry each time: once one may be stored, a later answer to the same one changes nothing.
+      await field(page, 'destination').fill(`Port ${posted.length}`);
+      for (const send of [1, 2]) {
+        const sends = posted.length;
+        await page.locator('main form button[type="submit"]').click();
+        await expect.poll(() => posted.length, `${status} ${body}, send ${send}`).toBe(sends + 1);
+        await expect(form(page).getByRole('alert')).toContainText('could not confirm');
+        await expect(form(page).getByRole('alert').getByRole('button')).toHaveCount(0);
+      }
+      expect(posted.at(-1)).toEqual(posted.at(-2));
     }
   }
-  expect(new Set(posted.map(p => p.idempotencyKey)).size).toBe(1);
+  expect(new Set(posted.map(p => p.idempotencyKey)).size).toBe(6);
 });
 
 test('a plain link to Contact opens the form on the subject of the page left; nothing about it is sent', async ({ page }) => {

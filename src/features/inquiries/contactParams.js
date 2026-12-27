@@ -32,7 +32,8 @@ const PAGE_LANES = {
 /**
  * The page of this site the buyer was on just before (English key path), or '': read from the browser's own history of this tab,
  * or from the page that opened the tab. Nothing is stored or sent: it only opens the form where the buyer already was. While the
- * router renders, the current entry may still be the page before: the last one that is not this page is right either way.
+ * router renders, the current entry may still be the page before: the last one that is not this page is right either way. A browser
+ * without that history opens the form as usual: its referrer alone may be a page left long ago.
  */
 export function pageBefore() {
   const history = /** @type {any} */ (globalThis).navigation;

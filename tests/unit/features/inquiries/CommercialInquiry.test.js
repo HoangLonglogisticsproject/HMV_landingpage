@@ -544,6 +544,22 @@ test('the unit on screen is the unit of what is typed: AgriTrade to Sourcing and
   assert.equal($('[role="alert"]'), null);
 });
 
+test('a service without a quantity keeps no unit: passing through it never gives an amount an older unit', async () => {
+  for (const between of ['logistics', 'fulfillment']) {
+    await again('/contact?service=sourcing');
+    await answer({ 'volume.amount': '50' });
+    await type($(`[aria-label="${c.unit}"]`), 'mt');
+    await click(radio(between));
+    await click(radio('sourcing'));
+    await answer({ 'volume.amount': '3' });
+    await type($(`[aria-label="${c.unit}"]`), 'containers');
+    await click(radio(between));
+    await click(radio('agriculture'));
+    await answer({ product: 'dried-cassava-chips' });
+    assert.deepEqual([field('volume.amount').value, $(`[aria-label="${c.unit}"]`).value], ['3', 'containers'], between);
+  }
+});
+
 test('an email draft only after a definite failure and with a commercial mailbox; never for one that may be stored, never a lead', async () => {
   const assign = vi.fn();
   const { href, origin, pathname, search, hostname, protocol } = window.location;
