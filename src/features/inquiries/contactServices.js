@@ -5,7 +5,7 @@ import { products } from '@/data/hmv';
 
 // The four services of the Contact form (CommercialInquiry.jsx), one per HMV brand: the few questions each needs, the endpoint that
 // takes it and the request it makes. The contracts are the endpoints' own, unchanged: a question marked optional here is
-// optional there. Analytics gets the ids of `lead` only.
+// optional there, and a required one is checked here whatever the endpoint accepts. Analytics gets the ids of `lead` only.
 //
 // A question: `name` in the form (and in the copy), `at` the request field it answers when that differs (what a 400 names),
 // `kind` (text by default), `options(lang)` of a select, `wide` across both columns. `draft`: the same answers for an email
@@ -24,7 +24,8 @@ export const SERVICES = {
     validate: validateInquiry,
     questions: [
       { name: 'product', kind: 'select', required: true, options: lang => products.map(p => [p.id, p[lang]]) },
-      { ...destination, required: false },
+      // Not required by the endpoint: no export offer can be prepared without the market (the Quick RFQ asks it too).
+      destination,
       quantity,
       { name: 'notes', kind: 'area', wide: true, maxLength: LIMITS.notes },
     ],

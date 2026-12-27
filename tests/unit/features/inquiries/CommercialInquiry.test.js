@@ -95,7 +95,7 @@ test('the URL chooses the service and the product: a historical English label or
 });
 
 const CASES = {
-  agriculture: { answers: { product: 'bananas', ...CONTACT }, url: undefined, validate: validateInquiry, sent: { product: 'bananas', destination: '', notes: '' }, lead: { product: 'bananas', route: 'rfq' } },
+  agriculture: { answers: { product: 'bananas', destination: 'Busan', ...CONTACT }, url: undefined, validate: validateInquiry, sent: { product: 'bananas', destination: 'Busan', notes: '' }, lead: { product: 'bananas', route: 'rfq' } },
   logistics: { answers: { ...SHIPMENT, ...CONTACT }, url: '/api/logistics-inquiry', validate: validateGeneralLogistics, sent: { service: 'general-logistics-inquiry', source: 'contact_logistics', ...SHIPMENT }, lead: { product: 'general-logistics-inquiry', route: 'general_logistics_inquiry' } },
   sourcing: { answers: { 'sourcing.category': 'packaging-materials', 'sourcing.description': 'Kraft paper bags', destination: 'Busan', 'volume.amount': '20', ...CONTACT }, url: undefined, validate: validateInquiry, sent: { kind: 'non-catalog', sourcing: { description: 'Kraft paper bags', category: 'packaging-materials' }, volume: { amount: '20', unit: 'mt' } }, lead: { product: 'non-catalog', route: 'rfq', category: 'packaging-materials' } },
   fulfillment: { answers: { skus: '120', monthlyKg: '4000', origin: 'vietnam', destination: 'europe', frequency: 'weekly', ...CONTACT }, url: '/api/commerce-cargo', validate: validateCommerceCargo, sent: { service: 'commerce-cargo-assessment', source: 'contact_fulfillment', skus: '120', frequency: 'weekly' }, lead: { product: 'commerce-cargo-assessment', route: 'commerce_cargo_assessment' } },
@@ -123,6 +123,23 @@ test.each(Object.keys(CASES))('%s: only what the service needs, sent to its own 
   assert.ok(container.textContent.includes(c.sent.title) && container.textContent.includes('HMV-2026-ABC123'));
   assert.equal(document.activeElement.textContent, c.sent.title);
   assert.deepEqual(window.dataLayer, [{ event: 'generate_lead', locale: 'en', source: `contact_${id}`, ...lead }]);
+});
+
+test('a product or a brand page left by a plain link opens the form there, and says so of the product until another is chosen', async () => {
+  const from = `(${c.fromPage})`;
+  vi.stubGlobal('navigation', { currentEntry: { index: 1 }, entries: () => ['/products/bananas', '/contact'].map(path => ({ url: location.origin + path })) });
+  try {
+    await render();
+    assert.equal(field('product').value, 'bananas');
+    assert.ok(container.textContent.includes(from));
+    await answer({ product: 'dried-cassava-chips' });
+    assert.ok(!container.textContent.includes(from));
+    await again('/contact?service=fulfillment');
+    assert.equal(radio('fulfillment').ariaChecked, 'true', 'the link\'s own word comes first');
+    assert.deepEqual([$('h2').textContent, $('button[type="submit"]').textContent], [c.services.fulfillment.title, c.services.fulfillment.submit]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test('changing the service keeps what was typed, sends only what is on screen, and asks the consent again when its words differ', async () => {
@@ -168,7 +185,7 @@ test('the country of the computer\'s time zone, when that zone is one country\'s
 test('a number with or without its code is the same number; one typed before the country is kept when it is chosen', async () => {
   inZone('Asia/Saigon');
   await render('/contact?product=bananas');
-  await answer({ 'contact.email': 'ops@factory.example' });
+  await answer({ destination: 'Busan', 'contact.email': 'ops@factory.example' });
   await click(field('consent.contact'));
   for (const typed of ['0912345678', '912 345 678', '84912345678', '0084 912 345 678', '+84 912-345-678']) {
     await answer({ 'contact.phone': typed });
@@ -177,7 +194,7 @@ test('a number with or without its code is the same number; one typed before the
     assert.equal(sent()[0].contact.phone, '+84912345678', typed);
     sendInquiry.mockClear();
     await click($('button[class*="min-h-11"]'));
-    await answer({ product: 'bananas', 'contact.email': 'ops@factory.example' });
+    await answer({ product: 'bananas', destination: 'Busan', 'contact.email': 'ops@factory.example' });
     await click(field('consent.contact'));
   }
   inZone('Europe/Paris');
@@ -192,7 +209,7 @@ test('a number with or without its code is the same number; one typed before the
 test('a number that cannot be complete is said so in words on sending, and is never sent', async () => {
   inZone('Asia/Seoul');
   await render('/contact?product=bananas');
-  await answer({ 'contact.phone': '010 12', 'contact.email': 'ops@factory.example' });
+  await answer({ destination: 'Busan', 'contact.phone': '010 12', 'contact.email': 'ops@factory.example' });
   await click(field('consent.contact'));
   // Not on leaving the field: a message above the button moves it from under the press that caused it.
   await act(async () => field('contact.phone').dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: field('contact.email') })));
@@ -210,7 +227,7 @@ test('a number that cannot be complete is said so in words on sending, and is ne
 test('the email alone is enough: the company is optional and said to be missing; Email as the channel asks and sends no phone', async () => {
   inZone('Asia/Saigon');
   await render('/contact?product=bananas');
-  await answer({ 'contact.phone': '0912345678', 'contact.email': 'ops@factory.example' });
+  await answer({ destination: 'Busan', 'contact.phone': '0912345678', 'contact.email': 'ops@factory.example' });
   await click(radio('email'));
   assert.equal(field('contact.phone'), null);
   await click(field('consent.contact'));
@@ -223,7 +240,7 @@ test('the email alone is enough: the company is optional and said to be missing;
 test('WhatsApp and Zalo need the number, already typed or not, sent once, with a consent of their own', async () => {
   inZone('Asia/Saigon');
   await render('/vi/contact?product=bananas', 'vi');
-  await answer(CONTACT);
+  await answer({ destination: 'Busan', ...CONTACT });
   await click(field('consent.contact'));
   await click(radio('zalo'));
   await send();
@@ -242,7 +259,7 @@ test('WhatsApp and Zalo need the number, already typed or not, sent once, with a
 
 test('an ID belongs to the app it was typed for: never another\'s, there again on coming back; the consent is asked each time', async () => {
   await render('/contact?product=bananas');
-  await answer({ ...CONTACT, 'contact.phone': '+84912345678' });
+  await answer({ destination: 'Busan', ...CONTACT, 'contact.phone': '+84912345678' });
   await click(field('consent.contact'));
   await click(radio('wechat'));
   assert.equal(country(), null);
@@ -301,7 +318,7 @@ test('national digits typed before the country are read in the country chosen, e
   // Read as international numbers these are +1 380…, +20 2 555… (Egypt) and +91 2345… (India).
   for (const [typed, query, number] of [['13800138000', 'china', '+8613800138000'], ['2025550123', 'united states', '+12025550123'], ['912345678', 'vietnam', '+84912345678'], ['8613800138000', 'china', '+8613800138000'], ['008613800138000', 'china', '+8613800138000']]) {
     await again('/contact?product=bananas');
-    await answer({ 'contact.email': 'ops@factory.example' });
+    await answer({ destination: 'Busan', 'contact.email': 'ops@factory.example' });
     // One key after the other, as on a keyboard: the field formats what is there each time.
     for (const digit of typed) await type(field('contact.phone'), field('contact.phone').value + digit);
     await click(field('consent.contact'));
@@ -318,7 +335,7 @@ test('national digits typed before the country are read in the country chosen, e
 
 test('digits without a country stay without one while the field is away, and after an edit', async () => {
   await render('/contact?product=bananas');
-  await answer({ 'contact.email': 'ops@factory.example', 'contact.phone': '13800138000' });
+  await answer({ destination: 'Busan', 'contact.email': 'ops@factory.example', 'contact.phone': '13800138000' });
   await click(field('consent.contact'));
   await click(radio('email'));
   await click(radio('whatsapp'));
@@ -335,7 +352,7 @@ test('digits without a country stay without one while the field is away, and aft
 
 test('an international number keeps its own code; a later change of country is the buyer\'s, not a first choice', async () => {
   await render('/contact?product=bananas');
-  await answer({ 'contact.email': 'ops@factory.example' });
+  await answer({ destination: 'Busan', 'contact.email': 'ops@factory.example' });
   await click(field('consent.contact'));
   for (const digit of '+8613800138000') await type(field('contact.phone'), field('contact.phone').value + digit);
   assert.equal(country().textContent, '+86');
@@ -478,7 +495,7 @@ test('while an earlier inquiry may be stored it can be put back, and no email dr
 test('an accepted inquiry gives its key up, and a key refused as used (409) is replaced', async () => {
   await render('/contact?product=bananas');
   const once = async () => {
-    await answer({ product: 'bananas', ...CONTACT });
+    await answer({ product: 'bananas', destination: 'Busan', ...CONTACT });
     await click(field('consent.contact'));
     await send();
     return sent()[0].idempotencyKey;
@@ -501,7 +518,7 @@ test('an amount goes with its unit: never into another unit when the service or 
   assert.deepEqual([field('volume.amount').value, unit().value], ['', 'containers']);
   assert.equal($('[role="alert"]').textContent, c.quantityAgain.replace('{quantity}', '50 kg'));
   // Optional here: left empty, no amount is sent.
-  await answer({ product: 'bananas' });
+  await answer({ product: 'bananas', destination: 'Busan' });
   await click(field('consent.contact'));
   sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
   await send();
@@ -565,14 +582,17 @@ test('an email draft only after a definite failure and with a commercial mailbox
         assert.equal(offered().length, 0);
       }
     }
-    // No answer at all, or the platform's own error: it may be stored as well.
-    for (const outcome of [() => Promise.reject(new TypeError('Failed to fetch')), async () => ({ status: 504, body: {} })]) {
+    // No answer at all, or a server error that is not the endpoint's own word (an empty, HTML or malformed body is read as {}): it may
+    // be stored as well.
+    const silent = [500, 502, 503, 504].flatMap(status => [{}, { error: { code: status, message: 'gateway' } }].map(body => async () => ({ status, body })));
+    for (const outcome of [() => Promise.reject(new TypeError('Failed to fetch')), ...silent]) {
       sendInquiry.mockImplementation(outcome);
       await again('/contact');
       await answer(CASES.agriculture.answers);
       await click(field('consent.contact'));
       await send();
       assert.equal($('[role="alert"]').textContent, c.unconfirmed);
+      assert.equal(offered().length, 0);
     }
     // HMV Commerce Network has no draft, as before.
     sendInquiry.mockReset().mockResolvedValue(failed);

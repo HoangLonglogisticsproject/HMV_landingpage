@@ -41,6 +41,13 @@
   }
 }
 
+/* The Contact page has its own way to the desk: until the window leaves the form (1160 px, centred) clear, the disc would cover it. */
+:global(body):has([data-trade-desk-card]) .launcher {
+  @media (max-width: 1340px) {
+    display: none;
+  }
+}
+
 @media print {
   .launcher {
     display: none;

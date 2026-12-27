@@ -42,7 +42,7 @@ export function ContactView({ lang }) {
                 );
               })}
             </ul>
-            <section aria-labelledby="trade-desk-title" className={cn(CARD, 'grid justify-items-start gap-3 p-5')}>
+            <section aria-labelledby="trade-desk-title" data-trade-desk-card className={cn(CARD, 'grid justify-items-start gap-3 p-5')}>
               <h2 id="trade-desk-title" className={H3}>{c.tradeDesk.title}</h2>
               <p className={cn(TEXT, 'text-sm')}>{c.tradeDesk.text}</p>
               <PageCta cta={{ desk: true, label: c.tradeDesk.cta }} source="contact_trade_desk" secondary />

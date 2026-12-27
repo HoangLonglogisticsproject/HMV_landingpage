@@ -127,7 +127,7 @@ for (const c of LANGS) {
       await expect(field(page, 'contact.phone')).toHaveValue('010-1234-5678');
       await page.getByRole('radio', { name: /^WhatsApp/ }).click();
       await expect(field(page, 'contact.messaging')).toHaveValue('010-1234-5678');
-      await fill(page, CONTACT);
+      await fill(page, { destination: 'Busan', ...CONTACT });
       await field(page, 'consent.contact').check();
       await page.getByRole('button', { name: c.submit }).click();
       await expect(field(page, 'consent.messaging')).toBeFocused();
@@ -171,6 +171,7 @@ test('a national number typed before its country is kept for the country chosen;
   await expect(field(page, 'volume.amount')).toHaveValue('');
   await expect(form(page).getByRole('alert')).toContainText('You entered 50 kg');
   await field(page, 'product').selectOption('bananas');
+  await field(page, 'destination').fill('Busan');
   await field(page, 'volume.amount').fill('2');
   await expect(form(page).getByRole('alert')).toHaveCount(0);
   await field(page, 'contact.email').fill('ops@example.com');
@@ -216,6 +217,58 @@ test('an inquiry not confirmed is retried with its own key after another service
   expect(posted[2]).toEqual(posted[0]);
 });
 
+test('a gateway answers in the endpoint\'s place (empty, HTML, malformed): the inquiry may be stored, and only its exact retry is offered', async ({ page }) => {
+  let reply = { status: 502, body: '' };
+  const posted = [];
+  await page.route('**/api/logistics-inquiry', route => {
+    posted.push(route.request().postDataJSON());
+    return route.fulfill(reply);
+  });
+  await goto(page, '/contact?service=logistics');
+  await fill(page, { ...SHIPMENT, ...CONTACT });
+  await field(page, 'consent.contact').check();
+  for (const status of [502, 503]) {
+    for (const body of ['', '<html><body>Bad Gateway</body></html>', '{"error":"fail']) {
+      reply = { status, body };
+      const sends = posted.length;
+      await page.locator('main form button[type="submit"]').click();
+      await expect.poll(() => posted.length).toBe(sends + 1);
+      await expect(form(page).getByRole('alert')).toContainText('could not confirm');
+      await expect(form(page).getByRole('alert').getByRole('button')).toHaveCount(0);
+    }
+  }
+  expect(new Set(posted.map(p => p.idempotencyKey)).size).toBe(1);
+});
+
+test('a plain link to Contact opens the form on the subject of the page left; nothing about it is sent', async ({ page }) => {
+  const contact = () => page.locator('footer a[href="/contact"]').first().click();
+  await goto(page, '/products/dried-cassava-chips');
+  await contact();
+  await expect(field(page, 'product')).toHaveValue('dried-cassava-chips');
+  await expect(form(page)).toContainText('from the page you viewed');
+  await goto(page, '/ecosystem/commerce-network');
+  await contact();
+  await expect(brand(page, 'HMV Commerce Network')).toBeChecked();
+  await expect(form(page).getByRole('heading', { level: 2 })).toHaveText('Partnership assessment');
+  await goto(page, '/about');
+  await contact();
+  await expect(brand(page, 'HMV AgriTrade')).toBeChecked();
+  await expect(field(page, 'product')).toHaveValue('');
+});
+
+test('nothing floats over the form: the Trade Desk\'s disc is not shown where it would cover it, and is where there is room', async ({ page }) => {
+  await goto(page, '/contact');
+  const disc = page.getByRole('button', { name: 'HMV Trade Desk', exact: true });
+  for (const [width, height] of [[320, 640], [375, 667], [768, 1024], [1280, 800], [1340, 800]]) {
+    await page.setViewportSize({ width, height });
+    await expect(disc, `${width} px`).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1341, height: 800 });
+  await expect(disc).toBeVisible();
+  const [box, card] = await Promise.all([disc.boundingBox(), form(page).boundingBox()]);
+  expect(box?.x).toBeGreaterThanOrEqual((card?.x ?? 0) + (card?.width ?? 0));
+});
+
 test('the phone field\'s code cannot load: a plain telephone field, and the inquiry is still sent', async ({ page }) => {
   const posted = await answerWith(page, '/api/inquiry');
   // Its chunk is the one with the select's name.
@@ -226,7 +279,7 @@ test('the phone field\'s code cannot load: a plain telephone field, and the inqu
   await goto(page, '/contact?product=bananas');
   await expect(field(page, 'contact.phone')).toBeEnabled();
   await expect(page.locator('[data-slot="phone-country"]')).toHaveCount(0);
-  await fill(page, { ...CONTACT, 'contact.phone': '+84 912 345 678' });
+  await fill(page, { destination: 'Busan', ...CONTACT, 'contact.phone': '+84 912 345 678' });
   await field(page, 'consent.contact').check();
   await page.getByRole('button', { name: 'Send inquiry' }).click();
   await expect(page.getByText('Your inquiry has been received.')).toBeVisible();

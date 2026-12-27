@@ -15,6 +15,8 @@ export class InquiryRefused extends Error {
     this.name = 'InquiryRefused';
     this.status = status;
     this.reason = reason;
+    // The endpoint's own word, as sent: none when a proxy or the platform answered in its place (an empty, HTML or malformed body).
+    this.code = body?.error;
     this.fields = body?.fields ?? [];
   }
 }

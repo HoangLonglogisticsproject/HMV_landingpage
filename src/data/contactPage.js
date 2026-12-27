@@ -33,7 +33,8 @@ const page = {
     title: pair('Request a quote', 'Yêu cầu báo giá'),
     lead: pair('Choose a service and tell us the essentials.', 'Chọn dịch vụ và cho HMV biết các thông tin chính.'),
     servicesLabel: pair('Our services', 'Dịch vụ của chúng tôi'),
-    // By service (contactServices.js). `note`: what the buyer should know before answering.
+    // By service (contactServices.js). `note`: what the buyer should know before answering; `title` and `submit` in place of the
+    // form's own where no quotation is asked for.
     services: {
       agriculture: { brand: 'HMV AgriTrade', text: pair('Agricultural products & raw materials', 'Nông sản & nguyên liệu') },
       logistics: {
@@ -48,6 +49,8 @@ const page = {
       fulfillment: {
         brand: 'HMV Commerce Network',
         text: pair('B2B cargo & fulfillment partnership', 'Hợp tác cargo B2B & fulfillment'),
+        title: pair('Partnership assessment', 'Đánh giá hợp tác'),
+        submit: pair('Request an assessment', 'Gửi yêu cầu đánh giá'),
         note: pair(
           'For fulfillment and e-commerce operators. The network is in development. Totals of your company only: never seller names or contact details.',
           'Dành cho doanh nghiệp fulfillment và vận hành thương mại điện tử. Mạng lưới đang phát triển. Chỉ nhập số liệu tổng của doanh nghiệp: không nhập tên hay thông tin liên hệ của seller.',
@@ -58,6 +61,7 @@ const page = {
     contact: pair('Your contact', 'Thông tin liên hệ của bạn'),
     choose: pair('Select', 'Chọn'),
     optional: pair('optional', 'không bắt buộc'),
+    fromPage: pair('from the page you viewed', 'từ trang bạn vừa xem'),
     unit: pair('Unit', 'Đơn vị'),
     // The unit of the amount typed is not offered for the service or the product now chosen.
     quantityAgain: pair('You entered {quantity}, a unit not used for this selection. Please enter the quantity again.', 'Bạn đã nhập {quantity}, đơn vị này không dùng cho lựa chọn hiện tại. Vui lòng nhập lại số lượng.'),
@@ -86,7 +90,7 @@ const page = {
       quantity: pair('e.g. 500', 'VD: 500'),
       notes: pair('Specification, packaging, schedule…', 'Quy cách, đóng gói, thời gian…'),
       origin: pair('e.g. Binh Duong', 'VD: Bình Dương'),
-      cargo: pair('Goods, packaging (cartons, pallets, bags)', 'Hàng hóa, quy cách đóng gói (thùng, pallet, bao)'),
+      cargo: pair('Goods, packaging, customs needs, timing', 'Hàng hóa, đóng gói, nhu cầu hải quan, thời gian'),
       load: pair('e.g. 4 pallets, 2.5 CBM, 900 kg', 'VD: 4 pallet, 2,5 CBM, 900 kg'),
       description: pair('Product, use, specification', 'Sản phẩm, mục đích sử dụng, quy cách'),
       skus: pair('Digits only', 'Chỉ nhập chữ số'),

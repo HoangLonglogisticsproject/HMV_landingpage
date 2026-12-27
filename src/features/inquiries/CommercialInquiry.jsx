@@ -24,7 +24,7 @@ import { Link, useSearchParams } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { ChannelAccount, ChannelConsent, ChannelList } from './ContactChannel';
 import { CONSENT_VERSION, consentWording } from './consentText';
-import { contactSelection } from './contactParams';
+import { contactSelection, pageBefore } from './contactParams';
 import { SERVICES, answersOf, fitQuantity, requestOf, unitsOf, volumeOf } from './contactServices';
 import { createInquiryMailto, hasEmailDraft } from './inquiry';
 import { CHANNELS, isApp, messagingLine, withMessaging } from './messaging';
@@ -55,12 +55,14 @@ function personOf(v) {
   return withMessaging(contact, v.consent, { preference: v.preference, messaging: account, consent: v.messagingConsent });
 }
 
+/** The endpoint's own words for a delivery that stored nothing (next/inquiry/http.js). */
+const NOT_STORED = new Set(['failed', 'unavailable']);
 /**
- * Whether the inquiry may have been stored although it was not accepted: no usable answer, the server says so, or the platform
- * cut the request short (500, 504). Only a retry with the same key is safe then. Any other error is the endpoint's own refusal
- * (next/inquiry/http.js).
+ * Whether the inquiry may have been stored although it was not accepted: no usable answer, or any server error in which the endpoint
+ * does not itself say that nothing was (`unconfirmed`, or a gateway's 502 or 503 with an empty, HTML or malformed body). Only a
+ * retry with the same key is safe then.
  */
-const maybeStored = ({ status = 0, reason }) => status < 400 || reason === 'unconfirmed' || status === 500 || status === 504;
+const maybeStored = ({ status = 0, code }) => status < 400 || (status >= 500 && !NOT_STORED.has(code));
 
 /** The service cards: a photograph, the brand and what it takes. */
 function Services({ c, uid, value, onChange }) {
@@ -231,13 +233,13 @@ function InquiryForm({ lang, initial }) {
     return refocus.current;
   };
 
-  /** What the server would refuse, and a phone number no line of its country can have. */
+  /** What the server would refuse, a question this form needs answered, and a phone number no line of its country can have. */
   const phoneField = isApp(values.preference) ? 'contact.messaging' : 'contact.phone';
   const phoneWrong = CHANNELS[values.preference]?.account !== 'id' && values.preference !== 'email' && !phonePossible;
   const errorsOf = request => {
     const check = validate(request);
-    const found = check.ok ? [] : check.errors;
-    return phoneWrong ? [...found, phoneField] : found;
+    const missing = questions.filter(q => q.required && !values[q.name].trim()).map(q => q.at ?? q.name);
+    return [...(check.ok ? [] : check.errors), ...missing, ...(phoneWrong ? [phoneField] : [])];
   };
 
   const refuse = (error, fingerprint) => {
@@ -309,13 +311,18 @@ function InquiryForm({ lang, initial }) {
       {aria => <Input id={id(name)} name={name} data-field={`contact.${name}`} aria-required={!optional || undefined} value={values[name]} maxLength={LIMITS[`contact.${name}`]} onChange={e => { set({ [name]: e.target.value }); settle(`contact.${name}`); }} {...props} {...aria} />}
     </FormField>
   );
-  const { note, link } = c.services[service];
+  const { note, link, title = c.title, submit: submitLabel = c.submit } = c.services[service];
+  // A product taken from the page before is said to be, until the buyer chooses another.
+  const noteOf = ({ name, required }) => {
+    if (name === 'product' && initial.fromPage && values.product === initial.product) return `(${c.fromPage})`;
+    return required ? undefined : `(${c.optional})`;
+  };
   return (
-    <form ref={form} noValidate onSubmit={submit} aria-label={c.title}>
+    <form ref={form} noValidate onSubmit={submit} aria-label={title}>
       <fieldset disabled={sending} className="m-0 grid min-w-0 border-0 p-0 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-6 p-4 sm:p-7">
           <div className="grid gap-1">
-            <h2 className={H2}>{c.title}</h2>
+            <h2 className={H2}>{title}</h2>
             <p className={TEXT}>{c.lead}</p>
           </div>
           <Services c={c} uid={uid} value={service} onChange={choose} />
@@ -324,9 +331,9 @@ function InquiryForm({ lang, initial }) {
             {note && <p className="text-[13px] leading-relaxed text-ink-muted">{note}</p>}
             <div className="grid gap-4 sm:grid-cols-2">
               {questions.map(question => {
-                const { name, at = name, required, wide } = question;
+                const { name, at = name, wide } = question;
                 return (
-                  <FormField key={`${service}-${name}`} id={id(name)} label={c.labels[name]} note={required ? undefined : `(${c.optional})`} error={error(at, name)} className={wide ? 'sm:col-span-2' : undefined}>
+                  <FormField key={`${service}-${name}`} id={id(name)} label={c.labels[name]} note={noteOf(question)} error={error(at, name)} className={wide ? 'sm:col-span-2' : undefined}>
                     {aria => <Control question={question} lang={lang} c={c} service={service} values={values} onChange={answer} id={id(name)} data-field={at} {...aria} />}
                   </FormField>
                 );
@@ -394,7 +401,7 @@ function InquiryForm({ lang, initial }) {
           <input className="desk-hp" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={values.website} onChange={e => set({ website: e.target.value })} />
           {failure && !sending && <Failure c={c} failure={failure} onMailto={failure === 'failed' && draft && hasEmailDraft() ? mailto : undefined} onRestore={earlier && restore} />}
           <Button type="submit" size="pill" className="w-full" aria-busy={sending}>
-            {sending ? c.sending : (failure && failure !== 'changed' && c.retry) || c.submit}
+            {sending ? c.sending : (failure && failure !== 'changed' && c.retry) || submitLabel}
             <ArrowRight aria-hidden="true" />
           </Button>
         </div>
@@ -404,11 +411,12 @@ function InquiryForm({ lang, initial }) {
 }
 
 /**
- * Reads the URL (`?product=`, `?service=`) when the form mounts; it needs the client's search params. A link to this page
- * with another selection (a different product or service) is a new request and starts the form again.
+ * Reads the URL (`?product=`, `?service=`), or else the page before, when the form mounts; it needs the client's search params. A
+ * link to this page with another selection (a different product or service) is a new request and starts the form again.
  */
 function InquiryFromUrl({ lang }) {
-  const initial = contactSelection(useSearchParams());
+  const [before] = useState(pageBefore);
+  const initial = contactSelection(useSearchParams(), before);
   return <InquiryForm key={`${initial.lane}:${initial.product}`} lang={lang} initial={initial} />;
 }
 
