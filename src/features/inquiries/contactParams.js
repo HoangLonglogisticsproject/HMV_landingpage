@@ -56,6 +56,6 @@ export function contactSelection(params, before = '') {
     const product = resolveProduct(params.get('product'));
     return { lane: (!product && own(SERVICES, params.get('service'))) || 'agriculture', product };
   }
-  const product = resolveProduct(before.match(/^\/products\/([^/]+)/)?.[1]);
+  const product = resolveProduct(/^\/products\/([^/]+)/.exec(before)?.[1]);
   return { lane: own(PAGE_LANES, before) ?? 'agriculture', product, fromPage: Boolean(product) };
 }
