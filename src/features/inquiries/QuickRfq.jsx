@@ -71,9 +71,8 @@ function placeOf(step, status, locked) {
 }
 
 /**
- * @param {{ lang: 'en' | 'vi', product?: string, initialProduct?: string, segment?: string, source?: string, copy?: Record<string, string>, intro?: import('react').ReactNode, guidance?: boolean | 'started', strip?: boolean }} props
- * `initialProduct`: a product id the select starts on (the Contact page's `?product=`), which the buyer may change; `product`
- * fixes it instead. `copy`: wording that replaces the form's own (the Contact page's call to action and received text).
+ * @param {{ lang: 'en' | 'vi', product?: string, segment?: string, source?: string, intro?: import('react').ReactNode, guidance?: boolean | 'started', strip?: boolean }} props
+ * `product`: a product id the form is fixed on.
  * `segment`: the buyer segment of the page (golden passion fruit's), which chooses the units offered and the one the volume
  * starts with, and is handed to the Trade Desk it opens. `source`: where the form is, for analytics and the Trade Desk it opens. `intro`: the page's own heading, shown at the
  * top of the first step (not of the second, nor of the received state). `guidance`: the "Need guidance?" row below the
@@ -91,14 +90,14 @@ export function QuickRfq(props) {
 }
 
 /** @param {Parameters<typeof QuickRfq>[0]} props */
-function QuickRfqForm({ lang, product, initialProduct, segment, source = 'quick_rfq', copy, intro, guidance = true, strip = false }) {
-  const c = { ...quickRfqCopy[lang], ...copy };
+function QuickRfqForm({ lang, product, segment, source = 'quick_rfq', intro, guidance = true, strip = false }) {
+  const c = quickRfqCopy[lang];
   const uid = useId().replaceAll(':', '');
   const id = key => `${uid}-${key}`;
   const fixed = productById(product);
   const locked = fixed?.id;
   const [step, setStep] = useState('requirement');
-  const [values, setValues] = useState(() => ({ ...BLANK, product: productById(initialProduct)?.id ?? '' }));
+  const [values, setValues] = useState(BLANK);
   const [messaging, setMessaging] = useState(NO_MESSAGING);
   const [more, setMore] = useState(false);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));

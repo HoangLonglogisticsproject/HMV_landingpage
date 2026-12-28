@@ -95,7 +95,7 @@ for (const p of PAGES) {
       await expect(cta.getByRole('button')).toHaveCount(0);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact\\?service=logistics`));
-      await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Vận chuyển & hải quan/ : /Shipments & customs/ })).toBeChecked();
+      await expect(page.getByRole('radio', { name: /^HMV Border Trade/ })).toBeChecked();
     } else {
       // FOB/CIF: the Contact page's default lane (no service, no product), never the Trade Desk.
       const link = cta.getByRole('link', { name: p.cta });
@@ -103,7 +103,7 @@ for (const p of PAGES) {
       await expect(cta.getByRole('button')).toHaveCount(0);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact$`));
-      await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Mua nông sản/ : /Agricultural products/ })).toBeChecked();
+      await expect(page.getByRole('radio', { name: /^HMV AgriTrade/ })).toBeChecked();
     }
   });
 
@@ -132,6 +132,6 @@ test('FOB/CIF: the call to action does not depend on an earlier product-specific
   await expect(page).toHaveURL(/\/blog\/fob-vs-cif-buyer-guide$/);
   await page.locator('.article-cta').getByRole('link', { name: 'Discuss Your Sourcing Requirements' }).click();
   await expect(page).toHaveURL(/\/contact$/);
-  await expect(page.getByRole('radio', { name: /Agricultural products/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /^HMV AgriTrade/ })).toBeChecked();
   await expect(desk).toBeHidden();
 });

@@ -109,7 +109,7 @@ for (const p of PAGES) {
     await expect(cta.getByRole('button')).toHaveCount(0);
     await link.click();
     await expect(page).toHaveURL(new RegExp(`${p.lang === 'vi' ? '/vi' : ''}/contact$`));
-    await expect(page.getByRole('radio', { name: p.lang === 'vi' ? /Mua nông sản/ : /Agricultural products/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^HMV AgriTrade/ })).toBeChecked();
   });
 
   test(`${p.path}: no horizontal scroll from 320 px`, async ({ page }) => {

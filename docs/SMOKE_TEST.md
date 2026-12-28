@@ -43,10 +43,10 @@ On a Preview every record is `TEST` by itself. On production start a test sessio
 |---|---|---|---|
 | 1 | Quick RFQ | `/ecosystem/agri-trade#initiate-trade` | Inbound Leads |
 | 2 | Trade Desk, a catalogue product | Any page, its button | Inbound Leads, `Inquiry Kind` = `Catalog` |
-| 3 | Trade Desk, a product outside the catalogue | `/trade-solutions` | Logistics, `Service` = `Supplier Discovery` |
+| 3 | Trade Desk, a product outside the catalogue | `/trade-solutions`; also `/contact?service=sourcing` | Logistics, `Service` = `Supplier Discovery` |
 | 4 | Shipments & customs | `/contact?service=logistics` | Logistics, `Service` = `General Logistics Inquiry` |
 | 5 | Route assessment | `/logistics/vietnam-cambodia-consolidation#route-assessment` | Logistics, `Service` = `Vietnam–Cambodia Consolidation` |
-| 6 | Partnership assessment | `/ecosystem/commerce-network#request` | Logistics, `Service` = `Commerce Cargo Assessment` |
+| 6 | Partnership assessment | `/ecosystem/commerce-network#request`; also `/contact?service=fulfillment` | Logistics, `Service` = `Commerce Cargo Assessment` |
 
 For each:
 - [ ] With a messaging app chosen, the row holds `Messaging Preference`, `Messaging Contact` and `Messaging Contact Consent` = `Yes` (`Not provided` without an app) (when the sheet has these columns); the Telegram message holds the same preference and contact.

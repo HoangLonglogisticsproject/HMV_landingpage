@@ -11,13 +11,11 @@ import { localizePath } from '../../src/i18n/routes.js';
  */
 
 for (const [lang, path] of [['en', '/contact'], ['vi', '/vi/contact']]) {
-  test(`${lang} contact page: both inquiry forms have their fields, and nothing claims an inquiry was received before one was sent`, async ({ page }) => {
+  test(`${lang} contact page: the inquiry form has its fields, and nothing claims an inquiry was received before one was sent`, async ({ page }) => {
     await page.goto(path);
-    const agriculture = page.locator('form.rfq-form');
-    await expect(agriculture).toBeVisible();
-    for (const field of ['select[id$="-product"]', 'input[id$="-destination"]', 'input[id$="-volume.amount"]']) await expect(agriculture.locator(field)).toBeAttached();
-    const logistics = page.locator('section[hidden]').filter({ has: page.locator('[name="cargo"]') }).locator('form');
-    for (const field of ['origin', 'destination', 'cargo', 'volume', 'company', 'email']) await expect(logistics.locator(`[name="${field}"]`)).toBeAttached();
+    const form = page.locator('main form');
+    await expect(form).toHaveCount(1);
+    for (const field of ['product', 'destination', 'volume.amount', 'contact.company', 'contact.email', 'contact.phone', 'consent.contact']) await expect(form.locator(`[data-field="${field}"]`)).toBeVisible();
     const text = (await page.locator('body').innerText()).toLowerCase();
     expect(text).not.toMatch(/(has been|was|is) (received|sent)|đã tiếp nhận|đã gửi/);
   });
