@@ -27,8 +27,8 @@ const TRIED: Record<string, object> = {
 };
 
 const listed = (value: Query[string], known: string[]) => {
-  const names = String(value ?? '').toUpperCase().split(',');
-  return known.find(id => names.includes(id.toUpperCase())) ?? '';
+  const names = new Set(String(value ?? '').toUpperCase().split(','));
+  return known.find(id => names.has(id.toUpperCase())) ?? '';
 };
 
 /**

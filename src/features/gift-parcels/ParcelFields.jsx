@@ -98,7 +98,7 @@ export function ParcelFields({ c, parcel, position, only, refused, message, domI
         <FormField id={domId(`${id}-kg`)} label={c.check.kg} error={message(`${id}-kg`)}>
           {aria => <Input id={domId(`${id}-kg`)} inputMode="decimal" maxLength={8} value={parcel.kg} onChange={e => onSize('kg', e.target.value)} {...aria} />}
         </FormField>
-        <div role="group" aria-labelledby={domId(`${id}-size`)} className="grid content-start gap-1.5">
+        <fieldset aria-labelledby={domId(`${id}-size`)} className="grid min-w-0 content-start gap-1.5">
           <p id={domId(`${id}-size`)} className="text-sm leading-normal font-semibold text-ink">{c.check.size}</p>
           <div className="grid grid-cols-3 gap-2">
             {sides.map(side => (
@@ -106,7 +106,7 @@ export function ParcelFields({ c, parcel, position, only, refused, message, domI
             ))}
           </div>
           {sizeError && <FieldError id={domId(`${id}-size-error`)}>{sizeError}</FieldError>}
-        </div>
+        </fieldset>
       </div>}
     </fieldset>
   );

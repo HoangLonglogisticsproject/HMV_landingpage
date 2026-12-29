@@ -89,7 +89,10 @@ export function laneSource(env, { now = Date.now, read = readerFrom(env), lanes 
     asking = null;
   };
   return async (maxAge = FRESH_MS) => {
-    if (now() - held.at >= maxAge && now() >= held.retryAt) await (asking ??= ask());
+    if (now() - held.at >= maxAge && now() >= held.retryAt) {
+      asking ??= ask();
+      await asking;
+    }
     return narrow(lanes, now() - held.at < STALE_MS ? held.wordFor : () => '');
   };
 }

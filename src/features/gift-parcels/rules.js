@@ -82,13 +82,7 @@ const SIZE_RULES = {
 };
 const sizeOf = (route, parcel) => ['refuse', 'check', 'extra'].find(level => SIZE_RULES[route][level](sizes(parcel)));
 
-/** The form's own mistakes, by field id, in the order of the form. */
-function mistakes(form, today) {
-  const errors = {};
-  if (!ROUTES.includes(form.route)) errors.route = 'route';
-  if (!ROLES.includes(form.role)) errors.role = 'role';
-  if (!errors.route && !postalCode(form.route, form.zip)) errors.zip = 'zip';
-  if (!ADDRESSES.includes(form.address)) errors.address = 'address';
+function checkParcels(form, errors) {
   const parcels = Array.isArray(form.parcels) ? form.parcels : [];
   if (!parcels.length || parcels.length > MAX_PARCELS) errors.parcels = 'parcels';
   for (const [p, parcel] of parcels.slice(0, MAX_PARCELS).entries()) {
@@ -99,10 +93,30 @@ function mistakes(form, today) {
     }
     checkSize(parcel ?? {}, `p${p}`, errors);
   }
+}
+
+function checkDays(form, today, errors) {
   if (!blank(form.ready) && (!isDay(form.ready) || form.ready < today)) errors.ready = 'ready';
   const earliest = !blank(form.ready) && !errors.ready ? form.ready : today;
   if (!blank(form.need) && (!isDay(form.need) || form.need < earliest)) errors.need = 'need';
+}
+
+/** The form's own mistakes, by field id, in the order of the form. */
+function mistakes(form, today) {
+  const errors = {};
+  if (!ROUTES.includes(form.route)) errors.route = 'route';
+  if (!ROLES.includes(form.role)) errors.role = 'role';
+  if (!errors.route && !postalCode(form.route, form.zip)) errors.zip = 'zip';
+  if (!ADDRESSES.includes(form.address)) errors.address = 'address';
+  checkParcels(form, errors);
+  checkDays(form, today, errors);
   return errors;
+}
+
+/** Why the service does not take an item of this kind on this route, or nothing. */
+function refusedItem(kind, route) {
+  if (kind === 'excluded') return 'excluded';
+  return kind === 'animal' && route === 'US' ? 'animalUS' : undefined;
 }
 
 /** What this service does not take: `{ code, at? }`, `at` being the item's or parcel's field id. Each parcel, each item. */
@@ -113,8 +127,8 @@ function refusals(form, lane) {
   if (form.route === 'US' && US_EXCLUDED.test(form.zip.trim())) stops.push({ code: 'area' });
   for (const [p, parcel] of form.parcels.entries()) {
     for (const [i, { kind }] of parcel.items.entries()) {
-      if (kind === 'excluded') stops.push({ code: 'excluded', at: `p${p}-i${i}` });
-      if (kind === 'animal' && form.route === 'US') stops.push({ code: 'animalUS', at: `p${p}-i${i}` });
+      const code = refusedItem(kind, form.route);
+      if (code) stops.push({ code, at: `p${p}-i${i}` });
     }
     if (sizeOf(form.route, parcel) === 'refuse') stops.push({ code: 'oversize', at: `p${p}` });
   }
@@ -138,7 +152,7 @@ function dayNotes(form, { state, lane, waitlist, cutoff }, today) {
 /** What HMV has to look at, or the customer still has to bring. */
 function reviewNotes(form, terms, today) {
   const kinds = new Set(form.parcels.flatMap(parcel => parcel.items.map(item => item.kind)));
-  const levels = form.parcels.map(parcel => sizeOf(form.route, parcel));
+  const levels = new Set(form.parcels.map(parcel => sizeOf(form.route, parcel)));
   return [
     terms.lane === 'pending' && 'pending',
     (kinds.has('dry') || kinds.has('animal')) && 'label',
@@ -146,8 +160,8 @@ function reviewNotes(form, terms, today) {
     form.address === 'unsure' && 'address',
     form.route === 'US' && US_TO_CHECK.test(form.zip.trim()) && 'areaCheck',
     form.parcels.some(parcel => blank(parcel.kg) || blank(parcel.l)) && 'size',
-    levels.includes('check') && (form.route === 'AU' ? 'carrierAU' : 'sizeCheck'),
-    levels.includes('extra') && 'surcharge',
+    levels.has('check') && (form.route === 'AU' ? 'carrierAU' : 'sizeCheck'),
+    levels.has('extra') && 'surcharge',
     ...dayNotes(form, terms, today),
   ].filter(Boolean);
 }

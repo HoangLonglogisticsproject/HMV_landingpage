@@ -2,7 +2,10 @@ import { ADDRESSES, KINDS, LIMITS, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES } from 
 
 // What the check's form holds, and the message it writes. `key`: a row's identity while rows are added and removed.
 let last = 0;
-const key = () => `row-${last += 1}`;
+const key = () => {
+  last += 1;
+  return `row-${last}`;
+};
 export const emptyItem = () => ({ key: key(), kind: '', name: '' });
 export const emptyParcel = () => ({ key: key(), kg: '', l: '', w: '', h: '', items: [emptyItem()] });
 export const emptyForm = () => ({ route: '', role: '', zip: '', address: '', ready: '', need: '', origin: '', after: false, parcels: [emptyParcel()] });
@@ -36,7 +39,8 @@ export function draftText(form, separated, c, lang) {
   const lines = [d.hello, d[form.role](d.places[form.route]), `${d.post}: ${form.zip}`, `${d.origin}: ${form.origin.trim()}`];
   for (const [i, parcel] of form.parcels.entries()) {
     const size = [parcel.kg && `${parcel.kg} kg`, parcel.l && `${parcel.l} × ${parcel.w} × ${parcel.h} cm`].filter(Boolean).join(', ');
-    lines.push(`${c.check.parcel} ${i + 1}${size && ` (${size})`}:`, ...parcel.items.map(item => `- ${item.name.trim()} (${c.check.kinds[item.kind]})`));
+    const title = `${c.check.parcel} ${i + 1}`;
+    lines.push(size ? `${title} (${size}):` : `${title}:`, ...parcel.items.map(item => `- ${item.name.trim()} (${c.check.kinds[item.kind]})`));
   }
   if (separated.length) lines.push(`${c.check.separated}: ${separated.join('; ')}`);
   if (form.ready) lines.push(`${c.check.ready}: ${lang === 'vi' ? shownDay(form.ready) : form.ready}`);

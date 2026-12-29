@@ -68,7 +68,7 @@ function RequestForm({ lang, form, lane, ready, now, lanes, intake, person, onPe
   useEffect(() => {
     if (failure === 'invalid' || failure === 'unavailable') stale();
   }, [failure]);
-  const send = event => {
+  const send = async event => {
     event.preventDefault();
     if (real.sending) return;
     const { app, consent, messaging, ...contact } = person;
@@ -88,7 +88,7 @@ function RequestForm({ lang, form, lane, ready, now, lanes, intake, person, onPe
       return;
     }
     if (intake) {
-      submit(draft);
+      await submit(draft);
       return;
     }
     const record = giftRecord(answer.value, { reference: 'TEST-0001', createdAt: new Date(at).toISOString(), recordType: 'TEST' });

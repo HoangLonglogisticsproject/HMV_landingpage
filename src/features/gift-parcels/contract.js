@@ -44,6 +44,19 @@ function checkPerson(body, check) {
   return { ...contact, ...messaging.value };
 }
 
+/** What the check says against the request: the form's mistakes, the lane as it is now, what the service does not take. */
+function checkParcel(form, review, askedLane, check) {
+  if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
+  else for (const field of Object.keys(requestErrors(form, review))) check.fail(field);
+  const stops = (review.stops ?? []).map(({ code }) => code);
+  // A lane that takes nothing for this parcel (not confirmed, closed since, its Tết offer over without a list for later) is not about the
+  // items; one that changed since the customer's check is asked about again, so a request for Tết never becomes one for later by itself.
+  if (stops.includes('laneClosed') || (review.status === 'REVIEW_REQUIRED' && !review.takes)) check.fail('laneNotOpen');
+  else if (review.status === 'REVIEW_REQUIRED' && askedLane !== review.lane) check.fail('laneChanged');
+  // What the service does not take never becomes a request for a quotation.
+  if (stops.some(code => code !== 'laneClosed')) check.fail('outOfScope');
+}
+
 /**
  * @param {any} input the request body
  * @param {number} now the server's clock: the lane is checked again when the request arrives, whatever the page still shows
@@ -55,15 +68,7 @@ export function validateGift(input, now, config) {
   if (body.service !== GIFT_SERVICE.id) check.fail('service');
   const form = readForm(body);
   const review = reviewParcel(form, { today: vietnamDay(now), ...seasonAt(now, config) });
-  if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
-  else for (const field of Object.keys(requestErrors(form, review))) check.fail(field);
-  const stops = (review.stops ?? []).map(({ code }) => code);
-  // A lane that takes nothing for this parcel (not confirmed, closed since, its Tết offer over without a list for later) is not about the
-  // items; one that changed since the customer's check is asked about again, so a request for Tết never becomes one for later by itself.
-  if (stops.includes('laneClosed') || (review.status === 'REVIEW_REQUIRED' && !review.takes)) check.fail('laneNotOpen');
-  else if (review.status === 'REVIEW_REQUIRED' && text(body.lane) !== review.lane) check.fail('laneChanged');
-  // What the service does not take never becomes a request for a quotation.
-  if (stops.some(code => code !== 'laneClosed')) check.fail('outOfScope');
+  checkParcel(form, review, text(body.lane), check);
   const contact = checkPerson(body, check);
   const idempotencyKey = text(body.idempotencyKey);
   if (!KEY.test(idempotencyKey)) check.fail('idempotencyKey');
@@ -79,12 +84,12 @@ export function validateGift(input, now, config) {
   };
 }
 
+const itemLine = ({ name, kind }) => `${name} (${hasOwn(KIND_NAMES, kind) ? KIND_NAMES[kind] : ''})`;
 const size = ({ kg, l, w, h }) => [kg && `${kg} kg`, l && `${l} × ${w} × ${h} cm`].filter(Boolean).join(', ') || 'size to follow';
 
 /** The record a delivery adapter receives, in the shape of the site's shipment records (next/inquiry/route-assessment.js). */
 export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTION' }) {
-  const parcels = value.parcels.map((parcel, i) =>
-    `Parcel ${i + 1}: ${parcel.items.map(item => `${item.name} (${hasOwn(KIND_NAMES, item.kind) ? KIND_NAMES[item.kind] : ''})`).join('; ')}`);
+  const parcels = value.parcels.map((parcel, i) => `Parcel ${i + 1}: ${parcel.items.map(itemLine).join('; ')}`);
   // For a departure after Tết: told apart in the sheet and in the message, and never read as a request for Tết.
   const later = TET_OVER.includes(value.lane);
   const requirements = [

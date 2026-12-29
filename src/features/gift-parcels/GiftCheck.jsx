@@ -189,8 +189,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   /** Whether the parcel can go into a request, looked at again: the day or the lane may have changed since the check. What is missing is shown where it is corrected. */
   const ready = () => {
     const found = review();
-    if (found.status !== 'FIX' && found.lane !== answer.lane) {
-      setResult({ ...answer, standing: '' });
+    if (found.status !== 'FIX' && found.lane !== answer?.lane) {
+      setResult(answer && { ...answer, standing: '' });
       return false;
     }
     const missing = found.errors ?? requestErrors(form, found);

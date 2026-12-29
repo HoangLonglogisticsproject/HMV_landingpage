@@ -23,15 +23,15 @@ function laneAt(lane, now, ends) {
   if (status === 'full') return 'full';
   const last = instant(cutoff);
   // No Tết offer without its last handover, and that is before Tết.
-  if (!(last < ends)) return 'pending';
+  if (Number.isNaN(last) || last >= ends) return 'pending';
   return now >= last ? 'late' : 'season';
 }
 
 /** The states in which HMV takes inquiries, and those in which the Tết offer is over: a later departure is the customer's own choice. */
-const TAKING = ['season', 'regular'];
+const TAKING = new Set(['season', 'regular']);
 export const TET_OVER = ['full', 'late'];
 /** Whether a lane in this state takes a request: for a departure after Tết, only with a list HMV has approved. */
-export const takes = (state, waitlist) => TAKING.includes(state) || (TET_OVER.includes(state) && waitlist);
+export const takes = (state, waitlist) => TAKING.has(state) || (TET_OVER.includes(state) && waitlist);
 
 /**
  * What the page may say at `now` (milliseconds): `season`, whether it may still speak of Tết; `lanes`, each lane's state:
