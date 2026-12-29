@@ -161,8 +161,8 @@ export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
             )}
           >
             <Breadcrumbs lang={lang} trail={[{ name: 'HMV AgriTrade', path: brandPath('agri-trade') }, { name: c.market.crumb, path: importPath(id) }]} />
-            {/* One row on a phone from 360 px, whichever font has arrived, so that the photograph comes sooner and stays where it is; the menu's list opens over the row's whole width. */}
-            <div className="relative z-30 flex w-full flex-wrap items-center justify-between gap-2 lg:flex-col-reverse lg:items-start lg:gap-5">
+            {/* One row from 360 px, so that the photograph comes sooner, and two below: set by the width of the screen, never by that of the words, which the web fonts change as they arrive. The menu's list opens over the row's whole width. */}
+            <div className="relative z-30 flex w-full items-center justify-between gap-2 max-[359px]:flex-col max-[359px]:items-start lg:flex-col-reverse lg:items-start lg:gap-5">
               <p className="flex items-center gap-1.5 font-display text-[15px] font-bold whitespace-nowrap sm:text-[17px] lg:gap-3 lg:text-[19px]"><BrandIcon id="agri-trade" className="size-7 lg:size-10" /><span><BrandName name="HMV AgriTrade" /></span></p>
               {menu}
             </div>

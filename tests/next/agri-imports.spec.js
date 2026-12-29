@@ -72,13 +72,16 @@ for (const c of LANGS) {
         return late && file.includes('jakarta') ? route.abort() : route.fulfill({ path: path.join(FONTS, file), contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } });
       });
       for (late of [true, false]) {
-        for (const [address, beside] of /** @type {const} */ ([[c.path, true], [c.brand, false], [`${c.brand}/products`, false]])) {
+        for (const [address, from] of /** @type {const} */ ([[c.path, 360], [c.brand, Infinity], [`${c.brand}/products`, Infinity]])) {
           await page.goto(address);
           await page.evaluate(() => document.fonts.ready);
-          for (const width of [360, 375, 390, 430]) {
+          for (const width of [320, 344, 360, 375, 390, 430]) {
             await page.setViewportSize({ width, height: 800 });
-            const row = await page.locator('nav:has(> [data-trade-menu])').evaluate(menu => menu.getBoundingClientRect().top < (menu.previousElementSibling?.getBoundingClientRect().bottom ?? 0));
-            expect(row, `${address} ${width}px, ${late ? 'before' : 'after'} the headings' font`).toBe(beside);
+            const { beside, inside } = await page.locator('nav:has(> [data-trade-menu])').evaluate(menu => {
+              const { top, right } = menu.getBoundingClientRect();
+              return { beside: top < (menu.previousElementSibling?.getBoundingClientRect().bottom ?? 0), inside: right <= innerWidth };
+            });
+            expect({ beside, inside }, `${address} ${width}px, ${late ? 'before' : 'after'} the headings' font`).toEqual({ beside: width >= from, inside: true });
           }
         }
       }
