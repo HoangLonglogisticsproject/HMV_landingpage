@@ -2,20 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { CHATS, standIns } from '../../../support/google.js';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
-import { GIFT_LEAD, GIFT_SERVICE, giftRecord, validateGift } from '@/features/gift-parcels/contract.js';
+import { GIFT_SERVICE, giftRecord, validateGift } from '@/features/gift-parcels/contract.js';
 import { createInquiryService } from '@/next/inquiry/service.js';
-
-// The PROPOSED row of next/inquiry/classification.js, added for these tests only: `proposed.on` false is the site as it is today.
-const proposed = vi.hoisted(() => ({ on: true }));
-vi.mock('@/next/inquiry/classification.js', async importOriginal => {
-  const real = await importOriginal();
-  const isGift = record => proposed.on && record.service?.id === GIFT_SERVICE.id;
-  return {
-    classify: record => (isGift(record) ? GIFT_LEAD : real.classify(record)),
-    isClassified: record => isGift(record) || real.isClassified(record),
-    destinationOf: record => (isGift(record) ? 'consol' : real.destinationOf(record)),
-  };
-});
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
 // Operations have confirmed the three lanes, for these tests only.
@@ -34,7 +22,6 @@ const gift = over => ({
 const service = (adapter, at = NOW, config = { lanes }) => createInquiryService({ adapter, now: () => new Date(at), validate: body => validateGift(body, at, config), record: giftRecord });
 
 beforeEach(() => {
-  proposed.on = true;
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -97,6 +84,11 @@ test('a double click is one row; a refused write is not received; a lost answer 
   assert.equal(retried.status, 'accepted');
   assert.equal(rowsOf('consol').length, 2);
   assert.equal(rowsOf('consol')[1].Reference, retried.reference);
+  // Its message was never sent, and this instance knows it: sent once now, and not again by another retry.
+  const announced = () => messages.filter(({ text }) => text.includes(retried.reference)).length;
+  assert.equal(announced(), 1);
+  await service(adapter)(gift({ idempotencyKey: 'gift-test-key-0003' }));
+  assert.equal(announced(), 1);
 
   const before = messages.length;
   state.failure = 'telegram';
@@ -130,12 +122,4 @@ test('a full lane: a later departure only with the customer’s own word, which 
   assert.deepEqual((await service(adapter, NOW, config)(gift({ lane: 'full' }))).errors, ['after']);
   await service(adapter, NOW, config)(gift({ lane: 'full', after: true }));
   assert.match(rowsOf('consol')[0].Requirements, /Timing: Agrees to a departure after Tết/);
-});
-
-test('today, without the approved row: kept apart and marked for a person, never a brand of its own', async () => {
-  proposed.on = false;
-  const { adapter, messages, rowsOf } = standIns();
-  await service(adapter)(gift());
-  expect(rowsOf('consol')[0]).toMatchObject({ 'Brand': 'Unclassified', 'Inquiry Type': 'Manual Review' });
-  assert.match(messages[0].text, /CHECK BY HAND/);
 });

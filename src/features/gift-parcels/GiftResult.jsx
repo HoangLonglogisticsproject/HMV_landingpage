@@ -20,7 +20,7 @@ function subject(at, form, c) {
 }
 
 /** The message, to copy by hand: copying sends nothing, and says so. */
-function Draft({ c, draft, domId, onCopied }) {
+function Draft({ c, draft, intake, domId, onCopied }) {
   const box = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const [said, setSaid] = useState('');
   const copy = async () => {
@@ -46,13 +46,13 @@ function Draft({ c, draft, domId, onCopied }) {
         </Button>
         <output className="text-sm font-semibold text-navy">{said}</output>
       </div>
-      <p className="text-sm leading-relaxed text-ink-muted">{c.result.channel}</p>
+      {!intake && <p className="text-sm leading-relaxed text-ink-muted">{c.result.channel}</p>}
     </div>
   );
 }
 
 /** The answer of the check: what cannot go and what to do about it, or what HMV has to review. Never "accepted". */
-export function GiftResult({ c, form, result, draft, heading, domId, message, onRequest, onCopied, onPrepare }) {
+export function GiftResult({ c, form, result, intake, draft, heading, domId, message, onRequest, onCopied, onPrepare }) {
   if (!result) return null;
   const stopped = result.status === 'OUT_OF_SCOPE';
   const Icon = stopped ? CircleAlert : ClipboardCheck;
@@ -77,7 +77,7 @@ export function GiftResult({ c, form, result, draft, heading, domId, message, on
           {!draft && <Button type="button" size="pill" className="justify-self-start" onClick={onPrepare}>{c.result.prepare}</Button>}
         </div>
       )}
-      {!stopped && draft && <Draft key={draft} c={c} draft={draft} domId={domId} onCopied={onCopied} />}
+      {!stopped && draft && <Draft key={draft} c={c} draft={draft} intake={intake} domId={domId} onCopied={onCopied} />}
     </section>
   );
 }

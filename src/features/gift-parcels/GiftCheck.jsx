@@ -20,7 +20,7 @@ import { draftText, emptyForm, emptyItem, emptyParcel, fromHandoff } from './for
 import { ADDRESSES, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES, requestErrors, reviewParcel } from './rules';
 import { seasonAt, vietnamDay } from './season';
 
-// Only a review copy loads it (`trial`): the public page has no contact form while HMV takes no gift request.
+// Loaded where HMV takes requests (`intake`), and on a review copy (`trial`), where it is simulated.
 const GiftTrial = lazy(() => import('./GiftTrial').then(m => ({ default: m.GiftTrial })));
 
 const HANDOFF = 'hmv_gift_check';
@@ -57,7 +57,7 @@ function Choices({ field, legend, options, value, error, hint, hinted, onChange,
  * The first check of a gift parcel, on this device only: nothing is sent and nothing is saved while the visitor types.
  * `now` is the server's clock when the page was rendered; `live` is false on a review copy opened at another time.
  */
-export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
+export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
@@ -304,6 +304,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
           c={c}
           form={form}
           result={result}
+          intake={intake}
           draft={draft}
           heading={outcome}
           domId={domId}
@@ -312,9 +313,9 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
           onCopied={() => count('gift_copy')}
           onPrepare={prepare}
         />
-        {trial && result && draft && (
+        {(trial || intake) && result && draft && (
           <Suspense fallback={null}>
-            <GiftTrial lang={lang} form={form} lane={result.lane} now={() => clockOf(now, live)} lanes={lanes} />
+            <GiftTrial lang={lang} form={form} lane={result.lane} now={() => clockOf(now, live)} lanes={lanes} intake={intake} />
           </Suspense>
         )}
       </div>

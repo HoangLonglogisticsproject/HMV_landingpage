@@ -22,7 +22,7 @@ const EVENTS = {
   quick_rfq_submit: ['product', 'locale', 'step'],
   quick_rfq_success: ['product', 'locale'],
   quick_rfq_error: ['product', 'locale', 'step', 'reason'],
-  // The gift parcel page (features/gift-parcels): a check, a prepared text, a copied one. None is a request HMV received.
+  // The gift parcel page (features/gift-parcels): a check, a prepared text, a copied one. None is a request HMV received (generate_lead is).
   gift_check: ['destination', 'role', 'outcome', 'locale'],
   gift_draft: ['destination', 'role', 'locale'],
   gift_copy: ['destination', 'role', 'locale'],

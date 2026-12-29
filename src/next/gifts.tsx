@@ -6,6 +6,7 @@ import { ROLES, ROUTES } from '@/features/gift-parcels/rules';
 import { GIFTS_PATH } from '@/i18n/routes';
 import { GIFT_PHOTO, GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
 import { giftsMeta } from '@/views/meta';
+import { isIntakeOpen } from './inquiry/intake';
 import { hasMedia } from './media';
 import { isPageOpen, isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
@@ -57,7 +58,7 @@ export function giftsRoute(lang: Lang) {
       const hint = { route: listed(query.to, ROUTES), role: listed(query.as, ROLES) };
       return (
         <SiteShell lang={lang} desk={false}>
-          <GiftParcelsView lang={lang} {...situation(query)} hint={hint} trial={isTrial()} illustrated={hasMedia([GIFT_PHOTO])} />
+          <GiftParcelsView lang={lang} {...situation(query)} hint={hint} trial={isTrial()} intake={isIntakeOpen('gift', process.env)} illustrated={hasMedia([GIFT_PHOTO])} />
         </SiteShell>
       );
     },

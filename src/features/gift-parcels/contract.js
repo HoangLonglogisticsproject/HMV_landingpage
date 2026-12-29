@@ -1,7 +1,5 @@
-// PROPOSED intake contract for gift parcels. No endpoint uses it: the site takes no gift request yet. The trial form of a review
-// copy shows what it would record, and tests/unit/features/gift-parcels/intake.test.js runs it through the site's own inquiry service,
-// sheet adapter and notifier against stand-ins. To open the intake for real, HMV approves: a POST endpoint with this
-// validation, the row of `GIFT_LEAD` in next/inquiry/classification.js, and the consent and privacy wording for individuals.
+// The intake contract behind POST /api/gift-parcel (next/inquiry/gift-parcel.js), off unless GIFT_PARCEL_INTAKE=on.
+// The form checks with it before sending and a review copy simulates with it; the classification is next/inquiry/classification.js's, from the validated record only.
 import { consentRecord, checkMessaging } from '@/features/inquiries/messaging';
 import { consentVersionOf } from '@/features/inquiries/consentText';
 import { KEY, contactErrors, errorList, sourceContext } from '@/features/trade-desk/validation';

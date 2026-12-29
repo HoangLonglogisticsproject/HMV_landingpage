@@ -40,9 +40,9 @@ function Lanes({ c, lang, state, lanes }) {
 }
 
 // The gift parcel page: what HMV checks, the check itself, how to pack, the scope of each destination, the questions people ask.
-// For individuals: no company, no catalogue, no B2B form, no Trade Desk. `now`: the server's clock; `trial`: a review copy; `illustrated`: this
+// For individuals: no company, no catalogue, no B2B form, no Trade Desk. `now`: the server's clock; `trial`: a review copy; `intake`: HMV takes requests here; `illustrated`: this
 // build has the page's image (next/media.ts).
-export function GiftParcelsView({ lang, now, live, lanes, hint, trial, illustrated }) {
+export function GiftParcelsView({ lang, now, live, lanes, hint, trial, intake, illustrated }) {
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season);
   return (
@@ -65,7 +65,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, illustrat
       <Lanes c={c} lang={lang} state={state} lanes={lanes} />
 
       <Section id="check" title={c.check.title} text={c.check.text}>
-        <GiftCheck lang={lang} now={now} live={live} lanes={lanes} hint={hint} trial={trial} />
+        <GiftCheck lang={lang} now={now} live={live} lanes={lanes} hint={hint} trial={trial} intake={intake} />
       </Section>
 
       <Section id="packing" title={c.packing.title} band>
