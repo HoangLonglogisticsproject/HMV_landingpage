@@ -23,6 +23,7 @@ function Form({ onRender }) {
 }
 beforeEach(async () => {
   sendInquiry.mockReset();
+  sessionStorage.clear();
   container = document.body.appendChild(document.createElement('div'));
   root = createRoot(container);
   await act(() => root.render(h(QueryProvider, null, h(Form, { onRender: seen }))));
@@ -52,6 +53,22 @@ test('no answer is unconfirmed, never a success; the same content keeps its key,
   const [first, second, third] = keys();
   assert.notEqual(first, second);
   assert.equal(second, third);
+});
+
+test('a result that is not known is remembered through a reload, without a word of what was typed, until a request is accepted', async () => {
+  sendInquiry.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  await send({ zip: '02108' });
+  assert.deepEqual({ ...sessionStorage }, { hmv_unconfirmed: '/api/gift-parcel' });
+  // The same tab, loaded again: said before anything is sent.
+  await act(() => root.unmount());
+  root = createRoot(container);
+  await act(() => root.render(h(QueryProvider, null, h(Form, { onRender: seen }))));
+  assert.equal(shown(), 'maybe');
+  sendInquiry.mockResolvedValueOnce({ status: 201, body: { reference: 'HMV-2027-ABCDEF' } });
+  await send({ zip: '02108' });
+  assert.equal(shown(), 'sent');
+  assert.equal(sessionStorage.length, 0);
+  assert.doesNotMatch(container.textContent, /an toàn|không tạo thêm/);
 });
 
 test('an intake that is off says that nothing was recorded; the server’s word on a field is kept for the form', async () => {
