@@ -73,7 +73,7 @@ for (const lang of LANGS) {
     const hrefs = await page.locator('#products a').evaluateAll(links => links.map(a => a.getAttribute('href')));
     const expected = ['/products/fresh-fruit', '/products/spices-cashew-nuts', '/products/cassava-starch', ...PRODUCTS, '/ecosystem/agri-trade/products'].map(path => localizePath(path, lang.name));
     expect([...hrefs].sort()).toEqual([...expected].sort());
-    await expect(hero(page).locator(`a[href="${localizePath('/ecosystem/agri-trade/products', lang.name)}"]`)).toBeVisible();
+    await expect(hero(page).locator(`a[href="${localizePath('/ecosystem/agri-trade/products', lang.name)}"]:visible`)).toBeVisible();
   });
 }
 

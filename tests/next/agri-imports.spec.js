@@ -1,0 +1,153 @@
+// @ts-check
+import { test, expect } from '../support/e2e.js';
+
+/**
+ * The U.S. import page of HMV AgriTrade (/ecosystem/agri-trade/imports/us, /vi/…), prepared and not published: this build is a review
+ * copy (src/next/pageOpen.ts), so it is open and noindex. The classification itself is in the unit tests; here, the way in, the two
+ * sides of the trade and what survives a language switch, on desktop and on a phone. No request may leave for an endpoint.
+ */
+const EN = '/ecosystem/agri-trade/imports/us';
+const LANGS = [
+  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', menu: 'Xuất nhập khẩu', view: /^Xem quy cách/, search: 'dau nanh', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
+  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Supply HMV', menu: 'Import and export', view: /^View specifications/, search: 'tofu', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
+];
+const panel = page => page.locator('[data-import-dialog]');
+const pick = (page, group, value) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[value="${value}"]`);
+const chosen = (page, group) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[aria-checked=true]`);
+const card = (page, id) => page.locator(`[data-product="${id}"]`);
+
+for (const c of LANGS) {
+  test.describe(c.lang, () => {
+    /** @type {string[]} */
+    let sent;
+    test.beforeEach(async ({ page }) => {
+      sent = [];
+      page.on('request', request => {
+        const url = new URL(request.url());
+        // The map of the footer talks to Google on every page.
+        if (!url.hostname.endsWith('.google.com') && !url.hostname.endsWith('.googleapis.com') && (request.method() !== 'GET' || url.pathname.startsWith('/api/'))) sent.push(`${request.method()} ${request.url()}`);
+      });
+    });
+    test.afterEach(() => expect(sent, 'nothing is sent from this page').toEqual([]));
+
+    test('from HMV AgriTrade to the page by its menu; the exports stay where they were', async ({ page }) => {
+      await page.goto(c.brand, { waitUntil: 'networkidle' });
+      const menu = page.locator('[data-trade-menu]');
+      await menu.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await expect(menu.locator(`a[href="${c.brand}/products"]`)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(menu.locator('a').first()).toBeHidden();
+      await expect(menu.locator('summary')).toBeFocused();
+      await menu.locator('summary').click();
+      await menu.locator(`a[href="${c.path}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`${c.path}$`));
+      await expect(page.locator('h1')).toHaveText(c.h1);
+    });
+
+    test('a review copy: open, never indexed, readable without a script, no Trade Desk', async ({ page, request }) => {
+      const response = await request.get(c.path);
+      expect(response.headers()['x-robots-tag']).toContain('noindex');
+      const html = await response.text();
+      for (const words of c.lang === 'vi' ? ['Độc tố nấm mốc', 'Hàm lượng dầu', 'Giống và niên vụ', 'Đặc tính hạt'] : ['Mycotoxins', 'Oil content', 'Variety and crop year', 'Kernel characteristics']) expect(html).toContain(words);
+      await page.goto(c.path);
+      await expect(page.locator('html')).toHaveAttribute('lang', c.lang);
+      await expect(page.getByRole('button', { name: /Trade Desk/ })).toHaveCount(0);
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
+      }
+    });
+
+    test('a buyer: product, application, status asked and never assumed, a simulated classification', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await page.locator('#products input[type=search]').fill(c.search);
+      await expect(card(page, 'corn')).toHaveCount(0);
+      await card(page, 'soy').getByRole('button', { name: c.view }).click();
+      await expect(chosen(page, 'status')).toHaveCount(0);
+      await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
+      await expect(page.locator('#import-status')).toBeFocused();
+      await pick(page, 'use', 'SOY_FOOD').click();
+      await pick(page, 'status', 'NON').click();
+      await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
+      const trial = page.locator('[data-trial]');
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('#import-consent-error')).toBeVisible();
+      await page.locator('#import-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(trial).toContainText(c.done);
+      await expect(trial).toContainText('BUYER_INTEREST · SOY_FOOD · REQUIREMENT NON_GMO_REQUIRED · PENDING_REVIEW');
+      expect(page.url()).not.toMatch(/SOY|NON|test/i);
+      // Back to the choices, then the other side of the trade: nothing of the buyer's is left.
+      await panel(page).getByRole('button', { name: c.back, exact: true }).click();
+      await expect(pick(page, 'status', 'NON')).toHaveAttribute('aria-checked', 'true');
+      await pick(page, 'role', 'supplier').click();
+      await expect(chosen(page, 'status')).toHaveCount(0);
+      await pick(page, 'status', 'GM').click();
+      await panel(page).getByRole('button', { name: c.prepare.supplier }).click();
+      await expect(page.locator('#import-company')).toHaveValue('');
+      await expect(page.locator('#import-evidence')).toHaveCount(0);
+    });
+
+    test('a U.S. supplier goes straight to the offer', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: c.supply }).click();
+      await panel(page).locator('ul button').first().click();
+      await expect(pick(page, 'role', 'supplier')).toHaveAttribute('aria-checked', 'true');
+      await pick(page, 'status', 'UNKNOWN').click();
+      await panel(page).getByRole('button', { name: c.prepare.supplier }).click();
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.locator('#import-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('[data-trial]')).toContainText('SUPPLIER_INTRO · CORN_FOOD · DECLARATION UNCONFIRMED · MANUAL_REVIEW');
+    });
+
+    test('Escape, the close button and the browser’s Back close the panel and return to the product', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      const opener = card(page, 'corn').getByRole('button', { name: c.view });
+      for (const close of [() => page.keyboard.press('Escape'), () => panel(page).getByRole('button', { name: c.close, exact: true }).click(), () => page.goBack()]) {
+        await opener.click();
+        await expect(panel(page)).toBeVisible();
+        await close();
+        await expect(panel(page)).toHaveCount(0);
+        await expect(opener).toBeFocused();
+        await expect(page).toHaveURL(new RegExp(`${c.path}$`));
+      }
+    });
+
+    test('the other language keeps the side, the product, the application and the status, never what was typed', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await card(page, 'soy').getByRole('button', { name: c.view }).click();
+      await pick(page, 'role', 'supplier').click();
+      await pick(page, 'use', 'SOY_EDIBLE_OIL').click();
+      await pick(page, 'status', 'GM').click();
+      await panel(page).getByRole('button', { name: c.prepare.supplier }).click();
+      await page.locator('#import-company').fill('Secret Company');
+      await panel(page).getByRole('button', { name: c.switch }).click();
+      await page.waitForURL(url => url.pathname === c.other);
+      for (const [group, value] of [['role', 'supplier'], ['use', 'SOY_EDIBLE_OIL'], ['status', 'GM']]) await expect(pick(page, group, value)).toHaveAttribute('aria-checked', 'true');
+      expect(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }]))).not.toMatch(/Secret|SOY/);
+    });
+
+    test('photographs open whole, also from the panel; printing prints the checklist alone', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: /Virginia/ }).first().click();
+      await expect(page.getByRole('dialog').locator('figcaption')).toContainText('Lance Cheung');
+      await page.keyboard.press('Escape');
+      await card(page, 'corn').getByRole('button', { name: c.view }).click();
+      await panel(page).locator(`button[title="${c.enlarge}"]`).click();
+      await expect(page.getByRole('dialog').last().locator('figcaption')).toContainText('Bill Carrier');
+      await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeVisible();
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.locator('[data-print-sheet]')).toBeVisible();
+      await expect(page.locator('h1')).toBeHidden();
+      await expect(panel(page)).toBeHidden();
+    });
+  });
+}
+
+test('an unknown market is a 404', async ({ request }) => {
+  expect((await request.get('/ecosystem/agri-trade/imports/xx')).status()).toBe(404);
+});

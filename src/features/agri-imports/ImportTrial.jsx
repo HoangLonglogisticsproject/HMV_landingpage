@@ -1,0 +1,109 @@
+import { useState } from 'react';
+import { ConsentField, FormField } from '@/components/common/FormField';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
+import { CONSENT_VERSION } from '@/features/inquiries/consentText';
+import { visitContext } from '@/features/trade-desk/visit';
+import { EVIDENCE, IMPORT_KIND, LIMITS, importLead, importRecord, validateImport } from './contract';
+
+// A review copy only: what HMV would record for a buyer or a supplier, worked out on this device by the proposed contract. No
+// network call exists here. Use made-up details.
+const COPY = {
+  en: {
+    text: 'Simulation for HMV’s review, with made-up details. Nothing leaves this device.',
+    company: 'Company *', name: 'Contact name', email: 'Business email *', phone: 'Phone (with country code)',
+    buyer: { place: 'Delivery location in Vietnam', amount: 'Initial volume (MT)', evidence: 'Non-GMO documents requested', company: 'Example Buyer (Test)' },
+    supplier: { amount: 'Minimum lot size (MT)', evidence: 'Non-GMO documents available', company: 'Example Grain US (Test)' },
+    evidence: { test: 'Lot test results', ip: 'Identity preservation (IP) records', both: 'Test results and IP records', later: 'To be provided later' },
+    choose: 'Select', window: 'Delivery window', notes: 'Specifications', consent: 'HMV may process this inquiry and reply to me. *',
+    send: 'Simulate sending', sample: 'Use made-up details', done: 'Simulated. Not sent to HMV.',
+    errors: { 'contact.company': 'Enter the company.', 'contact.name': 'Shorten the name.', 'contact.email': 'Check the email address.', 'contact.phone': 'Check the phone number.', amount: 'Enter a volume above 0, e.g. 25.', 'consent.contact': 'This consent is required.' },
+  },
+  vi: {
+    text: 'Mô phỏng để HMV duyệt, dùng thông tin giả. Không có dữ liệu nào rời khỏi thiết bị này.',
+    company: 'Doanh nghiệp *', name: 'Người liên hệ', email: 'Email công việc *', phone: 'Điện thoại (kèm mã quốc gia)',
+    buyer: { place: 'Địa điểm nhận hàng tại Việt Nam', amount: 'Khối lượng lô đầu (tấn)', evidence: 'Hồ sơ Non-GMO yêu cầu', company: 'Nhà máy Ví Dụ (Test)' },
+    supplier: { amount: 'Khối lượng tối thiểu mỗi lô (tấn)', evidence: 'Hồ sơ Non-GMO hiện có', company: 'Example Grain US (Test)' },
+    evidence: { test: 'Kết quả kiểm nghiệm theo lô', ip: 'Hồ sơ bảo toàn nhận dạng (IP)', both: 'Kết quả kiểm nghiệm và hồ sơ IP', later: 'Bổ sung sau' },
+    choose: 'Chọn', window: 'Kỳ giao hàng', notes: 'Quy cách', consent: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu. *',
+    send: 'Gửi thử (mô phỏng)', sample: 'Điền thông tin giả', done: 'Đã mô phỏng. Chưa gửi tới HMV.',
+    errors: { 'contact.company': 'Nhập tên doanh nghiệp.', 'contact.name': 'Rút ngắn tên người liên hệ.', 'contact.email': 'Kiểm tra lại email.', 'contact.phone': 'Kiểm tra lại số điện thoại.', amount: 'Nhập khối lượng lớn hơn 0, VD: 25.', 'consent.contact': 'Cần có sự đồng ý này.' },
+  },
+};
+
+export function ImportTrial({ lang, c, item, state, onDraft }) {
+  const { market, use, role, status, draft } = state;
+  const words = COPY[lang];
+  const side = words[role];
+  const [errors, setErrors] = useState([]);
+  const [rows, setRows] = useState(null);
+  const change = patch => {
+    setRows(null);
+    setErrors([]);
+    onDraft(patch);
+  };
+  const send = event => {
+    event.preventDefault();
+    const { company = '', name = '', email = '', phone = '', consent = false, ...answers } = draft;
+    const answer = validateImport({
+      ...answers, kind: IMPORT_KIND, market, use, role, status, locale: lang, idempotencyKey: crypto.randomUUID(),
+      contact: { company, name, email, phone }, consent: { contact: consent, version: CONSENT_VERSION }, context: visitContext(),
+    });
+    if (!answer.ok) {
+      setErrors(answer.errors);
+      setRows(null);
+      return;
+    }
+    const record = importRecord(answer.value, { reference: 'TEST-0002', createdAt: new Date().toISOString(), recordType: 'TEST' });
+    const lead = importLead(record);
+    setRows([
+      ['Lead Group', lead.leadGroup], ['Brand', lead.brand], ['Service Category', lead.serviceCategory], ['Inquiry Type', lead.inquiryType],
+      ['Product', record.product.name], ['Application', record.application], ['Origin', record.origin], ['Destination', record.destination], ['Volume', record.volume || '-'],
+      ['Requirements', record.requirements.map(({ label, value }) => `${label}: ${value}`).join('; ')], ['Notes', record.notes], ['Record Type', record.recordType],
+    ]);
+  };
+  const input = (field, { label = words[field], error = `contact.${field}`, ...props } = {}) => (
+    <FormField id={`import-${field}`} label={label} error={errors.includes(error) ? words.errors[error] : undefined}>
+      {aria => <Input id={`import-${field}`} value={draft[field] ?? ''} onChange={e => change({ [field]: e.target.value })} {...props} {...aria} />}
+    </FormField>
+  );
+  return (
+    <form noValidate autoComplete="off" data-trial onSubmit={send} className="grid gap-4">
+      <p className="text-[15px] text-ink">{item.name} · {item.uses.find(({ id }) => id === use)?.app} · {c.desk.status[role][status]}</p>
+      <p className="text-sm text-ink-muted">{words.text}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {input('company', { maxLength: 150 })}
+        {input('email', { type: 'email', maxLength: 254 })}
+        {input('name', { maxLength: 100 })}
+        {input('phone', { type: 'tel', maxLength: 40 })}
+        {input('place', { label: side.place ?? c.market.place, error: 'place', maxLength: LIMITS.place })}
+        {input('amount', { label: side.amount, error: 'amount', inputMode: 'decimal', maxLength: LIMITS.amount })}
+        {input('window', { error: 'window', maxLength: LIMITS.window })}
+        {status === 'NON' && (
+          <FormField id="import-evidence" label={side.evidence}>
+            {() => (
+              <NativeSelect id="import-evidence" value={draft.evidence ?? ''} onChange={e => change({ evidence: e.target.value })}>
+                <option value="">{words.choose}</option>
+                {Object.keys(EVIDENCE).map(id => <option key={id} value={id}>{words.evidence[id]}</option>)}
+              </NativeSelect>
+            )}
+          </FormField>
+        )}
+      </div>
+      <FormField id="import-notes" label={words.notes}>
+        {() => <Textarea id="import-notes" value={draft.notes ?? ''} maxLength={LIMITS.notes} onChange={e => change({ notes: e.target.value })} />}
+      </FormField>
+      <ConsentField id="import-consent" checked={draft.consent ?? false} onChange={consent => change({ consent })} error={errors.includes('consent.contact') ? words.errors['consent.contact'] : undefined}>{words.consent}</ConsentField>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button type="submit" size="pill">{words.send}</Button>
+        <Button type="button" variant="link" size="text" className="min-h-11" onClick={() => change({ company: side.company, email: 'test@example.com', amount: '25', place: role === 'supplier' ? 'Davenport, Iowa' : 'Đồng Nai' })}>{words.sample}</Button>
+      </div>
+      <output className="grid gap-2 text-sm">
+        {rows && <strong className="text-navy">{words.done}</strong>}
+        {rows && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">{rows.map(([label, value]) => [<dt key={label} className="text-ink-muted">{label}</dt>, <dd key={`${label}-value`} className="break-words whitespace-pre-line text-ink">{value}</dd>])}</dl>}
+      </output>
+    </form>
+  );
+}
