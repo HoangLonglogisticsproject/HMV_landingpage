@@ -2,8 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { classify, destinationOf, isClassified } from '@/next/inquiry/classification.js';
-import { PAGES } from '@/i18n/routes.js';
 import { intakeAdapter, intakeMode, intakeService, isIntakeOpen } from '@/next/inquiry/intake.js';
+import { publish } from '../../../support/publish.js';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
 const SHEETS = {
@@ -37,14 +37,13 @@ test('off for any other value, another delivery, or a configuration that is miss
 test('customers are let in only where the page is published: on Production whatever its indexing setting, on a public build', () => {
   const both = { ...SHEETS, GIFT_PARCEL_INTAKE: 'on', AGRI_IMPORT_INTAKE: 'on' };
   const PUBLIC = [{ VERCEL_ENV: 'production' }, { VERCEL_ENV: 'production', SITE_INDEXABLE: 'false' }, { SITE_INDEXABLE: 'true' }];
+  publish();
   for (const env of PUBLIC) assert.deepEqual(open({ ...both, ...env }), [false, false], JSON.stringify(env));
-  PAGES.push('/send-gifts-from-vietnam');
-  try {
-    // One page published opens its own intake only.
-    for (const env of PUBLIC) assert.deepEqual(open({ ...both, ...env }), [true, false], JSON.stringify(env));
-  } finally {
-    PAGES.pop();
-  }
+  // One page published opens its own intake only.
+  publish('/send-gifts-from-vietnam');
+  for (const env of PUBLIC) assert.deepEqual(open({ ...both, ...env }), [true, false], JSON.stringify(env));
+  publish('/ecosystem/agri-trade/imports/us');
+  for (const env of PUBLIC) assert.deepEqual(open({ ...both, ...env }), [false, true], JSON.stringify(env));
 });
 
 test('a Vercel Preview takes no request, a test one included, even with every variable of Production', () => {
