@@ -18,7 +18,14 @@ const SERVICES = new Map([
   // One form takes shipments and customs questions and does not ask which: the type says both rather than guess.
   ['general-logistics-inquiry', lead('Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry')],
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
+  // For individuals: a service of the parent brand, never HMV Commerce Network's B2B cargo.
+  ['gift-parcel-review', lead('Logistics', 'HMV Global', 'International Gift Parcels', 'Gift Parcel Review')],
 ]);
+/** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
+const IMPORTS = new Map([['us', 'United States']]);
+const importLead = ({ market, role }) => (IMPORTS.has(market)
+  ? lead('Agricultural', 'HMV AgriTrade', `${IMPORTS.get(market)} Imports`, role === 'supplier' ? 'Supplier Introduction' : 'Buyer Interest')
+  : UNCLASSIFIED);
 /** Any product outside the catalogue, agricultural or not, is HMV Sourcing's (what the Contact and catalogue pages tell the buyer). */
 const SOURCING = lead('Logistics', 'HMV Sourcing', 'Supplier Discovery', 'Sourcing Request');
 /** The catalogue's raw materials (its group "Cassava & starch"); every other product is an agricultural product. */
@@ -30,6 +37,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 /** @returns {{ leadGroup: 'Agricultural' | 'Logistics' | 'Unclassified', brand: string, serviceCategory: string, inquiryType: string }} */
 export function classify(record) {
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
+  if (record.kind === 'agri-import') return importLead(record);
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;
   if ((record.kind ?? 'catalog') !== 'catalog' || !hasOwn(PRODUCT_SLUG_VI, record.product?.id)) return UNCLASSIFIED;
   return lead('Agricultural', 'HMV AgriTrade', RAW_MATERIALS.has(record.product.id) ? 'Raw Materials' : 'Agricultural Products', 'RFQ');

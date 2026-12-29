@@ -96,3 +96,14 @@ test('the footer states the register: legal name, tax ID, both addresses told ap
   assert.ok($('footer').textContent.includes(`${corporateLabels.operatingOffice.vi}: ${operatingOffice.address.vi}`));
   assert.ok($('footer').textContent.includes(legalName.vi));
 });
+
+test('the needs the form does not take: links before it, a gift sender, a buyer and a U.S. supplier told apart; none, no line', async () => {
+  const others = [{ id: 'gift', to: '/a' }, { id: 'importBuyer', to: '/b' }, { id: 'importSupplier', to: '/b#partners' }];
+  await render(h(ContactView, { lang: 'vi', others }), '/vi/contact');
+  const c = contactPage.vi.others;
+  const nav = $(`nav[aria-label="${c.title}"]`);
+  assert.deepEqual([...nav.querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')]), [[c.gift, '/vi/a'], [c.importBuyer, '/vi/b'], [c.importSupplier, '/vi/b#partners']]);
+  assert.ok(before(nav, $('form')));
+  await render(h(ContactView, { lang: 'vi' }), '/vi/contact');
+  assert.equal($(`nav[aria-label="${c.title}"]`), null);
+});

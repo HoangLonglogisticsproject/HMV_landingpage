@@ -77,6 +77,8 @@ attribution is classified all the same.
 | Vietnam–Cambodia route assessment | Logistics | HMV Border Trade | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
 | Contact page, shipments and customs | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (the form does not ask which) |
 | Partnership assessment | Logistics | HMV Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
+| Gift parcel of an individual (off, see "Intakes behind a switch") | Logistics | HMV Global | `International Gift Parcels` | `Gift Parcel Review` |
+| Import of HMV AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
 brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
@@ -165,6 +167,8 @@ below first and send the `missing_required` / `left_blank` output, and the mappi
   if the row moved; if it keeps moving the delivery fails, as stored, and is not sent to the webhook).
 - **Persistence is the read-back.** After the append the key column is read again: the row must be there, or the
   delivery fails (and is flagged as possibly stored). Google's answer alone is not accepted.
+- **A write without an answer is looked for at once.** The append has 70% of the time left; when it gets no answer, a 5xx or no
+  confirmation, the rest is used to read the key column: a row found there is a stored lead like any other, accepted and announced.
 
 ### The limit that remains: strict uniqueness is not guaranteed
 
@@ -213,7 +217,7 @@ of the sheet, or a database).
 | What happens | The buyer | The lead |
 | --- | --- | --- |
 | Google or the network fails **before** the append (token, header, lookup), or refuses the write (4xx) | 502 "could not be sent": answers kept, **Try again** (same key), email draft | Not stored. With `sheets+webhook`: sent to the n8n webhook instead |
-| The write gets no answer, a timeout, a 5xx, or is not confirmed, or confirmed but not found on read-back | 502 `unconfirmed`: "could not confirm that your request was recorded", **Try again** (same key), **no** email draft (it could make a second lead) | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
+| The write gets no answer, a timeout, a 5xx or is not confirmed, **and** its row is not found right after (or that look fails too); or confirmed but not found on read-back | 502 `unconfirmed`: "could not confirm that your request was recorded", **Try again** (same key), **no** email draft (it could make a second lead) | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
 | Google confirms the write, but the read-back cannot be made (timeout, quota) | Accepted, with its reference | Stored. The missed duplicate check is logged by key (`stored in "<tab>", read-back not made`): run `--duplicates` |
 | A stored row needs repair (no valid `Reference`), or the key is used for another inquiry | 502 / 409 | Left as it is; fix the row by hand |
 
@@ -311,29 +315,44 @@ first (then the requirements), marked `… (full text in Google Sheets)`; the co
 Campaign tags are stored as the campaign wrote them, in any script (up to 200 characters; a longer one ends in `…`). A
 tag with an email address anywhere in it is dropped whole, from the sheet, `Raw Payload` and Telegram alike. The CMS contract takes ASCII tags only: `cmsPayload` leaves any other out and logs it.
 
-**When it is sent.** Once, after the row is confirmed by the read-back, and only for a newly written row. Never for a
-retry of a stored key, a conflict, or a delivery that failed. It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
+**When it is sent.** Once, after the row is confirmed, by the delivery that wrote it. Never for a conflict or a delivery that
+failed. A retry of a stored key sends nothing either, with one exception: the same server instance knows that it wrote the row and
+could not go on to announce it (the answers were lost), and announces it then, once. Any other instance cannot know, so it does not
+send: it logs `already stored as <reference>, no second notification` and the message is checked by hand (below). It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
 at most, so 13 s together), makes **one attempt and never retries** (an ambiguous answer, such as a timeout after Telegram
 accepted the message, would otherwise send it twice). **A Telegram failure never changes the inquiry**: the lead stays
 stored, the buyer sees success, nothing is written again; it is logged as
-`Telegram notification for <reference> not sent (<status or error name>)`, never with the token or lead data.
+`Telegram notification for <reference> not sent (<status>)` when Telegram refused it (a 4xx: it is certain), or
+`… not confirmed (<status or error name>)` when nobody knows (a timeout, a cut connection, a 5xx: the message may be in the
+channel), never with the token or lead data.
 
 **Not exactly-once, not durable.** There is no queue or outbox, so:
 
 - *Missed*: Telegram down or slow, a wrong chat id, the bot removed from a channel, or the function ending after the
-  row was stored. The lead is in the sheet and was not announced; nothing replays it. Watch the logs for `not sent`
-  (a Vercel log alert), and compare the sheet with the channel (below).
-- *Duplicate*: both rows of a simultaneous double submit (above) are new writes, so each announces its row (same reference).
-  A message Telegram accepted but whose answer was lost is logged as not sent and **not** repeated.
+  row was stored. The lead is in the sheet and was not announced; nothing replays it. Watch the logs for `not sent`, `not confirmed`
+  and `no second notification` (a Vercel log alert), and compare the sheet with the channel (below).
+- *A simultaneous double submit* (above) can leave two rows and sends one message, for the first row, which is the reference both
+  buyers were shown. If Sales sorts the tab in that same second, it can be none or two.
+- A message Telegram accepted but whose answer was lost is logged as `not confirmed` and **not** repeated.
 - A lead that went to the n8n webhook (`sheets+webhook`, Sheets certainly failed) is **not** announced here.
 
-**Reconciliation: the sheet decides.** With a log line: take its `<reference>`, find it in the `Reference` column of the two
+**A lead without a message. Reconciliation: the sheet decides.** It never depends on the customer sending again. With a log line: take its `<reference>`, find it in the `Reference` column of the two
 sheets and work the lead from its row. Without access to the logs, once each working day: in each sheet filter `Received At` to
 the days since the last check and look each `Reference` up in the lead group's channel (Telegram's search finds it). A row
 without a message was not announced: assign it from the sheet. Nothing is sent again and no row is changed or added.
 
+| Lead group | Sheet | Channel | Look up |
+| --- | --- | --- | --- |
+| Agricultural | `HMV Inbound Leads` | *HMV Agricultural Leads* | `HMV-2026-XXXXXX` in the channel's search |
+| Logistics | `HMV - Consol VN Cambodia Leads` | *HMV Logistics Leads* | the same |
+
+1. Filter `Received At` to the period and leave out `Record Type` = `TEST`. Take each `Reference` whose `Status` is still blank.
+2. Search it in that group's channel only. Found: nothing to do. Not found: put a name in `Owner` and the first status in `Status`, and
+   contact the customer from the row. Do not ask them to fill in the form again, and do not post the message by hand with their details.
+3. The same `Idempotency Key` in two rows: work the first one, mark the other `DUPLICATE of <Reference>` ("Reconciling duplicates").
+
 **In Vercel Logs** (someone with access to the project): the project → *Logs* → *Environment* `production`, *Timeline* the period,
-then search the message text for `Telegram notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
+then search the message text for `Telegram notification`, and for `no second notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
 `400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `TimeoutError` no answer in 3 s (the
 message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
 these logs for 1 hour on Hobby and 1 day on Pro (October 2026), so the comparison with the sheet above is the check that always works.
@@ -709,6 +728,26 @@ destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets`
 column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
+
+## Intakes behind a switch
+
+Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV AgriTrade's imports
+(`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser:
+
+| Variable | Value |
+| --- | --- |
+| `GIFT_PARCEL_INTAKE` | `on` to take gift requests; anything else, or nothing, is off |
+| `AGRI_IMPORT_INTAKE` | `on` to take import inquiries; anything else, or nothing, is off |
+
+An intake also needs `INQUIRY_DELIVERY=sheets` (or `log` outside production) with the sheet of its lead group; otherwise it stays off.
+Seeing a page (`PAGES`, `src/i18n/routes.js`), preparing a text on it and sending a request are three separate things: off, the page
+shows no form, the Contact page does not lead to it, and the endpoint answers 503 to every request, one from a tab opened earlier
+included; nothing is stored or announced. A changed variable needs a new deployment (the Contact and import pages are rendered at
+build time). Records are classified from the validated contract only, by `classification.js`. A new market of the imports is a new
+entry of its `IMPORTS`; until then its records are `Manual Review`.
+
+Before switching one on: the consent and privacy wording of that intake approved, `Telegram` and both sheets checked with a TEST record,
+and someone named for the daily reconciliation above.
 
 ## Partnership assessments of HMV Commerce Network (fulfillment companies)
 
