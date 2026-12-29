@@ -161,6 +161,22 @@ for (const c of LANGS) {
       await expect(id(page, 'draft')).toHaveValue(c.after);
     });
 
+    test('without the code of the request form the page stays, says so, and loads again with what was chosen', async ({ page }) => {
+      await page.goto(`${c.path}?open=US`, { waitUntil: 'networkidle' });
+      await fill(page);
+      // The connection dropped, or the site was updated since the page was opened.
+      await page.route('**/_next/static/**', route => route.abort());
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      const told = result(page).getByRole('alert');
+      await expect(told).toContainText(c.lang === 'vi' ? 'Chưa mở được biểu mẫu.' : 'The form could not be opened.');
+      await page.unroute('**/_next/static/**');
+      await Promise.all([page.waitForEvent('load'), told.getByRole('button').click()]);
+      await expect(id(page, 'zip')).toHaveValue('02108');
+      await expect(id(page, 'p0-i0-name')).toHaveValue('1 áo dài đỏ');
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(page.locator('[data-trial]')).toBeVisible();
+    });
+
     test('a handover day after the cut-off is not a request for Tết; on the day itself the hour is shown', async ({ page }) => {
       await page.goto(`${c.path}?open=US&at=2027-01-15T09:00`, { waitUntil: 'networkidle' });
       await expect(page.locator('[data-lane=US]')).toContainText(c.cutoff);

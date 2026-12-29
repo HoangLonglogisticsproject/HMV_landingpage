@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { giftCopy } from '@/data/logistics/giftParcels';
+import { FormNotOpened, FormOpening } from '@/features/inquiries/LateForm';
 import { track } from '@/lib/analytics';
 import { askGiftLanes } from '@/lib/inquiry';
 import { useRefresh } from '@/lib/navigation';
@@ -24,7 +25,7 @@ import { ADDRESSES, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES, requestErrors, review
 import { seasonAt, vietnamDay } from './season';
 
 // Loaded where HMV takes requests (`intake`), and on a review copy (`trial`), where it is simulated.
-const GiftRequest = lazy(() => import('./GiftRequest').then(m => ({ default: m.GiftRequest })));
+const GiftRequest = lazy(() => import('./GiftRequest').then(m => ({ default: m.GiftRequest })).catch(() => ({ default: FormNotOpened })));
 /** How often an open tab looks at the clock and, where operations can close a lane by hand (`watch`), at the lanes. */
 const KEEP_UP_MS = 30_000;
 
@@ -353,7 +354,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
             onPrepare={prepare}
           >
             {sends && (
-              <Suspense fallback={null}>
+              <Suspense fallback={<FormOpening lang={lang} />}>
                 <GiftRequest lang={lang} form={form} lane={answer.lane} ready={ready} now={clock} lanes={lanes} intake={intake} person={person} onPerson={setPerson} onSent={received} onStale={refresh} />
               </Suspense>
             )}
