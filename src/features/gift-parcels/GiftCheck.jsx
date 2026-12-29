@@ -214,7 +214,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
     if (!ready()) return;
     flushSync(() => {
       count('gift_draft');
-      setDraft(draftText({ ...form, zip: answer.post }, separated, c, lang));
+      setDraft(draftText(form, separated, c, lang));
     });
     document.getElementById(domId('draft'))?.focus();
   };

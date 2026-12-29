@@ -1,4 +1,4 @@
-import { ADDRESSES, KINDS, LIMITS, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES } from './rules';
+import { ADDRESSES, KINDS, LIMITS, MAX_ITEMS, MAX_PARCELS, postalCode, ROLES, ROUTES } from './rules';
 
 // What the check's form holds, and the message it writes. `key`: a row's identity while rows are added and removed.
 let last = 0;
@@ -33,10 +33,10 @@ export function fromHandoff(saved) {
 
 const shownDay = day => day.split('-').reverse().join('/');
 
-/** The inquiry as a message the visitor copies. `form.zip`: the postal code as the country writes it. */
+/** The inquiry as a message the visitor copies. */
 export function draftText(form, separated, c, lang) {
   const d = c.draft;
-  const lines = [d.hello, d[form.role](d.places[form.route]), `${d.post}: ${form.zip}`, `${d.origin}: ${form.origin.trim()}`];
+  const lines = [d.hello, d[form.role](d.places[form.route]), `${d.post}: ${postalCode(form.route, form.zip)}`, `${d.origin}: ${form.origin.trim()}`];
   for (const [i, parcel] of form.parcels.entries()) {
     const size = [parcel.kg && `${parcel.kg} kg`, parcel.l && `${parcel.l} × ${parcel.w} × ${parcel.h} cm`].filter(Boolean).join(', ');
     const title = `${c.check.parcel} ${i + 1}`;
