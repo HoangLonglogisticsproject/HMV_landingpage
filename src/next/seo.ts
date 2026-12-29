@@ -52,17 +52,20 @@ export function alternateUrls(paths: LocalePaths): Record<string, string> {
  * does not exist in both locales under the same key (CMS articles). `noindex`: a not-published state, which gets
  * no canonical or alternates.
  */
-export function pageMetadata({ lang, path, title, description, languages = { en: path, vi: path }, noindex = false }: {
+export function pageMetadata({ lang, path, title, description, image, languages = { en: path, vi: path }, noindex = false }: {
   lang: PageLang;
   path: string;
   title: string;
   description: string;
+  /** The page's own picture for a shared link, 1200 × 630 (media.ts shareImage); without one, the site's. */
+  image?: { url: string; alt: string };
   languages?: LocalePaths;
   noindex?: boolean;
 }): Metadata {
   const url = absoluteUrl(path, lang);
   const fullTitle = `${title} | ${SITE_NAME}`;
   const alternates = alternateUrls(languages);
+  const shared = image ? { ...image, width: 1200, height: 630 } : OG_IMAGE;
   const others = Object.keys(alternates).filter(l => l !== lang && l !== 'x-default').map(l => OG_LOCALE[l]);
   return {
     title,
@@ -76,8 +79,8 @@ export function pageMetadata({ lang, path, title, description, languages = { en:
       url,
       locale: OG_LOCALE[lang],
       alternateLocale: others.length ? others : undefined,
-      images: [OG_IMAGE],
+      images: [shared],
     },
-    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [OG_IMAGE.url] },
+    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [shared.url] },
   };
 }
