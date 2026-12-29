@@ -2,7 +2,7 @@ import { resolve } from './localized.js';
 
 // What HMV AgriTrade is preparing to bring into Vietnam, by market of origin. Direction, origin, product, application and role are
 // kept apart: a market is an entry of MARKETS (its page is /ecosystem/agri-trade/imports/<id>), a product an entry of PRODUCTS, an
-// application an entry of USES with what is agreed for it. The menu, the page, the search and the proposed intake
+// application an entry of USES with what is agreed for it. The menu, the page, the search and the intake
 // (features/agri-imports/contract.js) read these lists; a new entry needs no new component. No stock, price, minimum
 // order, duty or certificate is stated: none is confirmed. Photographs: data/agriImportPhotos.js.
 
@@ -82,6 +82,9 @@ const MARKETS = {
       'Ảnh tư liệu về nông nghiệp Mỹ. Ảnh không thể hiện trang trại của HMV, hàng có sẵn hay nhà cung cấp đã ký hợp đồng.'),
     open: point(t('Is HMV taking U.S. import orders?', 'HMV đã nhận đơn nhập khẩu từ Mỹ chưa?'),
       t('Not yet. U.S. sourcing is under development. You can review and print the points to specify for each application.', 'Chưa. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể xem và in các chỉ tiêu cần thống nhất cho từng ứng dụng.')),
+    // The same question once HMV takes inquiries here (next/inquiry/intake.js).
+    taking: point(t('Is HMV taking U.S. import orders?', 'HMV đã nhận đơn nhập khẩu từ Mỹ chưa?'),
+      t('Not orders yet. U.S. sourcing is under development. You can send a buying requirement or introduce your supply here, and HMV AgriTrade reviews it.', 'Chưa nhận đơn. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể gửi nhu cầu thu mua hoặc giới thiệu nguồn hàng tại đây để HMV AgriTrade xem xét.')),
   },
 };
 

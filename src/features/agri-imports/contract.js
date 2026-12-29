@@ -1,8 +1,5 @@
-// PROPOSED intake contract for HMV AgriTrade's imports. No endpoint uses it: the site takes no import inquiry yet, and one sent through
-// the Contact page or the Trade Desk as a product outside the catalogue would go to HMV Sourcing. The trial form of a review copy
-// shows what it would record, and tests/unit/features/agri-imports/intake.test.js runs it through the site's own inquiry service, sheet
-// adapter and notifier against stand-ins. To open the intake for real, HMV approves a POST endpoint with this validation and the
-// row of `importLead` in next/inquiry/classification.js. No new sheet, column or channel is needed.
+// The intake contract behind POST /api/agri-import (next/inquiry/agri-import.js), off unless AGRI_IMPORT_INTAKE=on.
+// The form checks with it before sending and a review copy simulates with it; the classification is next/inquiry/classification.js's, from the validated record only.
 import { APPLICATIONS_OF, marketOrigin, namesOfUse } from '@/data/agriImports';
 import { consentVersionOf } from '@/features/inquiries/consentText';
 import { checkMessaging, consentRecord } from '@/features/inquiries/messaging';
@@ -100,7 +97,7 @@ export function importRecord(value, { reference, createdAt, recordType = 'PRODUC
   };
 }
 
-/** The proposed row of the classification, from the validated record. */
+/** The row of the classification, from the validated record. */
 export const importLead = record => ({
   leadGroup: 'Agricultural', brand: 'HMV AgriTrade', serviceCategory: `${marketOrigin(record.market)} Imports`,
   inquiryType: record.role === 'supplier' ? 'Supplier Introduction' : 'Buyer Interest',

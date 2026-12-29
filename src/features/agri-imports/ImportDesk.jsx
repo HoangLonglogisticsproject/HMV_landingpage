@@ -11,10 +11,10 @@ const HANDOFF = 'hmv_agri_import';
 
 /**
  * The products of one market and their dialog. The page stays server-rendered: its buttons (ImportButton) and its product list
- * (ImportProducts) open the dialog from anywhere inside. `trial`: a review copy, where the intake is simulated on this device; `photos`:
+ * (ImportProducts) open the dialog from anywhere inside. `trial`: a review copy, where the intake is simulated on this device; `intake`: HMV takes inquiries here; `photos`:
  * whether this build has the photographs.
  */
-export function ImportDesk({ lang, market, trial, photos, children }) {
+export function ImportDesk({ lang, market, trial, intake, photos, children }) {
   const c = useMemo(() => importCopy(lang, market), [lang, market]);
   const [state, dispatch] = useReducer(importState, { ...CLOSED, market });
 
@@ -47,7 +47,7 @@ export function ImportDesk({ lang, market, trial, photos, children }) {
   return (
     <DeskContext.Provider value={desk}>
       {children}
-      <ImportDialog lang={lang} c={c} state={state} dispatch={dispatch} trial={trial} photos={photos} onClose={() => window.history.back()} />
+      <ImportDialog lang={lang} c={c} state={state} dispatch={dispatch} trial={trial} intake={intake} photos={photos} onClose={() => window.history.back()} />
     </DeskContext.Provider>
   );
 }

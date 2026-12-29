@@ -96,13 +96,13 @@ function Credits({ c, lang }) {
 // market. Products first, readable without giving any detail; the exports stay in the catalogue. No Trade Desk: a product
 // outside the catalogue would be taken as a sourcing request there. `menu`: the brand's trade menu; `trial`: a review copy;
 // `photos`: whether this build has the photographs (next/media.ts).
-export function AgriImportView({ lang, id, menu, trial, photos }) {
+export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
   const c = importCopy(lang, id);
   const hero = importPhotos[c.market.hero];
   return (
     <div data-brand="agri-trade">
       <Lightbox>
-        <ImportDesk lang={lang} market={id} trial={trial} photos={photos}>
+        <ImportDesk lang={lang} market={id} trial={trial} intake={intake} photos={photos}>
           <PhotoHero
             photo={photos ? hero : null}
             alt={hero.alt[lang]}
@@ -138,10 +138,10 @@ export function AgriImportView({ lang, id, menu, trial, photos }) {
           {photos && <Fields c={c} lang={lang} />}
           <Section id="faq" title={c.faq.title} className="pt-0 lg:pt-0">
             <div className="max-w-[860px] border-t border-border">
-              {[...c.faq.items, c.market.open].map(({ title, text }) => <Disclosure key={title} title={title}>{text}</Disclosure>)}
+              {[...c.faq.items, intake ? c.market.taking : c.market.open].map(({ title, text }) => <Disclosure key={title} title={title}>{text}</Disclosure>)}
             </div>
           </Section>
-          <CtaBand title={c.closing.title} text={c.closing.text}>
+          <CtaBand id="partners" title={c.closing.title} text={c.closing.text}>
             <ImportButton role="buyer">{c.market.partner.buyer}</ImportButton>
             <ImportButton role="supplier" variant="outline">{c.market.partner.supplier}</ImportButton>
           </CtaBand>

@@ -3,20 +3,8 @@ import assert from 'node:assert/strict';
 import { CHATS, standIns } from '../../../support/google.js';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { APPLICATIONS_OF } from '@/data/agriImports.js';
-import { IMPORT_KIND, ROLES, STATUSES, classifyImport, importLead, importRecord, validateImport } from '@/features/agri-imports/contract.js';
+import { IMPORT_KIND, ROLES, STATUSES, classifyImport, importRecord, validateImport } from '@/features/agri-imports/contract.js';
 import { createInquiryService } from '@/next/inquiry/service.js';
-
-// The PROPOSED row of next/inquiry/classification.js, added for these tests only: `proposed.on` false is the site as it is today.
-const proposed = vi.hoisted(() => ({ on: true }));
-vi.mock('@/next/inquiry/classification.js', async importOriginal => {
-  const real = await importOriginal();
-  const isImport = record => proposed.on && record.kind === IMPORT_KIND;
-  return {
-    classify: record => (isImport(record) ? importLead(record) : real.classify(record)),
-    isClassified: record => isImport(record) || real.isClassified(record),
-    destinationOf: record => (isImport(record) ? 'leads' : real.destinationOf(record)),
-  };
-});
 
 const request = over => ({
   kind: IMPORT_KIND, idempotencyKey: 'import-test-key-01', locale: 'vi', market: 'us', use: 'SOY_FOOD', role: 'buyer', status: 'NON', evidence: 'both',
@@ -29,7 +17,6 @@ const request = over => ({
 const service = adapter => createInquiryService({ adapter, validate: validateImport, record: importRecord });
 
 beforeEach(() => {
-  proposed.on = true;
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -84,20 +71,14 @@ test('a lost answer is not an acceptance, its retry finds the same row, a failed
   const retried = await submit(request());
   assert.equal(retried.reference, rowsOf('leads')[0].Reference);
   assert.equal(rowsOf('leads').length, 1);
+  // Its message was never sent, and this instance knows it: sent once, now.
+  assert.equal(messages.filter(({ text }) => text.includes(retried.reference)).length, 1);
   // The same key for the other side of the trade is another inquiry.
   assert.equal((await submit(request({ role: 'supplier' }))).status, 'conflict');
   const before = messages.length;
   state.failure = 'telegram';
   assert.equal((await submit(request({ idempotencyKey: 'import-test-key-02' }))).status, 'accepted');
   assert.deepEqual([rowsOf('leads').length, messages.length], [2, before]);
-});
-
-test('today, without the approved row: kept on the agricultural sheet for a person, never as HMV Sourcing', async () => {
-  proposed.on = false;
-  const { adapter, rowsOf } = standIns();
-  await service(adapter)(request());
-  expect(rowsOf('leads')[0]).toMatchObject({ 'Brand': 'Unclassified', 'Inquiry Type': 'Manual Review' });
-  assert.equal(rowsOf('consol').length, 0);
 });
 
 test('a U.S. supplier declaring GMO: waits for its review, and is told apart from the unknown one', async () => {

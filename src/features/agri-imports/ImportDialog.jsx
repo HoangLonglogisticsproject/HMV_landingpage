@@ -13,7 +13,7 @@ import { useLanguageSwitch } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { ROLES, STATUSES } from './contract';
 
-// Only a review copy loads it (`trial`): the public page has no form while HMV takes no import inquiry.
+// Loaded where HMV takes import inquiries (`intake`), and on a review copy (`trial`), where it is simulated.
 const ImportTrial = lazy(() => import('./ImportTrial').then(m => ({ default: m.ImportTrial })));
 
 const CHIP = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 text-[15px] font-medium text-ink transition-colors hover:border-(--tone) has-data-[state=checked]:border-(--tone-ink) has-data-[state=checked]:bg-(--tone-wash) has-data-[state=checked]:text-navy';
@@ -89,7 +89,7 @@ function ChooseProduct({ c, photos, dispatch }) {
   );
 }
 
-function ProductDetail({ lang, c, item, state, dispatch, trial, photos }) {
+function ProductDetail({ lang, c, item, state, dispatch, trial, intake, photos }) {
   const { role, status } = state;
   const [missing, setMissing] = useState(false);
   const photo = importPhotos[item.photo];
@@ -122,15 +122,15 @@ function ProductDetail({ lang, c, item, state, dispatch, trial, photos }) {
       }} />
       <p className="text-sm leading-relaxed text-ink-muted">{status ? `${c.gmo.items[STATUSES.indexOf(status)].text} ` : ''}{c.desk.note}</p>
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-        {trial && <Button type="button" size="pill" onClick={prepare}>{c.desk.prepare[role]}</Button>}
-        <Button type="button" variant={trial ? 'outline' : 'default'} size="pill" onClick={() => {
+        {(trial || intake) && <Button type="button" size="pill" onClick={prepare}>{c.desk.prepare[role]}</Button>}
+        <Button type="button" variant={trial || intake ? 'outline' : 'default'} size="pill" onClick={() => {
           count('import_print');
           window.print();
         }}>
           <Printer aria-hidden="true" />
           {c.desk.print}
         </Button>
-        <p className="w-full text-sm text-ink-muted">{c.desk.closed}</p>
+        {!intake && <p className="w-full text-sm text-ink-muted">{c.desk.closed}</p>}
       </div>
       <PrintSheet c={c} item={item} use={use} role={role} status={status} />
     </>
@@ -138,7 +138,7 @@ function ProductDetail({ lang, c, item, state, dispatch, trial, photos }) {
 }
 
 /** One product's specifications and the choices of one side of the trade, in a panel at the right of the page. */
-export function ImportDialog({ lang, c, state, dispatch, trial, photos, onClose }) {
+export function ImportDialog({ lang, c, state, dispatch, trial, intake, photos, onClose }) {
   const { open, step, product, use, role, status, direct } = state;
   const title = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const { select } = useLanguageSwitch();
@@ -180,10 +180,10 @@ export function ImportDialog({ lang, c, state, dispatch, trial, photos, onClose 
         </div>
         {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{c.preview}</p>}
         {step === 'choose' && <ChooseProduct c={c} photos={photos} dispatch={dispatch} />}
-        {step === 'detail' && item && <ProductDetail lang={lang} c={c} item={item} state={state} dispatch={dispatch} trial={trial} photos={photos} />}
-        {step === 'form' && item && trial && (
+        {step === 'detail' && item && <ProductDetail lang={lang} c={c} item={item} state={state} dispatch={dispatch} trial={trial} intake={intake} photos={photos} />}
+        {step === 'form' && item && (trial || intake) && (
           <Suspense fallback={null}>
-            <ImportTrial lang={lang} c={c} item={item} state={{ market: state.market, use, role, status, draft: state.draft }} onDraft={patch => dispatch({ type: 'draft', patch })} />
+            <ImportTrial lang={lang} c={c} item={item} intake={intake} state={{ market: state.market, use, role, status, draft: state.draft }} onDraft={patch => dispatch({ type: 'draft', patch })} />
           </Suspense>
         )}
       </DialogContent>
