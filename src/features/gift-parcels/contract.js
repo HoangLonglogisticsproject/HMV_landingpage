@@ -57,12 +57,13 @@ export function validateGift(input, now, config) {
   const review = reviewParcel(form, { today: vietnamDay(now), lanes: seasonAt(now, config).lanes });
   if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
   else for (const field of Object.keys(requestErrors(form, review.lane))) check.fail(field);
-  // A lane operations have not confirmed takes nothing; and one that changed since the customer's check is asked about again,
+  const stops = (review.stops ?? []).map(({ code }) => code);
+  // A lane operations have not confirmed, or have closed since, takes nothing, and that is not about the items; and one that changed since the customer's check is asked about again,
   // so a request for Tết never becomes one for later by itself.
-  if (review.lane === 'pending') check.fail('laneNotOpen');
+  if (review.lane === 'pending' || stops.includes('laneClosed')) check.fail('laneNotOpen');
   else if (review.status === 'REVIEW_REQUIRED' && text(body.lane) !== review.lane) check.fail('laneChanged');
   // What the service does not take never becomes a request for a quotation.
-  if (review.status === 'OUT_OF_SCOPE') check.fail('outOfScope');
+  if (stops.some(code => code !== 'laneClosed')) check.fail('outOfScope');
   const contact = checkPerson(body, check);
   const idempotencyKey = text(body.idempotencyKey);
   if (!KEY.test(idempotencyKey)) check.fail('idempotencyKey');

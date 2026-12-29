@@ -105,7 +105,7 @@ test('the server decides whether a lane takes inquiries, whatever the page showe
   // Full or closed since the check; Canada, still open, is not touched.
   const now = { US: { ...OPEN, status: 'full' }, AU: { ...OPEN, status: 'closed' }, CA: OPEN };
   assert.deepEqual(await errors({}, NOW, { lanes: now }), ['after', 'laneChanged']);
-  assert.deepEqual(await errors({ route: 'AU', zip: '3000' }, NOW, { lanes: now }), ['outOfScope']);
+  assert.deepEqual(await errors({ route: 'AU', zip: '3000' }, NOW, { lanes: now }), ['laneNotOpen']);
   assert.equal((await service(adapter, NOW, { lanes: now })(gift({ route: 'CA', zip: 'V6B 1A1' }))).status, 'accepted');
   // Prepared before midnight, sent after it: never turned into a request for a later departure.
   const midnight = Date.parse('2027-02-06T00:00:00+07:00');

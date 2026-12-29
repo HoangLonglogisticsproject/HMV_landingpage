@@ -42,7 +42,7 @@ test('on, the lanes and the clock are still the server’s: one lane closes with
   assert.deepEqual(await post(gift, ON), [400, { error: 'invalid', fields: ['laneNotOpen'] }]);
   const shut = { ...OPEN, status: 'closed' };
   const canada = { ...gift, idempotencyKey: 'gift-route-key-02', route: 'CA', zip: 'V6B 1A1' };
-  assert.equal((await post(gift, ON, { config: { lanes: { ...lanes, US: shut } } }))[0], 400);
+  assert.deepEqual(await post(gift, ON, { config: { lanes: { ...lanes, US: shut } } }), [400, { error: 'invalid', fields: ['laneNotOpen'] }]);
   assert.equal((await post(canada, ON, { config: { lanes: { ...lanes, US: shut } } }))[0], 201);
   // Past its cut-off by the server's clock, to the minute.
   const cutoff = { ...lanes, US: { ...OPEN, cutoff: '2027-01-04T09:00:00+07:00' } };
