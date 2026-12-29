@@ -4,8 +4,8 @@
  * the page is laid out without a photograph, never with another one in its place.
  */
 export const hasMedia = (files: string[]) => {
-  const held = (process.env.HMV_MEDIA ?? '').split(',');
-  return files.every(file => held.includes(file));
+  const held = new Set((process.env.HMV_MEDIA ?? '').split(','));
+  return files.every(file => held.has(file));
 };
 
 /** The picture a shared link to a prepared page shows (seo.ts), from the same folder: the site's own until this build has it. */

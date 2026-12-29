@@ -23,9 +23,11 @@ const SERVICES = new Map([
 ]);
 /** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
 const IMPORTS = new Map([['us', 'United States']]);
-const importLead = ({ market, role }) => (IMPORTS.has(market)
-  ? lead('Agricultural', 'HMV AgriTrade', `${IMPORTS.get(market)} Imports`, role === 'supplier' ? 'Supplier Introduction' : 'Buyer Interest')
-  : UNCLASSIFIED);
+const importLead = ({ market, role }) => {
+  if (!IMPORTS.has(market)) return UNCLASSIFIED;
+  const type = role === 'supplier' ? 'Supplier Introduction' : 'Buyer Interest';
+  return lead('Agricultural', 'HMV AgriTrade', `${IMPORTS.get(market)} Imports`, type);
+};
 /** Any product outside the catalogue, agricultural or not, is HMV Sourcing's (what the Contact and catalogue pages tell the buyer). */
 const SOURCING = lead('Logistics', 'HMV Sourcing', 'Supplier Discovery', 'Sourcing Request');
 /** The catalogue's raw materials (its group "Cassava & starch"); every other product is an agricultural product. */

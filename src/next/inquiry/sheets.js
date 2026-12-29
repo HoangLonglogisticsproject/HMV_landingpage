@@ -262,6 +262,16 @@ async function storedElsewhere({ kind, targets, token, fetchImpl, signal, timeou
   return found.rows.length ? held.existing(found) : null;
 }
 
+/** The names of the sheet's columns, in order. Throws when one the lead needs is missing; one it can do without is said in the log. */
+async function columnNames(sheet, tab, kind) {
+  const header = await sheet.header();
+  const missing = missingHeaders(header, kind);
+  if (missing.length) throw new Error(`sheet "${tab}" lacks: ${missing.join(', ')}`);
+  const unfiled = lacking(header, MANAGEMENT);
+  if (unfiled.length) console.warn(`sheet "${tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
+  return header.map(normalise);
+}
+
 /**
  * One row per inquiry in `targets.leads` (agricultural leads) or `targets.consol` (logistics leads: shipments, sourcing
  * requests, partnerships; classification.js decides), each `{ id, tab }`. Values are written RAW: a phone number keeps its leading zero and a "+", and
@@ -319,25 +329,21 @@ export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = 
         unannounced.set(record.reference, record.createdAt);
         return flagged(error, true);
       };
-      if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
-
-      const header = await sheet.header();
-      const missing = missingHeaders(header, kind);
-      if (missing.length) throw new Error(`sheet "${target.tab}" lacks: ${missing.join(', ')}`);
-      const unfiled = lacking(header, MANAGEMENT);
-      if (unfiled.length) console.warn(`sheet "${target.tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
-      const names = header.map(normalise);
-      const { lookup, existing } = keyIn({ sheet, tab: target.tab, names, key, record });
-
-      const before = await lookup();
-      if (before.rows.length) {
-        const receipt = await existing(before);
+      /** A key that is already stored: announced only when this instance knows it could not be. */
+      const retried = async receipt => {
         const createdAt = unannounced.get(receipt.reference);
         // Taken off the list before it is sent: two retries at once announce it once.
         if (unannounced.delete(receipt.reference)) await announce({ ...record, reference: receipt.reference, createdAt });
         else console.warn(`inquiry ${key}: already stored as ${receipt.reference}, no second notification: if the channel has none, work it from "${target.tab}"`);
         return receipt;
-      }
+      };
+      if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
+
+      const names = await columnNames(sheet, target.tab, kind);
+      const { lookup, existing } = keyIn({ sheet, tab: target.tab, names, key, record });
+
+      const before = await lookup();
+      if (before.rows.length) return retried(await existing(before));
       const elsewhere = await storedElsewhere({ kind, targets, token, fetchImpl, signal, timeoutMs, key, record });
       if (elsewhere) return elsewhere;
 
