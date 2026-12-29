@@ -50,6 +50,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season);
   const opens = intake || trial;
+  const sends = opens && state.taking;
   // Operations have not confirmed a lane yet; otherwise it is the site that takes nothing.
   const waiting = Object.values(state.lanes).includes('pending');
   return (
@@ -63,7 +64,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
         rest={(
           <>
             <p className={cn(LEAD, 'max-w-[540px] leading-relaxed text-ink lg:leading-[1.75]')}>{c.lead}</p>
-            {!(opens && state.taking) && <p className="max-w-[540px] text-[15px] font-semibold text-navy">{waiting ? c.lanes.notTaking : c.lanes.notOpen}</p>}
+            {!sends && <p className="max-w-[540px] text-[15px] font-semibold text-navy">{waiting ? c.lanes.notTaking : c.lanes.notOpen}</p>}
             <a href="#check" className={cn(BUTTON, 'max-lg:-order-1')}>
               {c.cta}
               <ArrowDown className="size-4" aria-hidden="true" />
@@ -80,7 +81,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
 
       <Lanes c={c} lang={lang} state={state} opens={opens} />
 
-      <Section id="check" title={c.check.title} text={c.check.text}>
+      <Section id="check" title={c.check.title} text={sends ? `${c.check.text} ${c.check.reply}` : c.check.text}>
         <GiftCheck lang={lang} now={now} live={live} lanes={lanes} hint={hint} trial={trial} intake={intake} watch={watch} />
       </Section>
 

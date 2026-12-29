@@ -60,6 +60,8 @@ const content = {
   check: {
     title: t('Check your parcel', 'Kiểm tra kiện quà'),
     text: t('Two minutes, no account. You see what to correct, what cannot go, and the next step.', 'Khoảng hai phút, không cần tài khoản. Bạn sẽ biết điều gì cần sửa, món nào không gửi được và bước tiếp theo.'),
+    /** Only while a request can be sent: said before anything is typed. */
+    reply: t('To hear back from HMV, you leave your name and an email address or a phone number at the last step.', 'Để HMV phản hồi, bạn để lại tên và email hoặc số điện thoại ở bước cuối.'),
     required: t('Fields marked * are needed for the check. The rest can follow.', 'Mục có dấu * cần cho bước kiểm tra. Phần còn lại có thể bổ sung sau.'),
     route: t('Where is the gift going? *', 'Quà gửi đến nước nào? *'),
     role: t('Who is asking? *', 'Bạn là ai? *'),

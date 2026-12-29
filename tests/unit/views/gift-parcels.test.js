@@ -77,6 +77,15 @@ test('from 6 February nothing on the page or in its metadata offers Tết, in ei
   }
 });
 
+test('before anything is typed, the page says that a reply needs an email address or a phone number, only while a request can be sent', () => {
+  const at = T('2027-01-10T09:00:00');
+  for (const [lang, words] of [['vi', 'bạn để lại tên và email hoặc số điện thoại ở bước cuối'], ['en', 'you leave your name and an email address or a phone number at the last step']]) {
+    assert.ok(html(lang, at, { lanes: ALL, intake: true }).includes(words));
+    assert.ok(!html(lang, at, { lanes: ALL }).includes(words));
+    assert.ok(!html(lang, at, { intake: true }).includes(words));
+  }
+});
+
 test('one lane ends without touching the others; closing the last one ends the season', () => {
   const now = T('2027-01-15T09:00:00');
   const states = markup => [...markup.matchAll(/data-lane="(\w+)" data-state="(\w+)"/g)].map(m => m[2]);
