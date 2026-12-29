@@ -698,6 +698,9 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/test-session` |
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
+An intake behind a switch (below) is not in this list: **add its path, `/api/gift-parcel` or `/api/agri-import`, before it is opened**. Never
+`/api/gift-lanes`: every open gift page asks it twice a minute, and a family or an office shares one address.
+
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
 the answers stay and **Try again** sends the same key (`tests/next/quick-rfq.spec.js`). The request never reached the server, so
@@ -758,8 +761,10 @@ what would be recorded and sends nothing. Vercel Production never shows an unpub
 classified from the validated contract only, by `classification.js`. A new market of the imports is a new entry of its `IMPORTS`; until
 then its records are `Manual Review`.
 
-Before switching one `on`: the consent and privacy wording of that intake approved, someone named for the daily reconciliation above, and one
-TEST record checked in the right sheet and channel:
+Before switching one `on`: the consent and privacy wording of that intake approved, its path in the rate limiting rule (above), someone named
+who compares the sheet with the channel every day, and one TEST record checked in the right sheet and channel. **The sheet is the list of
+leads; a message is only a notice.** A row can be without one: the log then names its Reference (`not sent`, `not confirmed`, `no second
+notification`), and it is a lead like any other. The TEST record:
 
 1. Set the intake's variable to `test` and `INQUIRY_TEST_SECRET` as in "Production smoke test"; deploy.
 2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `import-buyer`, `import-supplier`) prints the request,
@@ -791,6 +796,8 @@ TEST record checked in the right sheet and channel:
   lanes keep their work.
 - While the tab cannot be read, its last answer stands for one minute, then no lane takes anything until it can be read again. That is the
   longest a closing can take.
+- Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
+  and at most one more for each request that is sent.
 - The log says `gift lanes:` with each lane's word when it changes, and when the tab could not be read; never a name.
 - To check a closing: open `/api/gift-lanes` on the site. It shows each lane's state and nothing else.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
