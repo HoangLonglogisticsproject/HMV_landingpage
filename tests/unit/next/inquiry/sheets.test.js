@@ -212,7 +212,7 @@ test('a write the sheet does not hold afterwards is not delivered and is flagged
 
 test('a write that may have been stored is flagged; one that was certainly refused is not', async () => {
   const outcome = async options => adapter(google(books(), options).fetchImpl).deliver(record(), { idempotencyKey: 'k' }).catch(e => e);
-  assert.equal((await outcome({ confirm: false })).possiblyDelivered, true);
+  assert.equal((await outcome({ confirm: false, store: false })).possiblyDelivered, true);
   assert.equal((await outcome({ appendStatus: 503 })).possiblyDelivered, true);
   assert.equal((await outcome({ appendStatus: 403 })).possiblyDelivered, false);
   const sheet = google(books());
@@ -298,7 +298,7 @@ test('nothing the customer gave is in any log, at any level, whatever goes wrong
 test('failures are not delivered and say nothing about the lead: an unconfirmed row, a denied write, an unknown sheet', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const run = async (data, options, targets) => createInquiryService({ adapter: adapter(google(data, options).fetchImpl, targets), now })(inquiry());
-  assert.equal((await run(books(), { confirm: false })).status, 'failed');
+  assert.equal((await run(books(), { confirm: false, store: false })).status, 'failed');
   assert.equal((await run(books(), { appendStatus: 403 })).status, 'failed');
   assert.equal((await run(books(), {}, { leads: { id: 'c'.repeat(44), tab: 'x' } })).status, 'failed');
   const logged = error.mock.calls.flat().join('\n');
@@ -513,8 +513,17 @@ function telegram({ status = 200, fail } = {}) {
   });
   return { sent, fetchImpl };
 }
-const notifying = (data, bot = telegram(), chats = CHATS) => {
-  const fetchImpl = google(data).fetchImpl;
+/** `lose`: Google stores the first row and its `answer` never comes; with ` and read-back`, neither does that of the look for it. */
+const notifying = (data, bot = telegram(), chats = CHATS, { lose = '' } = {}) => {
+  const sheet = google(data).fetchImpl;
+  let losing = lose;
+  const fetchImpl = vi.fn(async (url, init) => {
+    const answer = await sheet(url, init);
+    const [cut, rest] = String(url).includes(':append') ? [losing.startsWith('answer'), 'read-back'] : [losing === 'read-back', ''];
+    if (!cut) return answer;
+    losing = losing.includes(rest) ? rest : '';
+    throw new TypeError('socket closed');
+  });
   return { adapter: sheetsAdapter({ email: EMAIL, privateKey, targets: { leads: LEADS, consol: CONSOL }, fetchImpl, notify: telegramNotifier({ token: BOT, chats, fetchImpl: bot.fetchImpl }) }), bot };
 };
 const quickRfq = () => toInquiry(emptyBrief({ product: 'dried-cassava-chips', destination: 'Busan', volume: { amount: '200', unit: 'mt_month' } }), {
@@ -672,7 +681,7 @@ test('a Quick RFQ lead goes to the agricultural sheet and channel; a route asses
   assert.ok(second.body.text.endsWith(`Google Sheets: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
 });
 
-test('a retry, a conflict and a failed delivery send no notification; a simultaneous double submit may send two', async () => {
+test('a retry, a conflict and a failed delivery send no notification; a simultaneous double submit sends one, for the row the buyers were shown', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const data = books();
   const { adapter: sheet, bot } = notifying(data);
@@ -688,13 +697,41 @@ test('a retry, a conflict and a failed delivery send no notification; a simultan
   assert.equal((await createInquiryService({ adapter: none, now })(inquiry())).status, 'failed');
   assert.equal(refused.bot.sent.length, 0);
 
-  // Not exactly-once: both deliveries of a simultaneous double submit are new writes, so each announces it (the same reference).
+  // Both deliveries of a simultaneous double submit wrote a row: the one that wrote the first row announces it, the other says so in the log.
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const raced = notifying(books());
   const [a, b] = await Promise.all([1, 2].map(() => createInquiryService({ adapter: raced.adapter, now })(inquiry())));
   assert.equal(a.reference, b.reference);
-  assert.equal(raced.bot.sent.length, 2);
-  // Both messages carry the reference the buyers were shown (the first row's), not each attempt's own.
-  assert.ok(raced.bot.sent.every(m => m.body.text.includes(`\nReference: ${a.reference}\n`)));
+  assert.equal(raced.bot.sent.length, 1);
+  assert.ok(raced.bot.sent[0].body.text.includes(`\nReference: ${a.reference}\n`));
+  assert.match(String(warned.mock.calls.at(-1)), new RegExp(`${a.reference} is announced by the delivery that wrote it`));
+});
+
+test('a stored row whose answer is lost is found at once: accepted and announced, nothing to send again', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const data = books();
+  const { adapter: sheet, bot } = notifying(data, telegram(), CHATS, { lose: 'answer' });
+  const { status, reference } = await createInquiryService({ adapter: sheet, now })(inquiry());
+  assert.equal(status, 'accepted');
+  assert.equal(cell(data[LEADS.id][LEADS.tab], HEADER, 'Reference'), reference);
+  assert.deepEqual([data[LEADS.id][LEADS.tab].length, bot.sent.length, logged.mock.calls.length], [2, 1, 0]);
+});
+
+test('a stored row that cannot be read back either: unconfirmed; the retry announces it once from the same instance, and only says so in the log from another', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const shared = telegram();
+  for (const [same, messages] of [[true, 1], [false, 1]]) {
+    const data = books();
+    const first = notifying(data, shared, CHATS, { lose: 'answer and read-back' });
+    // A new service each time: what the retry knows is the adapter's alone.
+    assert.deepEqual(await createInquiryService({ adapter: first.adapter, now })(inquiry()), { status: 'failed', unconfirmed: true });
+    const next = same ? first : notifying(data, shared);
+    const [a, b] = await Promise.all([1, 2].map(() => createInquiryService({ adapter: next.adapter, now })(inquiry())));
+    const stored = cell(data[LEADS.id][LEADS.tab], HEADER, 'Reference');
+    assert.deepEqual([a.reference, b.reference, data[LEADS.id][LEADS.tab].length, shared.sent.length], [stored, stored, 2, messages]);
+    assert.match(String(warned.mock.calls.at(-1)), new RegExp(`already stored as ${stored}, no second notification`));
+  }
 });
 
 test('Sales sorting the tab between the lookup and the row read: the reference and payload of the key\'s own row are used, or the delivery fails; no fallback', async () => {
@@ -735,7 +772,7 @@ test('Telegram failing after the lead is stored changes nothing: accepted, one r
   }
   const logged = error.mock.calls.flat().join(' ');
   assert.match(logged, /Telegram notification for HMV-\d{4}-\w{6} not sent \(403\)/);
-  assert.match(logged, /not sent \(TimeoutError\)/);
+  assert.match(logged, /not confirmed \(TimeoutError\)/);
   assert.ok(!logged.includes(BOT) && !logged.includes('AAAAAAAAAA') && !logged.includes('buyer@example.com'));
 });
 

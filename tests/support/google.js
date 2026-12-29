@@ -2,9 +2,9 @@ import { generateKeyPairSync } from 'node:crypto';
 import { sheetsAdapter } from '@/next/inquiry/sheets.js';
 import { telegramNotifier } from '@/next/inquiry/telegram.js';
 
-// Google Sheets and Telegram in memory, for the real delivery adapter and the real notifier: the proposed intakes are run
-// through them, and nothing leaves the process. `failure`: 'append' (Google refuses the row), 'lost' (the row is stored and the
-// answer never arrives), 'telegram' (the row is stored and the notification fails).
+// Google Sheets and Telegram in memory, for the real delivery adapter and the real notifier: the intakes are run through
+// them, and nothing leaves the process. `failure`: 'append' (Google refuses the row), 'lost' (the row is stored and nothing
+// answers from then on), 'telegram' (the row is stored and the notification fails).
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
 const COMMON = ['Received At', 'Reference', 'Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Service', 'Product', 'Origin', 'Destination', 'Volume', 'Application', 'Requirements', 'Cargo', 'Company', 'Contact Name',
   'Business Email', 'WhatsApp / Phone', 'Messaging Preference', 'Messaging Contact', 'Inquiry Processing Consent', 'Messaging Contact Consent', 'Source Page', 'CTA Source', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'Notes', 'Record Type',
@@ -19,7 +19,10 @@ export function standIns() {
   const books = { [TARGETS.leads.id]: [COMMON], [TARGETS.consol.id]: [COMMON] };
   const messages = [];
   const state = { failure: '' };
+  let cut = false;
   const google = async (url, init = {}) => {
+    cut &&= state.failure === 'lost';
+    if (cut) throw new DOMException('timed out', 'TimeoutError');
     const u = new URL(url);
     if (u.host === 'oauth2.googleapis.com') return reply(200, { access_token: 'stand-in', expires_in: 3600 });
     const [, id, kind] = /spreadsheets\/([^/]+)\/(.*)$/.exec(decodeURIComponent(u.pathname));
@@ -27,7 +30,8 @@ export function standIns() {
     if (kind.endsWith(':append')) {
       if (state.failure === 'append') return reply(403, { error: { status: 'PERMISSION_DENIED' } });
       rows.push(...JSON.parse(init.body).values);
-      if (state.failure === 'lost') throw new DOMException('timed out', 'TimeoutError');
+      cut = state.failure === 'lost';
+      if (cut) throw new DOMException('timed out', 'TimeoutError');
       return reply(200, { updates: { updatedRows: 1, updatedRange: `'Leads'!A${rows.length}:ZZ${rows.length}` } });
     }
     if (kind === 'values:batchGet') {

@@ -2,9 +2,9 @@
 // a newly confirmed row). Two private channels: agricultural leads and logistics leads (classification.js).
 //
 // Not exactly-once, and not durable: one attempt per stored lead, no retry (a retry after an ambiguous answer could send
-// the message twice), nothing queued. A failure is logged (status only, never the token or lead data) and never changes
-// the outcome of the inquiry. A missed notification is a lead that is in the sheet and was not announced; a duplicate
-// is possible after a simultaneous double submit (sheets.js keeps both rows). See docs/inbound/TRADE_DESK_DELIVERY.md.
+// the message twice), nothing queued. A failure never changes the outcome of the inquiry; it is logged with the Reference and what is
+// known (never the token or lead data): `not sent` when Telegram refused, `not confirmed` when no answer says either way. Such a lead is
+// in the sheet and is looked up in the channel by its Reference (docs/inbound/TRADE_DESK_DELIVERY.md, "A lead without a message").
 
 import { allowsContactInTelegram } from '../../features/inquiries/consentText.js';
 import { classify, destinationOf, isClassified } from './classification.js';
@@ -98,8 +98,10 @@ export function telegramNotifier({ token, chats, fetchImpl = fetch, timeoutMs = 
     try {
       await call(token, 'sendMessage', { chat_id: chat, text: leadMessage(record, target.id), link_preview_options: { is_disabled: true } }, fetchImpl, timeoutMs);
     } catch (error) {
+      // A 4xx is Telegram's refusal; a timeout, a cut connection or a 5xx may follow a message it did post.
+      const refused = error.status >= 400 && error.status < 500;
       // The cause only: the status, or the error's name for a timeout or a network failure. Never the URL (it holds the token).
-      console.error(`Telegram notification for ${clean(record.reference, 40)} not sent (${error.status ?? error.name})`);
+      console.error(`Telegram notification for ${clean(record.reference, 40)} ${refused ? 'not sent' : 'not confirmed'} (${error.status ?? error.name})`);
     }
   };
 }
