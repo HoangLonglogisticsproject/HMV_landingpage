@@ -1,8 +1,9 @@
-import { test } from 'vitest';
+import { test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { products } from '@/data/hmv.js';
 import { productMeta } from '@/views/meta.js';
 import { absoluteUrl } from '@/i18n/absoluteUrl';
+import { shareImage } from '@/next/media';
 import { pageMetadata } from '@/next/seo';
 
 const SITE = 'https://www.hmv-global.com';
@@ -46,6 +47,18 @@ test('money pages: intent-led title and description within SERP length, unique; 
   });
   assert.equal(new Set(metas.map(m => m.title)).size, MONEY.length);
   assert.equal(new Set(metas.map(m => m.description)).size, MONEY.length);
+});
+
+test('a shared link shows the page’s own picture where it has one and this build holds it, the site’s everywhere else', () => {
+  const page = { lang: 'vi', path: '/contact', title: 't', description: 'd' };
+  vi.stubEnv('HMV_MEDIA', 'x/share.jpg');
+  const image = shareImage('x/share.jpg', 'A picture');
+  assert.equal(shareImage('x/other.jpg', 'Another'), undefined);
+  vi.unstubAllEnvs();
+  const own = pageMetadata({ ...page, image });
+  assert.deepEqual([own.openGraph.images, own.twitter.images], [[{ url: '/media/x/share.jpg', alt: 'A picture', width: 1200, height: 630 }], ['/media/x/share.jpg']]);
+  const site = pageMetadata({ ...page, image: undefined });
+  assert.deepEqual([site.openGraph.images[0].url, site.twitter.images], ['/og-image.png', ['/og-image.png']]);
 });
 
 // The page-scoped Chinese and Korean cassava pages: one reciprocal hreflang set of four, on these pages only.
