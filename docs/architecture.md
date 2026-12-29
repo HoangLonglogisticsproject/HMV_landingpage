@@ -120,6 +120,8 @@ Each route has a route file in `app/` (English under `app/(en)`, Vietnamese unde
 
 English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnamese slugs for products and articles). A legacy `?lang=en` or `?lang=vi` takes one 308 hop to the right URL (`proxy.ts`).
 
+**Prepared pages.** A page can be built before HMV publishes it (`src/next/pageOpen.ts`). It has its route and its tests but is not in `PAGES`: the public site answers 404 and links to it nowhere, while a preview or a local build (never indexed) shows it with its trial forms, which send nothing. Publishing it is one change: its path in `PAGES`, its row in the tables of `SEO_KEYWORD_MAP.md`, its visual baselines, the owner's approval of its photographs (`scripts/approved-assets.json`). Taking it off again is the same change reversed. A proposed intake is `features/<domain>/contract.js`: no endpoint uses it until HMV approves the row in `src/next/inquiry/classification.js`.
+
 ## Layout ownership
 
 | Concern | Owner |
