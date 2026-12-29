@@ -10,24 +10,27 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { giftCopy } from '@/data/logistics/giftParcels';
 import { track } from '@/lib/analytics';
+import { askGiftLanes } from '@/lib/inquiry';
 import { useRefresh } from '@/lib/navigation';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
-import { GiftResult } from './GiftResult';
+import { GiftResult, GiftSent } from './GiftResult';
 import { LaneFlag } from './LaneFlag';
+import { LaneStatus } from './LaneStatus';
 import { ParcelFields } from './ParcelFields';
-import { draftText, emptyForm, emptyItem, emptyParcel, fromHandoff } from './form';
+import { heard, serverNow } from './clock';
+import { draftText, emptyForm, emptyItem, emptyParcel, emptyPerson, fromHandoff } from './form';
 import { ADDRESSES, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES, requestErrors, reviewParcel } from './rules';
 import { seasonAt, vietnamDay } from './season';
 
 // Loaded where HMV takes requests (`intake`), and on a review copy (`trial`), where it is simulated.
-const GiftTrial = lazy(() => import('./GiftTrial').then(m => ({ default: m.GiftTrial })));
+const GiftRequest = lazy(() => import('./GiftRequest').then(m => ({ default: m.GiftRequest })));
+/** How often an open tab looks at the clock and, where operations can close a lane by hand (`watch`), at the lanes. */
+const KEEP_UP_MS = 30_000;
 
 const HANDOFF = 'hmv_gift_check';
 const CHOICE = 'flex min-h-13 cursor-pointer items-center gap-3 rounded-xl border border-border bg-white px-4 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
 const domId = field => `gift-${field}`;
-/** The time to judge by. A device whose clock is behind cannot reopen an offer the server has closed. */
-const clockOf = (now, live) => (live ? Math.max(now, Date.now()) : now);
 const focusField = field => document.getElementById(domId(field))?.focus();
 
 /** One choice out of a few, as cards. `hint`: the option the visitor's link was about, marked and never chosen for them. */
@@ -55,67 +58,77 @@ function Choices({ field, legend, options, value, error, hint, hinted, onChange,
 
 /**
  * The first check of a gift parcel, on this device only: nothing is sent and nothing is saved while the visitor types.
- * `now` is the server's clock when the page was rendered; `live` is false on a review copy opened at another time.
+ * `now` is the server's clock when the page was rendered; `live` is false on a review copy opened at another time. `watch`: operations can
+ * close a lane at any moment (next/inquiry/laneBoard.js), so an open tab asks about them.
  */
-export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
+export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }) {
   const [form, setForm] = useState(emptyForm);
+  const [person, setPerson] = useState(emptyPerson);
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
   const [draft, setDraft] = useState('');
+  const [sent, setSent] = useState(null);
   // Items found outside the service: their category cannot be renamed to pass the check, only taken out of the parcel.
   const [refused, setRefused] = useState([]);
   const [separated, setSeparated] = useState([]);
-  // The schedule changed while the page was open: said once, until the next check.
-  const [changed, setChanged] = useState(false);
   const outcome = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const refresh = useRefresh();
 
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season);
+  const opens = intake || trial;
+  /** What the page says of the chosen lane. An answer given under anything else no longer holds: it goes, and the visitor is told once. */
+  const standing = JSON.stringify([opens, state.season, state.lanes[form.route], state.terms[form.route]]);
+  const changed = result !== null && result.standing !== standing;
+  const answer = changed ? null : result;
+  const sends = opens && answer?.takes === true;
 
-  const forget = () => {
-    setResult(null);
-    setDraft('');
-  };
+  useEffect(() => {
+    if (live) heard(now);
+  }, [live, now]);
+  const clock = () => (live ? serverNow() : now);
 
-  // The page is asked for again the minute the season or a lane ends, and when the visitor comes back to it later: an open tab
-  // never keeps an offer that is over. The answer below was given under the earlier state, so it goes.
-  const { changesAt } = state;
-  const checkSeason = useEffectEvent(() => {
-    if (!live || changesAt === null || Date.now() < changesAt) return;
-    forget();
-    // An agreement to go after Tết was for the lane as it was.
-    setForm(held => ({ ...held, after: false }));
-    setChanged(true);
-    refresh();
+  // The page is asked for again once the season or a lane has ended, or when operations have changed a lane: every half minute, and when
+  // the visitor comes back to the tab. Only after the lanes were answered: a refresh without a network reloads the whole page, and what
+  // was typed would be lost. Until then the page stays as it is, and the server decides again when a request is sent.
+  const keepUp = useEffectEvent(async () => {
+    const over = state.changesAt !== null && clock() >= state.changesAt;
+    if (document.hidden || !(watch || over)) return;
+    const next = await askGiftLanes();
+    if (next && (over || ROUTES.some(id => next[id] !== state.lanes[id]))) refresh();
   });
   useEffect(() => {
-    // setTimeout takes at most 2^31 ms; a longer wait ends early, and the check itself decides.
-    const timer = live && changesAt !== null ? setTimeout(checkSeason, Math.min(Math.max(0, changesAt - Date.now()) + 500, 2 ** 31 - 1)) : undefined;
-    document.addEventListener('visibilitychange', checkSeason);
-    window.addEventListener('pageshow', checkSeason);
+    if (!live) return undefined;
+    const timer = setInterval(keepUp, KEEP_UP_MS);
+    document.addEventListener('visibilitychange', keepUp);
+    window.addEventListener('pageshow', keepUp);
     return () => {
-      clearTimeout(timer);
-      document.removeEventListener('visibilitychange', checkSeason);
-      window.removeEventListener('pageshow', checkSeason);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', keepUp);
+      window.removeEventListener('pageshow', keepUp);
     };
-  }, [live, changesAt]);
+  }, [live]);
 
   useLanguageHandoff(HANDOFF, { form, separated }, saved => {
     setForm(fromHandoff(saved.form));
     setSeparated(Array.isArray(saved.separated) ? saved.separated.filter(name => typeof name === 'string').slice(0, 20) : []);
   });
 
+  const forget = () => {
+    setResult(null);
+    setDraft('');
+    setSent(null);
+  };
   /** Every change makes the earlier answer and draft untrue, and clears the message of the field it corrects. */
   const change = (patch, field) => {
     forget();
     setForm(held => ({ ...held, ...patch }));
     setErrors(({ [field]: _corrected, ...rest }) => rest);
   };
-  /** The province and the word on a later departure belong to the request, not to the check: the answer stays, only the draft is written again. */
+  /** The names of the items, the province and the word on a later departure belong to the request, not to the check: the answer stays, only the draft is written again. */
   const changeRequest = (patch, field) => {
     setDraft('');
-    setForm(held => ({ ...held, ...patch }));
+    setForm(held => ({ ...held, ...patch(held) }));
     setErrors(({ [field]: _corrected, ...rest }) => rest);
   };
   const count = (event, outcome) => track(event, { destination: form.route.toLowerCase(), role: form.role, outcome, locale: lang });
@@ -133,6 +146,12 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
     setErrors(held => (field ? Object.fromEntries(Object.entries(held).filter(([key]) => key !== field)) : {}));
   };
   const inParcel = (p, next) => parcels => parcels.map((parcel, i) => (i === p ? next(parcel) : parcel));
+  const changeItem = (p, i, patch) => {
+    const field = `p${p}-i${i}-${Object.keys(patch)[0]}`;
+    const next = inParcel(p, parcel => ({ ...parcel, items: parcel.items.map((item, n) => (n === i ? { ...item, ...patch } : item)) }));
+    if ('name' in patch) changeRequest(held => ({ parcels: next(held.parcels) }), field);
+    else changeParcels(next, field);
+  };
   const removeItem = (p, i) => {
     const item = form.parcels[p].items[i];
     if (refused.includes(item.key)) setSeparated(held => [...held, item.name.trim() || c.check.kinds[item.kind]]);
@@ -144,56 +163,60 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
     focusField(Object.keys(found)[0]);
   };
   const review = () => {
-    const at = clockOf(now, live);
-    return reviewParcel(form, { today: vietnamDay(at), lanes: seasonAt(at, { lanes }).lanes });
+    const at = clock();
+    return reviewParcel(form, { today: vietnamDay(at), ...seasonAt(at, { lanes }) });
   };
   const check = event => {
     event.preventDefault();
+    const found = review();
     forget();
-    const answer = review();
-    if (answer.status === 'FIX') {
-      showErrors(answer.errors);
+    if (found.status === 'FIX') {
+      showErrors(found.errors);
       return;
     }
-    count('gift_check', answer.status.toLowerCase());
-    setChanged(false);
-    const outside = (answer.stops ?? []).filter(({ code }) => code === 'excluded' || code === 'animalUS')
+    count('gift_check', found.status.toLowerCase());
+    const outside = (found.stops ?? []).filter(({ code }) => code === 'excluded' || code === 'animalUS')
       .map(({ at }) => at.match(/\d+/g).map(Number)).map(([p, i]) => form.parcels[p].items[i].key);
     flushSync(() => {
       setErrors({});
       setRefused(outside);
-      setResult(answer);
+      // An agreement to wait until after Tết was for the lane as it was.
+      setForm(held => ({ ...held, after: false }));
+      setResult({ ...found, standing });
     });
     outcome.current?.focus();
   };
+  /** Whether the parcel can go into a request, looked at again: the day or the lane may have changed since the check. What is missing is shown where it is corrected. */
+  const ready = () => {
+    const found = review();
+    if (found.status !== 'FIX' && found.lane !== answer.lane) {
+      setResult({ ...answer, standing: '' });
+      return false;
+    }
+    const missing = found.errors ?? requestErrors(form, found);
+    if (Object.keys(missing).length) showErrors(missing);
+    else setErrors({});
+    return Object.keys(missing).length === 0;
+  };
   const prepare = () => {
-    // Asked again: the day or the lane may have changed since the check.
-    const answer = review();
-    if (answer.status !== 'REVIEW_REQUIRED') {
-      setResult(answer.status === 'FIX' ? null : answer);
-      if (answer.status === 'FIX') showErrors(answer.errors);
-      return;
-    }
-    const missing = requestErrors(form, answer.lane);
-    if (Object.keys(missing).length) {
-      showErrors(missing);
-      return;
-    }
+    if (!ready()) return;
     flushSync(() => {
-      setErrors({});
-      setResult(answer);
       count('gift_draft');
       setDraft(draftText({ ...form, zip: answer.post }, separated, c, lang));
     });
     document.getElementById(domId('draft'))?.focus();
   };
+  const received = accepted => {
+    flushSync(() => setSent(accepted));
+    outcome.current?.focus();
+  };
   const reset = () => {
     forget();
     setForm(emptyForm());
+    setPerson(emptyPerson());
     setErrors({});
     setRefused([]);
     setSeparated([]);
-    setChanged(false);
   };
 
   const message = field => {
@@ -202,8 +225,6 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
     return code === 'zip' ? c.errors.zip[form.route] : c.errors[code];
   };
   const today = vietnamDay(now);
-  // On a lane operations have not confirmed the visitor prepares the text only: there is nothing to send it with.
-  const taking = intake && result?.lane !== 'pending';
   const dates = [['ready', today], ['need', form.ready || today]];
 
   return (
@@ -256,7 +277,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
             message={message}
             domId={domId}
             onSize={(side, value) => changeParcels(inParcel(p, held => ({ ...held, [side]: value })), side === 'kg' ? `p${p}-kg` : Object.keys(errors).find(key => errors[key] === 'dims' && key.startsWith(`p${p}-`)) ?? `p${p}-l`)}
-            onItem={(i, patch) => changeParcels(inParcel(p, held => ({ ...held, items: held.items.map((item, n) => (n === i ? { ...item, ...patch } : item)) })), `p${p}-i${i}-${Object.keys(patch)[0]}`)}
+            onItem={(i, patch) => changeItem(p, i, patch)}
             onAdd={parcel.items.length < MAX_ITEMS ? () => changeParcels(inParcel(p, held => ({ ...held, items: [...held.items, emptyItem()] }))) : undefined}
             onRemoveItem={i => removeItem(p, i)}
             onRemove={() => changeParcels(parcels => parcels.filter((_, i) => i !== p))}
@@ -287,7 +308,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
 
       <div className="grid gap-6 min-[1100px]:sticky min-[1100px]:top-28">
         <output className={cn('block rounded-lg bg-amber-50 px-4 py-3 text-[15px] font-semibold text-amber-900 ring-1 ring-amber-300', !changed && 'sr-only')}>{changed && c.check.changed}</output>
-        {!result && (
+        {!answer && (
           <aside aria-labelledby={domId('aside')} className="grid gap-3 rounded-2xl bg-sky p-5 sm:p-6">
             <h3 id={domId('aside')} className={H3}>{form.route ? c.lanes.names[form.route] : c.aside.title}</h3>
             {form.route && <p className="text-[15px] leading-relaxed text-ink">{c.routes[form.route]}</p>}
@@ -302,23 +323,29 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
             <ul className="list-disc pl-5 text-sm leading-relaxed text-ink">{separated.map((name, i) => <li key={`${i}-${name}`}>{name}</li>)}</ul>
           </div>
         )}
-        <GiftResult
-          c={c}
-          form={form}
-          result={result}
-          intake={taking}
-          draft={draft}
-          heading={outcome}
-          domId={domId}
-          message={message}
-          onRequest={changeRequest}
-          onCopied={() => count('gift_copy')}
-          onPrepare={prepare}
-        />
-        {(trial || taking) && result && draft && (
-          <Suspense fallback={null}>
-            <GiftTrial lang={lang} form={form} lane={result.lane} now={() => clockOf(now, live)} lanes={lanes} intake={taking} />
-          </Suspense>
+        {sent && <GiftSent c={c} lang={lang} sent={sent} heading={outcome} onAgain={reset} />}
+        {answer && !sent && (
+          <GiftResult
+            c={c}
+            lang={lang}
+            form={form}
+            result={answer}
+            status={<LaneStatus c={c} lang={lang} id={form.route} state={state} opens={opens} />}
+            sends={sends}
+            draft={draft}
+            heading={outcome}
+            domId={domId}
+            message={message}
+            onRequest={(patch, field) => changeRequest(() => patch, field)}
+            onCopied={() => count('gift_copy')}
+            onPrepare={prepare}
+          >
+            {sends && (
+              <Suspense fallback={null}>
+                <GiftRequest lang={lang} form={form} lane={answer.lane} ready={ready} now={clock} lanes={lanes} intake={intake} person={person} onPerson={setPerson} onSent={received} onStale={refresh} />
+              </Suspense>
+            )}
+          </GiftResult>
         )}
       </div>
     </div>

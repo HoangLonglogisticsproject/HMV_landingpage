@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { FormField } from '@/components/common/FormField';
 import { FieldError } from '@/components/ui/field';
@@ -37,10 +39,12 @@ function ItemFields({ c, item, id, position, removable, isRefused, message, domI
   );
 }
 
-/** One parcel: its items, its packed weight and its outside size. Several parcels are described one by one. */
+/** One parcel: its items, then its packed weight and outside size, which can follow and are shown when asked for. Several parcels are described one by one. */
 export function ParcelFields({ c, parcel, position, only, refused, message, domId, onSize, onItem, onAdd, onRemoveItem, onRemove }) {
   const id = `p${position}`;
   const sides = ['l', 'w', 'h'];
+  const [asked, setAsked] = useState(false);
+  const packed = asked || Boolean(parcel.kg || parcel.l || parcel.w || parcel.h);
   const sizeError = sides.map(side => message(`${id}-${side}`)).find(Boolean);
   const sizeAria = side => (sizeError ? { 'aria-invalid': Boolean(message(`${id}-${side}`)) || undefined, 'aria-describedby': domId(`${id}-size-error`) } : {});
   return (
@@ -67,13 +71,30 @@ export function ParcelFields({ c, parcel, position, only, refused, message, domI
           />
         ))}
       </ul>
-      {onAdd && (
-        <Button type="button" variant="link" size="text" className="min-h-11 text-sm" onClick={onAdd}>
-          <Plus aria-hidden="true" />
-          {c.check.addItem}
-        </Button>
-      )}
-      <div className="grid gap-4 min-[560px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="flex flex-wrap items-center gap-x-6">
+        {onAdd && (
+          <Button type="button" variant="link" size="text" className="min-h-11 text-sm" onClick={onAdd}>
+            <Plus aria-hidden="true" />
+            {c.check.addItem}
+          </Button>
+        )}
+        {!packed && (
+          <Button
+            type="button"
+            variant="link"
+            size="text"
+            className="min-h-11 text-sm"
+            onClick={() => {
+              flushSync(() => setAsked(true));
+              document.getElementById(domId(`${id}-kg`))?.focus();
+            }}
+          >
+            <Plus aria-hidden="true" />
+            {c.check.sizeLater}
+          </Button>
+        )}
+      </div>
+      {packed && <div className="grid gap-4 min-[560px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <FormField id={domId(`${id}-kg`)} label={c.check.kg} error={message(`${id}-kg`)}>
           {aria => <Input id={domId(`${id}-kg`)} inputMode="decimal" maxLength={8} value={parcel.kg} onChange={e => onSize('kg', e.target.value)} {...aria} />}
         </FormField>
@@ -86,7 +107,7 @@ export function ParcelFields({ c, parcel, position, only, refused, message, domI
           </div>
           {sizeError && <FieldError id={domId(`${id}-size-error`)}>{sizeError}</FieldError>}
         </div>
-      </div>
+      </div>}
     </fieldset>
   );
 }

@@ -5,7 +5,7 @@ import { consentVersionOf } from '@/features/inquiries/consentText';
 import { KEY, contactErrors, errorList, sourceContext } from '@/features/trade-desk/validation';
 import { hasOwn } from '@/lib/own';
 import { requestErrors, reviewParcel } from './rules';
-import { seasonAt, vietnamDay } from './season';
+import { TET_OVER, seasonAt, vietnamDay } from './season';
 
 /** Not HMV Commerce Network's B2B cargo and not HMV Border Trade: a service of the parent brand, for individuals. */
 export const GIFT_SERVICE = { id: 'gift-parcel-review', name: 'International Gift Parcels' };
@@ -54,13 +54,13 @@ export function validateGift(input, now, config) {
   const check = errorList();
   if (body.service !== GIFT_SERVICE.id) check.fail('service');
   const form = readForm(body);
-  const review = reviewParcel(form, { today: vietnamDay(now), lanes: seasonAt(now, config).lanes });
+  const review = reviewParcel(form, { today: vietnamDay(now), ...seasonAt(now, config) });
   if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
-  else for (const field of Object.keys(requestErrors(form, review.lane))) check.fail(field);
+  else for (const field of Object.keys(requestErrors(form, review))) check.fail(field);
   const stops = (review.stops ?? []).map(({ code }) => code);
-  // A lane operations have not confirmed, or have closed since, takes nothing, and that is not about the items; one that changed since
-  // the customer's check is asked about again, so a request for Tết never becomes one for later by itself.
-  if (review.lane === 'pending' || stops.includes('laneClosed')) check.fail('laneNotOpen');
+  // A lane that takes nothing for this parcel (not confirmed, closed since, its Tết offer over without a list for later) is not about the
+  // items; one that changed since the customer's check is asked about again, so a request for Tết never becomes one for later by itself.
+  if (stops.includes('laneClosed') || (review.status === 'REVIEW_REQUIRED' && !review.takes)) check.fail('laneNotOpen');
   else if (review.status === 'REVIEW_REQUIRED' && text(body.lane) !== review.lane) check.fail('laneChanged');
   // What the service does not take never becomes a request for a quotation.
   if (stops.some(code => code !== 'laneClosed')) check.fail('outOfScope');
@@ -85,13 +85,15 @@ const size = ({ kg, l, w, h }) => [kg && `${kg} kg`, l && `${l} × ${w} × ${h} 
 export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTION' }) {
   const parcels = value.parcels.map((parcel, i) =>
     `Parcel ${i + 1}: ${parcel.items.map(item => `${item.name} (${hasOwn(KIND_NAMES, item.kind) ? KIND_NAMES[item.kind] : ''})`).join('; ')}`);
+  // For a departure after Tết: told apart in the sheet and in the message, and never read as a request for Tết.
+  const later = TET_OVER.includes(value.lane);
   const requirements = [
     { key: 'cargo', label: 'Cargo description', value: parcels.join(' | ') },
     { key: 'role', label: 'Requester', value: ROLE_CODES[value.role] },
     { key: 'address', label: 'Address type', value: value.address === 'unsure' ? 'To be confirmed' : 'Home or business' },
     { key: 'ready', label: 'Ready to hand over', value: value.ready },
     { key: 'need', label: 'Preferred delivery', value: value.need },
-    { key: 'after', label: 'Timing', value: value.after ? 'Agrees to a departure after Tết' : '' },
+    { key: 'after', label: 'Timing', value: later ? 'Waiting list: agrees to a departure after Tết, schedule not confirmed' : '' },
     { key: 'review', label: 'Review', value: ['REVIEW_REQUIRED', ...value.notes].join(', ') },
   ].filter(entry => entry.value);
   return {
@@ -107,7 +109,7 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     transport: 'Air',
     requirements,
     // The sheet's Notes column and the message show the brief's codes and the review without a new column.
-    notes: `${ROLE_CODES[value.role]} · VN → ${value.route} · REVIEW_REQUIRED`,
+    notes: [ROLE_CODES[value.role], `VN → ${value.route}`, 'REVIEW_REQUIRED', later && 'WAITLIST_AFTER_TET'].filter(Boolean).join(' · '),
     contact: value.contact,
     source: value.context,
     consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale, service: GIFT_SERVICE.id }),

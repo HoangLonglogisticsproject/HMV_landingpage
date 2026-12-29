@@ -7,7 +7,7 @@ import { createInquiryService } from '@/next/inquiry/service.js';
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
 // Operations have confirmed the three lanes, for these tests only.
-const OPEN = { status: 'open', cutoff: null, yearRound: true, updatedBy: 'test', updatedAt: '2026-12-29' };
+const OPEN = { status: 'open', cutoff: '2027-01-31T17:00:00+07:00', yearRound: true, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
 const lanes = { US: OPEN, AU: OPEN, CA: OPEN };
 const gift = over => ({
   lane: 'season',
@@ -104,22 +104,45 @@ test('the server decides whether a lane takes inquiries, whatever the page showe
   assert.deepEqual(await errors({}, NOW, {}), ['laneNotOpen']);
   // Full or closed since the check; Canada, still open, is not touched.
   const now = { US: { ...OPEN, status: 'full' }, AU: { ...OPEN, status: 'closed' }, CA: OPEN };
-  assert.deepEqual(await errors({}, NOW, { lanes: now }), ['after', 'laneChanged']);
+  assert.deepEqual(await errors({}, NOW, { lanes: now }), ['laneNotOpen']);
   assert.deepEqual(await errors({ route: 'AU', zip: '3000' }, NOW, { lanes: now }), ['laneNotOpen']);
   assert.equal((await service(adapter, NOW, { lanes: now })(gift({ route: 'CA', zip: 'V6B 1A1' }))).status, 'accepted');
-  // Prepared before midnight, sent after it: never turned into a request for a later departure.
+  // Checked before the cut-off, sent after it: never turned into a request for a later departure.
+  const last = Date.parse(OPEN.cutoff);
+  const day = { ready: '2027-01-31', need: '' };
+  assert.equal((await service(adapter, last - 1)(gift({ ...day, idempotencyKey: 'gift-test-key-0011' }))).status, 'accepted');
+  assert.deepEqual(await errors(day, last), ['laneNotOpen']);
+  // Checked in the season, sent after it.
   const midnight = Date.parse('2027-02-06T00:00:00+07:00');
-  const late = { ready: '2027-02-08', need: '' };
-  assert.equal((await service(adapter, midnight - 1)(gift({ ...late, idempotencyKey: 'gift-test-key-0011' }))).status, 'accepted');
-  assert.deepEqual(await errors(late, midnight), ['laneChanged']);
-  assert.equal((await service(adapter, midnight)(gift({ ...late, lane: 'regular', idempotencyKey: 'gift-test-key-0012' }))).status, 'accepted');
+  const later = { ready: '2027-02-08', need: '' };
+  assert.deepEqual(await errors(later, midnight), ['laneChanged']);
+  assert.equal((await service(adapter, midnight)(gift({ ...later, lane: 'regular', idempotencyKey: 'gift-test-key-0012' }))).status, 'accepted');
   assert.equal(rowsOf('consol').length, 3);
 });
 
-test('a full lane: a later departure only with the customer’s own word, which the record keeps', async () => {
+test('handed over after the cut-off: refused by the server too, whatever lane the browser claims', async () => {
   const { adapter, rowsOf } = standIns();
-  const config = { lanes: { ...lanes, US: { ...OPEN, status: 'full' } } };
-  assert.deepEqual((await service(adapter, NOW, config)(gift({ lane: 'full' }))).errors, ['after']);
-  await service(adapter, NOW, config)(gift({ lane: 'full', after: true }));
-  assert.match(rowsOf('consol')[0].Requirements, /Timing: Agrees to a departure after Tết/);
+  const config = { lanes: { ...lanes, US: { ...OPEN, cutoff: '2027-01-20T17:00:00+07:00' } } };
+  const now = Date.parse('2027-01-15T09:00:00+07:00');
+  for (const lane of ['season', 'late', 'regular']) assert.deepEqual((await service(adapter, now, config)(gift({ ready: '2027-01-22', need: '', lane, after: true }))).errors, ['laneNotOpen'], lane);
+  assert.equal(rowsOf('consol').length, 0);
+  assert.equal((await service(adapter, now, config)(gift({ ready: '2027-01-20', need: '' }))).status, 'accepted');
+  assert.match(rowsOf('consol')[0].Requirements, /Review: REVIEW_REQUIRED, cutoffDay, dates/);
+});
+
+test('a full lane: names for after Tết only where HMV has approved the list, with the customer’s own word, and told apart in the record', async () => {
+  const { adapter, messages, rowsOf } = standIns();
+  const config = { lanes: { ...lanes, US: { ...OPEN, status: 'full', waitlist: true } } };
+  const later = { lane: 'full', need: '' };
+  const errors = async over => (await service(adapter, NOW, config)(gift({ ...later, ...over }))).errors;
+  assert.deepEqual(await errors({}), ['after']);
+  assert.deepEqual(await errors({ after: true, need: '2027-02-05' }), ['need']);
+  // The page was checked while the lane still took parcels for Tết.
+  assert.deepEqual(await errors({ after: true, lane: 'season' }), ['laneChanged']);
+  assert.equal(rowsOf('consol').length, 0);
+  await service(adapter, NOW, config)(gift({ ...later, after: true }));
+  const [row] = rowsOf('consol');
+  assert.match(row.Requirements, /Timing: Waiting list: agrees to a departure after Tết, schedule not confirmed/);
+  assert.equal(row.Notes, 'VN_SENDER · VN → US · REVIEW_REQUIRED · WAITLIST_AFTER_TET');
+  assert.match(messages[0].text, /WAITLIST_AFTER_TET/);
 });

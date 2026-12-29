@@ -7,6 +7,9 @@ export const emptyItem = () => ({ key: key(), kind: '', name: '' });
 export const emptyParcel = () => ({ key: key(), kg: '', l: '', w: '', h: '', items: [emptyItem()] });
 export const emptyForm = () => ({ route: '', role: '', zip: '', address: '', ready: '', need: '', origin: '', after: false, parcels: [emptyParcel()] });
 
+/** Who HMV answers: typed on this page only, never carried to the other language. */
+export const emptyPerson = () => ({ name: '', email: '', phone: '', app: '', consent: false, messaging: false });
+
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
 const choice = (value, known) => (known.includes(value) ? value : '');
 

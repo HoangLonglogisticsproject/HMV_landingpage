@@ -4,11 +4,11 @@ import { test, expect } from '../support/e2e.js';
 /**
  * The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam), prepared and not published: this build is a
  * review copy (src/next/pageOpen.ts), so it is open and noindex. The rules themselves are in the unit tests; here, what the visitor
- * meets, on desktop and on a phone. The page has no contact form of its own: no request may leave for an endpoint.
+ * meets, on desktop and on a phone. The intake is off and what a review copy shows in its place is simulated: no request may leave for an endpoint.
  */
 const LANGS = [
-  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi đồng ý gửi bằng chuyến sau Tết\./, path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
-  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /I agree to a departure after Tết\./, path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
+  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi muốn đăng ký chờ chuyến sau Tết\./, instead: 'Lấy nội dung để sao chép', cutoff: /17:00 20 thg 1, 2027, giờ Việt Nam/, nextSend: 'gửi yêu cầu cho HMV', nextDraft: 'soạn sẵn nội dung', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
+  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /waiting list for a departure after Tết\./, instead: 'Get the text to copy instead', cutoff: /20 Jan 2027, 17:00, Vietnam time/, nextSend: 'send your request to HMV', nextDraft: 'prepare your message', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
 ];
 const id = (page, name) => page.locator(`#gift-${name}`);
 const country = (page, value) => page.locator(`#gift-route-legend + [role=radiogroup] button[value="${value}"]`);
@@ -138,17 +138,40 @@ for (const c of LANGS) {
       expect(await states('?late=US&closed=CA')).toEqual(['late', 'pending', 'closed']);
     });
 
-    test('a full lane: the text for a later departure only after the visitor asks for it', async ({ page }) => {
+    test('a full lane: nothing to send, unless HMV takes names for after Tết, and then only with the visitor’s own tick', async ({ page }) => {
       await page.goto(`${c.path}?full=US`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
       await page.getByRole('button', { name: c.prepare }).click();
+      await expect(id(page, 'draft')).not.toHaveValue(c.after);
+      await expect(id(page, 'after')).toHaveCount(0);
+      await expect(page.locator('[data-trial]')).toHaveCount(0);
+
+      await page.goto(`${c.path}?full=US&waitlist=US`, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(page.locator('[data-trial]')).toBeVisible();
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.instead }).click();
       await expect(id(page, 'after')).toBeFocused();
       await expect(id(page, 'draft')).toHaveCount(0);
       await id(page, 'after').click();
-      await page.getByRole('button', { name: c.prepare }).click();
+      await page.getByRole('button', { name: c.instead }).click();
       await expect(id(page, 'draft')).toHaveValue(c.after);
+    });
+
+    test('a handover day after the cut-off is not a request for Tết; on the day itself the hour is shown', async ({ page }) => {
+      await page.goto(`${c.path}?open=US&at=2027-01-15T09:00`, { waitUntil: 'networkidle' });
+      await expect(page.locator('[data-lane=US]')).toContainText(c.cutoff);
+      await fill(page);
+      for (const [day, forms] of /** @type {const} */ ([['2027-01-22', 0], ['2027-01-20', 1]])) {
+        await id(page, 'ready').fill(day);
+        await page.getByRole('button', { name: c.check, exact: true }).click();
+        await expect(result(page).locator('li').filter({ hasText: c.cutoff })).toHaveCount(1);
+        await expect(result(page).locator('h4').first()).toContainText(forms ? c.nextSend : c.nextDraft);
+        await expect(page.locator('[data-trial]')).toHaveCount(forms);
+      }
     });
 
     test('the campaign of the first page of the visit reaches the record, through a change of language and of choice', async ({ page }) => {
@@ -158,9 +181,8 @@ for (const c of LANGS) {
         await id(page, 'zip').fill('02108');
         await page.locator('form button[type=submit]').first().click();
         await id(page, 'origin').fill('Đà Nẵng');
-        await page.getByRole('button', { name: /^(Prepare inquiry|Soạn yêu cầu tư vấn)$/ }).click();
         await page.getByRole('button', { name: /made-up details|thông tin giả/ }).click();
-        await page.locator('#trial-consent').click();
+        await page.locator('#request-consent').click();
         await page.getByRole('button', { name: /Simulate sending|Gửi thử/ }).click();
         return page.locator('[data-trial] dl');
       };
@@ -185,9 +207,8 @@ for (const c of LANGS) {
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
-      await page.getByRole('button', { name: c.prepare }).click();
       await page.getByRole('button', { name: c.sample }).click();
-      await page.locator('#trial-consent').click();
+      await page.locator('#request-consent').click();
       await page.getByRole('button', { name: c.send }).click();
       await expect(page.locator('[data-trial] dl')).toContainText('facebook / social / tet_2027_01');
     });
@@ -202,34 +223,29 @@ for (const c of LANGS) {
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
-      await page.getByRole('button', { name: c.prepare }).click();
       await page.getByRole('button', { name: c.sample }).click();
       await page.getByRole('button', { name: c.send }).click();
-      await expect(page.locator('#trial-consent-error, [data-trial] [aria-invalid=true]').first()).toBeVisible();
-      await page.locator('#trial-consent').click();
+      await expect(page.locator('#request-consent-error, [data-trial] [aria-invalid=true]').first()).toBeVisible();
+      await page.locator('#request-consent').click();
       await page.getByRole('button', { name: c.send }).click();
       const trial = page.locator('[data-trial]');
       await expect(trial).toContainText(c.done);
       await expect(trial).toContainText('International Gift Parcels');
       await expect(trial).toContainText('VN_SENDER · VN → US · REVIEW_REQUIRED');
-      // Checked, prepared, simulated: counted in the page, and none of it as a lead.
+      // Checked and simulated: counted in the page, and never as a lead.
       expect(await page.evaluate(() => /** @type {any} */ (window).dataLayer)).toEqual([
         { event: 'gift_check', destination: 'us', role: 'sender', outcome: 'review_required', locale: c.lang },
-        { event: 'gift_draft', destination: 'us', role: 'sender', locale: c.lang },
       ]);
     });
 
-    test('a lane operations have not confirmed: a draft, and the server’s rules refuse a request', async ({ page }) => {
+    test('a lane operations have not confirmed: a draft, and nothing to send it with', async ({ page }) => {
       await page.goto(c.path, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
       await page.getByRole('button', { name: c.prepare }).click();
-      await page.getByRole('button', { name: c.sample }).click();
-      await page.locator('#trial-consent').click();
-      await page.getByRole('button', { name: c.send }).click();
-      await expect(page.locator('[data-trial] [role=alert]')).toContainText('?open=US,AU,CA');
-      await expect(page.locator('[data-trial] dl')).toHaveCount(0);
+      await expect(id(page, 'draft')).toHaveValue(/02108/);
+      await expect(page.locator('[data-trial], [data-intake-form]')).toHaveCount(0);
     });
   });
 }
