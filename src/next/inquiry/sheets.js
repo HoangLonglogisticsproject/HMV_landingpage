@@ -153,6 +153,8 @@ function sheetClient(getToken, fetchImpl, signal, { id, tab }) {
   const values = (cells, what, query = '') => call(`/values/${encodeURIComponent(range(tab, cells))}${query}`, what);
   const typed = '?valueRenderOption=UNFORMATTED_VALUE';
   return {
+    /** A small block of cells, its header first (trailing blanks are not returned). */
+    table: async cells => (await values(cells, 'Sheets table read')).values ?? [],
     header: async () => (await values('1:1', 'Sheets header read')).values?.[0] ?? [],
     /** The rows under the header of the given columns, one array per column (trailing blanks are not returned). */
     columns: async (...at) => {
@@ -165,8 +167,6 @@ function sheetClient(getToken, fetchImpl, signal, { id, tab }) {
     },
     /** A row as stored (typed: a number is a number, text is text). */
     row: async n => (await values(`${n}:${n}`, 'Sheets row read', typed)).values?.[0] ?? [],
-    /** A small block of cells, its header first (trailing blanks are not returned). */
-    table: async cells => (await values(cells, 'Sheets table read')).values ?? [],
     append: (row, within) => call(`/values/${encodeURIComponent(range(tab, 'A1'))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'Sheets append', {
       method: 'POST',
       signal: AbortSignal.any([signal, within]),
