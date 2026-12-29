@@ -31,7 +31,7 @@ test('postal codes stay text: leading zeros kept, Canada written as A1A 1A1, Ala
   for (const zip of ['00000', '123456', '1234']) assert.equal(postalCode('US', zip), '');
   assert.equal(postalCode('AU', 800), '');
   for (const zip of ['96701', '96815', '99501', '99801', '99901', '96815-0001']) assert.deepEqual(codes(review({ zip })), ['area'], zip);
-  for (const zip of ['00901', '96910', '09012', '34002']) assert.ok(review({ zip }).notes.includes('areaCheck'), zip);
+  for (const zip of ['00901', '96910', '96799', '09012', '34002', '96201', '00100']) assert.ok(review({ zip }).notes.includes('areaCheck'), zip);
   for (const zip of ['90210', '02108', '10001']) assert.ok(!review({ zip }).notes.includes('areaCheck'), zip);
 });
 
@@ -40,8 +40,6 @@ test('numbers: a comma or a point, never negative, zero or another notation; thr
   assert.deepEqual(review({ parcels: [parcel({ w: '' })] }).errors, { 'p0-w': 'dims' });
   assert.deepEqual(review({ parcels: [parcel({ l: '0' })] }).errors, { 'p0-l': 'dims' });
   for (const size of [{ l: '231' }, { l: '90', w: '90', h: '90' }, { kg: '39.5' }]) assert.deepEqual(codes(review({ parcels: [parcel(size)] })), ['oversize']);
-  // The US carrier's limits are not Australia's.
-  assert.equal(review({ route: 'AU', zip: '3000', parcels: [parcel({ kg: '39.5' })] }).status, 'REVIEW_REQUIRED');
 });
 
 test('dates exist, are not past, and delivery is not before the handover', () => {
@@ -62,8 +60,9 @@ test('a mixed parcel is judged item by item, each parcel on its own', () => {
 test('a lane that is closed or unknown takes nothing; one whose Tết offer is over proposes the next departure only', () => {
   assert.deepEqual(codes(review({}, { ...at, lanes: { US: 'closed' } })), ['laneClosed']);
   assert.deepEqual(codes(review({}, { ...at, lanes: {} })), ['laneClosed']);
-  const { notes } = review({}, { ...at, lanes: { US: 'next' } });
+  const { notes } = review({}, { ...at, lanes: { US: 'full' } });
   assert.ok(notes.includes('nextDeparture') && !notes.includes('beforeTet'));
+  assert.deepEqual(review({ ready: '', need: '' }, { ...at, lanes: { US: 'pending' } }).notes, ['pending', 'dates']);
 });
 
 test('anything else than a form is a correction to make, never an exception', () => {
@@ -72,22 +71,74 @@ test('anything else than a form is a correction to make, never an exception', ()
 });
 
 const T = time => Date.parse(`${time}+07:00`);
-const open = { status: 'open', cutoff: null };
+const open = { status: 'open', cutoff: null, yearRound: true, updatedBy: 'test', updatedAt: '2026-12-29' };
+const three = lane => ({ US: lane, AU: lane, CA: lane });
 test('the season ends at midnight of 6 February in Vietnam, on any device', () => {
-  assert.equal(seasonAt(T('2027-02-05T23:59:59')).season, true);
-  assert.equal(seasonAt(T('2027-02-06T00:00:00')).season, false);
-  assert.deepEqual(seasonAt(T('2027-02-06T00:00:00')).lanes, { US: 'regular', AU: 'regular', CA: 'regular' });
+  const lanes = three(open);
+  assert.equal(seasonAt(T('2027-02-05T23:59:59'), { lanes }).season, true);
+  assert.deepEqual(seasonAt(T('2027-02-06T00:00:00'), { lanes }), { season: false, taking: true, lanes: three('regular'), changesAt: null });
   assert.equal(vietnamDay(Date.parse('2027-02-05T16:59:59Z')), '2027-02-05');
   assert.equal(vietnamDay(Date.parse('2027-02-05T17:00:00Z')), '2027-02-06');
 });
 
-test('each lane closes by itself: its cut-off, a full lane, a closed one, one without a cut-off', () => {
-  const lanes = { US: { ...open, cutoff: '2027-01-20T17:00:00+07:00' }, AU: { status: 'full', cutoff: null }, CA: open };
-  const before = seasonAt(T('2027-01-20T16:59:59'), { lanes });
-  assert.deepEqual(before, { season: true, lanes: { US: 'season', AU: 'next', CA: 'season' }, changesAt: T('2027-01-20T17:00:00') });
-  assert.equal(seasonAt(T('2027-01-20T17:00:00'), { lanes }).lanes.US, 'next');
-  assert.equal(seasonAt(T('2027-01-20T17:00:00'), { lanes: { ...lanes, CA: { status: 'closed', cutoff: null } } }).season, false);
-  // A time nobody can read closes the offer.
-  assert.equal(seasonAt(T('2027-01-01T00:00:00'), { lanes: { US: { ...open, cutoff: '20/01/2027' } } }).lanes.US, 'next');
+test('each lane has its own state: a cut-off, a full lane, one not confirmed, a closed one', () => {
+  const lanes = { US: { ...open, cutoff: '2027-01-20T17:00:00+07:00' }, AU: { ...open, status: 'full' }, CA: { ...open, status: 'pending' } };
+  assert.deepEqual(seasonAt(T('2027-01-20T16:59:59'), { lanes }), { season: true, taking: true, lanes: { US: 'season', AU: 'full', CA: 'pending' }, changesAt: T('2027-01-20T17:00:00') });
+  assert.deepEqual(seasonAt(T('2027-01-20T17:00:00'), { lanes }), { season: true, taking: false, lanes: { US: 'late', AU: 'full', CA: 'pending' }, changesAt: T('2027-02-06T00:00:00') });
+  assert.equal(seasonAt(T('2027-01-20T17:00:00'), { lanes: { ...lanes, CA: { ...open, status: 'closed' } } }).season, false);
   assert.equal(seasonAt(T('2027-01-01T00:00:00'), { lanes, season: { on: false, endsAt: '2027-02-06T00:00:00+07:00' } }).season, false);
+});
+
+test('what is not certain never opens a lane: no name, no date, an unknown word, an unreadable time, a season that ended', () => {
+  const state = (lane, time = '2027-01-01T00:00:00') => seasonAt(T(time), { lanes: { US: { ...open, ...lane } } }).lanes.US;
+  assert.deepEqual([state({}), state({ updatedBy: '' }), state({ updatedAt: '' }), state({ status: 'pending' })], ['season', 'pending', 'pending', 'pending']);
+  assert.deepEqual([state({ status: 'Open' }), state({ status: undefined }), state({ cutoff: '20/01/2027' })], ['closed', 'closed', 'late']);
+  // Confirmed for Tết only: after it, nobody has said that the lane goes on.
+  for (const status of ['open', 'full', 'pending']) assert.equal(state({ status, yearRound: false }, '2027-02-06T00:00:00'), 'pending');
+  // As the site stands: no lane is confirmed.
+  assert.deepEqual(seasonAt(T('2027-01-01T00:00:00')), { season: true, taking: false, lanes: three('pending'), changesAt: T('2027-02-06T00:00:00') });
+});
+
+// The service sheet of 28 December 2026, at each limit and just above it.
+const sized = (route, over) => {
+  const answer = review({ route, zip: { US: '02108', AU: '3000', CA: 'V6B 1A1' }[route], parcels: [parcel({ kg: '5', l: '40', w: '30', h: '20', ...over })] });
+  return answer.status === 'OUT_OF_SCOPE' ? answer.stops.map(stop => stop.code).join() : ['sizeCheck', 'carrierAU', 'surcharge'].filter(note => answer.notes.includes(note)).join();
+};
+test('United States, AIR CT-USA: taken, taken with a surcharge, refused', () => {
+  for (const [over, expected] of [
+    [{ kg: '22' }, ''], [{ kg: '22,1' }, 'surcharge'], [{ kg: '39' }, 'surcharge'], [{ kg: '39,1' }, 'oversize'],
+    [{ l: '119' }, ''], [{ l: '119,5' }, 'surcharge'], [{ l: '230', w: '20', h: '20' }, 'surcharge'], [{ l: '230,5', w: '10', h: '10' }, 'oversize'],
+    [{ l: '80', w: '70', h: '10' }, ''], [{ l: '80', w: '71', h: '10' }, 'surcharge'],
+    [{ l: '100', w: '50', h: '30' }, ''], [{ l: '100', w: '50', h: '31' }, 'surcharge'],
+    [{ l: '110', w: '60', h: '40' }, 'surcharge'], [{ l: '110', w: '60', h: '40,5' }, 'oversize'],
+    // The sides in any order.
+    [{ l: '10', w: '10', h: '231' }, 'oversize'],
+  ]) assert.equal(sized('US', over), expected, JSON.stringify(over));
+});
+
+test('Australia: over Australia Post’s limits is a question for HMV, never a refusal; its limit divides by 4000, not 6000', () => {
+  for (const [over, expected] of [
+    [{ kg: '21,5' }, ''], [{ kg: '21,6' }, 'carrierAU'], [{ l: '100' }, ''], [{ l: '100,5' }, 'carrierAU'],
+    [{ l: '50', w: '43', h: '40' }, ''], [{ l: '50', w: '43', h: '40,1' }, 'carrierAU'],
+  ]) assert.equal(sized('AU', over), expected, JSON.stringify(over));
+});
+
+test('Canada: refused above both limits; above one of them, or longer than the sheet speaks of, a person decides', () => {
+  for (const [over, expected] of [
+    [{ kg: '22' }, ''], [{ kg: '22,5' }, 'surcharge'], [{ kg: '68' }, 'surcharge'], [{ kg: '68,5' }, 'sizeCheck'],
+    [{ l: '119' }, ''], [{ l: '120' }, 'surcharge'], [{ l: '270', w: '20', h: '20' }, 'surcharge'], [{ l: '271', w: '20', h: '20' }, 'sizeCheck'],
+    [{ l: '110', w: '60', h: '49' }, ''], [{ l: '110', w: '60', h: '50' }, 'surcharge'],
+    [{ l: '110', w: '80', h: '70' }, 'surcharge'], [{ l: '110', w: '80', h: '71' }, 'sizeCheck'],
+    [{ kg: '69', l: '110', w: '80', h: '71' }, 'oversize'], [{ kg: '69', l: '', w: '', h: '' }, 'sizeCheck'],
+  ]) assert.equal(sized('CA', over), expected, JSON.stringify(over));
+});
+
+test('a departure after Tết is the customer’s own word, asked only where the Tết offer is over', () => {
+  const form = { ...base, origin: 'Đà Nẵng', parcels: [parcel({ items: [item('clothes', '1 áo dài')] })] };
+  for (const lane of ['full', 'late']) {
+    assert.deepEqual(requestErrors(form, lane), { after: 'after' });
+    assert.deepEqual(requestErrors({ ...form, after: 'yes' }, lane), { after: 'after' });
+    assert.deepEqual(requestErrors({ ...form, after: true }, lane), {});
+  }
+  for (const lane of ['season', 'pending', 'regular']) assert.deepEqual(requestErrors(form, lane), {});
 });

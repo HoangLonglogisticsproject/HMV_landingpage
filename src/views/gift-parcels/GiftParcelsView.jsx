@@ -9,15 +9,16 @@ import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
 import { ROUTES } from '@/features/gift-parcels/rules';
 import { seasonAt } from '@/features/gift-parcels/season';
 import { GIFTS_PATH } from '@/i18n/routes';
-import { assetSrc, cn } from '@/lib/utils';
-import giftBox from '@/assets/gifts/ao-dai-gift-box.webp';
+import { cn } from '@/lib/utils';
 
-const PHOTO = { src: assetSrc(giftBox), width: 1536, height: 1024, position: '62% 50%' };
+// An illustration made with AI, labelled as one on the page: never shown as a customer's parcel or a delivery.
+export const GIFT_PHOTO = 'gifts/ao-dai-gift-box.webp';
+const PHOTO = { src: `/media/${GIFT_PHOTO}`, width: 1536, height: 1024, position: '62% 50%' };
 
 /** The time of a confirmed cut-off, on Vietnam's clock. */
 const cutoffText = (time, lang) => new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-GB', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(time));
 
-/** The three destinations and what HMV says of each now: open for Tết, the next departure, or not taking parcels. */
+/** The three destinations and what operations say of each now (season.js). */
 function Lanes({ c, lang, state, lanes }) {
   return (
     <section aria-labelledby="lanes-title" className={cn(WIDTH, 'relative z-20 pt-6')}>
@@ -28,9 +29,8 @@ function Lanes({ c, lang, state, lanes }) {
             <LaneFlag id={id} className="mt-1 w-8" />
             <span className="flex flex-col gap-0.5">
               <span className="font-display text-[16px] font-bold text-navy">{c.lanes.names[id]}</span>
-              {/* Until operations confirm the lane, the page does not say that it takes parcels. */}
-              <span className="text-sm text-ink">{lanes[id].confirmed || state.lanes[id] === 'closed' || state.lanes[id] === 'next' ? c.lanes.states[state.lanes[id]] : c.lanes.unconfirmed}</span>
-              {state.lanes[id] === 'season' && lanes[id].confirmed && lanes[id].cutoff && <span className="text-[13px] text-ink-muted">{c.lanes.cutoff}: {cutoffText(lanes[id].cutoff, lang)}</span>}
+              <span className="text-sm text-ink">{c.lanes.states[state.lanes[id]]}</span>
+              {state.lanes[id] === 'season' && lanes[id].cutoff && <span className="text-[13px] text-ink-muted">{c.lanes.cutoff}: {cutoffText(lanes[id].cutoff, lang)}</span>}
             </span>
           </li>
         ))}
@@ -40,20 +40,22 @@ function Lanes({ c, lang, state, lanes }) {
 }
 
 // The gift parcel page: what HMV checks, the check itself, how to pack, the scope of each destination, the questions people ask.
-// For individuals: no company, no catalogue, no B2B form, no Trade Desk. `now`: the server's clock; `trial`: a review copy.
-export function GiftParcelsView({ lang, now, live, lanes, hint, trial }) {
+// For individuals: no company, no catalogue, no B2B form, no Trade Desk. `now`: the server's clock; `trial`: a review copy; `illustrated`: this
+// build has the page's image (next/media.ts).
+export function GiftParcelsView({ lang, now, live, lanes, hint, trial, illustrated }) {
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season);
   return (
     // The wave under the photograph is Tết red in season, HMV blue for the rest of the year.
     <div data-season={state.season ? 'tet' : 'regular'} style={state.season ? { '--tone': '#b3192e' } : undefined}>
-      <PhotoHero photo={PHOTO} alt={c.photoAlt} wave overlay={<span className="absolute top-3 right-4 rounded-full bg-black/55 px-2.5 py-1 text-xs text-white lg:top-6 lg:right-6">{c.photoNote}</span>}>
+      <PhotoHero photo={illustrated ? PHOTO : null} alt={c.photoAlt} wave overlay={<span className="absolute top-3 right-4 rounded-full bg-black/55 px-2.5 py-1 text-xs text-white lg:top-6 lg:right-6">{c.photoNote}</span>}>
         <Breadcrumbs lang={lang} trail={[{ name: c.crumb, path: GIFTS_PATH }]} className="mb-1 lg:mb-7" />
         {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{c.preview}</p>}
         <p className="text-sm font-semibold text-(--tone)">{c.eyebrow}</p>
         <h1 id="page-title" className={H1}>{c.h1}</h1>
         <p className="font-display text-[19px] font-semibold text-navy sm:text-[21px]">{c.tagline}</p>
         <p className={cn(LEAD, 'max-w-[540px] text-ink')}>{c.lead}</p>
+        {!state.taking && <p className="max-w-[540px] text-[15px] font-semibold text-navy">{c.lanes.notTaking}</p>}
         <a href="#check" className={BUTTON}>
           {c.cta}
           <ArrowDown className="size-4" aria-hidden="true" />

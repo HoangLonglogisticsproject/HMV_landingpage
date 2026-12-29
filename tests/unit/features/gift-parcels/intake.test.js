@@ -18,7 +18,11 @@ vi.mock('@/next/inquiry/classification.js', async importOriginal => {
 });
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
+// Operations have confirmed the three lanes, for these tests only.
+const OPEN = { status: 'open', cutoff: null, yearRound: true, updatedBy: 'test', updatedAt: '2026-12-29' };
+const lanes = { US: OPEN, AU: OPEN, CA: OPEN };
 const gift = over => ({
+  lane: 'season',
   service: GIFT_SERVICE.id, idempotencyKey: 'gift-test-key-0001', locale: 'vi',
   route: 'US', role: 'sender', zip: '02108', address: 'street', ready: '2027-01-08', need: '2027-01-29', origin: 'Đà Nẵng',
   parcels: [{ kg: '2,5', l: '40', w: '30', h: '20', items: [{ kind: 'clothes', name: '1 áo dài đỏ' }] }],
@@ -27,7 +31,7 @@ const gift = over => ({
   context: { page: '/vi/gui-qua-tu-viet-nam', landingPage: '/vi/gui-qua-tu-viet-nam', referrer: '', utm: { source: 'facebook', medium: 'social', campaign: 'tet_2027_03_us' } },
   ...over,
 });
-const service = adapter => createInquiryService({ adapter, now: () => new Date(NOW), validate: body => validateGift(body, NOW), record: giftRecord });
+const service = (adapter, at = NOW, config = { lanes }) => createInquiryService({ adapter, now: () => new Date(at), validate: body => validateGift(body, at, config), record: giftRecord });
 
 beforeEach(() => {
   proposed.on = true;
@@ -99,6 +103,33 @@ test('a double click is one row; a refused write is not received; a lost answer 
   assert.equal((await submit(gift({ idempotencyKey: 'gift-test-key-0004' }))).status, 'accepted');
   assert.equal(rowsOf('consol').length, 3);
   assert.equal(messages.length, before);
+});
+
+test('the server decides whether a lane takes inquiries, whatever the page showed or the device’s clock says', async () => {
+  const { adapter, rowsOf } = standIns();
+  const errors = async (over, at, config) => (await service(adapter, at, config)(gift(over))).errors;
+  // As the site stands: operations have confirmed nothing.
+  assert.deepEqual(await errors({}, NOW, {}), ['laneNotOpen']);
+  // Full or closed since the check; Canada, still open, is not touched.
+  const now = { US: { ...OPEN, status: 'full' }, AU: { ...OPEN, status: 'closed' }, CA: OPEN };
+  assert.deepEqual(await errors({}, NOW, { lanes: now }), ['after', 'laneChanged']);
+  assert.deepEqual(await errors({ route: 'AU', zip: '3000' }, NOW, { lanes: now }), ['outOfScope']);
+  assert.equal((await service(adapter, NOW, { lanes: now })(gift({ route: 'CA', zip: 'V6B 1A1' }))).status, 'accepted');
+  // Prepared before midnight, sent after it: never turned into a request for a later departure.
+  const midnight = Date.parse('2027-02-06T00:00:00+07:00');
+  const late = { ready: '2027-02-08', need: '' };
+  assert.equal((await service(adapter, midnight - 1)(gift({ ...late, idempotencyKey: 'gift-test-key-0011' }))).status, 'accepted');
+  assert.deepEqual(await errors(late, midnight), ['laneChanged']);
+  assert.equal((await service(adapter, midnight)(gift({ ...late, lane: 'regular', idempotencyKey: 'gift-test-key-0012' }))).status, 'accepted');
+  assert.equal(rowsOf('consol').length, 3);
+});
+
+test('a full lane: a later departure only with the customer’s own word, which the record keeps', async () => {
+  const { adapter, rowsOf } = standIns();
+  const config = { lanes: { ...lanes, US: { ...OPEN, status: 'full' } } };
+  assert.deepEqual((await service(adapter, NOW, config)(gift({ lane: 'full' }))).errors, ['after']);
+  await service(adapter, NOW, config)(gift({ lane: 'full', after: true }));
+  assert.match(rowsOf('consol')[0].Requirements, /Timing: Agrees to a departure after Tết/);
 });
 
 test('today, without the approved row: kept apart and marked for a person, never a brand of its own', async () => {

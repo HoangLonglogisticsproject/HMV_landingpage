@@ -28,7 +28,7 @@ function readForm(body) {
     ...Object.fromEntries(['kg', 'l', 'w', 'h'].map(field => [field, text(parcel?.[field])])),
     items: (Array.isArray(parcel?.items) ? parcel.items : []).slice(0, 20).map(item => ({ kind: text(item?.kind), name: text(item?.name) })),
   }));
-  return { ...fields, parcels };
+  return { ...fields, after: body.after === true, parcels };
 }
 
 /** One person to answer: a name, and an email address or a phone number. Never a company, never the recipient. */
@@ -58,7 +58,11 @@ export function validateGift(input, now, config) {
   const form = readForm(body);
   const review = reviewParcel(form, { today: vietnamDay(now), lanes: seasonAt(now, config).lanes });
   if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
-  else for (const field of Object.keys(requestErrors(form))) check.fail(field);
+  else for (const field of Object.keys(requestErrors(form, review.lane))) check.fail(field);
+  // A lane operations have not confirmed takes nothing; and one that changed since the customer's check is asked about again,
+  // so a request for Tết never becomes one for later by itself.
+  if (review.lane === 'pending') check.fail('laneNotOpen');
+  else if (review.status === 'REVIEW_REQUIRED' && text(body.lane) !== review.lane) check.fail('laneChanged');
   // What the service does not take never becomes a request for a quotation.
   if (review.status === 'OUT_OF_SCOPE') check.fail('outOfScope');
   const contact = checkPerson(body, check);
@@ -70,7 +74,7 @@ export function validateGift(input, now, config) {
     spam: text(body.website) !== '',
     value: {
       idempotencyKey, locale: body.locale === 'vi' ? 'vi' : 'en', service: GIFT_SERVICE.id,
-      ...form, zip: review.post, notes: review.notes,
+      ...form, zip: review.post, lane: review.lane, notes: review.notes,
       contact, consentVersion: consentVersionOf(body), context: sourceContext(body.context),
     },
   };
@@ -88,6 +92,7 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     { key: 'address', label: 'Address type', value: value.address === 'unsure' ? 'To be confirmed' : 'Home or business' },
     { key: 'ready', label: 'Ready to hand over', value: value.ready },
     { key: 'need', label: 'Preferred delivery', value: value.need },
+    { key: 'after', label: 'Timing', value: value.after ? 'Agrees to a departure after Tết' : '' },
     { key: 'review', label: 'Review', value: ['REVIEW_REQUIRED', ...value.notes].join(', ') },
   ].filter(entry => entry.value);
   return {

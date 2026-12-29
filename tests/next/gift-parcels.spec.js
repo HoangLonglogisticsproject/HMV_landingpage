@@ -7,8 +7,8 @@ import { test, expect } from '../support/e2e.js';
  * meets, on desktop and on a phone. The page has no contact form of its own: no request may leave for an endpoint.
  */
 const LANGS = [
-  { lang: 'vi', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
-  { lang: 'en', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
+  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi đồng ý gửi bằng chuyến sau Tết\./, path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
+  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /I agree to a departure after Tết\./, path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
 ];
 const id = (page, name) => page.locator(`#gift-${name}`);
 const country = (page, value) => page.locator(`#gift-route-legend + [role=radiogroup] button[value="${value}"]`);
@@ -124,10 +124,72 @@ for (const c of LANGS) {
       await expect(page.locator('h1')).toContainText(c.tet);
       await page.goto(`${c.path}?at=2027-02-06T00:00`);
       expect(await page.content()).not.toMatch(c.tet);
-      await page.goto(`${c.path}?full=AU&closed=CA`);
-      await expect(page.locator('[data-lane="AU"]')).toHaveAttribute('data-state', 'next');
-      await expect(page.locator('[data-lane="CA"]')).toHaveAttribute('data-state', 'closed');
-      await expect(page.locator('[data-lane="US"]')).toHaveAttribute('data-state', 'season');
+    });
+
+    test('each lane speaks for itself: to be confirmed, open, full, closed; only an open one is said to take inquiries', async ({ page }) => {
+      const states = async query => {
+        await page.goto(`${c.path}${query}`);
+        return page.locator('[data-lane]').evaluateAll(all => all.map(lane => /** @type {HTMLElement} */ (lane).dataset.state));
+      };
+      expect(await states('')).toEqual(['pending', 'pending', 'pending']);
+      await expect(page.locator('main')).toContainText(c.notTaking);
+      expect(await states('?open=US&full=AU')).toEqual(['season', 'full', 'pending']);
+      await expect(page.locator('main')).not.toContainText(c.notTaking);
+      expect(await states('?late=US&closed=CA')).toEqual(['late', 'pending', 'closed']);
+    });
+
+    test('a full lane: the text for a later departure only after the visitor asks for it', async ({ page }) => {
+      await page.goto(`${c.path}?full=US`, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.prepare }).click();
+      await expect(id(page, 'after')).toBeFocused();
+      await expect(id(page, 'draft')).toHaveCount(0);
+      await id(page, 'after').click();
+      await page.getByRole('button', { name: c.prepare }).click();
+      await expect(id(page, 'draft')).toHaveValue(c.after);
+    });
+
+    test('the campaign of the first page of the visit reaches the record, through a change of language and of choice', async ({ page }) => {
+      const simulate = async () => {
+        await fill(page, { route: 'CA', zip: 'V6B 1A1' });
+        await country(page, 'US').click();
+        await id(page, 'zip').fill('02108');
+        await page.locator('form button[type=submit]').first().click();
+        await id(page, 'origin').fill('Đà Nẵng');
+        await page.getByRole('button', { name: /^(Prepare inquiry|Soạn yêu cầu tư vấn)$/ }).click();
+        await page.getByRole('button', { name: /made-up details|thông tin giả/ }).click();
+        await page.locator('#trial-consent').click();
+        await page.getByRole('button', { name: /Simulate sending|Gửi thử/ }).click();
+        return page.locator('[data-trial] dl');
+      };
+      const tags = 'utm_source=zalo&utm_medium=social&utm_campaign=tet_2027_03_us';
+      await page.goto(`${c.path}?to=us&open=US&${tags}`, { waitUntil: 'networkidle' });
+      const menu = page.locator('button.hmv-lang-trigger:visible');
+      if (!(await menu.count())) await page.locator('.site-nav .mobile-toggle').click();
+      await menu.first().click();
+      await page.getByRole('menuitem', { name: c.lang === 'vi' ? 'English' : 'Tiếng Việt' }).click();
+      await page.waitForURL(url => url.pathname === c.other);
+      await expect(await simulate()).toContainText(`Landing Page${c.path}UTMzalo / social / tet_2027_03_us`);
+      // A visit that began elsewhere keeps its own campaign when another link of the season is opened.
+      await page.evaluate(() => sessionStorage.clear());
+      await page.goto('/about?utm_source=newsletter&utm_campaign=first', { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?open=US&${tags}`, { waitUntil: 'networkidle' });
+      await expect(await simulate()).toContainText('Landing Page/aboutUTMnewsletter / first');
+    });
+
+    test('a browser that blocks storage: the page works and the campaign is still known', async ({ page }) => {
+      await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+      await page.goto(`${c.path}?open=US&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027_01`, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.prepare }).click();
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.locator('#trial-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('[data-trial] dl')).toContainText('facebook / social / tet_2027_01');
     });
 
     test('an advert suggests a country and never chooses it', async ({ page }) => {
@@ -136,7 +198,7 @@ for (const c of LANGS) {
     });
 
     test('the simulated intake of a review copy shows the proposed classification and sends nothing', async ({ page }) => {
-      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?open=US`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
@@ -150,6 +212,24 @@ for (const c of LANGS) {
       await expect(trial).toContainText(c.done);
       await expect(trial).toContainText('International Gift Parcels');
       await expect(trial).toContainText('VN_SENDER · VN → US · REVIEW_REQUIRED');
+      // Checked, prepared, simulated: counted in the page, and none of it as a lead.
+      expect(await page.evaluate(() => /** @type {any} */ (window).dataLayer)).toEqual([
+        { event: 'gift_check', destination: 'us', role: 'sender', outcome: 'review_required', locale: c.lang },
+        { event: 'gift_draft', destination: 'us', role: 'sender', locale: c.lang },
+      ]);
+    });
+
+    test('a lane operations have not confirmed: a draft, and the server’s rules refuse a request', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.prepare }).click();
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.locator('#trial-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('[data-trial] [role=alert]')).toContainText('?open=US,AU,CA');
+      await expect(page.locator('[data-trial] dl')).toHaveCount(0);
     });
   });
 }

@@ -1,12 +1,13 @@
 import { useRef, useState } from 'react';
 import { CircleAlert, ClipboardCheck, Copy } from 'lucide-react';
-import { FormField } from '@/components/common/FormField';
+import { ConsentField, FormField } from '@/components/common/FormField';
 import { CARD, H3, TEXT } from '@/components/common/pageClasses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { LIMITS } from './rules';
+import { TET_OVER } from './season';
 
 /** The item or parcel a refusal is about, in the visitor's own words. */
 function subject(at, form, c) {
@@ -19,13 +20,14 @@ function subject(at, form, c) {
 }
 
 /** The message, to copy by hand: copying sends nothing, and says so. */
-function Draft({ c, draft, domId }) {
+function Draft({ c, draft, domId, onCopied }) {
   const box = useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const [said, setSaid] = useState('');
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(draft);
       setSaid(c.result.copied);
+      onCopied();
     } catch {
       box.current?.focus();
       box.current?.select();
@@ -50,7 +52,7 @@ function Draft({ c, draft, domId }) {
 }
 
 /** The answer of the check: what cannot go and what to do about it, or what HMV has to review. Never "accepted". */
-export function GiftResult({ c, form, result, draft, heading, domId, originError, onOrigin, onPrepare }) {
+export function GiftResult({ c, form, result, draft, heading, domId, message, onRequest, onCopied, onPrepare }) {
   if (!result) return null;
   const stopped = result.status === 'OUT_OF_SCOPE';
   const Icon = stopped ? CircleAlert : ClipboardCheck;
@@ -68,13 +70,14 @@ export function GiftResult({ c, form, result, draft, heading, domId, originError
       </ul>
       {!stopped && (
         <div className="grid gap-4 border-t border-border pt-4">
-          <FormField id={domId('origin')} label={c.result.origin} error={originError}>
-            {aria => <Input id={domId('origin')} value={form.origin} maxLength={LIMITS.origin} onChange={e => onOrigin(e.target.value)} {...aria} />}
+          <FormField id={domId('origin')} label={c.result.origin} error={message('origin')}>
+            {aria => <Input id={domId('origin')} value={form.origin} maxLength={LIMITS.origin} onChange={e => onRequest({ origin: e.target.value }, 'origin')} {...aria} />}
           </FormField>
+          {TET_OVER.includes(result.lane) && <ConsentField id={domId('after')} checked={form.after} onChange={after => onRequest({ after }, 'after')} error={message('after')}>{c.result.after}</ConsentField>}
           {!draft && <Button type="button" size="pill" className="justify-self-start" onClick={onPrepare}>{c.result.prepare}</Button>}
         </div>
       )}
-      {!stopped && draft && <Draft key={draft} c={c} draft={draft} domId={domId} />}
+      {!stopped && draft && <Draft key={draft} c={c} draft={draft} domId={domId} onCopied={onCopied} />}
     </section>
   );
 }

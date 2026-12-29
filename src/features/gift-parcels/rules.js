@@ -1,8 +1,10 @@
 // The first check of a gift parcel: what must be corrected, what this service does not take, and what HMV has to look at.
 // Never "accepted", never a price, a customs decision or a delivery date. Shared by the page and by the proposed server contract
-// (contract.js), so both give the same answer. The limits and excluded areas come from the campaign's brief and are NOT yet
-// confirmed by HMV's operations.
+// (contract.js), so both give the same answer. The limits are those of HMV's service sheet of 28 December 2026 for the services it names
+// (US: AIR CT-USA; Australia: Australia Post; Canada: AIR-CANADA), not rules of a country or of every carrier: operations
+// confirm them before the intake opens, and the page states no figure.
 import { hasOwn } from '@/lib/own';
+import { TET_OVER } from './season';
 
 export const ROUTES = ['US', 'AU', 'CA'];
 export const ROLES = ['sender', 'family'];
@@ -20,12 +22,10 @@ const POSTAL = {
   AU: /^\d{4}$/,
   CA: /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ] ?\d[ABCEGHJ-NPRSTVWXYZ]\d$/,
 };
-/** Hawaii, Alaska: outside the service. */
-const US_EXCLUDED = /^(96[78]|99[5-9])/;
-/** Military mail, Puerto Rico, the Virgin Islands, Guam: a person checks whether the carrier delivers there. */
-const US_TO_CHECK = /^(00[6-9]|09\d|340|96[2-69])/;
-/** The US carrier's limits in the brief: kilograms, the longest side, and length plus girth in centimetres. */
-const US_SIZE = { kg: 39, side: 230, girth: 310 };
+/** Hawaii, Alaska: outside the service. 96799 is American Samoa, a territory. */
+const US_EXCLUDED = /^(96[78](?!99)|968|99[5-9])/;
+/** Military mail, Puerto Rico, the Virgin Islands, Guam, American Samoa, prefixes no state has: a person checks the delivery. */
+const US_TO_CHECK = /^(00[0-46-9]|09\d|340|96[2-69]|96799)/;
 
 /** A postal code as the country writes it, or '' when it is not one. A string always: Boston is 02108, Darwin 0800. */
 export function postalCode(route, value) {
@@ -50,12 +50,36 @@ function checkSize(parcel, id, errors) {
   if (sides.length && !['l', 'w', 'h'].every(side => blank(parcel[side]))) errors[`${id}-${sides[0]}`] = 'dims';
 }
 
-function isOversize({ kg, l, w, h }) {
-  if (!blank(kg) && measure(kg) > US_SIZE.kg) return true;
-  if (blank(l)) return false;
-  const [longest, ...others] = [l, w, h].map(measure).sort((a, b) => b - a);
-  return longest > US_SIZE.side || longest + 2 * (others[0] + others[1]) > US_SIZE.girth;
+/** Kilograms, the sides from the longest, length plus girth (longest + 2 × the two others) and the volume; NaN for what is not known yet. */
+function sizes({ kg, l, w, h }) {
+  const [side, second, third] = [l, w, h].map(measure).sort((a, b) => b - a);
+  const round = number => Math.round(number * 1000) / 1000;
+  return { kg: measure(kg), side, second, girth: round(side + 2 * (second + third)), volume: round(side * second * third) };
 }
+/**
+ * What each service says of a parcel this size, the strictest first: `refuse`; `check`, a person decides; `extra`, taken with a
+ * surcharge. A comparison with an unknown size (NaN) is false. Canada refuses above both of its limits ("and" in the sheet): above
+ * one of them only, or longer than the sheet speaks of, a person decides until operations confirm the reading. Australia Post divides the
+ * volume by 4000 for its limit (6000 is for the charge); above it another service may still take the parcel.
+ */
+const SIZE_RULES = {
+  US: {
+    refuse: p => p.kg > 39 || p.side > 230 || p.girth > 310,
+    check: () => false,
+    extra: p => p.kg > 22 || p.side > 119 || p.second > 70 || p.girth > 260,
+  },
+  AU: {
+    refuse: () => false,
+    check: p => p.kg > 21.5 || p.side > 100 || p.volume / 4000 > 21.5,
+    extra: () => false,
+  },
+  CA: {
+    refuse: p => p.kg > 68 && p.girth > 410,
+    check: p => p.kg > 68 || p.girth > 410 || p.side > 270,
+    extra: p => p.kg > 22 || p.side >= 120 || p.girth >= 330,
+  },
+};
+const sizeOf = (route, parcel) => ['refuse', 'check', 'extra'].find(level => SIZE_RULES[route][level](sizes(parcel)));
 
 /** The form's own mistakes, by field id, in the order of the form. */
 function mistakes(form, today) {
@@ -91,7 +115,7 @@ function refusals(form, lane) {
       if (kind === 'excluded') stops.push({ code: 'excluded', at: `p${p}-i${i}` });
       if (kind === 'animal' && form.route === 'US') stops.push({ code: 'animalUS', at: `p${p}-i${i}` });
     }
-    if (form.route === 'US' && isOversize(parcel)) stops.push({ code: 'oversize', at: `p${p}` });
+    if (sizeOf(form.route, parcel) === 'refuse') stops.push({ code: 'oversize', at: `p${p}` });
   }
   return stops;
 }
@@ -100,14 +124,18 @@ function refusals(form, lane) {
 function reviewNotes(form, lane, today) {
   const kinds = new Set(form.parcels.flatMap(parcel => parcel.items.map(item => item.kind)));
   const beforeTet = !blank(form.need) && form.need <= LAST_DAY_BEFORE_TET;
+  const levels = form.parcels.map(parcel => sizeOf(form.route, parcel));
   return [
+    lane === 'pending' && 'pending',
     (kinds.has('dry') || kinds.has('animal')) && 'label',
     kinds.has('other') && 'other',
     form.address === 'unsure' && 'address',
     form.route === 'US' && US_TO_CHECK.test(form.zip.trim()) && 'areaCheck',
     form.parcels.some(parcel => blank(parcel.kg) || blank(parcel.l)) && 'size',
+    levels.includes('check') && (form.route === 'AU' ? 'carrierAU' : 'sizeCheck'),
+    levels.includes('extra') && 'surcharge',
     lane === 'season' && beforeTet && 'beforeTet',
-    lane === 'next' && 'nextDeparture',
+    TET_OVER.includes(lane) && 'nextDeparture',
     !blank(form.need) && form.need === (form.ready || today) && 'sameDay',
     (blank(form.ready) || blank(form.need)) && 'dates',
   ].filter(Boolean);
@@ -116,7 +144,7 @@ function reviewNotes(form, lane, today) {
 /**
  * @param {object} form what the form holds: strings throughout, `parcels: [{ items: [{ kind, name }], kg, l, w, h }]`
  * @param {{ today: string, lanes: Record<string, string> }} at the day in Vietnam and each lane's state (season.js)
- * @returns {{ status: 'FIX', errors: Record<string, string> } | { status: 'OUT_OF_SCOPE', post: string, stops: { code: string, at?: string }[] } | { status: 'REVIEW_REQUIRED', post: string, notes: string[] }}
+ * @returns {{ status: 'FIX', errors: Record<string, string> } | { status: 'OUT_OF_SCOPE', post: string, stops: { code: string, at?: string }[] } | { status: 'REVIEW_REQUIRED', post: string, lane: string, notes: string[] }}
  */
 export function reviewParcel(form, { today, lanes }) {
   const errors = mistakes(form ?? {}, today);
@@ -126,11 +154,14 @@ export function reviewParcel(form, { today, lanes }) {
   const lane = hasOwn(lanes, form.route) ? lanes[form.route] : 'closed';
   const stops = refusals(form, lane);
   if (stops.length) return { status: 'OUT_OF_SCOPE', post, stops };
-  return { status: 'REVIEW_REQUIRED', post, notes: reviewNotes(form, lane, today) };
+  return { status: 'REVIEW_REQUIRED', post, lane, notes: reviewNotes(form, lane, today) };
 }
 
-/** What a request for advice also needs: where in Vietnam the parcel leaves from, and the name of every item. */
-export function requestErrors(form) {
+/**
+ * What a request for advice also needs: where in Vietnam the parcel leaves from, the name of every item and, on a `lane` whose Tết
+ * offer is over, the customer's own word that a later departure suits them (`form.after`): it is never assumed.
+ */
+export function requestErrors(form, lane) {
   const errors = {};
   const text = value => (typeof value === 'string' ? value.trim() : '');
   for (const [p, parcel] of form.parcels.entries()) {
@@ -139,5 +170,6 @@ export function requestErrors(form) {
     }
   }
   if (text(form.origin).length < 2 || text(form.origin).length > LIMITS.origin) errors.origin = 'origin';
+  if (TET_OVER.includes(lane) && form.after !== true) errors.after = 'after';
   return errors;
 }

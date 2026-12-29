@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { giftCopy } from '@/data/logistics/giftParcels';
-import { rememberVisit } from '@/features/trade-desk/visit';
+import { track } from '@/lib/analytics';
 import { useRefresh } from '@/lib/navigation';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
@@ -65,6 +65,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
   // Items found outside the service: their category cannot be renamed to pass the check, only taken out of the parcel.
   const [refused, setRefused] = useState([]);
   const [separated, setSeparated] = useState([]);
+  // The schedule changed while the page was open: said once, until the next check.
+  const [changed, setChanged] = useState(false);
   const outcome = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const refresh = useRefresh();
 
@@ -82,10 +84,12 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
   const checkSeason = useEffectEvent(() => {
     if (!live || changesAt === null || Date.now() < changesAt) return;
     forget();
+    // An agreement to go after Tết was for the lane as it was.
+    setForm(held => ({ ...held, after: false }));
+    setChanged(true);
     refresh();
   });
   useEffect(() => {
-    rememberVisit();
     // setTimeout takes at most 2^31 ms; a longer wait ends early, and the check itself decides.
     const timer = live && changesAt !== null ? setTimeout(checkSeason, Math.min(Math.max(0, changesAt - Date.now()) + 500, 2 ** 31 - 1)) : undefined;
     document.addEventListener('visibilitychange', checkSeason);
@@ -108,16 +112,17 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
     setForm(held => ({ ...held, ...patch }));
     setErrors(({ [field]: _corrected, ...rest }) => rest);
   };
-  /** The province belongs to the request, not to the check: the answer stays, only the draft is written again. */
-  const changeOrigin = origin => {
+  /** The province and the word on a later departure belong to the request, not to the check: the answer stays, only the draft is written again. */
+  const changeRequest = (patch, field) => {
     setDraft('');
-    setForm(held => ({ ...held, origin }));
-    setErrors(({ origin: _corrected, ...rest }) => rest);
+    setForm(held => ({ ...held, ...patch }));
+    setErrors(({ [field]: _corrected, ...rest }) => rest);
   };
+  const count = (event, outcome) => track(event, { destination: form.route.toLowerCase(), role: form.role, outcome, locale: lang });
   // Another country: its postal code, messages and refusals are not this one's.
   const chooseRoute = route => {
     forget();
-    setForm(held => ({ ...held, route, zip: '' }));
+    setForm(held => ({ ...held, route, zip: '', after: false }));
     setErrors({});
     setRefused([]);
   };
@@ -150,6 +155,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
       showErrors(answer.errors);
       return;
     }
+    count('gift_check', answer.status.toLowerCase());
+    setChanged(false);
     const outside = (answer.stops ?? []).filter(({ code }) => code === 'excluded' || code === 'animalUS')
       .map(({ at }) => at.match(/\d+/g).map(Number)).map(([p, i]) => form.parcels[p].items[i].key);
     flushSync(() => {
@@ -167,7 +174,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
       if (answer.status === 'FIX') showErrors(answer.errors);
       return;
     }
-    const missing = requestErrors(form);
+    const missing = requestErrors(form, answer.lane);
     if (Object.keys(missing).length) {
       showErrors(missing);
       return;
@@ -175,6 +182,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
     flushSync(() => {
       setErrors({});
       setResult(answer);
+      count('gift_draft');
       setDraft(draftText({ ...form, zip: answer.post }, separated, c, lang));
     });
     document.getElementById(domId('draft'))?.focus();
@@ -185,6 +193,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
     setErrors({});
     setRefused([]);
     setSeparated([]);
+    setChanged(false);
   };
 
   const message = field => {
@@ -275,6 +284,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
       </form>
 
       <div className="grid gap-6 min-[1100px]:sticky min-[1100px]:top-28">
+        <output className={cn('block rounded-lg bg-amber-50 px-4 py-3 text-[15px] font-semibold text-amber-900 ring-1 ring-amber-300', !changed && 'sr-only')}>{changed && c.check.changed}</output>
         {!result && (
           <aside aria-labelledby={domId('aside')} className="grid gap-3 rounded-2xl bg-sky p-5 sm:p-6">
             <h3 id={domId('aside')} className={H3}>{form.route ? c.lanes.names[form.route] : c.aside.title}</h3>
@@ -297,13 +307,14 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial }) {
           draft={draft}
           heading={outcome}
           domId={domId}
-          originError={message('origin')}
-          onOrigin={changeOrigin}
+          message={message}
+          onRequest={changeRequest}
+          onCopied={() => count('gift_copy')}
           onPrepare={prepare}
         />
-        {trial && draft && (
+        {trial && result && draft && (
           <Suspense fallback={null}>
-            <GiftTrial lang={lang} form={form} now={() => clockOf(now, live)} lanes={lanes} />
+            <GiftTrial lang={lang} form={form} lane={result.lane} now={() => clockOf(now, live)} lanes={lanes} />
           </Suspense>
         )}
       </div>

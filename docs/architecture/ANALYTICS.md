@@ -32,6 +32,8 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `quick_rfq_submit` | It is sent | `product`, `locale`, `step` |
 | `quick_rfq_success` | It is accepted | `product`, `locale` |
 | `quick_rfq_error` | It is refused or unanswered | `product`, `locale`, `step`, `reason` |
+| `gift_check` | A gift parcel is checked, on the visitor's device. Not a lead | `destination`, `role`, `outcome`, `locale` |
+| `gift_draft` · `gift_copy` | The text of a gift inquiry is prepared, then copied. Neither is sent to HMV. Not a lead | `destination`, `role`, `locale` |
 | `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
 | `trade_desk_open` | The Trade Desk opens | `source`, `product`, `locale` |
 | `trade_product_selected` | A product is chosen or preselected, or a product outside the catalogue is described (`non-catalog`) | `product`, `source`, `category` |

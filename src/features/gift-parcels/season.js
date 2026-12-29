@@ -7,26 +7,35 @@ const instant = time => (ISO.test(time) && Number.isFinite(Date.parse(time)) ? D
 /** The calendar day in Vietnam (UTC+7, no summer time) at `now`, as YYYY-MM-DD: never the device's own day. */
 export const vietnamDay = now => new Date(now + 7 * 3_600_000).toISOString().slice(0, 10);
 
+/** One lane at `now`; `running`: the campaign is on. An offer nobody confirmed, or for another season, is never open. */
+function laneAt({ status, cutoff, yearRound, updatedBy, updatedAt }, now, running) {
+  if (status === 'pending') return 'pending';
+  if (status !== 'open' && status !== 'full') return 'closed';
+  if (!updatedBy || !updatedAt) return 'pending';
+  if (!running) return yearRound === true ? 'regular' : 'pending';
+  if (status === 'full') return 'full';
+  return cutoff !== null && now >= instant(cutoff) ? 'late' : 'season';
+}
+
+/** The lanes HMV takes inquiries for as they are; for the two others the Tết offer is over, and the next departure is the customer's own choice. */
+export const TAKING = ['season', 'regular'];
+export const TET_OVER = ['full', 'late'];
+
 /**
- * What the page may say at `now` (milliseconds): `season`, whether any lane may still speak of Tết; `lanes`, each lane's state:
- * 'season' (before Tết), 'next' (its Tết offer is over: the next departure, if the customer wants it), 'regular' (outside the
- * campaign) or 'closed'; `changesAt`, the next moment this answer changes by itself, or null.
+ * What the page may say at `now` (milliseconds): `season`, whether it may still speak of Tết; `lanes`, each lane's state:
+ * 'pending' (to be confirmed by operations), 'season' (inquiries for Tết), 'full', 'late' (after its cut-off), 'regular' (outside
+ * the campaign) or 'closed'; `taking`, whether HMV takes inquiries for any lane; `changesAt`, the next moment this answer
+ * changes by itself, or null.
  */
 export function seasonAt(now, { season = SEASON, lanes = LANES } = {}) {
   const ends = instant(season.endsAt);
   const running = season.on === true && now < ends;
-  const times = running ? [ends] : [];
-  const states = Object.entries(lanes).map(([id, { status, cutoff }]) => {
-    if (status !== 'open' && status !== 'full') return [id, 'closed'];
-    if (!running) return [id, 'regular'];
-    const last = cutoff === null ? Number.POSITIVE_INFINITY : instant(cutoff);
-    if (status === 'full' || now >= last) return [id, 'next'];
-    if (last < ends) times.push(last);
-    return [id, 'season'];
-  });
+  const states = Object.entries(lanes).map(([id, lane]) => [id, laneAt(lane, now, running)]);
+  const cutoffs = states.filter(([id, state]) => state === 'season' && lanes[id].cutoff !== null).map(([id]) => instant(lanes[id].cutoff));
   return {
-    season: states.some(([, state]) => state === 'season'),
+    season: running && states.some(([, state]) => state === 'season' || state === 'pending'),
+    taking: states.some(([, state]) => TAKING.includes(state)),
     lanes: Object.fromEntries(states),
-    changesAt: times.length ? Math.min(...times) : null,
+    changesAt: running ? Math.min(ends, ...cutoffs) : null,
   };
 }

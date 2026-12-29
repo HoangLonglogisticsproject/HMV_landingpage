@@ -22,6 +22,10 @@ const EVENTS = {
   quick_rfq_submit: ['product', 'locale', 'step'],
   quick_rfq_success: ['product', 'locale'],
   quick_rfq_error: ['product', 'locale', 'step', 'reason'],
+  // The gift parcel page (features/gift-parcels): a check, a prepared text, a copied one. None is a request HMV received.
+  gift_check: ['destination', 'role', 'outcome', 'locale'],
+  gift_draft: ['destination', 'role', 'locale'],
+  gift_copy: ['destination', 'role', 'locale'],
   // A call to action that takes the buyer to the page's Quick RFQ (not a lead); `source`: its place (features/inquiries/RfqButton).
   // The calls to action that open the Trade Desk are counted by trade_desk_open.
   home_supply_plan_click: ['source', 'locale'],

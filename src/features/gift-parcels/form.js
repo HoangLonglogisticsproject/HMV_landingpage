@@ -5,7 +5,7 @@ let last = 0;
 const key = () => `row-${last += 1}`;
 export const emptyItem = () => ({ key: key(), kind: '', name: '' });
 export const emptyParcel = () => ({ key: key(), kg: '', l: '', w: '', h: '', items: [emptyItem()] });
-export const emptyForm = () => ({ route: '', role: '', zip: '', address: '', ready: '', need: '', origin: '', parcels: [emptyParcel()] });
+export const emptyForm = () => ({ route: '', role: '', zip: '', address: '', ready: '', need: '', origin: '', after: false, parcels: [emptyParcel()] });
 
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
 const choice = (value, known) => (known.includes(value) ? value : '');
@@ -20,6 +20,7 @@ export function fromHandoff(saved) {
   return {
     route: choice(saved?.route, ROUTES), role: choice(saved?.role, ROLES), address: choice(saved?.address, ADDRESSES),
     zip: text(saved?.zip, 10), ready: text(saved?.ready, 10), need: text(saved?.need, 10), origin: text(saved?.origin, LIMITS.origin),
+    after: false,
     parcels: parcels.length ? parcels : [emptyParcel()],
   };
 }
@@ -38,5 +39,6 @@ export function draftText(form, separated, c, lang) {
   if (form.ready) lines.push(`${c.check.ready}: ${lang === 'vi' ? shownDay(form.ready) : form.ready}`);
   if (form.need) lines.push(`${c.check.need}: ${lang === 'vi' ? shownDay(form.need) : form.need}`);
   if (form.address === 'unsure') lines.push(d.unsure);
+  if (form.after) lines.push(d.after);
   return [...lines, d.ask].join('\n');
 }

@@ -19,6 +19,7 @@ vi.mock('@/lib/navigation', async importOriginal => ({ ...await importOriginal()
 const T = time => Date.parse(`${time}+07:00`);
 const TET = /Tết|before Tet/i;
 const view = (lang, now, over) => h(TestRouter, { path: localizePath(GIFTS_PATH, lang) }, h(GiftParcelsView, { lang, now, live: false, lanes: LANES, hint: { route: '', role: '' }, trial: false, ...over }));
+const OPEN = { status: 'open', cutoff: null, yearRound: true, updatedBy: 'test', updatedAt: '2026-12-29' };
 const html = (...args) => renderToStaticMarkup(view(...args));
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -36,15 +37,19 @@ test('from 6 February nothing on the page or in its metadata offers Tết, in ei
 test('one lane ends without touching the others; closing the last one ends the season', () => {
   const now = T('2027-01-15T09:00:00');
   const states = markup => [...markup.matchAll(/data-lane="(\w+)" data-state="(\w+)"/g)].map(m => m[2]);
-  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, AU: { ...LANES.AU, status: 'full' } } })), ['season', 'next', 'season']);
+  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, AU: { ...OPEN, status: 'full' }, US: OPEN } })), ['season', 'full', 'pending']);
   const all = Object.fromEntries(Object.entries(LANES).map(([id, lane]) => [id, { ...lane, status: 'closed' }]));
   assert.doesNotMatch(html('vi', now, { lanes: all }), TET);
 });
 
-test('an unconfirmed lane shows no deadline and is not said to take parcels', () => {
-  assert.ok(Object.values(LANES).every(lane => !lane.confirmed || (lane.updatedBy && lane.updatedAt)), 'a confirmed lane names who confirmed it and when');
-  const markup = html('vi', T('2027-01-15T09:00:00'), { lanes: { ...LANES, US: { ...LANES.US, cutoff: '2027-01-20T17:00:00+07:00' } } });
-  assert.doesNotMatch(markup, /Hạn giao kiện|Đang nhận hỏi/);
+test('an unconfirmed lane shows no deadline and is not said to take inquiries; the page says that no parcel is taken', () => {
+  const cutoff = '2027-01-20T17:00:00+07:00';
+  const markup = html('vi', T('2027-01-15T09:00:00'), { lanes: { ...LANES, US: { ...OPEN, cutoff, updatedBy: '' } } });
+  assert.doesNotMatch(markup, /Hạn giao kiện|Đang nhận/);
+  assert.match(markup, /HMV chưa nhận kiện/);
+  const open = html('vi', T('2027-01-15T09:00:00'), { lanes: { ...LANES, US: { ...OPEN, cutoff } } });
+  assert.match(open, /Đang nhận tư vấn gửi Tết[\s\S]*Hạn giao kiện trước Tết: 17:00/);
+  assert.doesNotMatch(open, /HMV chưa nhận kiện/);
 });
 
 test('an open tab asks the server again the minute the season ends', async () => {
