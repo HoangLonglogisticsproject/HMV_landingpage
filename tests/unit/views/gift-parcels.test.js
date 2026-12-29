@@ -154,7 +154,7 @@ test('a tab left open for forty days, or on a computer that slept, finds the end
   assert.equal(refresh.mock.calls.length, 1);
 });
 
-test('without a network the page is not asked for again: a failed refresh would reload it and lose what was typed', async () => {
+test('without a network the page is not asked for again: a failed refresh would leave it', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
   vi.setSystemTime(T('2027-02-05T23:59:00'));
   await mount(Date.now(), { live: true });
@@ -182,6 +182,32 @@ test('a lane closed while the page is open: its visitor loses the answer and is 
     assert.equal(page.count('[data-result]'), kept, route);
     assert.equal(page.container.textContent.includes('Tình trạng nhận của tuyến này vừa thay đổi'), !kept, route);
     assert.equal(page.find('#gift-zip').value, zip);
+  }
+});
+
+test('the site was updated and the page had to load again: the parcel is still there, the visitor is told, nobody’s contact details were kept', async () => {
+  const now = T('2027-01-15T09:00:00');
+  vi.setSystemTime(now);
+  vi.stubGlobal('fetch', answers({ US: 'season', AU: 'season', CA: 'season' }));
+  /** What useRefresh says before it asks for the page (next/navigation.jsx); `stays`: the answer came to this same document. */
+  const leave = () => window.dispatchEvent(new Event('hmv:language-switch'));
+  for (const [route, zip, stays] of [['US', '02108', false], ['AU', '3000', false], ['US', '02108', true]]) {
+    const first = await mount(now, { live: true, intake: true, lanes: ALL });
+    await first.check(route, zip);
+    await first.set('gift-p0-i0-name', '1 áo dài đỏ');
+    await first.set('request-email', 'khach@example.com');
+    leave();
+    assert.match(sessionStorage.getItem('hmv_gift_check'), /áo dài/);
+    assert.doesNotMatch(sessionStorage.getItem('hmv_gift_check'), /khach@example/);
+    const closed = { live: true, intake: true, lanes: { ...ALL, US: { ...OPEN, status: 'closed' } } };
+    const page = stays ? first : await mount(now + 1000, closed);
+    if (stays) await page.show(now + 1000, closed);
+    assert.equal(sessionStorage.getItem('hmv_gift_check'), null);
+    assert.equal(page.find('#gift-zip').value, zip);
+    assert.equal(page.container.textContent.includes('Tình trạng nhận của tuyến này vừa thay đổi'), route === 'US', `${route} ${stays}`);
+    assert.equal(page.count('[data-result]'), 0);
+    await page.click('Kiểm tra');
+    assert.equal(page.count('[data-result]'), 1);
   }
 });
 

@@ -72,25 +72,24 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   const [refused, setRefused] = useState([]);
   const [separated, setSeparated] = useState([]);
   const outcome = useRef(/** @type {HTMLHeadingElement | null} */ (null));
+  const notice = useRef(/** @type {HTMLOutputElement | null} */ (null));
   const refresh = useRefresh();
 
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season);
   const opens = intake || trial;
   /** What the page says of the chosen lane. An answer given under anything else no longer holds: it goes, and the visitor is told once. */
-  const standing = JSON.stringify([opens, state.season, state.lanes[form.route], state.terms[form.route]]);
+  const standingOf = route => JSON.stringify([opens, state.season, state.lanes[route], state.terms[route]]);
+  const standing = standingOf(form.route);
   const changed = result !== null && result.standing !== standing;
   const answer = changed ? null : result;
   const sends = opens && answer?.takes === true;
 
-  useEffect(() => {
-    if (live) heard(now);
-  }, [live, now]);
   const clock = () => (live ? serverNow() : now);
 
   // The page is asked for again once the season or a lane has ended, or when operations have changed a lane: every half minute, and when
-  // the visitor comes back to the tab. Only after the lanes were answered: a refresh without a network reloads the whole page, and what
-  // was typed would be lost. Until then the page stays as it is, and the server decides again when a request is sent.
+  // the visitor comes back to the tab. Only after the lanes were answered: a refresh without a network leaves the page. Until then it stays
+  // as it is, and the server decides again when a request is sent.
   const keepUp = useEffectEvent(async () => {
     const over = state.changesAt !== null && clock() >= state.changesAt;
     if (document.hidden || !(watch || over)) return;
@@ -109,10 +108,23 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
     };
   }, [live]);
 
-  useLanguageHandoff(HANDOFF, { form, separated }, saved => {
-    setForm(fromHandoff(saved.form));
+  useLanguageHandoff(HANDOFF, { form, separated, standing }, saved => {
+    const held = fromHandoff(saved.form);
+    setForm(held);
     setSeparated(Array.isArray(saved.separated) ? saved.separated.filter(name => typeof name === 'string').slice(0, 20) : []);
+    // Loaded again because the site was updated, and the lane is no longer what the visitor was told: said here as on a page that stayed open.
+    if (held.route && typeof saved.standing === 'string' && saved.standing !== standingOf(held.route)) {
+      setResult({ standing: saved.standing });
+      notice.current?.scrollIntoView({ block: 'center' });
+    }
   });
+  useEffect(() => {
+    if (live) heard(now);
+    // The server answered and this is still the same document: what was kept for another one goes.
+    try {
+      sessionStorage.removeItem(HANDOFF);
+    } catch { /* No storage: nothing was kept. */ }
+  }, [live, now]);
 
   const forget = () => {
     setResult(null);
@@ -307,7 +319,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
       </form>
 
       <div className="grid gap-6 min-[1100px]:sticky min-[1100px]:top-28">
-        <output className={cn('block rounded-lg bg-amber-50 px-4 py-3 text-[15px] font-semibold text-amber-900 ring-1 ring-amber-300', !changed && 'sr-only')}>{changed && c.check.changed}</output>
+        <output ref={notice} className={cn('block rounded-lg bg-amber-50 px-4 py-3 text-[15px] font-semibold text-amber-900 ring-1 ring-amber-300', !changed && 'sr-only')}>{changed && c.check.changed}</output>
         {!answer && (
           <aside aria-labelledby={domId('aside')} className="grid gap-3 rounded-2xl bg-sky p-5 sm:p-6">
             <h3 id={domId('aside')} className={H3}>{form.route ? c.lanes.names[form.route] : c.aside.title}</h3>

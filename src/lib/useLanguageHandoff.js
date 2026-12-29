@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useEffectEvent } from 'react';
 
-/** Sent by the language menu just before it opens the same page in another language (next/navigation.jsx). */
+/** Sent just before the same page may open as another document: in another language, or again after the site was updated (next/navigation.jsx). */
 export const LANGUAGE_SWITCH = 'hmv:language-switch';
 
 /**
- * Carries a form's choices to the same page in the other language, which is another document. Written only when the visitor
- * uses the language menu, read once and removed on arrival: nothing is saved while they type, and nothing goes in the URL.
+ * Carries a form's choices to the same page in the other language, or loaded again, which is another document. Written only at that
+ * moment, read once and removed on arrival: nothing is saved while they type, and nothing goes in the URL.
  * `state`: what to carry, never contact details. `restore(saved)` must check what it is given.
  */
 export function useLanguageHandoff(key, state, restore) {

@@ -20,8 +20,17 @@ export const useRoutePath = () => delocalizePath(usePathname()).path;
 
 export { useSearchParams } from 'next/navigation';
 
-/** Asks the server for the page again, keeping what the visitor typed. */
-export const useRefresh = () => useRouter().refresh;
+/**
+ * Asks the server for the page again, keeping what the visitor typed. When the site was updated since the page was opened, Next.js loads a
+ * whole new document instead: the forms hand their choices over to it as they do to another language.
+ */
+export function useRefresh() {
+  const { refresh } = useRouter();
+  return () => {
+    window.dispatchEvent(new Event(LANGUAGE_SWITCH));
+    refresh();
+  };
+}
 
 /** Back to the previous page, or to the home page when there is none (the page was opened directly). */
 export function useGoBack() {
