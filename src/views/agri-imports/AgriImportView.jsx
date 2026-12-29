@@ -74,10 +74,12 @@ function Fields({ c, lang, ids }) {
       <ul className="grid gap-6 sm:grid-cols-3">
         {ids.map(id => {
           const photo = importPhotos[id];
+          // Its 4:3 box crops a wider photograph, which is painted that much wider than the box.
+          const crop = ((photo.width / photo.height) * 0.75).toFixed(2);
           return (
             <li key={id}>
               <ZoomTrigger image={id} title={c.enlarge} className={cn('group rounded-2xl', FOCUS)}>
-                <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="(max-width: 639px) calc(100vw - 40px), 370px" loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-2xl object-cover" />
+                <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes={`(max-width: 639px) calc(${crop} * (100vw - 40px)), calc(${crop} * 370px)`} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-2xl object-cover" />
                 <span className="mt-2.5 block text-[15px] font-semibold text-navy group-hover:text-brand">{photo.alt[lang]}</span>
               </ZoomTrigger>
               <p className="text-[13px] text-ink-muted">{photo.author} · {photo.licence}</p>

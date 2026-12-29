@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { importPhotos } from '@/data/agriImportPhotos';
+import { FormNotOpened, FormOpening } from '@/features/inquiries/LateForm';
 import { track } from '@/lib/analytics';
 import Image from '@/lib/image';
 import { useLanguageSwitch } from '@/lib/navigation';
@@ -14,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { ROLES, STATUSES } from './contract';
 
 // Loaded where HMV takes import inquiries (`intake`), and on a review copy (`trial`), where it is simulated.
-const ImportRequest = lazy(() => import('./ImportRequest').then(m => ({ default: m.ImportRequest })));
+const ImportRequest = lazy(() => import('./ImportRequest').then(m => ({ default: m.ImportRequest })).catch(() => ({ default: FormNotOpened })));
 
 const CHIP = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 text-[15px] font-medium text-ink transition-colors hover:border-(--tone) has-data-[state=checked]:border-(--tone-ink) has-data-[state=checked]:bg-(--tone-wash) has-data-[state=checked]:text-navy';
 
@@ -191,7 +192,7 @@ export function ImportDialog({ lang, c, state, dispatch, trial, intake, photos, 
         {step === 'choose' && <ChooseProduct c={c} photos={photos} role={role} dispatch={dispatch} />}
         {step === 'detail' && item && <ProductDetail lang={lang} c={c} item={item} state={state} dispatch={dispatch} opens={opens} intake={intake} photos={photos} />}
         {(step === 'form' || sent) && item && opens && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<FormOpening lang={lang} />}>
             <ImportRequest
               lang={lang}
               c={c}

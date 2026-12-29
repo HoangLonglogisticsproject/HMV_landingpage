@@ -40,7 +40,7 @@ export function ImportProducts({ lang }) {
             const photo = photos.includes(item.photo) && importPhotos[item.photo];
             return (
               <li key={item.id} data-product={item.id} className={cn(CARD, 'group relative grid overflow-hidden shadow-[0_18px_40px_-30px_rgb(0_41_123/.4)]', photo && 'sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]')}>
-                {photo && <Image src={photo.src} alt={photo.alt[lang]} width={photo.width} height={photo.height} sizes="(max-width: 639px) calc(100vw - 40px), 300px" loading="lazy" decoding="async" className="aspect-[16/10] size-full object-cover sm:aspect-square" />}
+                {photo && <Image src={photo.src} alt={photo.alt[lang]} width={photo.width} height={photo.height} sizes="(max-width: 639px) calc(100vw - 40px), (max-width: 1023px) 58vw, 380px" loading="lazy" decoding="async" className="aspect-[16/10] size-full object-cover sm:aspect-square" />}
                 <div className="flex flex-col items-start gap-3 p-5 sm:p-6">
                   <h3 className={cn(H3, 'text-[21px]')}>{item.name}</h3>
                   <ul className="flex list-disc flex-col gap-1 pl-4.5 text-[15px] leading-snug text-ink-muted">{item.uses.map(use => <li key={use.id}>{use.app}</li>)}</ul>

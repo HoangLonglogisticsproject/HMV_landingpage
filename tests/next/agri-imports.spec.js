@@ -151,6 +151,22 @@ for (const c of LANGS) {
       await expect(page.locator('[data-trial]')).toContainText('SUPPLIER_INTRO · CORN_FOOD · DECLARATION UNCONFIRMED · MANUAL_REVIEW');
     });
 
+    test('without the code of the form the page stays, says so, and loads again with what was chosen', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await card(page, 'soy').getByRole('button', { name: c.view }).click();
+      await pick(page, 'status', 'NON').click();
+      // The connection dropped, or the site was updated since the page was opened.
+      await page.route('**/_next/static/**', route => route.abort());
+      await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
+      const told = panel(page).getByRole('alert');
+      await expect(told).toContainText(c.lang === 'vi' ? 'Chưa mở được biểu mẫu.' : 'The form could not be opened.');
+      await page.unroute('**/_next/static/**');
+      await Promise.all([page.waitForEvent('load'), told.getByRole('button').click()]);
+      await expect(panel(page).locator('[data-intake-form]')).toBeVisible();
+      await panel(page).getByRole('button', { name: c.back, exact: true }).click();
+      await expect(chosen(page, 'status')).toHaveAttribute('value', 'NON');
+    });
+
     test('Escape, the close button and the browser’s Back close the panel and return to the product', async ({ page }) => {
       await page.goto(c.path, { waitUntil: 'networkidle' });
       const opener = card(page, 'corn').getByRole('button', { name: c.view });
