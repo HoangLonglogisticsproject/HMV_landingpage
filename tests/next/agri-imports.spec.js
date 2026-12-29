@@ -9,8 +9,8 @@ import { test, expect } from '../support/e2e.js';
  */
 const EN = '/ecosystem/agri-trade/imports/us';
 const LANGS = [
-  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', menu: 'Xuất nhập khẩu', view: /^Xem quy cách/, search: 'dau nanh', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
-  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Supply HMV', menu: 'Import and export', view: /^View specifications/, search: 'tofu', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
+  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', status: 'đậu nành không biến đổi gen', menu: 'Xuất nhập khẩu', view: /^Xem quy cách/, search: 'dau nanh', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
+  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Offer U.S. supply', status: 'non gmo soybeans', menu: 'Import and export', view: /^View specifications/, search: 'tofu', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
 ];
 const panel = page => page.locator('[data-import-dialog]');
 const pick = (page, group, value) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[value="${value}"]`);
@@ -91,9 +91,32 @@ for (const c of LANGS) {
       await expect(page.locator('#import-evidence')).toHaveCount(0);
     });
 
+    test('a search for Non-GMO is answered with what the status asks for, on the way to the product', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await page.locator('#products input[type=search]').fill(c.status);
+      await expect(card(page, 'corn')).toHaveCount(0);
+      await expect(card(page, 'soy')).toBeVisible();
+      await page.locator('[data-status-note] a').click();
+      await expect(page.locator('#gmo h2')).toBeInViewport();
+    });
+
+    test('a U.S. supplier sent to the page by its own address chooses the product first; the role can be changed, the campaign stays', async ({ page }) => {
+      await page.goto(`${c.path}?utm_source=email&utm_campaign=us_suppliers#supplier`, { waitUntil: 'networkidle' });
+      await expect(pick(page, 'role', 'supplier')).toHaveAttribute('aria-checked', 'true');
+      await expect(page).toHaveURL(new RegExp(`${c.path}\\?utm_source=email&utm_campaign=us_suppliers$`));
+      await pick(page, 'role', 'buyer').click();
+      await expect(pick(page, 'role', 'buyer')).toHaveAttribute('aria-checked', 'true');
+      await page.goBack();
+      await expect(panel(page)).toHaveCount(0);
+      await expect(page.locator('h1')).toHaveText(c.h1);
+      await page.reload({ waitUntil: 'networkidle' });
+      await expect(panel(page)).toHaveCount(0);
+    });
+
     test('a U.S. supplier goes straight to the offer', async ({ page }) => {
       await page.goto(c.path, { waitUntil: 'networkidle' });
-      await page.getByRole('button', { name: c.supply }).click();
+      await page.getByRole('button', { name: c.supply }).first().click();
+      await expect(pick(page, 'role', 'supplier')).toHaveAttribute('aria-checked', 'true');
       await panel(page).locator('ul button').first().click();
       await expect(pick(page, 'role', 'supplier')).toHaveAttribute('aria-checked', 'true');
       await pick(page, 'status', 'UNKNOWN').click();

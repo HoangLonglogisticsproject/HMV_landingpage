@@ -1,6 +1,6 @@
 // Reference photographs of U.S. farming, each with its author, source and licence: shown with them (the page's photo credits) and
 // never as HMV's own farms, goods or suppliers. CC BY and CC BY-SA ask for the credit, the licence link and a note of changes.
-// The files wait for HMV's approval in public/media: a build without them (next/media.ts) shows no photograph and no credit.
+// The files wait for HMV's approval in public/media: a build shows those it has, each with its credit (next/media.ts).
 const commons = file => `https://commons.wikimedia.org/wiki/File:${file}`;
 const photo = (file, width, height, en, vi, author, licence, source, terms) => ({ src: `/media/agri-imports/${file}.webp`, width, height, alt: { en, vi }, author, licence, source: commons(source), terms: terms ?? `${commons(source)}#Licensing` });
 
@@ -12,6 +12,3 @@ export const importPhotos = {
   indiana: photo('indiana-soybean-harvest', 1600, 1067, 'Soybean harvest in Indiana', 'Thu hoạch đậu nành tại Indiana', 'Brandon O’Connor · USDA NRCS', 'PD-US', 'Mike_Starkey_Soybean_Harvest_Agriculture_in_the_United_States.jpg'),
   silo: photo('iowa-grain-elevators', 1600, 900, 'Grain elevators in Iowa', 'Kho ngũ cốc tại Iowa', 'Lacey Niceswanger', 'CC BY-SA 3.0', 'Grain_elevators_of_Somers,_Iowa_rise_from_a_field_at_sunset.jpg', 'https://creativecommons.org/licenses/by-sa/3.0/'),
 };
-
-/** The files the page needs, in public/media. */
-export const IMPORT_MEDIA = Object.values(importPhotos).map(({ src }) => src.replace('/media/', ''));

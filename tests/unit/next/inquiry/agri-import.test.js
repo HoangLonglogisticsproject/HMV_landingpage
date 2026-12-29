@@ -7,6 +7,7 @@ import { importService } from '@/next/inquiry/agri-import.js';
 import { classify, destinationOf } from '@/next/inquiry/classification.js';
 import { inquiryResponse } from '@/next/inquiry/http.js';
 import { createInquiryService } from '@/next/inquiry/service.js';
+import { testRequest } from '../../../../scripts/send-test-lead.mjs';
 import { CHATS, standIns } from '../../../support/google.js';
 
 const ON = { AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' };
@@ -32,6 +33,22 @@ test('off, a request sent straight to the endpoint or from a page opened before 
   assert.equal(await post(corn, ON), 201);
   assert.equal(await post({ ...corn, market: 'br', idempotencyKey: 'import-route-key-02' }, ON), 400);
   assert.equal(stored(), 1);
+});
+
+test('open to HMV’s own test only: a buyer and a supplier of the test tool are recorded, a customer is told that nothing is taken', async () => {
+  const TEST = { ...ON, AGRI_IMPORT_INTAKE: 'test' };
+  const send = async (body, headers) => {
+    const request = new Request('https://example.test/api/agri-import', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return importService(TEST)(await request.json(), headers);
+  };
+  assert.equal(await post(corn, TEST), 503);
+  assert.equal(stored(), 0);
+  for (const name of ['import-buyer', 'import-supplier']) {
+    const { to, body } = testRequest(name, `import-test-tool-${name}`);
+    assert.equal(to, '/api/agri-import');
+    assert.equal((await send(body, { recordType: 'TEST' })).status, 'accepted', name);
+  }
+  assert.equal(stored(), 2);
 });
 
 test('what the message holds follows the consent version of the request: contact details for the current one only, the sheet has them all', async () => {

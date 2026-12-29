@@ -85,6 +85,31 @@ test('the corridors: static params of the known ids only, their metadata and pag
   }
 });
 
+// HMV AgriTrade's page and the U.S. corridor say what the site takes at that moment (data/agriImports.js importNotice).
+test('imports from the U.S. in their three states: not published, published for its specifications, taking requests', async () => {
+  const states = [
+    // The public site today: the switch alone opens nothing.
+    [{ VERCEL_ENV: 'production', AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' }, { en: /does not yet take U\.S\. sourcing requests/, vi: /chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ/ }, false],
+    [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: '' }, { en: /does not take U\.S\. buying or supply requests/, vi: /chưa tiếp nhận yêu cầu mua hoặc chào hàng/ }, true],
+    [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' }, { en: /welcomes sourcing inquiries from buyers in Vietnam/, vi: /tiếp nhận nhu cầu thu mua tại Việt Nam và hồ sơ chào hàng/ }, true],
+  ];
+  for (const [env, said, linked] of states) {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    for (const [lang, r] of Object.entries(ROUTES)) {
+      const pages = [
+        render(lang, '/ecosystem/agri-trade', await r.brand.default(props({ brand: 'agri-trade' }))),
+        render(lang, '/corridors/us-vietnam', await r.corridor.default(props({ corridor: 'us-vietnam' }))),
+      ];
+      for (const html of pages) {
+        assert.match(html, said[lang], JSON.stringify(env));
+        assert.equal(html.includes(localizePath('/ecosystem/agri-trade/imports/us', lang)), linked, JSON.stringify(env));
+        for (const [, other] of states) if (other !== said) assert.doesNotMatch(html, other[lang]);
+      }
+    }
+    vi.unstubAllEnvs();
+  }
+});
+
 // /products/<id> and /vi/san-pham/<slug>: every product and every product group of the HMV AgriTrade catalogue, no other name.
 test('the catalogue: a page per product and per product group, at its slug in each language; any other name is the 404', async () => {
   const ids = [...products.map(p => p.id), ...CATEGORY_IDS];

@@ -1,6 +1,6 @@
 import { BrandIcon, BrandName } from '@/components/common/BrandMark';
 import { CtaBand, LegalNote, LinkList, PageHero, Section } from '@/components/common/PageParts';
-import { FOCUS, H3, TEXT } from '@/components/common/pageClasses';
+import { BUTTON, FOCUS, H3, TEXT } from '@/components/common/pageClasses';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { corridorPath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -10,8 +10,9 @@ import { cn } from '@/lib/utils';
 
 // /corridors/<corridor>: what moves on the corridor, who it serves, the brands that work on it, the pages that go deeper,
 // and its call to action (the Trade Desk for trade, the route assessment for Vietnam–Cambodia consolidation; none for the
-// U.S. corridor in development, which has no intake yet: its notice instead).
-export function CorridorView({ lang, id }) {
+// U.S. corridor in development: its notice instead, or, once the page of imports from the U.S. is open, what that page is for and the way to it).
+/** @param {{ lang: 'en' | 'vi', id: string, imports?: { title: string, text: string, link: { to: string, label: string } } }} props */
+export function CorridorView({ lang, id, imports }) {
   const { labels, corridors, brands } = ecosystem(lang);
   const corridor = corridors.find(entry => entry.id === id);
   const trail = [{ name: labels.ecosystems, path: '/ecosystem' }, { name: labels.network, path: '/corridors' }, { name: corridor.name, path: corridorPath(id) }];
@@ -69,8 +70,10 @@ export function CorridorView({ lang, id }) {
           <PageCta cta={corridor.cta} source={`corridor_${corridor.code.toLowerCase()}`} />
         </CtaBand>
       ) : (
-        // A corridor without an intake that can take its requests: what stands, and no action that could not be completed.
-        <CtaBand title={labels.proposed} text={corridor.notice} />
+        // A corridor without an intake of its own: what stands, and no action that could not be completed.
+        <CtaBand title={imports?.title ?? labels.proposed} text={imports?.text ?? corridor.notice}>
+          {imports && <Link to={imports.link.to} className={BUTTON}>{imports.link.label}</Link>}
+        </CtaBand>
       )}
     </>
   );

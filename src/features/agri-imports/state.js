@@ -1,10 +1,10 @@
 import { ROLES, STATUSES, productOf } from './contract';
 
-// What the visitor has chosen, and the step the dialog shows: `choose` a product, its `detail`, the trial `form`. A pure reducer.
-export const CLOSED = { open: false, step: 'detail', direct: false, market: '', product: '', use: '', role: 'buyer', status: '', draft: {} };
+// What the visitor has chosen, and the step the dialog shows: `choose` a product, its `detail`, the `form`, then `sent` with HMV's answer. A pure reducer.
+export const CLOSED = { open: false, step: 'detail', direct: false, market: '', product: '', use: '', role: 'buyer', status: '', draft: {}, sent: null };
 
 /** The answers that belong to one choice only: another role, product or application starts again, so a buyer's never becomes a supplier's. */
-const FRESH = { status: '', draft: {} };
+const FRESH = { status: '', draft: {}, sent: null };
 
 export function importState(state, action) {
   switch (action.type) {
@@ -23,11 +23,14 @@ export function importState(state, action) {
       return { ...state, draft: { ...state.draft, ...action.patch } };
     case 'form':
       return { ...state, step: 'form' };
+    // Accepted: what was typed is gone, so nothing invites the visitor to send it twice.
+    case 'sent':
+      return { ...state, step: 'sent', draft: {}, sent: action.answer };
     case 'back':
       return { ...state, step: state.step === 'form' ? 'detail' : 'choose' };
     // What was typed goes with the dialog; the choices stay for the language menu.
     case 'close':
-      return { ...state, open: false, draft: {} };
+      return { ...state, open: false, draft: {}, sent: null };
     case 'restore':
       return action.state;
     default:
@@ -36,7 +39,7 @@ export function importState(state, action) {
 }
 
 /** What the language menu carries: the choices, never what was typed about the company. */
-export const carried = ({ open, step, direct, use, role, status }) => ({ open, step: step === 'form' ? 'detail' : step, direct, use, role, status });
+export const carried = ({ open, step, direct, use, role, status }) => ({ open, step: step === 'choose' ? step : 'detail', direct, use, role, status });
 
 /** The carried choices as this page offers them, whatever the storage held. */
 export function restored(saved, market) {

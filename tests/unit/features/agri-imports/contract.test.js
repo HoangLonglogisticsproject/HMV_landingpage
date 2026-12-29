@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { APPLICATIONS_OF, importCopy, importMeta, tradeMenu } from '@/data/agriImports.js';
 import { importPhotos } from '@/data/agriImportPhotos.js';
 import { ROLES, STATUSES, classifyImport } from '@/features/agri-imports/contract.js';
-import { matches } from '@/features/agri-imports/search.js';
+import { asksStatus, matches } from '@/features/agri-imports/search.js';
 import { CLOSED, carried, importState, restored } from '@/features/agri-imports/state.js';
 
 // The 24 cases of the owner's matrix (QA_24.csv): application × role × choice.
@@ -36,6 +36,10 @@ test('another role, product or application starts again: no status, no draft; no
     assert.deepEqual([next.status, next.draft], ['', {}], action.type);
   }
   assert.deepEqual(run(filled, { type: 'status', status: 'GM' }).draft, {});
+  // Accepted: what was typed is gone, and the choices stay for the page.
+  const sent = run(filled, { type: 'sent', answer: { reference: 'HMV-1' } });
+  assert.deepEqual([sent.step, sent.draft, sent.sent, sent.use], ['sent', {}, { reference: 'HMV-1' }, 'SOY_FOOD']);
+  assert.deepEqual([run(sent, { type: 'close' }).sent, carried(sent).step], [null, 'detail']);
   // The supplier's button goes straight to the supplier's side.
   assert.equal(run(CLOSED, { type: 'partner', role: 'supplier' }, { type: 'product', keepRole: true, product: 'corn', use: 'CORN_FEED' }).role, 'supplier');
 });
@@ -58,6 +62,24 @@ test('search: with or without accents, by product, application or everyday word'
     assert.deepEqual(found('cashew'), []);
   }
   assert.deepEqual(importCopy('vi', 'us').items.filter(item => matches(item, 'thuc an chan nuoi')).map(item => item.id), ['corn']);
+});
+
+// The owner's list (R4 §6.5), and how else it is typed. `asks`: about the genetically modified status, which the page then answers first.
+test('search: the words of the trade in either language, and Non-GMO or GMO alone or with a product', () => {
+  const BOTH = ['corn', 'soy'];
+  const cases = [
+    [['corn'], false, ['Ngô', 'Bắp', 'Ngô Mỹ', 'ngo my', 'Corn', 'Maize', 'yellow corn', 'ngô hạt vàng']],
+    [['soy'], false, ['Đậu nành', 'Đậu tương', 'dau tuong', 'đỗ tương', 'Soybeans', 'soybean', 'soya', 'đậu nành ép dầu']],
+    [['corn'], true, ['Ngô không biến đổi gen', 'ngo khong bien doi gen', 'bắp ko biến đổi gen', 'Non-GMO corn', 'ngô GMO']],
+    [['soy'], true, ['Đậu nành không biến đổi gen', 'Đậu nành Non-GMO', 'đậu tương biến đổi gen', 'Non-GMO soybeans', 'GMO-free soybeans']],
+    [BOTH, true, ['Không biến đổi gen', 'khong bien doi gen', 'Non GMO', 'Non-GMO', 'non-gmo', 'nonGMO', 'GMO', 'GM', 'biến đổi gen', 'genetically modified']],
+    // While the words are typed, the list does not empty.
+    [BOTH, false, ['n', 'non', 'non-g', 'khong']],
+    [[], true, ['hạt điều Non-GMO']],
+  ];
+  for (const lang of ['vi', 'en']) for (const [ids, asks, queries] of cases) for (const query of queries) {
+    assert.deepEqual([importCopy(lang, 'us').items.filter(item => matches(item, query)).map(item => item.id), asksStatus(query)], [ids, asks], `${lang}: ${query}`);
+  }
 });
 
 test('every photograph on the page has its author, source and licence; the copy claims no stock, price, order size or certificate', () => {

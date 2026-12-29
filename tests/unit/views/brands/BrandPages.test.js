@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
+import { importNotice, importPath } from '@/data/agriImports.js';
 import { brandPath } from '@/data/ecosystem/architecture.js';
 import { ecosystem } from '@/data/ecosystem/ecosystem.js';
 import { products, stages } from '@/data/hmv.js';
@@ -163,6 +164,16 @@ test('HMV AgriTrade: the Quick RFQ right after the hero, the whole catalogue in 
   // U.S. sourcing is in development, and the page says no request for it is taken through the website.
   const us = $('#scope [data-delivery="hmv"] [data-status="proposed"]');
   assert.match(us.closest('li').textContent, /Nguồn nông sản Hoa Kỳ cho Việt Nam.*Nhóm hàng đang nghiên cứu:.*HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/s);
+});
+
+test('HMV AgriTrade once the page of U.S. imports is open: its state in place of “not taken”, with the way to it', async () => {
+  for (const lang of LANGS) for (const intake of [true, false]) {
+    const usImports = importNotice(lang, 'us', intake);
+    await act(() => root.render(h(TestRouter, { key: `${lang}-${intake}`, path: localizePath(brandPath('agri-trade'), lang) }, h(AgriTradeView, { lang, imports: ['us'], usImports }))));
+    const entry = $(`#scope a[href="${localizePath(importPath('us'), lang)}"]`).closest('li');
+    assert.ok(entry.textContent.includes(usImports.text) && entry.querySelector('[data-status="proposed"]'));
+    assert.equal(/does not (yet )?take U\.S\.|chưa tiếp nhận/.test($('#scope').textContent), !intake, `${lang} ${intake}`);
+  }
 });
 
 test('HMV Border Trade: the crossing in four places, six steps, the consolidation page and the logistics inquiry; no form of its own', async () => {

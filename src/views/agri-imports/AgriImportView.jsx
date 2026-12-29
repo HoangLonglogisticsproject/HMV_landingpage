@@ -4,7 +4,7 @@ import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { Lightbox, ZoomTrigger } from '@/components/common/Lightbox';
 import { CtaBand, PointColumns, Section } from '@/components/common/PageParts';
 import { PhotoHero } from '@/components/common/PhotoHero';
-import { BUTTON, FOCUS, H1, H3, LEAD, TEXT, WIDTH } from '@/components/common/pageClasses';
+import { BUTTON, CARD, FOCUS, H1, H3, LEAD, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { importPhotos } from '@/data/agriImportPhotos';
 import { importCopy, importPath } from '@/data/agriImports';
 import { brandPath } from '@/data/ecosystem/architecture';
@@ -39,11 +39,40 @@ function Specifications({ c }) {
   );
 }
 
-function Fields({ c, lang }) {
+/** The two sides of the trade: whom HMV looks for, what to have at hand, what HMV does with it, and the way to start. */
+function Partners({ c, opens }) {
+  const { partners } = c.market;
+  return (
+    <Section id="partners" title={partners.title} text={partners.text}>
+      <ul className="grid gap-5 lg:grid-cols-2">
+        {partners.sides.map(({ id, title, text, prepare, next }) => (
+          <li key={id} data-side={id} className={cn(CARD, 'flex flex-col items-start gap-5 p-6 sm:p-7')}>
+            <div className="flex flex-col gap-1.5">
+              <h3 className={cn(H3, 'text-[20px]')}>{title}</h3>
+              <p className={TEXT}>{text}</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <h4 className="text-[15px] font-semibold text-(--tone-ink)">{partners.prepare}</h4>
+              <ul className="flex list-disc flex-col gap-1 pl-4.5 text-[15px] leading-relaxed text-ink">{prepare.map(entry => <li key={entry}>{entry}</li>)}</ul>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <h4 className="text-[15px] font-semibold text-(--tone-ink)">{partners.next}</h4>
+              <p className="text-[15px] leading-relaxed text-ink">{opens ? next : c.desk.closed}</p>
+            </div>
+            <div className="mt-auto"><ImportButton role={id} variant={id === 'supplier' ? 'outline' : undefined} /></div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-ink-muted">{partners.note}</p>
+    </Section>
+  );
+}
+
+function Fields({ c, lang, ids }) {
   return (
     <Section id="fields" title={c.fields.title} text={c.market.fieldsText}>
       <ul className="grid gap-6 sm:grid-cols-3">
-        {c.market.fields.map(id => {
+        {ids.map(id => {
           const photo = importPhotos[id];
           return (
             <li key={id}>
@@ -72,8 +101,7 @@ const Disclosure = ({ title, children }) => (
   </details>
 );
 
-function Credits({ c, lang }) {
-  const ids = [c.market.hero, ...c.items.map(item => item.photo), ...c.market.fields];
+function Credits({ c, lang, ids }) {
   const link = 'underline underline-offset-4 hover:text-brand';
   return (
     <Disclosure title={c.credits}>
@@ -95,16 +123,19 @@ function Credits({ c, lang }) {
 // /ecosystem/agri-trade/imports/<market>: what HMV AgriTrade prepares to import, for processors in Vietnam and for suppliers of that
 // market. Products first, readable without giving any detail; the exports stay in the catalogue. No Trade Desk: a product
 // outside the catalogue would be taken as a sourcing request there. `menu`: the brand's trade menu; `trial`: a review copy;
-// `photos`: whether this build has the photographs (next/media.ts).
+// `photos`: the ids of the photographs this build has (next/media.ts): each is shown on its own, and one that is missing hides no other.
 export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
   const c = importCopy(lang, id);
+  const opens = Boolean(trial || intake);
   const hero = importPhotos[c.market.hero];
+  const fields = c.market.fields.filter(photo => photos.includes(photo));
+  const shown = [c.market.hero, ...c.items.map(item => item.photo), ...fields].filter(photo => photos.includes(photo));
   return (
     <div data-brand="agri-trade">
       <Lightbox>
         <ImportDesk lang={lang} market={id} trial={trial} intake={intake} photos={photos}>
           <PhotoHero
-            photo={photos ? hero : null}
+            photo={photos.includes(c.market.hero) ? hero : null}
             alt={hero.alt[lang]}
             wave
             overlay={(
@@ -113,20 +144,27 @@ export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
                 {hero.place[lang]}
               </ZoomTrigger>
             )}
+            rest={(
+              <>
+                <p className={cn(LEAD, 'max-w-[540px] text-ink')}>{intake ? c.market.notice.open.text : c.market.lead}</p>
+                <div className="flex flex-wrap gap-3 max-lg:-order-1">
+                  <a href="#products" className={BUTTON}>
+                    {c.explore}
+                    <ArrowDown className="size-4" aria-hidden="true" />
+                  </a>
+                  <ImportButton role="supplier" variant="outline" />
+                </div>
+                {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{intake ? c.previewSends : c.preview}</p>}
+              </>
+            )}
           >
             <Breadcrumbs lang={lang} trail={[{ name: 'HMV AgriTrade', path: brandPath('agri-trade') }, { name: c.market.crumb, path: importPath(id) }]} />
-            {menu}
-            {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{c.preview}</p>}
-            <p className="flex items-center gap-3 font-display text-[19px] font-bold"><BrandIcon id="agri-trade" className="size-10" /><span><BrandName name="HMV AgriTrade" /></span></p>
-            <h1 id="page-title" className={H1}>{c.market.h1}</h1>
-            <p className={cn(LEAD, 'max-w-[540px] text-ink')}>{c.market.lead}</p>
-            <div className="flex flex-wrap gap-3">
-              <a href="#products" className={BUTTON}>
-                {c.explore}
-                <ArrowDown className="size-4" aria-hidden="true" />
-              </a>
-              <ImportButton role="supplier" variant="outline">{c.market.supply}</ImportButton>
+            {/* One row on a phone, so that the photograph comes sooner; the menu's list opens over the row's whole width. */}
+            <div className="relative z-30 flex w-full flex-wrap items-center justify-between gap-2 lg:flex-col-reverse lg:items-start lg:gap-5">
+              <p className="flex items-center gap-1.5 font-display text-[15px] font-bold whitespace-nowrap sm:text-[17px] lg:gap-3 lg:text-[19px]"><BrandIcon id="agri-trade" className="size-7 lg:size-10" /><span><BrandName name="HMV AgriTrade" /></span></p>
+              {menu}
             </div>
+            <h1 id="page-title" className={H1}>{c.market.h1}</h1>
           </PhotoHero>
           <Section id="products" title={c.products.title}>
             <ImportProducts lang={lang} />
@@ -135,17 +173,18 @@ export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
             <PointColumns items={c.gmo.items} className="lg:grid-cols-3" />
           </Section>
           <Specifications c={c} />
-          {photos && <Fields c={c} lang={lang} />}
+          <Partners c={c} opens={opens} />
+          {fields.length > 0 && <Fields c={c} lang={lang} ids={fields} />}
           <Section id="faq" title={c.faq.title} className="pt-0 lg:pt-0">
             <div className="max-w-[860px] border-t border-border">
               {[...c.faq.items, intake ? c.market.taking : c.market.open].map(({ title, text }) => <Disclosure key={title} title={title}>{text}</Disclosure>)}
             </div>
           </Section>
-          <CtaBand id="partners" title={c.closing.title} text={c.closing.text}>
-            <ImportButton role="buyer">{c.market.partner.buyer}</ImportButton>
-            <ImportButton role="supplier" variant="outline">{c.market.partner.supplier}</ImportButton>
+          <CtaBand title={c.closing.title} text={c.closing.text}>
+            <ImportButton role="buyer" />
+            <ImportButton role="supplier" variant="outline" />
           </CtaBand>
-          {photos && <div className={cn(WIDTH, 'pb-12')}><Credits c={c} lang={lang} /></div>}
+          {shown.length > 0 && <div className={cn(WIDTH, 'pb-12')}><Credits c={c} lang={lang} ids={shown} /></div>}
         </ImportDesk>
         <PhotoPreview lang={lang} closeLabel={c.close} />
       </Lightbox>

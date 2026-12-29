@@ -2,7 +2,7 @@ import { Building2, Handshake, Info, Network } from 'lucide-react';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { Breadcrumbs } from './Breadcrumbs';
-import { CARD, FOCUS, H1, H2, H3, HERO_SKY, LEAD, TEXT, WIDTH } from './pageClasses';
+import { CARD, FOCUS, H1, H2, H3, HERO_SKY, LEAD, TEXT, TEXT_LINK, WIDTH } from './pageClasses';
 import { StatusBadge } from './StatusBadge';
 
 // The building blocks of the site's pages: a light hero with the breadcrumb trail, titled sections, steps, the scope of a
@@ -118,6 +118,7 @@ export function ScopeColumns({ items, labels }) {
                   <span className="text-[15px] font-semibold text-ink">{entry.title}</span>
                   {entry.status && <StatusBadge>{labels.proposed}</StatusBadge>}
                   <span className="text-sm leading-relaxed text-ink-muted">{entry.text}</span>
+                  {entry.link && <Link to={entry.link.to} className={TEXT_LINK}>{entry.link.label}</Link>}
                 </li>
               ))}
             </ul>

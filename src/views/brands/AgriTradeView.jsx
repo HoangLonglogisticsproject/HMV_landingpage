@@ -97,9 +97,10 @@ function OrderStages({ lang, title }) {
 // /ecosystem/agri-trade: HMV AgriTrade, the agricultural B2B supply partner. The Quick RFQ comes right after the hero (its
 // buyers know what they want), then the catalogue, who buys, what HMV organises and how an order runs. The catalogue and the
 // pages of its products carry the intent of each product; this page the one of the supplier. `imports`: the markets whose import
-// page is open (src/next/pageOpen.ts).
-/** @param {{ lang: 'en' | 'vi', imports?: string[] }} props */
-export function AgriTradeView({ lang, imports = [] }) {
+// page is open (src/next/pageOpen.ts); `usImports`: what is said of the U.S. one then (data/agriImports.js importNotice), in place of the
+// sentence that nothing is taken yet.
+/** @param {{ lang: 'en' | 'vi', imports?: string[], usImports?: { title: string, text: string, link: { to: string, label: string } } }} props */
+export function AgriTradeView({ lang, imports = [], usImports }) {
   const { brand, labels } = brandCopy(lang, 'agri-trade');
   const c = catalogueCopy(lang);
   return (
@@ -117,7 +118,7 @@ export function AgriTradeView({ lang, imports = [] }) {
       <Problems problems={brand.problems} band />
       <Audience audience={brand.audience} />
       <Section id="scope" title={brand.scope.title} text={brand.scope.text} className="pt-0 lg:pt-0">
-        <ScopeColumns items={brand.scope.items} labels={labels} />
+        <ScopeColumns items={brand.scope.items.map(entry => (usImports && entry.status === 'proposed' ? { ...entry, ...usImports } : entry))} labels={labels} />
       </Section>
       <OrderStages lang={lang} title={brand.process.title} />
       <Reasons why={brand.why} />
