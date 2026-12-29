@@ -20,6 +20,7 @@
 // or, naming none, as the start of a folder path; it is no edge. The ports' targets, like every exact alias, are read from tsconfig.json `paths`; which names are ports is fixed here.
 // Run by `npm run lint`; tested by tests/scripts/check-boundaries.test.js.
 import { readFileSync, readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -245,16 +246,16 @@ function* sources(root, dir) {
   }
 }
 
-/** The files the check reads, as `findViolations` takes them. */
-export function repositoryFiles(root = path.resolve(import.meta.dirname, '..')) {
+/** The files the check reads, as `findViolations` takes them. Read together: one by one, a fresh checkout on Windows took most of a test's five seconds. */
+export async function repositoryFiles(root = path.resolve(import.meta.dirname, '..')) {
   // scripts/ is not a layer: it is walked only for a misplaced test.
   const misplaced = [...sources(root, 'scripts')].filter(file => MISPLACED_TEST.test(file));
   const paths = [...sources(root, 'src'), ...sources(root, 'app'), ...misplaced, 'proxy.ts', 'next.config.ts'];
-  return new Map(paths.map(file => [file, readFileSync(path.join(root, file), 'utf8')]));
+  return new Map(await Promise.all(paths.map(async file => /** @type {[string, string]} */ ([file, await readFile(path.join(root, file), 'utf8')]))));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const files = repositoryFiles();
+  const files = await repositoryFiles();
   const violations = [...findViolations(files), ...unusedPolicy(files)];
   if (violations.length) {
     console.error(`Layer boundary violations (scripts/check-boundaries.js):\n  ${violations.join('\n  ')}`);
