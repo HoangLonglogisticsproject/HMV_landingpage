@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from 'node:fs';
 import type { NextConfig } from 'next';
 import { INDEX_ALIASES, LOCALES, canonicalUrl, localizePath } from './src/i18n/routes.js';
 import { isSiteIndexable } from './src/next/indexability.js';
@@ -10,7 +11,12 @@ const indexable = isSiteIndexable(process.env);
 // them in one hop.
 const INDEX_URLS = Object.keys(INDEX_ALIASES).flatMap(path => LOCALES.map(locale => localizePath(path, locale)));
 
+// The photographs of the prepared pages that this checkout has (src/next/media.ts).
+const MEDIA = 'public/media';
+const media = existsSync(MEDIA) ? readdirSync(MEDIA, { recursive: true }).map(file => String(file).replaceAll('\\', '/')).join(',') : '';
+
 const nextConfig: NextConfig = {
+  env: { HMV_MEDIA: media },
   // `next dev` would otherwise write its agent instructions into AGENTS.md, which the team owns.
   agentRules: false,
   // app/global-not-found.tsx: the server-rendered 404 for URLs without a route (two root layouts, no shared one).
