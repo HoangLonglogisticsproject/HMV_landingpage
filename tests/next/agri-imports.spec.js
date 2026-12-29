@@ -154,7 +154,8 @@ for (const c of LANGS) {
       expect(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }]))).not.toMatch(/Secret|SOY/);
     });
 
-    test('photographs open whole, also from the panel; printing prints the checklist alone', async ({ page }) => {
+    test('photographs open whole, also from the panel', async ({ page }) => {
+      // They wait for HMV's approval outside the repository: a clean checkout, CI's included, has none to open until they are committed.
       test.skip(!existsSync('public/media/agri-imports'), 'a checkout without the photographs that wait for approval');
       await page.goto(c.path, { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: /Virginia/ }).first().click();
@@ -164,6 +165,12 @@ for (const c of LANGS) {
       await panel(page).locator(`button[title="${c.enlarge}"]`).click();
       await expect(page.getByRole('dialog').last().locator('figcaption')).toContainText('Bill Carrier');
       await page.keyboard.press('Escape');
+      await expect(panel(page)).toBeVisible();
+    });
+
+    test('printing prints the checklist alone', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await card(page, 'corn').getByRole('button', { name: c.view }).click();
       await expect(panel(page)).toBeVisible();
       await page.emulateMedia({ media: 'print' });
       await expect(page.locator('[data-print-sheet]')).toBeVisible();

@@ -102,9 +102,9 @@ function RequestForm({ lang, c, item, state, intake, onDraft, onSent }) {
     ]);
   };
   // The server's word on a field counts like the form's own.
-  const wrong = [...errors, ...(real.result?.fields ?? [])];
+  const wrong = new Set([...errors, ...(real.result?.fields ?? [])]);
   const input = (field, { label = words[field], error = `contact.${field}`, ...props } = {}) => (
-    <FormField id={`import-${field}`} label={label} error={wrong.includes(error) ? words.errors[error] : undefined}>
+    <FormField id={`import-${field}`} label={label} error={wrong.has(error) ? words.errors[error] : undefined}>
       {aria => <Input id={`import-${field}`} value={draft[field] ?? ''} onChange={e => change({ [field]: e.target.value })} {...props} {...aria} />}
     </FormField>
   );
@@ -134,7 +134,7 @@ function RequestForm({ lang, c, item, state, intake, onDraft, onSent }) {
       <FormField id="import-notes" label={words.notes}>
         {() => <Textarea id="import-notes" value={draft.notes ?? ''} maxLength={LIMITS.notes} onChange={e => change({ notes: e.target.value })} />}
       </FormField>
-      <ConsentField id="import-consent" checked={draft.consent ?? false} onChange={consent => change({ consent })} error={wrong.includes('consent.contact') ? words.errors['consent.contact'] : undefined}>{words.consent}{intake && <>{' '}<PrivacyLink lang={lang} /></>}</ConsentField>
+      <ConsentField id="import-consent" checked={draft.consent ?? false} onChange={consent => change({ consent })} error={wrong.has('consent.contact') ? words.errors['consent.contact'] : undefined}>{words.consent}{intake && <>{' '}<PrivacyLink lang={lang} /></>}</ConsentField>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <Button type="submit" size="pill" disabled={real.sending}>{words.send}</Button>
         {!intake && <Button type="button" variant="link" size="text" className="min-h-11" onClick={() => change({ company: side.company, email: 'test@example.com', amount: '25', place: role === 'supplier' ? 'Davenport, Iowa' : 'Đồng Nai' })}>{words.sample}</Button>}

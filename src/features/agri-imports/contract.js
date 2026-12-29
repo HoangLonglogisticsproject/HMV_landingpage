@@ -71,6 +71,7 @@ export function importRecord(value, { reference, createdAt, recordType = 'PRODUC
   const is = classifyImport(value);
   const { name, app } = namesOfUse(value.use);
   const country = marketOrigin(value.market);
+  const per = buyer ? '' : ' minimum per lot';
   return {
     reference, createdAt, recordType,
     locale: value.locale,
@@ -80,7 +81,7 @@ export function importRecord(value, { reference, createdAt, recordType = 'PRODUC
     product: { id: value.use, name },
     origin: !buyer && value.place ? `${value.place}, ${country}` : country,
     destination: buyer && value.place ? `${value.place}, Vietnam` : 'Vietnam',
-    volume: value.amount ? `${value.amount} MT${buyer ? '' : ' minimum per lot'}` : '',
+    volume: value.amount ? `${value.amount} MT${per}` : '',
     application: app,
     transport: '',
     requirements: [
