@@ -18,7 +18,7 @@ const USES = {
     name: t('Food-grade corn', 'Ngô thực phẩm'),
     app: t('Food milling and processing', 'Xay bột và chế biến thực phẩm'),
     spec: [
-      point(t('Kernel characteristics', 'Đặc tính hạt'), t('Kernel color, hardness and uniformity for the intended milling process.', 'Màu sắc, độ cứng và độ đồng đều theo yêu cầu xay xát.')),
+      point(t('Kernel characteristics', 'Đặc tính hạt'), t('Kernel colour, hardness and uniformity for the intended milling process.', 'Màu sắc, độ cứng và độ đồng đều theo yêu cầu xay xát.')),
       point(t('Milling specifications', 'Quy cách xay'), t('Moisture, broken kernels and foreign material against mill specifications.', 'Độ ẩm, tỷ lệ hạt vỡ và tạp chất theo quy cách của nhà máy.')),
       point(t('Testing', 'Kiểm nghiệm'), t('Test parameters and sample requirements for food processing trials.', 'Chỉ tiêu kiểm nghiệm và yêu cầu mẫu để đánh giá khả năng chế biến thực phẩm.')),
     ],
@@ -202,7 +202,7 @@ const PAGE = {
 };
 
 const MENU = {
-  label: t('Import and export', 'Xuất nhập khẩu'),
+  label: t('Import/Export', 'Xuất nhập khẩu'),
   exports: t('Exports', 'Xuất khẩu'),
   exportsText: t('Vietnamese agricultural products', 'Danh mục nông sản Việt Nam'),
   imports: t('Imports', 'Nhập khẩu'),

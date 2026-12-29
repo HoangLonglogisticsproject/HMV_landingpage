@@ -100,7 +100,7 @@ export function CatalogView({ lang, imports = [] }) {
       <PageHero lang={lang} trail={catalogueTrail(lang)} title={c.title} lead={c.lead}>
         <div className="flex flex-wrap items-center gap-3">
           <RfqButton lang={lang} source="catalogue_hero">{c.quote}</RfqButton>
-          <TradeMenu lang={lang} imports={imports} current={CATALOGUE_PATH} />
+          <TradeMenu lang={lang} imports={imports} current={CATALOGUE_PATH} className="max-sm:w-full" />
         </div>
       </PageHero>
       {categories.map((category, i) => <ProductGroup key={category.id} category={category} lang={lang} copy={c} first={i === 0} />)}

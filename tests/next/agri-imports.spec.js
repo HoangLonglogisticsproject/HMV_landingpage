@@ -1,5 +1,6 @@
 // @ts-check
 import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '../support/e2e.js';
 
 /**
@@ -9,9 +10,10 @@ import { test, expect } from '../support/e2e.js';
  */
 const EN = '/ecosystem/agri-trade/imports/us';
 const LANGS = [
-  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', status: 'đậu nành không biến đổi gen', menu: 'Xuất nhập khẩu', view: /^Xem quy cách/, search: 'dau nanh', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
-  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Offer U.S. supply', status: 'non gmo soybeans', menu: 'Import and export', view: /^View specifications/, search: 'tofu', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
+  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', status: 'đậu nành không biến đổi gen', view: /^Xem quy cách/, search: 'dau nanh', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
+  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Offer U.S. supply', status: 'non gmo soybeans', view: /^View specifications/, search: 'tofu', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
 ];
+const FONTS = path.join(import.meta.dirname, '../next-visual/fonts');
 const panel = page => page.locator('[data-import-dialog]');
 const pick = (page, group, value) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[value="${value}"]`);
 const chosen = (page, group) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[aria-checked=true]`);
@@ -57,6 +59,28 @@ for (const c of LANGS) {
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 800 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
+      }
+    });
+
+    // The words change their width as the web fonts arrive, the headings' last (Poppins stands in for them): a row that breaks only then
+    // pushes the photograph, or the catalogue, down and up again.
+    test('on a phone the menu keeps its row, whichever font has arrived', async ({ page }) => {
+      let late = true;
+      await page.route(/^https:\/\/fonts\.googleapis\.com\/css2\?/, route => route.fulfill({ path: path.join(FONTS, 'css2.css'), contentType: 'text/css; charset=utf-8' }));
+      await page.route(/^https:\/\/fonts\.gstatic\.com\//, route => {
+        const file = new URL(route.request().url()).pathname;
+        return late && file.includes('jakarta') ? route.abort() : route.fulfill({ path: path.join(FONTS, file), contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } });
+      });
+      for (late of [true, false]) {
+        for (const [address, beside] of /** @type {const} */ ([[c.path, true], [c.brand, false], [`${c.brand}/products`, false]])) {
+          await page.goto(address);
+          await page.evaluate(() => document.fonts.ready);
+          for (const width of [360, 375, 390, 430]) {
+            await page.setViewportSize({ width, height: 800 });
+            const row = await page.locator('nav:has(> [data-trade-menu])').evaluate(menu => menu.getBoundingClientRect().top < (menu.previousElementSibling?.getBoundingClientRect().bottom ?? 0));
+            expect(row, `${address} ${width}px, ${late ? 'before' : 'after'} the headings' font`).toBe(beside);
+          }
+        }
       }
     });
 

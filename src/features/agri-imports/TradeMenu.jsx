@@ -21,7 +21,8 @@ const Entry = ({ to, name, text, current }) => (
  * The two directions of HMV AgriTrade, inside its own pages: exports (the catalogue) and imports, by market. A native
  * disclosure, so its links are in the page's HTML and it opens by mouse, touch or keyboard without a script; the script only closes it on
  * Escape and outside. `imports`: the markets whose page may be shown; none, no menu. `up`: opens above
- * its button, where what follows would cover or cut the list.
+ * its button, where what follows would cover or cut the list. Beside other buttons it takes a row of its own on a phone (`className`): a row
+ * that breaks only once the web fonts have arrived pushes the page down.
  * @param {{ lang: 'en' | 'vi', imports: string[], current?: string, up?: boolean, className?: string }} props
  */
 export function TradeMenu({ lang, imports, current, up = false, className }) {

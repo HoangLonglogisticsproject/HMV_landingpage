@@ -110,7 +110,7 @@ export function AgriTradeView({ lang, imports = [], usImports }) {
         <div className="flex flex-wrap gap-3">
           <RfqButton lang={lang} source="hero">{brand.cta.label}</RfqButton>
           <Link to={CATALOGUE_PATH} className={BUTTON_SECONDARY}>{c.browse}</Link>
-          <TradeMenu lang={lang} imports={imports} up />
+          <TradeMenu lang={lang} imports={imports} up className="max-sm:w-full" />
         </div>
       </BrandHero>
       <QuickRfqStrip lang={lang} source="agri_trade" className="relative z-20 pt-6 lg:-mt-6 lg:pt-0" />
