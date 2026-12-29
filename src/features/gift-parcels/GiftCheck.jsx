@@ -202,6 +202,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
     return code === 'zip' ? c.errors.zip[form.route] : c.errors[code];
   };
   const today = vietnamDay(now);
+  // On a lane operations have not confirmed the visitor prepares the text only: there is nothing to send it with.
+  const taking = intake && result?.lane !== 'pending';
   const dates = [['ready', today], ['need', form.ready || today]];
 
   return (
@@ -304,7 +306,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
           c={c}
           form={form}
           result={result}
-          intake={intake}
+          intake={taking}
           draft={draft}
           heading={outcome}
           domId={domId}
@@ -313,9 +315,9 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake }) {
           onCopied={() => count('gift_copy')}
           onPrepare={prepare}
         />
-        {(trial || intake) && result && draft && (
+        {(trial || taking) && result && draft && (
           <Suspense fallback={null}>
-            <GiftTrial lang={lang} form={form} lane={result.lane} now={() => clockOf(now, live)} lanes={lanes} intake={intake} />
+            <GiftTrial lang={lang} form={form} lane={result.lane} now={() => clockOf(now, live)} lanes={lanes} intake={taking} />
           </Suspense>
         )}
       </div>

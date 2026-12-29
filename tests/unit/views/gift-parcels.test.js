@@ -65,6 +65,33 @@ test('an open tab asks the server again the minute the season ends', async () =>
   container.remove();
 });
 
+test('the intake on: a form to send only for a lane that takes requests; for an unconfirmed one the text to copy, and nothing to send it with', async () => {
+  const container = document.body.appendChild(document.createElement('div'));
+  for (const [lane, forms] of [[OPEN, 1], [LANES.US, 0]]) {
+    const root = createRoot(container);
+    await act(() => root.render(view('vi', T('2027-01-15T09:00:00'), { intake: true, lanes: { ...LANES, US: lane } })));
+    const field = name => container.querySelector(`#gift-${name}`);
+    const set = (element, value) => act(() => {
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value').set.call(element, value);
+      element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    });
+    const click = text => act(() => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === text || b.value === text).click());
+    await click('US');
+    await click('sender');
+    for (const [name, value] of [['zip', '02108'], ['address', 'street'], ['p0-i0-kind', 'clothes'], ['p0-i0-name', 'áo dài']]) await set(field(name), value);
+    await click('Kiểm tra');
+    await set(field('origin'), 'Đà Nẵng');
+    await click('Soạn yêu cầu tư vấn');
+    assert.match(field('draft').value, /02108/);
+    vi.useRealTimers();
+    if (forms) await vi.waitFor(() => assert.ok(container.querySelector('[data-intake-form]')), 10_000);
+    assert.equal(container.querySelectorAll('[data-intake-form]').length, forms);
+    vi.useFakeTimers();
+    await act(() => root.unmount());
+  }
+  container.remove();
+});
+
 test('one address per language, the campaign tags kept by the language menu', () => {
   assert.equal(localizePath(GIFTS_PATH, 'vi'), '/vi/gui-qua-tu-viet-nam');
   assert.deepEqual(delocalizePath('/vi/gui-qua-tu-viet-nam'), { path: GIFTS_PATH, locale: 'vi' });

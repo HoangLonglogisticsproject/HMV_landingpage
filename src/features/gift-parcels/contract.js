@@ -58,8 +58,8 @@ export function validateGift(input, now, config) {
   if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
   else for (const field of Object.keys(requestErrors(form, review.lane))) check.fail(field);
   const stops = (review.stops ?? []).map(({ code }) => code);
-  // A lane operations have not confirmed, or have closed since, takes nothing, and that is not about the items; and one that changed since the customer's check is asked about again,
-  // so a request for Tết never becomes one for later by itself.
+  // A lane operations have not confirmed, or have closed since, takes nothing, and that is not about the items; one that changed since
+  // the customer's check is asked about again, so a request for Tết never becomes one for later by itself.
   if (review.lane === 'pending' || stops.includes('laneClosed')) check.fail('laneNotOpen');
   else if (review.status === 'REVIEW_REQUIRED' && text(body.lane) !== review.lane) check.fail('laneChanged');
   // What the service does not take never becomes a request for a quotation.
