@@ -162,9 +162,10 @@ for (const c of LANGS) {
       await expect(told).toContainText(c.lang === 'vi' ? 'Chưa mở được biểu mẫu.' : 'The form could not be opened.');
       await page.unroute('**/_next/static/**');
       await Promise.all([page.waitForEvent('load'), told.getByRole('button').click()]);
-      await expect(panel(page).locator('[data-intake-form]')).toBeVisible();
-      await panel(page).getByRole('button', { name: c.back, exact: true }).click();
+      // Back at the product, as after a language switch.
       await expect(chosen(page, 'status')).toHaveAttribute('value', 'NON');
+      await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
+      await expect(panel(page).locator('[data-intake-form]')).toBeVisible();
     });
 
     test('Escape, the close button and the browser’s Back close the panel and return to the product', async ({ page }) => {
