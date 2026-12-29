@@ -62,6 +62,7 @@ export function ImportTrial({ lang, c, item, state, onDraft }) {
       ['Lead Group', lead.leadGroup], ['Brand', lead.brand], ['Service Category', lead.serviceCategory], ['Inquiry Type', lead.inquiryType],
       ['Product', record.product.name], ['Application', record.application], ['Origin', record.origin], ['Destination', record.destination], ['Volume', record.volume || '-'],
       ['Requirements', record.requirements.map(({ label, value }) => `${label}: ${value}`).join('; ')], ['Notes', record.notes], ['Record Type', record.recordType],
+      ['Landing Page', record.source.landingPage], ['UTM', Object.values(record.source.utm).filter(Boolean).join(' / ') || '-'],
     ]);
   };
   const input = (field, { label = words[field], error = `contact.${field}`, ...props } = {}) => (

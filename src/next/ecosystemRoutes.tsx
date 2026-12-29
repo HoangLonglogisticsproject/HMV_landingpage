@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
+import { IMPORT_MEDIA } from '@/data/agriImportPhotos';
 import { MARKET_IDS, importMeta, importPath } from '@/data/agriImports';
 import { CORRIDOR_IDS, ECOSYSTEM_BRAND_IDS, brandPath, corridorPath } from '@/data/ecosystem/architecture';
 import { products } from '@/data/hmv';
@@ -14,6 +15,7 @@ import { brandMeta, categoryMeta, corridorMeta, productMeta } from '@/views/meta
 import { CategoryView } from '@/views/products/CategoryView';
 import { ProductView } from '@/views/products/ProductView';
 import { publishedArticleSlugs } from './content';
+import { hasMedia } from './media';
 import { isPageOpen, isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
@@ -59,7 +61,7 @@ export const brandRoute = (lang: Lang) =>
 // What HMV AgriTrade prepares to import, one page per market of origin. Its own chrome, without the HMV Trade Desk.
 const ImportPage = ({ lang, id }: PageProps) => (
   <SiteShell lang={lang} desk={false}>
-    <AgriImportView lang={lang} id={id} trial={isTrial()} menu={<TradeMenu lang={lang} imports={openImports()} current={importPath(id)} />} />
+    <AgriImportView lang={lang} id={id} trial={isTrial()} photos={hasMedia(IMPORT_MEDIA)} menu={<TradeMenu lang={lang} imports={openImports()} current={importPath(id)} />} />
   </SiteShell>
 );
 export const importRoute = (lang: Lang) =>

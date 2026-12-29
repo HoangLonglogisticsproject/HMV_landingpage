@@ -2,7 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { CHATS, standIns } from '../../../support/google.js';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
-import { IMPORT_KIND, importLead, importRecord, validateImport } from '@/features/agri-imports/contract.js';
+import { APPLICATIONS_OF } from '@/data/agriImports.js';
+import { IMPORT_KIND, ROLES, STATUSES, classifyImport, importLead, importRecord, validateImport } from '@/features/agri-imports/contract.js';
 import { createInquiryService } from '@/next/inquiry/service.js';
 
 // The PROPOSED row of next/inquiry/classification.js, added for these tests only: `proposed.on` false is the site as it is today.
@@ -97,4 +98,27 @@ test('today, without the approved row: kept on the agricultural sheet for a pers
   await service(adapter)(request());
   expect(rowsOf('leads')[0]).toMatchObject({ 'Brand': 'Unclassified', 'Inquiry Type': 'Manual Review' });
   assert.equal(rowsOf('consol').length, 0);
+});
+
+test('a U.S. supplier declaring GMO: waits for its review, and is told apart from the unknown one', async () => {
+  const { adapter, rowsOf } = standIns();
+  await service(adapter)(request({ locale: 'en', role: 'supplier', use: 'CORN_FEED', status: 'GM', evidence: '', place: 'Davenport, Iowa', amount: '500' }));
+  const [row] = rowsOf('leads');
+  assert.equal(row['Inquiry Type'], 'Supplier Introduction');
+  assert.equal(row.Notes, 'SUPPLIER_INTRO · CORN_FEED · DECLARATION GMO · PENDING_REVIEW');
+});
+
+test('the 24 combinations in both languages, through the delivery: one row each on the agricultural sheet, with its own code', async () => {
+  const { adapter, messages, rowsOf } = standIns();
+  const submit = service(adapter);
+  const expected = [];
+  for (const locale of ['vi', 'en']) for (const use of Object.values(APPLICATIONS_OF.us).flat()) for (const role of ROLES) for (const status of STATUSES) {
+    const { type, product, meaning, status: code, review } = classifyImport({ market: 'us', use, role, status });
+    expected.push([`${type} · ${product} · ${meaning} ${code} · ${review}`, role === 'buyer' ? 'Buyer Interest' : 'Supplier Introduction']);
+    assert.equal((await submit(request({ locale, use, role, status, evidence: '', idempotencyKey: `import-matrix-${expected.length}`.padEnd(20, '-') }))).status, 'accepted');
+  }
+  assert.equal(new Set(expected.map(([notes]) => notes)).size, 24);
+  assert.deepEqual(rowsOf('leads').map(row => [row.Notes, row['Inquiry Type']]), expected);
+  assert.ok(rowsOf('leads').every(row => row.Brand === 'HMV AgriTrade' && row['Lead Group'] === 'Agricultural'));
+  assert.deepEqual([rowsOf('consol').length, messages.length, new Set(messages.map(m => m.chat_id)).size], [0, 48, 1]);
 });

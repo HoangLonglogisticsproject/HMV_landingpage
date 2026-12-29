@@ -27,6 +27,11 @@ const EVENTS = {
   home_supply_plan_click: ['source', 'locale'],
   // An accepted inquiry of either lane; `source` is set by the Quick RFQ.
   generate_lead: ['product', 'locale', 'route', 'source', 'category'],
+  // HMV AgriTrade's imports (features/agri-imports): interest shown on the page, never a lead. `product` is the application's id
+  // once one is open, `status` the choice made: 'non' | 'gm' | 'unknown'.
+  import_open: ['market', 'product', 'role', 'locale'],
+  import_status: ['market', 'product', 'role', 'status', 'locale'],
+  import_print: ['market', 'product', 'role', 'locale'],
 };
 const CATEGORY = /^[a-z][a-z0-9_-]{0,39}$/;
 

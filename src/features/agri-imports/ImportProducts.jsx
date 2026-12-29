@@ -12,7 +12,7 @@ import { matches } from './search';
 
 /** The products of the market with their photographs, all shown at once; the search narrows them, with or without accents. */
 export function ImportProducts({ lang }) {
-  const { c, openWith } = useImportDesk();
+  const { c, photos, openWith } = useImportDesk();
   const [query, setQuery] = useState('');
   const id = useId();
   const shown = c.items.filter(item => matches(item, query));
@@ -29,8 +29,8 @@ export function ImportProducts({ lang }) {
           {shown.map(item => {
             const photo = importPhotos[item.photo];
             return (
-              <li key={item.id} data-product={item.id} className={cn(CARD, 'group relative grid overflow-hidden shadow-[0_18px_40px_-30px_rgb(0_41_123/.4)] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]')}>
-                <Image src={photo.src} alt={photo.alt[lang]} width={photo.width} height={photo.height} sizes="(max-width: 639px) calc(100vw - 40px), 300px" loading="lazy" decoding="async" className="aspect-[16/10] size-full object-cover sm:aspect-square" />
+              <li key={item.id} data-product={item.id} className={cn(CARD, 'group relative grid overflow-hidden shadow-[0_18px_40px_-30px_rgb(0_41_123/.4)]', photos && 'sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]')}>
+                {photos && <Image src={photo.src} alt={photo.alt[lang]} width={photo.width} height={photo.height} sizes="(max-width: 639px) calc(100vw - 40px), 300px" loading="lazy" decoding="async" className="aspect-[16/10] size-full object-cover sm:aspect-square" />}
                 <div className="flex flex-col items-start gap-3 p-5 sm:p-6">
                   <h3 className={cn(H3, 'text-[21px]')}>{item.name}</h3>
                   <ul className="flex list-disc flex-col gap-1 pl-4.5 text-[15px] leading-snug text-ink-muted">{item.uses.map(use => <li key={use.id}>{use.app}</li>)}</ul>

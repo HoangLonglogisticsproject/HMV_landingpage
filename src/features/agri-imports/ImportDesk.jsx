@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useEffectEvent, useMemo, useReducer } from 'react';
 import { importCopy } from '@/data/agriImports';
-import { rememberVisit } from '@/features/trade-desk/visit';
+import { track } from '@/lib/analytics';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { ImportDialog } from './ImportDialog';
 import { DeskContext } from './deskContext';
@@ -11,9 +11,10 @@ const HANDOFF = 'hmv_agri_import';
 
 /**
  * The products of one market and their dialog. The page stays server-rendered: its buttons (ImportButton) and its product list
- * (ImportProducts) open the dialog from anywhere inside. `trial`: a review copy, where the intake is simulated on this device.
+ * (ImportProducts) open the dialog from anywhere inside. `trial`: a review copy, where the intake is simulated on this device; `photos`:
+ * whether this build has the photographs.
  */
-export function ImportDesk({ lang, market, trial, children }) {
+export function ImportDesk({ lang, market, trial, photos, children }) {
   const c = useMemo(() => importCopy(lang, market), [lang, market]);
   const [state, dispatch] = useReducer(importState, { ...CLOSED, market });
 
@@ -22,16 +23,17 @@ export function ImportDesk({ lang, market, trial, children }) {
   const { open } = state;
   const desk = useMemo(() => ({
     c,
+    photos,
     openWith: action => {
       if (!open) window.history.pushState(null, '');
+      track('import_open', { market, product: action.use?.toLowerCase(), role: action.role ?? 'buyer', locale: lang });
       dispatch(action);
     },
-  }), [c, open]);
+  }), [c, photos, open, market, lang]);
   const onBack = useEffectEvent(() => {
     if (open) dispatch({ type: 'close' });
   });
   useEffect(() => {
-    rememberVisit();
     window.addEventListener('popstate', onBack);
     return () => window.removeEventListener('popstate', onBack);
   }, []);
@@ -45,7 +47,7 @@ export function ImportDesk({ lang, market, trial, children }) {
   return (
     <DeskContext.Provider value={desk}>
       {children}
-      <ImportDialog lang={lang} c={c} state={state} dispatch={dispatch} trial={trial} onClose={() => window.history.back()} />
+      <ImportDialog lang={lang} c={c} state={state} dispatch={dispatch} trial={trial} photos={photos} onClose={() => window.history.back()} />
     </DeskContext.Provider>
   );
 }

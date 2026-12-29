@@ -1,4 +1,5 @@
 // @ts-check
+import { existsSync } from 'node:fs';
 import { test, expect } from '../support/e2e.js';
 
 /**
@@ -131,6 +132,7 @@ for (const c of LANGS) {
     });
 
     test('photographs open whole, also from the panel; printing prints the checklist alone', async ({ page }) => {
+      test.skip(!existsSync('public/media/agri-imports'), 'a checkout without the photographs that wait for approval');
       await page.goto(c.path, { waitUntil: 'networkidle' });
       await page.getByRole('button', { name: /Virginia/ }).first().click();
       await expect(page.getByRole('dialog').locator('figcaption')).toContainText('Lance Cheung');
@@ -145,6 +147,29 @@ for (const c of LANGS) {
       await expect(page.locator('h1')).toBeHidden();
       await expect(panel(page)).toBeHidden();
     });
+  });
+}
+
+for (const c of LANGS) {
+  test(`${c.lang}: the campaign of the first page of the visit reaches the record, from this page or an earlier one`, async ({ page }) => {
+    const campaign = 'utm_source=linkedin&utm_medium=social&utm_campaign=us_import_soy';
+    const record = async () => {
+      await card(page, 'soy').getByRole('button', { name: LANGS.find(l => page.url().endsWith(l.path) || page.url().includes(`${l.path}?`)).view }).click();
+      await pick(page, 'status', 'GM').click();
+      await panel(page).getByRole('button', { name: /buying request|Soạn yêu cầu/ }).click();
+      await page.getByRole('button', { name: /made-up details|thông tin giả/ }).click();
+      await page.locator('#import-consent').click();
+      await page.getByRole('button', { name: /Simulate sending|Gửi thử/ }).click();
+      return page.locator('[data-trial] dl');
+    };
+    await page.goto(`${c.path}?${campaign}`, { waitUntil: 'networkidle' });
+    // The other language is another document: the first arrival stays.
+    await page.goto(`${c.other}?utm_source=facebook&utm_campaign=later`, { waitUntil: 'networkidle' });
+    await expect(await record()).toContainText(`Landing Page${c.path}UTMlinkedin / social / us_import_soy`);
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto(`${c.brand}?${campaign}`, { waitUntil: 'networkidle' });
+    await page.goto(c.path, { waitUntil: 'networkidle' });
+    await expect(await record()).toContainText(`Landing Page${c.brand}UTMlinkedin / social / us_import_soy`);
   });
 }
 

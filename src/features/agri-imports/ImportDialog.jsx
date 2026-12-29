@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { importPhotos } from '@/data/agriImportPhotos';
+import { track } from '@/lib/analytics';
 import Image from '@/lib/image';
 import { useLanguageSwitch } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
@@ -63,7 +64,7 @@ function PrintSheet({ c, item, use, role, status }) {
   );
 }
 
-function ChooseProduct({ c, dispatch }) {
+function ChooseProduct({ c, photos, dispatch }) {
   return (
     <>
       <p className={TEXT}>{c.desk.chooseText}</p>
@@ -73,7 +74,7 @@ function ChooseProduct({ c, dispatch }) {
           return (
             <li key={item.id}>
               <button type="button" className={cn(CARD, FOCUS, 'flex w-full items-center gap-4 p-3 text-left hover:border-(--tone)')} onClick={() => dispatch({ type: 'product', keepRole: true, product: item.id, use: item.uses[0].id })}>
-                <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="96px" className="size-20 shrink-0 rounded-xl object-cover" />
+                {photos && <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="96px" className="size-20 shrink-0 rounded-xl object-cover" />}
                 <span className="flex flex-col gap-0.5">
                   <span className="font-display text-[17px] font-bold text-navy">{item.name}</span>
                   <span className="text-sm leading-snug text-ink-muted">{item.text}</span>
@@ -88,12 +89,13 @@ function ChooseProduct({ c, dispatch }) {
   );
 }
 
-function ProductDetail({ lang, c, item, state, dispatch, trial }) {
+function ProductDetail({ lang, c, item, state, dispatch, trial, photos }) {
   const { role, status } = state;
   const [missing, setMissing] = useState(false);
   const photo = importPhotos[item.photo];
   const use = item.uses.find(({ id }) => id === state.use) ?? item.uses[0];
   const words = c.desk.status[role];
+  const count = (event, also) => track(event, { market: state.market, product: use.id.toLowerCase(), role, locale: lang, ...also });
   const prepare = () => {
     if (status) {
       dispatch({ type: 'form' });
@@ -104,21 +106,27 @@ function ProductDetail({ lang, c, item, state, dispatch, trial }) {
   };
   return (
     <>
-      <figure className="grid gap-2">
+      {photos && <figure className="grid gap-2">
         <ZoomTrigger image={item.photo} title={c.enlarge} className={cn('overflow-hidden rounded-2xl', FOCUS)}>
           <Image src={photo.src} alt={photo.alt[lang]} width={photo.width} height={photo.height} sizes="(max-width: 639px) 100vw, 560px" className="aspect-[21/9] w-full object-cover" />
         </ZoomTrigger>
         <figcaption className="text-[13px] text-ink-muted">{photo.alt[lang]} · {photo.author} · {photo.licence}</figcaption>
-      </figure>
+      </figure>}
       <Choice name="use" legend={c.desk.use} options={item.uses.map(({ id, app }) => [id, app])} value={use.id} onChange={next => dispatch({ type: 'use', use: next })} />
       <Points use={use} />
       <Choice name="role" legend={c.desk.role} options={ROLES.map(id => [id, id === 'supplier' ? c.market.supplier : c.desk.buyer])} value={role} onChange={next => dispatch({ type: 'role', role: next })} />
       {/* Another role or application asks again: the group is a new one, with nothing chosen. */}
-      <Choice key={`${role}-${use.id}`} name="status" legend={words.title} options={STATUSES.map(id => [id, words[id]])} value={status} error={missing && !status ? c.desk.must : undefined} onChange={next => dispatch({ type: 'status', status: next })} />
+      <Choice key={`${role}-${use.id}`} name="status" legend={words.title} options={STATUSES.map(id => [id, words[id]])} value={status} error={missing && !status ? c.desk.must : undefined} onChange={next => {
+        count('import_status', { status: next.toLowerCase() });
+        dispatch({ type: 'status', status: next });
+      }} />
       <p className="text-sm leading-relaxed text-ink-muted">{status ? `${c.gmo.items[STATUSES.indexOf(status)].text} ` : ''}{c.desk.note}</p>
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
         {trial && <Button type="button" size="pill" onClick={prepare}>{c.desk.prepare[role]}</Button>}
-        <Button type="button" variant={trial ? 'outline' : 'default'} size="pill" onClick={() => window.print()}>
+        <Button type="button" variant={trial ? 'outline' : 'default'} size="pill" onClick={() => {
+          count('import_print');
+          window.print();
+        }}>
           <Printer aria-hidden="true" />
           {c.desk.print}
         </Button>
@@ -130,7 +138,7 @@ function ProductDetail({ lang, c, item, state, dispatch, trial }) {
 }
 
 /** One product's specifications and the choices of one side of the trade, in a panel at the right of the page. */
-export function ImportDialog({ lang, c, state, dispatch, trial, onClose }) {
+export function ImportDialog({ lang, c, state, dispatch, trial, photos, onClose }) {
   const { open, step, product, use, role, status, direct } = state;
   const title = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const { select } = useLanguageSwitch();
@@ -171,8 +179,8 @@ export function ImportDialog({ lang, c, state, dispatch, trial, onClose }) {
           <DialogTitle ref={title} tabIndex={-1} className={cn(H2, 'outline-none')}>{heading}</DialogTitle>
         </div>
         {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{c.preview}</p>}
-        {step === 'choose' && <ChooseProduct c={c} dispatch={dispatch} />}
-        {step === 'detail' && item && <ProductDetail lang={lang} c={c} item={item} state={state} dispatch={dispatch} trial={trial} />}
+        {step === 'choose' && <ChooseProduct c={c} photos={photos} dispatch={dispatch} />}
+        {step === 'detail' && item && <ProductDetail lang={lang} c={c} item={item} state={state} dispatch={dispatch} trial={trial} photos={photos} />}
         {step === 'form' && item && trial && (
           <Suspense fallback={null}>
             <ImportTrial lang={lang} c={c} item={item} state={{ market: state.market, use, role, status, draft: state.draft }} onDraft={patch => dispatch({ type: 'draft', patch })} />

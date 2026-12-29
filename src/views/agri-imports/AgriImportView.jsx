@@ -94,16 +94,17 @@ function Credits({ c, lang }) {
 
 // /ecosystem/agri-trade/imports/<market>: what HMV AgriTrade prepares to import, for processors in Vietnam and for suppliers of that
 // market. Products first, readable without giving any detail; the exports stay in the catalogue. No Trade Desk: a product
-// outside the catalogue would be taken as a sourcing request there. `menu`: the brand's trade menu; `trial`: a review copy.
-export function AgriImportView({ lang, id, menu, trial }) {
+// outside the catalogue would be taken as a sourcing request there. `menu`: the brand's trade menu; `trial`: a review copy;
+// `photos`: whether this build has the photographs (next/media.ts).
+export function AgriImportView({ lang, id, menu, trial, photos }) {
   const c = importCopy(lang, id);
   const hero = importPhotos[c.market.hero];
   return (
     <div data-brand="agri-trade">
       <Lightbox>
-        <ImportDesk lang={lang} market={id} trial={trial}>
+        <ImportDesk lang={lang} market={id} trial={trial} photos={photos}>
           <PhotoHero
-            photo={hero}
+            photo={photos ? hero : null}
             alt={hero.alt[lang]}
             wave
             overlay={(
@@ -134,7 +135,7 @@ export function AgriImportView({ lang, id, menu, trial }) {
             <PointColumns items={c.gmo.items} className="lg:grid-cols-3" />
           </Section>
           <Specifications c={c} />
-          <Fields c={c} lang={lang} />
+          {photos && <Fields c={c} lang={lang} />}
           <Section id="faq" title={c.faq.title} className="pt-0 lg:pt-0">
             <div className="max-w-[860px] border-t border-border">
               {[...c.faq.items, c.market.open].map(({ title, text }) => <Disclosure key={title} title={title}>{text}</Disclosure>)}
@@ -144,7 +145,7 @@ export function AgriImportView({ lang, id, menu, trial }) {
             <ImportButton role="buyer">{c.market.partner.buyer}</ImportButton>
             <ImportButton role="supplier" variant="outline">{c.market.partner.supplier}</ImportButton>
           </CtaBand>
-          <div className={cn(WIDTH, 'pb-12')}><Credits c={c} lang={lang} /></div>
+          {photos && <div className={cn(WIDTH, 'pb-12')}><Credits c={c} lang={lang} /></div>}
         </ImportDesk>
         <PhotoPreview lang={lang} closeLabel={c.close} />
       </Lightbox>
