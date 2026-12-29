@@ -23,17 +23,17 @@ export const PrivacyLink = ({ lang }) => <Link to="/privacy" className="text-bra
 export function IntakeAnswer({ lang, result, maybeStored }) {
   const c = COPY[lang];
   const failure = result?.failure;
-  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const box = useRef(/** @type {HTMLOutputElement | null} */ (null));
   // The answer appears below the button, which may be the last thing on the screen.
   useEffect(() => {
     if (result) box.current?.scrollIntoView({ block: 'center' });
   }, [result]);
   return (
-    <div ref={box} role="status" className="grid gap-2 text-[15px]">
+    <output ref={box} className="grid gap-2 text-[15px]">
       {result?.reference && <p data-intake="sent" className="font-semibold text-navy">{c.sent} {result.reference}</p>}
       {result?.test && <p>{c.test}</p>}
       {failure && failure !== 'invalid' && <p data-intake={failure} className="font-semibold text-destructive">{c[failure]}</p>}
       {failure !== 'unconfirmed' && maybeStored && <p data-intake="maybe">{c.maybe}</p>}
-    </div>
+    </output>
   );
 }
