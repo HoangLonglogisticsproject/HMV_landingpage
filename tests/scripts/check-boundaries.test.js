@@ -196,8 +196,8 @@ test('fail: a policy entry that no import uses any more is reported', () => {
   ]);
 });
 
-test('the repository itself: no cycle, no undeclared data dependency, every policy entry in use', () => {
-  const files = repositoryFiles();
+test('the repository itself: no cycle, no undeclared data dependency, every policy entry in use', async () => {
+  const files = await repositoryFiles();
   assert.ok(files.size > 200 && files.has('src/data/articles/articles.js'), 'the real source tree was read');
   assert.deepEqual([...findViolations(files), ...unusedPolicy(files)], []);
 });
