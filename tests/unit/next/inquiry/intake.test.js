@@ -2,7 +2,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { classify, destinationOf, isClassified } from '@/next/inquiry/classification.js';
-import { intakeAdapter, isIntakeOpen } from '@/next/inquiry/intake.js';
+import { PAGES } from '@/i18n/routes.js';
+import { intakeAdapter, intakeMode, intakeService, isIntakeOpen } from '@/next/inquiry/intake.js';
 
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
 const SHEETS = {
@@ -31,6 +32,41 @@ test('off for any other value, another delivery, or a configuration that is miss
   // Without its own sheet an intake is off, and the other one is not touched.
   assert.deepEqual(open({ ...both, GOOGLE_SHEETS_CONSOL_ID: '' }), [false, true]);
   assert.equal(intakeAdapter('import', both).name, 'sheets');
+});
+
+test('customers are let in only where the page is published: on Production whatever its indexing setting, on a public build', () => {
+  const both = { ...SHEETS, GIFT_PARCEL_INTAKE: 'on', AGRI_IMPORT_INTAKE: 'on' };
+  const PUBLIC = [{ VERCEL_ENV: 'production' }, { VERCEL_ENV: 'production', SITE_INDEXABLE: 'false' }, { SITE_INDEXABLE: 'true' }];
+  for (const env of PUBLIC) assert.deepEqual(open({ ...both, ...env }), [false, false], JSON.stringify(env));
+  PAGES.push('/send-gifts-from-vietnam');
+  try {
+    // One page published opens its own intake only.
+    for (const env of PUBLIC) assert.deepEqual(open({ ...both, ...env }), [true, false], JSON.stringify(env));
+  } finally {
+    PAGES.pop();
+  }
+});
+
+test('a Vercel Preview takes no request, a test one included, even with every variable of Production', () => {
+  for (const value of ['on', 'test']) for (const VERCEL_ENV of ['preview', 'development']) {
+    const env = { ...SHEETS, GIFT_PARCEL_INTAKE: value, AGRI_IMPORT_INTAKE: value, VERCEL_ENV };
+    assert.deepEqual(open(env), [false, false]);
+    assert.equal(intakeAdapter('gift', env), null);
+  }
+});
+
+test('`test`: nothing for customers, on an unpublished page too; a signed test session alone gets through, as TEST', async () => {
+  vi.spyOn(console, 'info').mockImplementation(() => {});
+  const env = { GIFT_PARCEL_INTAKE: 'test', INQUIRY_DELIVERY: 'log' };
+  assert.deepEqual([intakeMode('gift', { ...env, VERCEL_ENV: 'production' }), isIntakeOpen('gift', env)], ['test', false]);
+  const seen = [];
+  const submit = intakeService('gift', env, {
+    validate: input => ({ ok: true, spam: false, value: { ...input, idempotencyKey: 'test-mode-key-01' } }),
+    record: (value, { recordType, reference }) => { seen.push(recordType); return { reference, recordType, contact: {}, source: {}, requirements: [] }; },
+  });
+  for (const context of [undefined, {}, { recordType: 'PRODUCTION' }]) assert.deepEqual(await submit({}, context), { status: 'unavailable' });
+  assert.equal((await submit({}, { recordType: 'TEST' })).status, 'accepted');
+  assert.deepEqual(seen, ['TEST']);
 });
 
 test('the rows of both intakes, from the validated contract only', () => {

@@ -732,22 +732,68 @@ and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.
 ## Intakes behind a switch
 
 Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV AgriTrade's imports
-(`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser:
+(`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser. Each has its
+own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`:
 
-| Variable | Value |
+| Value | Who can send |
 | --- | --- |
-| `GIFT_PARCEL_INTAKE` | `on` to take gift requests; anything else, or nothing, is off |
-| `AGRI_IMPORT_INTAKE` | `on` to take import inquiries; anything else, or nothing, is off |
+| `on` | Customers, and only while the page of the intake is published (`PAGES`, `src/i18n/routes.js`) |
+| `test` | Only a browser with a test session (above); its records are `TEST`. The page and Contact stay as they are when it is off |
+| anything else, or nothing | Nobody |
+
+What a visitor meets in each state:
+
+| State | Page | Form | Contact, navigation, sitemap | Endpoint |
+| --- | --- | --- | --- | --- |
+| Not published | 404 | none | no link | 503 |
+| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; no "send" link from Contact | 503 |
+| Published, intake `on` | shown | shown | Contact links to it | takes requests |
+| Intake `test` | as it is when off | none | as when off | takes test sessions only, 503 to everyone else |
+| Paused: the variable removed | as published, without its form | none | the Contact link goes | 503, an open tab included |
 
 An intake also needs `INQUIRY_DELIVERY=sheets` (or `log` outside production) with the sheet of its lead group; otherwise it stays off.
-Seeing a page (`PAGES`, `src/i18n/routes.js`), preparing a text on it and sending a request are three separate things: off, the page
-shows no form, the Contact page does not lead to it, and the endpoint answers 503 to every request, one from a tab opened earlier
-included; nothing is stored or announced. A changed variable needs a new deployment (the Contact and import pages are rendered at
-build time). Records are classified from the validated contract only, by `classification.js`. A new market of the imports is a new
-entry of its `IMPORTS`; until then its records are `Manual Review`.
+Off, nothing is stored or announced. A changed variable needs a new deployment (the Contact and import pages are rendered at build time).
+On a Vercel Preview both are always off, `test` included, whatever variables it was given; its trial form works out on the visitor's device
+what would be recorded and sends nothing. Vercel Production never shows an unpublished page, whatever `SITE_INDEXABLE` says. Records are
+classified from the validated contract only, by `classification.js`. A new market of the imports is a new entry of its `IMPORTS`; until
+then its records are `Manual Review`.
 
-Before switching one on: the consent and privacy wording of that intake approved, `Telegram` and both sheets checked with a TEST record,
-and someone named for the daily reconciliation above.
+Before switching one `on`: the consent and privacy wording of that intake approved, someone named for the daily reconciliation above, and one
+TEST record checked in the right sheet and channel:
+
+1. Set the intake's variable to `test` and `INQUIRY_TEST_SECRET` as in "Production smoke test"; deploy.
+2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `import-buyer`, `import-supplier`) prints the request,
+   with made-up details, and sends nothing. With `--send`, and the secret in the `INQUIRY_TEST_SECRET` of that terminal, it opens a test
+   session and sends one TEST record; without a test session it sends nothing. The answer is the reference.
+3. Check the row (`Record Type` = `TEST`, `Lead Group`, `Brand`, `Service Category`, `Inquiry Type`) and the Telegram message, which starts with
+   `TEST — not a lead —`. Send it again with the same key (`--key`): the same reference, no second row, no second message.
+4. Then `on`, or remove the variable.
+
+### Closing one gift lane at once
+
+`src/data/logistics/giftSeason.js` says which lanes HMV has confirmed, by whom, when and until when; changing it needs a deployment. With
+`GIFT_LANES_TAB` set to the name of a tab of the logistics sheet, operations can also **close** a lane from that tab
+(`src/next/inquiry/laneBoard.js`):
+
+| Lane | Status | Updated By | Updated At |
+| --- | --- | --- | --- |
+| US | open | (who) | 10/01/2027 08:00 |
+| AU | full | (who) | 10/01/2027 08:00 |
+| CA | closed | | |
+
+- It only narrows. `open` leaves what the site says. `full` means no more room **before Tết**: a customer may still join the list for after Tết
+  if HMV has approved one (`waitlist` in `giftSeason.js`). `closed` stops **every** request of that lane, the list included.
+- To close, the word is enough. `open` and `full` count only with a name and a time (Vietnam time, `10/01/2027 08:00` or `2027-01-10 08:00`,
+  not in the future); without them the lane is not confirmed, and takes nothing. Any other word closes the lane; a lane without a row is not
+  confirmed. No cell opens a lane the site has not confirmed.
+- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open page asks every 30 seconds
+  (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
+  lanes keep their work.
+- While the tab cannot be read, its last answer stands for one minute, then no lane takes anything until it can be read again. That is the
+  longest a closing can take.
+- The log says `gift lanes:` with each lane's word when it changes, and when the tab could not be read; never a name.
+- To check a closing: open `/api/gift-lanes` on the site. It shows each lane's state and nothing else.
+- The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
 ## Partnership assessments of HMV Commerce Network (fulfillment companies)
 
