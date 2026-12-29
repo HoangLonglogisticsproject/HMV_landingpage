@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import { CtaBand, PageHero, ScopeColumns, Section, ServiceModes } from '@/components/common/PageParts';
-import { BUTTON_SECONDARY, FOCUS, H3, TEXT, WIDTH } from '@/components/common/pageClasses';
+import { BUTTON_SECONDARY, FOCUS, H3, TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { GuideLinks } from '@/features/articles/GuideLinks';
 import { PageCta } from '@/features/trade-desk/PageCta';
+import { GIFTS_PATH } from '@/i18n/routes';
 import pallets from '@/assets/pack3.webp';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
@@ -13,8 +14,9 @@ const GUIDES = ['port-release-guide', 'dem-det-storage-guide', 'fob-cif-buyer-gu
 
 // /supply-chain: Logistics & Supply Chain Coordination, the capability the four brands share, never a fifth brand. What is
 // coordinated in a transaction, each step with who performs it and the brands it serves; what the logistics part covers and
-// the service modes; the packing evidence and the guides; the general logistics inquiry. `published`: GuideLinks.
-export function SupplyChainView({ lang, published }) {
+// the service modes; the packing evidence and the guides; the general logistics inquiry. `published`: GuideLinks. `gifts`: the
+// line that sends individuals to their own page, away from the B2B forms, while that page is open (src/next/pageOpen.ts).
+export function SupplyChainView({ lang, published, gifts }) {
   const { labels, brands, supplyChain: c } = ecosystem(lang);
   const brandOf = id => brands.find(brand => brand.id === id);
   return (
@@ -74,6 +76,18 @@ export function SupplyChainView({ lang, published }) {
       <CtaBand title={c.closing.title} text={c.closing.text}>
         <PageCta cta={c.cta} source="supply_chain_final" />
       </CtaBand>
+
+      {gifts && (
+        <section aria-label={gifts.title} className={cn(WIDTH, 'pb-12 lg:pb-16')}>
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-border py-5 text-[15px] text-ink-muted">
+            {gifts.text}
+            <Link to={GIFTS_PATH} className={TEXT_LINK}>
+              {gifts.title}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </p>
+        </section>
+      )}
     </>
   );
 }

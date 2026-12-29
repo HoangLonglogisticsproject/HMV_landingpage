@@ -20,6 +20,9 @@ export const useRoutePath = () => delocalizePath(usePathname()).path;
 
 export { useSearchParams } from 'next/navigation';
 
+/** Asks the server for the page again, keeping what the visitor typed. */
+export const useRefresh = () => useRouter().refresh;
+
 /** Back to the previous page, or to the home page when there is none (the page was opened directly). */
 export function useGoBack() {
   const router = useRouter();

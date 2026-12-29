@@ -1,0 +1,155 @@
+// @ts-check
+import { test, expect } from '../support/e2e.js';
+
+/**
+ * The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam), prepared and not published: this build is a
+ * review copy (src/next/pageOpen.ts), so it is open and noindex. The rules themselves are in the unit tests; here, what the visitor
+ * meets, on desktop and on a phone. The page has no contact form of its own: no request may leave for an endpoint.
+ */
+const LANGS = [
+  { lang: 'vi', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
+  { lang: 'en', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
+];
+const id = (page, name) => page.locator(`#gift-${name}`);
+const country = (page, value) => page.locator(`#gift-route-legend + [role=radiogroup] button[value="${value}"]`);
+const role = (page, value) => page.locator(`#gift-role-legend + [role=radiogroup] button[value="${value}"]`);
+const result = page => page.locator('[data-result]');
+const inDays = n => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+async function fill(page, { route = 'US', zip = '02108', kind = 'clothes', address = 'street' } = {}) {
+  await country(page, route).click();
+  await role(page, 'sender').click();
+  await id(page, 'zip').fill(zip);
+  await id(page, 'address').selectOption(address);
+  await id(page, 'p0-i0-kind').selectOption(kind);
+  await id(page, 'p0-i0-name').fill('1 áo dài đỏ');
+}
+
+for (const c of LANGS) {
+  test.describe(c.lang, () => {
+    /** @type {string[]} */
+    let sent;
+    test.beforeEach(async ({ page }) => {
+      sent = [];
+      page.on('request', request => {
+        const url = new URL(request.url());
+        // The map of the footer talks to Google on every page.
+        if (!url.hostname.endsWith('.google.com') && !url.hostname.endsWith('.googleapis.com') && (request.method() !== 'GET' || url.pathname.startsWith('/api/'))) sent.push(`${request.method()} ${request.url()}`);
+      });
+    });
+    test.afterEach(() => expect(sent, 'nothing is sent from this page').toEqual([]));
+
+    test('a review copy: open, never indexed, no B2B desk, the main navigation unchanged', async ({ page }) => {
+      const response = await page.goto(c.path);
+      expect(response?.status()).toBe(200);
+      expect(response?.headers()['x-robots-tag']).toContain('noindex');
+      await expect(page.locator('h1')).toHaveCount(1);
+      await expect(page.locator('html')).toHaveAttribute('lang', c.lang);
+      await expect(page.getByRole('button', { name: /Trade Desk/ })).toHaveCount(0);
+      await expect(page.locator('header nav a[href*="gui-qua"], header nav a[href*="send-gifts"]')).toHaveCount(0);
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
+      }
+    });
+
+    test('from an empty form to a copied text, which says that it was not sent', async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(id(page, 'route')).toBeFocused();
+      await fill(page);
+      await id(page, 'ready').fill(inDays(3));
+      await id(page, 'need').fill(inDays(20));
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page)).toHaveAttribute('data-result', 'REVIEW_REQUIRED');
+      await expect(id(page, 'result')).toBeFocused();
+      await page.getByRole('button', { name: c.prepare }).click();
+      await expect(id(page, 'origin')).toBeFocused();
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.prepare }).click();
+      await expect(id(page, 'draft')).toHaveValue(/02108[\s\S]*1 áo dài đỏ/);
+      await page.getByRole('button', { name: c.copy }).click();
+      await expect(page.getByText(c.copied)).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('02108');
+      // Nothing typed is kept on the device or put in the address.
+      expect(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }]))).not.toMatch(/02108|áo dài/);
+      expect(page.url()).not.toMatch(/02108/);
+    });
+
+    test('an item outside the service is taken out, never renamed; the rest is checked again', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.add }).click();
+      await id(page, 'p0-i1-kind').selectOption('animal');
+      await id(page, 'p0-i1-name').fill('lạp xưởng');
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page)).toHaveAttribute('data-result', 'OUT_OF_SCOPE');
+      await expect(id(page, 'p0-i1-kind')).toBeDisabled();
+      await page.getByRole('button', { name: c.separate }).click();
+      await expect(id(page, 'p0-i1-kind')).toHaveCount(0);
+      await expect(result(page)).toHaveCount(0);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page)).toHaveAttribute('data-result', 'REVIEW_REQUIRED');
+    });
+
+    test('a PO box is refused for all three countries; another country clears the postal code and the answer', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      for (const [route, zip] of [['US', '92683'], ['AU', '0800'], ['CA', 'v6b1a1']]) {
+        await fill(page, { route, zip, address: 'box' });
+        await page.getByRole('button', { name: c.check, exact: true }).click();
+        await expect(result(page)).toContainText(c.box);
+      }
+      await country(page, 'US').click();
+      await expect(result(page)).toHaveCount(0);
+      await expect(id(page, 'zip')).toHaveValue('');
+    });
+
+    test('the language menu keeps the form once; a reload does not', async ({ page }) => {
+      await page.goto(`${c.path}?utm_source=facebook&utm_campaign=tet_2027_03_us`, { waitUntil: 'networkidle' });
+      await fill(page);
+      const menu = page.locator('button.hmv-lang-trigger:visible');
+      if (!(await menu.count())) await page.locator('.site-nav .mobile-toggle').click();
+      await menu.first().click();
+      await page.getByRole('menuitem', { name: c.lang === 'vi' ? 'English' : 'Tiếng Việt' }).click();
+      await page.waitForURL(url => url.pathname === c.other && url.search.includes('tet_2027_03_us'));
+      await expect(id(page, 'zip')).toHaveValue('02108');
+      await expect(id(page, 'p0-i0-name')).toHaveValue('1 áo dài đỏ');
+      await page.reload({ waitUntil: 'networkidle' });
+      await expect(id(page, 'zip')).toHaveValue('');
+    });
+
+    test('after Tết the same page is the service of every day', async ({ page }) => {
+      await page.goto(`${c.path}?at=2027-02-05T23:59`);
+      await expect(page.locator('h1')).toContainText(c.tet);
+      await page.goto(`${c.path}?at=2027-02-06T00:00`);
+      expect(await page.content()).not.toMatch(c.tet);
+      await page.goto(`${c.path}?full=AU&closed=CA`);
+      await expect(page.locator('[data-lane="AU"]')).toHaveAttribute('data-state', 'next');
+      await expect(page.locator('[data-lane="CA"]')).toHaveAttribute('data-state', 'closed');
+      await expect(page.locator('[data-lane="US"]')).toHaveAttribute('data-state', 'season');
+    });
+
+    test('an advert suggests a country and never chooses it', async ({ page }) => {
+      await page.goto(`${c.path}?to=us&as=family`, { waitUntil: 'networkidle' });
+      await expect(page.locator('main [role=radio][aria-checked=true]')).toHaveCount(0);
+    });
+
+    test('the simulated intake of a review copy shows the proposed classification and sends nothing', async ({ page }) => {
+      await page.goto(c.path, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.prepare }).click();
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('#trial-consent-error, [data-trial] [aria-invalid=true]').first()).toBeVisible();
+      await page.locator('#trial-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      const trial = page.locator('[data-trial]');
+      await expect(trial).toContainText(c.done);
+      await expect(trial).toContainText('International Gift Parcels');
+      await expect(trial).toContainText('VN_SENDER · VN → US · REVIEW_REQUIRED');
+    });
+  });
+}
