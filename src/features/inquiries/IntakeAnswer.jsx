@@ -30,7 +30,7 @@ export function IntakeAnswer({ lang, result, maybeStored }) {
   }, [result]);
   return (
     <output ref={box} className="grid gap-2 text-[15px]">
-      {result?.reference && <p data-intake="sent" className="font-semibold text-navy">{c.sent} {result.reference}</p>}
+      {result?.reference && <p data-intake="sent" className="font-semibold text-navy">{c.sent} <span className="whitespace-nowrap">{result.reference}</span></p>}
       {result?.test && <p>{c.test}</p>}
       {failure && failure !== 'invalid' && <p data-intake={failure} className="font-semibold text-destructive">{c[failure]}</p>}
       {failure !== 'unconfirmed' && maybeStored && <p data-intake="maybe">{c.maybe}</p>}
