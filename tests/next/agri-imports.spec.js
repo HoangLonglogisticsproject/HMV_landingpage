@@ -168,7 +168,7 @@ for (const c of LANGS) {
       // Back at the product, as after a language switch.
       await expect(chosen(page, 'status')).toHaveAttribute('value', 'NON');
       await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
-      await expect(panel(page).locator('[data-intake-form]')).toBeVisible();
+      await expect(page.locator('#import-company')).toBeVisible();
     });
 
     test('Escape, the close button and the browser’s Back close the panel and return to the product', async ({ page }) => {
