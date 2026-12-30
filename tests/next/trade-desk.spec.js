@@ -285,6 +285,11 @@ test('the launcher is on every kind of page, a touch target inside the window; i
     await expect(launcher(page), path).toBeInViewport({ ratio: 1 });
     const box = await launcher(page).boundingBox();
     expect(Math.min(box?.width ?? 0, box?.height ?? 0), path).toBeGreaterThanOrEqual(44);
+    // On a phone it is in the header, clear of the logo and the menu button: the corner, where it was, has the page's text.
+    if ((page.viewportSize()?.width ?? 0) <= 820) {
+      const [header, logo, menu] = await Promise.all(['.site-nav', '.site-nav .wordmark', '.site-nav .mobile-toggle'].map(part => page.locator(part).boundingBox()));
+      expect(box && header && logo && menu && box.y >= header.y && box.y + box.height <= header.y + header.height && box.x >= logo.x + logo.width && box.x + box.width <= menu.x, path).toBe(true);
+    }
     await expect(page.locator('body'), path).not.toContainText(/24\/7|Support Chat|LIVE SUPPORT|Live chat/i);
   }
   await page.goto('/', { waitUntil: 'networkidle' });

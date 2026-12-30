@@ -127,7 +127,7 @@ English URLs have no prefix and Vietnamese URLs start with `/vi` (with Vietnames
 | Root layouts, `<html lang>` and fonts | `app/(en)/layout.tsx`, `app/(vi)/layout.tsx`, ... with `src/next/Document.tsx` |
 | Shared chrome (nav + footer) | `app/(en)/(site)/layout.tsx`, `app/(vi)/vi/(site)/layout.tsx` → `components/layout/SiteShell` |
 | Navigation (desktop + mobile) | `components/layout/Navigation`: Home, Our Ecosystems, Our Services ▾ (exactly the four brands, each with its icon, positioning and landing page), About Us, Insights, Contact, the language menu and the partnership call to action; a drawer up to 1239 px. No "Our Brands" and no Products entry |
-| Trade Desk launcher | `components/layout/TradeDeskLauncher`: the way to the HMV Trade Desk from every page, in the corner; not a support chat and no promise of a reply time |
+| Trade Desk launcher | `components/layout/TradeDeskLauncher`: the way to the HMV Trade Desk from every page, in the corner, and in the header up to 820 px, so that it never covers text on a phone; not a support chat and no promise of a reply time |
 | Footer | `components/layout/Footer` |
 | Language switcher | `components/layout/LanguageSwitcher` resolves the site header's languages; `components/layout/PremiumLanguageMenu` (Radix DropdownMenu) draws the menu: flag, self-name, the current language checked |
 | Inner-page layout (hero + body + CTA) | `components/layout/DetailLayout` (breadcrumbs, `PageHero`, the body, one call to action per need; no head tags); the route file adds the head tags (`generateMetadata`, `src/next/seo.ts`) |
