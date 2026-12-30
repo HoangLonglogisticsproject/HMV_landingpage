@@ -644,7 +644,7 @@ set it (a `recordType` in the body is dropped).
 
 | Where | Record Type |
 | --- | --- |
-| Vercel Preview / any non-Production deployment (`VERCEL_ENV` ≠ `production`) | `TEST` |
+| Vercel Preview / any non-Production deployment (`VERCEL_ENV` ≠ `production`) | none: it delivers nowhere (503), whatever variables it has (`deliveryAdapterFromEnv`) |
 | Production | `PRODUCTION`, unless the browser has a **test session** |
 | Outside Vercel (local, the E2E build) | `PRODUCTION` (delivery is the local `log` adapter) |
 
