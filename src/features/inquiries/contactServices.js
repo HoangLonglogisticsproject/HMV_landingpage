@@ -10,7 +10,7 @@ import { FREIGHT, MARKETS, NEEDS, QUOTE_SOURCES } from '@/data/logistics/freight
 //
 // A question: `name` in the form (and in the copy), `at` the request field it answers when that differs (what a 400 names),
 // `kind` (text by default), `options(lang)` of a select, `wide` across both columns. `draft`: the same answers for an email
-// (inquiry.js), in English as the records are; HMV Commerce Network has none, as on its own page: a draft could carry sellers' data.
+// (inquiry.js), in English as the records are; HMV Global Commerce Network has none, as on its own page: a draft could carry sellers' data.
 
 const namesOf = choices => lang => Object.entries(choices).map(([id, name]) => [id, name[lang]]);
 const digits = { inputMode: 'numeric', maxLength: 9 };

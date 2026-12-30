@@ -72,15 +72,15 @@ attribution is classified all the same.
 
 | Form | Lead Group (sheet and channel) | Brand | Service Category | Inquiry Type |
 | --- | --- | --- | --- | --- |
-| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
-| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Sourcing | `Supplier Discovery` | `Sourcing Request` |
-| Vietnam–Cambodia route assessment | Logistics | HMV Border Trade | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
-| Contact page, ocean freight | Logistics | HMV Border Trade | `Ocean Freight` | `Freight Quotation` |
-| Contact page, air freight | Logistics | HMV Border Trade | `Air Freight` | `Freight Quotation` |
-| Contact page, transit cargo | Logistics | HMV Border Trade | `Transit Cargo` | `Transit Quotation` |
-| Contact page, customs and documents | Logistics | HMV Border Trade | `Customs & Documents` | `Customs Advice` |
-| Contact page, shipments and customs, "advice needed" or a page opened before the form asked | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (which of them is not known) |
-| Partnership assessment | Logistics | HMV Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
+| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV Global AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
+| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Global Sourcing | `Supplier Discovery` | `Sourcing Request` |
+| Vietnam–Cambodia route assessment | Logistics | HMV Global Logistics | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
+| Contact page, ocean freight | Logistics | HMV Global Logistics | `Ocean Freight` | `Freight Quotation` |
+| Contact page, air freight | Logistics | HMV Global Logistics | `Air Freight` | `Freight Quotation` |
+| Contact page, transit cargo | Logistics | HMV Global Logistics | `Transit Cargo` | `Transit Quotation` |
+| Contact page, customs and documents | Logistics | HMV Global Logistics | `Customs & Documents` | `Customs Advice` |
+| Contact page, shipments and customs, "advice needed" or a page opened before the form asked | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (which of them is not known) |
+| Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
 brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
@@ -90,6 +90,19 @@ today. The four values fill the
 existing columns of both sheets. Without them the values are in
 `Raw Payload` only (`classification`): the log and the setup check name the missing columns.
 Before this classification was deployed, sourcing requests went to `HMV Inbound Leads`: the rows already there stay there.
+
+#### Brand names
+
+Since 2026-12-31 the site and new records name the brands in full. The codes inside `classification.js` are the former names, and
+`BRAND_LABELS` there turns each into the name `Brand` and the message show. Rows written before keep the value they have: nothing rewrites
+them, and no column, tab, channel, service id or key changed. A report or a filter over both periods counts the two values of a line as one:
+
+| `Brand` before | `Brand` since | Lead group |
+|---|---|---|
+| `HMV AgriTrade` | `HMV Global AgriTrade` | Agricultural |
+| `HMV Border Trade` | `HMV Global Logistics` | Logistics |
+| `HMV Sourcing` | `HMV Global Sourcing` | Logistics |
+| `HMV Commerce Network` | `HMV Global Commerce Network` | Logistics |
 
 ### Preferred contact channel
 
@@ -263,7 +276,7 @@ A message, plain text (no parse mode, so nothing in it is read as markup), built
 NEW HMV INQUIRY
 
 Lead Group: LOGISTICS
-Brand: HMV Sourcing
+Brand: HMV Global Sourcing
 Service Category: Supplier Discovery
 Inquiry Type: Sourcing Request
 
@@ -716,7 +729,7 @@ the service needed is also `Transport`, which Telegram shows). They are the cust
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 
-## Partnership assessments of HMV Commerce Network (fulfillment companies)
+## Partnership assessments of HMV Global Commerce Network (fulfillment companies)
 
 The form of `/ecosystem/commerce-network` (until 2026-12 `/logistics/commerce-cargo`, which redirects there) posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
 `{ id: "commerce-cargo-assessment", name: "Commerce Cargo Assessment" }`. The program's customers are fulfillment companies;

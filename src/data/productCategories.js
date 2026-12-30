@@ -1,4 +1,4 @@
-// The product groups of the HMV AgriTrade catalogue (/products/<category>, i18n/routes.js CATEGORY_SLUG_VI) and the copy of
+// The product groups of the HMV Global AgriTrade catalogue (/products/<category>, i18n/routes.js CATEGORY_SLUG_VI) and the copy of
 // the catalogue page (CATALOGUE_PATH there). The products themselves, their specification points and their pages are data/hmv.js
 // `products`, data/productPages.js and data/passion-fruit; each product is in exactly one group. `leads`: the opening of a
 // product page without a design of its own (views/products/ProductView.jsx).
@@ -174,7 +174,7 @@ const CATEGORIES = [
 
 const CATALOGUE = {
   name: t('Products', 'Sản phẩm'),
-  title: t('The HMV AgriTrade product catalogue', 'Danh mục sản phẩm HMV AgriTrade'),
+  title: t('The HMV Global AgriTrade product catalogue', 'Danh mục sản phẩm HMV Global AgriTrade'),
   lead: t(
     'The agricultural products HMV supplies, in three groups. Open a product for its details and documents, check what to specify, then request a quotation.',
     'Các mặt hàng nông sản HMV cung ứng, chia theo ba nhóm. Mở từng sản phẩm để xem chi tiết và tài liệu, xem các điểm cần nêu quy cách, rồi gửi yêu cầu báo giá.',
@@ -196,14 +196,14 @@ const CATALOGUE = {
   documents: t('Documents and market access', 'Chứng từ và điều kiện vào thị trường'),
   guides: t('Read before you buy', 'Nên đọc trước khi mua'),
   others: t('Other product groups', 'Nhóm sản phẩm khác'),
-  // Outside the catalogue: the request goes to HMV Sourcing.
+  // Outside the catalogue: the request goes to HMV Global Sourcing.
   outside: {
     title: t('Not in the catalogue?', 'Chưa có trong danh mục?'),
     text: t(
-      'HMV Sourcing looks for other B2B goods on request, agricultural or not.',
-      'HMV Sourcing tìm nguồn theo yêu cầu cho các mặt hàng B2B khác, nông sản hoặc không.',
+      'HMV Global Sourcing looks for other B2B goods on request, agricultural or not.',
+      'HMV Global Sourcing tìm nguồn theo yêu cầu cho các mặt hàng B2B khác, nông sản hoặc không.',
     ),
-    link: t('Go to HMV Sourcing', 'Đến trang HMV Sourcing'),
+    link: t('Go to HMV Global Sourcing', 'Đến trang HMV Global Sourcing'),
   },
 };
 

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
 import { contactChannels, sendInquiry } from '@/lib/inquiry';
 import { contactPage } from '@/data/contactPage';
+import { brandName } from '@/data/ecosystem/architecture';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { CommercialInquiry } from '@/features/inquiries/CommercialInquiry.jsx';
 import { SERVICES, sourceOf } from '@/features/inquiries/contactServices.js';
@@ -76,7 +77,7 @@ test('one service per brand, agricultural products by default; one form, no chan
   await render();
   const services = [...$('[role="radiogroup"]').querySelectorAll('[role="radio"]')];
   assert.deepEqual(services.map(r => [r.value, r.ariaChecked]), [['agriculture', 'true'], ['logistics', 'false'], ['sourcing', 'false'], ['fulfillment', 'false']]);
-  for (const r of services) assert.ok(r.closest('label').textContent.startsWith(c.services[r.value].brand));
+  for (const r of services) assert.ok(r.closest('label').textContent.startsWith(brandName(SERVICES[r.value].brand)));
   assert.equal(container.querySelectorAll('form').length, 1);
   // The default service is the only thing chosen.
   assert.deepEqual([...container.querySelectorAll('[aria-checked="true"]')], [radio('agriculture')]);
@@ -654,7 +655,7 @@ test('an email draft only after a definite failure and with a commercial mailbox
       assert.equal($('[role="alert"]').textContent, c.unconfirmed);
       assert.equal(offered().length, 0);
     }
-    // HMV Commerce Network has no draft, as before.
+    // HMV Global Commerce Network has no draft, as before.
     sendInquiry.mockReset().mockResolvedValue(failed);
     await again('/contact?service=fulfillment');
     await answer(CASES.fulfillment.answers);

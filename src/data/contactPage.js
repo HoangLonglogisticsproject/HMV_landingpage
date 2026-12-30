@@ -36,18 +36,16 @@ const page = {
     // By service (contactServices.js). `note`: what the buyer should know before answering; `title` and `submit` in place of the
     // form's own where no quotation is asked for.
     services: {
-      agriculture: { brand: 'HMV AgriTrade', text: pair('Agricultural products & raw materials', 'Nông sản & nguyên liệu') },
+      agriculture: { text: pair('Agricultural products & raw materials', 'Nông sản & nguyên liệu') },
       logistics: {
-        brand: 'HMV Border Trade',
         text: pair('International freight, customs, transit & Vietnam–Cambodia trade', 'Vận tải quốc tế, hải quan, quá cảnh & thương mại Việt Nam – Campuchia'),
         link: {
           to: '/logistics/vietnam-cambodia-consolidation#route-assessment',
           label: pair('Less than a truckload between Vietnam and Cambodia (road LTL)? Request a route assessment instead.', 'Hàng lẻ ghép xe giữa Việt Nam và Campuchia (LTL đường bộ)? Hãy gửi yêu cầu đánh giá tuyến.'),
         },
       },
-      sourcing: { brand: 'HMV Sourcing', text: pair('B2B products outside the agricultural catalogue', 'Hàng hóa B2B ngoài danh mục nông sản') },
+      sourcing: { text: pair('B2B products outside the agricultural catalogue', 'Hàng hóa B2B ngoài danh mục nông sản') },
       fulfillment: {
-        brand: 'HMV Commerce Network',
         text: pair('B2B cargo & fulfillment partnership', 'Hợp tác cargo B2B & fulfillment'),
         title: pair('Partnership assessment', 'Đánh giá hợp tác'),
         submit: pair('Request an assessment', 'Gửi yêu cầu đánh giá'),

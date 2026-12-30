@@ -1,35 +1,37 @@
-// HMV Border Trade (/logistics): customs coordination and trade operations between Vietnam and Cambodia. HMV organises and
-// prepares; a declaration is always lodged by the party licensed to do so, and no licence, customs-agent status, vehicle,
+// HMV Global Logistics (/logistics): international freight with a focus on the U.S. market, then its speciality, customs, transit and shared
+// trucks between Vietnam and Cambodia. The markets and handover places are data/logistics/freight.js's, the chooser's copy ecosystem.js's.
+// HMV organises and prepares; a declaration is always lodged by the party licensed to do so, and no licence, customs-agent status, vehicle,
 // warehouse or transit time is claimed. LTL (less than truckload, road) is never called CFS–CFS. Its consolidation service
-// has its own page (/logistics/vietnam-cambodia-consolidation, data/logistics/vnCambodiaConsolidation.js).
+// has its own page (/logistics/vietnam-cambodia-consolidation, data/logistics/vnCambodiaConsolidation.js). The id is the brand's code since
+// before its name (2026-12-31): it stays.
 import { quotePath } from '@/data/logistics/freight.js';
 import { CTA, CUSTOMS, DESTINATION_AGENTS, REQUIREMENTS, WAREHOUSE_ROAD, item, link, point, t } from './copy.js';
 
 export const BORDER_TRADE = {
   id: 'border-trade',
-  statement: t('Vietnam–Cambodia customs coordination and cross-border trade operations', 'Điều phối hải quan và vận hành thương mại xuyên biên giới Việt Nam – Campuchia'),
+  statement: t('International freight with a focus on the U.S. market', 'Vận tải quốc tế chuyên tuyến Mỹ'),
   lead: t(
-    'A sale between Vietnam and Cambodia is finished only when the goods are cleared, delivered and documented on both sides. HMV Border Trade coordinates that work: trade documents, customs formalities, cargo consolidation, road freight and the handover to your buyer.',
-    'Một giao dịch giữa Việt Nam và Campuchia chỉ hoàn tất khi hàng được thông quan, giao nhận và đủ chứng từ ở cả hai phía. HMV Border Trade điều phối phần việc đó: chứng từ thương mại, thủ tục hải quan, gom hàng, vận tải đường bộ và bàn giao cho người mua.',
+    'Ocean and air freight quotes for the U.S. and six other markets, with customs, transit and shared trucks between Vietnam and Cambodia. Tell us about the shipment: HMV reviews the goods, the papers and the handover points, then quotes that scope.',
+    'Báo giá đường biển và hàng không cho Hoa Kỳ cùng sáu thị trường khác, kèm hải quan, quá cảnh và ghép xe giữa Việt Nam và Campuchia. Bạn cho biết lô hàng; HMV xem xét mặt hàng, hồ sơ, nơi giao nhận rồi báo giá theo đúng phạm vi đó.',
   ),
   audience: {
     title: t('Who we coordinate for', 'Chúng tôi điều phối cho ai'),
     items: [
-      point(t('Exporters selling to Cambodia', 'Doanh nghiệp xuất hàng sang Campuchia'), t(
-        'Manufacturers and traders in Vietnam who need goods cleared and delivered to a buyer in Cambodia.',
-        'Nhà sản xuất và doanh nghiệp thương mại tại Việt Nam cần thông quan và giao hàng đến người mua ở Campuchia.',
+      point(t('Exporters to the U.S. and other markets', 'Doanh nghiệp xuất khẩu đi Mỹ và thị trường khác'), t(
+        'Manufacturers and traders who need an ocean or air freight quote for a shipment.',
+        'Nhà sản xuất và doanh nghiệp thương mại cần báo giá đường biển hoặc hàng không cho một lô hàng.',
       )),
-      point(t('Importers and distributors in Cambodia', 'Nhà nhập khẩu và phân phối tại Campuchia'), t(
-        'Buyers bringing orders from several Vietnamese suppliers into one shipment.',
-        'Người mua cần gom đơn hàng từ nhiều nhà cung cấp Việt Nam vào một chuyến.',
+      point(t('Buyers and sellers between Vietnam and Cambodia', 'Doanh nghiệp mua bán giữa Việt Nam và Campuchia'), t(
+        'Companies that need goods cleared and delivered on the other side, or orders from several suppliers in one shipment.',
+        'Doanh nghiệp cần thông quan và giao hàng ở nước bên kia, hoặc gom đơn từ nhiều nhà cung cấp vào một chuyến.',
       )),
       point(t('Factories and projects on both sides', 'Nhà máy và dự án ở hai nước'), t(
         'Materials, parts and equipment moving between sites in the two countries.',
         'Nguyên liệu, linh kiện và thiết bị di chuyển giữa các cơ sở ở hai nước.',
       )),
       point(t('Trading companies and 3PLs', 'Công ty thương mại và 3PL'), t(
-        'Partners who need a coordinator on this corridor for their own customers.',
-        'Đối tác cần một đơn vị điều phối trên hành lang này cho khách hàng của mình.',
+        'Partners who need a coordinator for their own customers’ shipments.',
+        'Đối tác cần một đơn vị điều phối cho lô hàng của khách hàng mình.',
       )),
     ],
   },
@@ -55,9 +57,13 @@ export const BORDER_TRADE = {
     ],
   },
   scope: {
-    title: t('Services on the corridor', 'Dịch vụ trên hành lang'),
+    title: t('What HMV Global Logistics does', 'HMV Global Logistics làm những gì'),
     text: t('Each part of the work with who performs it, quoted for the shipment in question.', 'Từng phần việc cùng đơn vị thực hiện, báo giá theo đúng lô hàng.'),
     items: [
+      item('partner', t('Ocean and air freight', 'Vận tải đường biển và hàng không'), t(
+        'Full containers (FCL), shared containers (LCL) and air cargo, booked with shipping lines, airlines and their agents, which are independent carriers.',
+        'Nguyên container (FCL), ghép container (LCL) và hàng không, đặt với hãng tàu, hãng hàng không và đại lý của họ, là các đơn vị vận chuyển độc lập.',
+      )),
       item('hmv', t('Trade documents', 'Chứng từ thương mại'), t(
         'Commercial invoice, packing list, contract terms and certificate-of-origin needs prepared and checked for each shipment.',
         'Hóa đơn thương mại, phiếu đóng gói, điều khoản hợp đồng và yêu cầu C/O được chuẩn bị và kiểm tra cho từng lô hàng.',
@@ -80,9 +86,11 @@ export const BORDER_TRADE = {
       DESTINATION_AGENTS,
     ],
   },
-  // The corridor itself: the crossing, and the consolidation service with its own page and intake.
+  // Its speciality, the Vietnam–Cambodia border: the crossing, and the consolidation service with its own page and intake. The tagline is this
+  // speciality's, confirmed by the owner and never translated.
   corridor: {
-    title: t('Moc Bai – Bavet, and the road between Ho Chi Minh City and Phnom Penh', 'Mộc Bài – Bavet và tuyến đường TP. Hồ Chí Minh – Phnom Penh'),
+    tagline: 'Complex Customs. Connected Trade.',
+    title: t('Customs, transit and shared trucks between Vietnam and Cambodia', 'Hải quan, quá cảnh và ghép xe Việt Nam – Campuchia'),
     text: t(
       'Road freight crosses at international border gates. Moc Bai (Tay Ninh) – Bavet is the road crossing between Ho Chi Minh City and Phnom Penh; another gate is assessed when the pickup or delivery point makes it the better route.',
       'Hàng vận chuyển đường bộ đi qua các cửa khẩu quốc tế. Mộc Bài (Tây Ninh) – Bavet là cửa khẩu đường bộ trên tuyến TP. Hồ Chí Minh – Phnom Penh; cửa khẩu khác được đánh giá khi điểm nhận hoặc điểm giao phù hợp hơn.',
@@ -107,7 +115,7 @@ export const BORDER_TRADE = {
     link: link('/regulations', t('Official sources on trade and customs rules', 'Nguồn chính thức về quy định thương mại, hải quan')),
   },
   process: {
-    title: t('How a shipment is coordinated', 'Một lô hàng được điều phối thế nào'),
+    title: t('How a shipment to or from Cambodia is coordinated', 'Một lô hàng đi hoặc về Campuchia được điều phối thế nào'),
     steps: [
       point(t('Describe the shipment', 'Mô tả lô hàng'), t('Goods, packing, quantity, pickup and delivery points.', 'Hàng hóa, đóng gói, số lượng, điểm nhận và điểm giao.')),
       point(t('Requirements check', 'Rà soát yêu cầu'), t('HS code, permits, origin and documents, on both sides.', 'Mã HS, giấy phép, xuất xứ và chứng từ ở cả hai nước.')),
@@ -118,11 +126,11 @@ export const BORDER_TRADE = {
     ],
   },
   why: {
-    title: t('Why HMV on this border', 'Vì sao chọn HMV trên tuyến này'),
+    title: t('Why HMV Global Logistics', 'Vì sao chọn HMV Global Logistics'),
     items: [
-      { ...point(t('One corridor, in depth', 'Một hành lang, đi sâu'), t(
-        'We concentrate on this border instead of selling every route, so the questions we ask are the ones that matter here.',
-        'Chúng tôi tập trung vào tuyến biên giới này thay vì bán mọi tuyến, nên những câu hỏi đặt ra đều đúng việc cần làm ở đây.',
+      { ...point(t('The Cambodian border, in depth', 'Chuyên sâu tuyến Campuchia'), t(
+        'Customs, transit and shared trucks on this border are a speciality of the team, so the questions we ask are the ones that matter there.',
+        'Hải quan, quá cảnh và ghép xe trên tuyến này là chuyên môn của đội ngũ, nên những câu hỏi đặt ra đều đúng việc cần làm.',
       )), link: link('/corridors/vietnam-cambodia', t('What moves on this corridor', 'Hàng hóa trên hành lang này')) },
       { ...point(t('Customs knowledge in the founding team', 'Chuyên môn hải quan trong đội ngũ sáng lập'), t(
         'The founders’ experience in customs, international trade and logistics shapes how each shipment is prepared.',
@@ -135,12 +143,12 @@ export const BORDER_TRADE = {
     ],
   },
   closing: {
-    title: t('Have goods to move across this border?', 'Bạn có hàng cần qua biên giới này?'),
+    title: t('Have a shipment to move?', 'Bạn có lô hàng cần vận chuyển?'),
     text: t(
       'Describe the shipment and we will tell you what it needs. Scope, timing and cost are confirmed for each request.',
       'Hãy mô tả lô hàng, chúng tôi sẽ cho biết cần những gì. Phạm vi, thời gian và chi phí được xác nhận theo từng yêu cầu.',
     ),
   },
-  cta: CTA.border,
+  cta: { ...CTA.logistics, to: quotePath({ from: 'logistics' }), label: t('Request a freight quote', 'Yêu cầu báo giá vận chuyển') },
   secondaryCta: { ...CTA.logistics, to: quotePath({ need: 'customs', from: 'logistics' }), label: t('Ask about customs or documents', 'Hỏi về hải quan, chứng từ') },
 };

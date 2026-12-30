@@ -43,7 +43,7 @@ function idRoute({ lang, param, ids, slugOf = id => id, path, meta, View }: Read
   };
 }
 
-// The two brands with their page under /ecosystem; HMV Border Trade is /logistics and HMV Sourcing /trade-solutions.
+// The two brands with their page under /ecosystem; HMV Global Logistics is /logistics and HMV Global Sourcing /trade-solutions.
 const BrandPage = ({ lang, id }: PageProps) => (id === 'agri-trade' ? <AgriTradeView lang={lang} /> : <CommerceNetworkView lang={lang} />);
 export const brandRoute = (lang: Lang) =>
   idRoute({ lang, param: 'brand', ids: ECOSYSTEM_BRAND_IDS, path: brandPath, meta: brandMeta, View: BrandPage });
@@ -51,7 +51,7 @@ export const brandRoute = (lang: Lang) =>
 export const corridorRoute = (lang: Lang) =>
   idRoute({ lang, param: 'corridor', ids: CORRIDOR_IDS, path: corridorPath, meta: corridorMeta, View: CorridorView });
 
-// The catalogue of HMV AgriTrade under /products (/vi/san-pham): one page per product and per product group.
+// The catalogue of HMV Global AgriTrade under /products (/vi/san-pham): one page per product and per product group.
 const productAt = (id: string) => products.find(product => product.id === id);
 
 async function CataloguePage({ lang, id }: PageProps) {

@@ -2,7 +2,7 @@
 import { test, expect } from '../support/e2e.js';
 
 /**
- * HMV AgriTrade on a desktop (1280×720, collected only by the chromium-desktop project): the hero is whole on the first
+ * HMV Global AgriTrade on a desktop (1280×720, collected only by the chromium-desktop project): the hero is whole on the first
  * screen with the Quick RFQ attached to its lower edge; the Quick RFQ is one compact horizontal strip, of the same height
  * and place through its steps; there is no phone button; nothing overflows at the widths of the layout.
  */

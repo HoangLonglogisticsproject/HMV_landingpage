@@ -1,6 +1,6 @@
 import { catalogueRoute } from '@/next/ecosystemRoutes';
 
-// A product or a product group of the HMV AgriTrade catalogue (src/next/ecosystemRoutes.tsx).
+// A product or a product group of the HMV Global AgriTrade catalogue (src/next/ecosystemRoutes.tsx).
 const route = catalogueRoute('en');
 export const dynamicParams = false;
 export const generateStaticParams = route.generateStaticParams;

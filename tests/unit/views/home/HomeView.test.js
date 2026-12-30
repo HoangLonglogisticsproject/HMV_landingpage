@@ -44,7 +44,7 @@ test('the parent brand first, then the ecosystem, the four brands, how trade run
   }
 });
 
-test('our services: exactly the four brands, each card to its landing page, only HMV Commerce Network in development', async () => {
+test('our services: exactly the four brands, each card to its landing page, only HMV Global Commerce Network in development', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);
     const { brands, labels } = ecosystem(lang);
@@ -59,7 +59,7 @@ test('our services: exactly the four brands, each card to its landing page, only
 test('a visitor with a shipment finds the freight quotation on the first screen and from the four brands, which stay four', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);
-    assert.deepEqual(hrefs('#services').slice(4), [`${localizePath('/supply-chain', lang)}#freight`], lang);
+    assert.deepEqual(hrefs('#services').slice(4), [`${localizePath('/logistics', lang)}#freight`], lang);
   }
 });
 

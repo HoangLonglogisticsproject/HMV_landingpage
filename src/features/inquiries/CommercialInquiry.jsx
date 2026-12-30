@@ -12,6 +12,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { contactPage } from '@/data/contactPage';
+import { brandName } from '@/data/ecosystem/architecture';
 import { brandMedia } from '@/data/ecosystem/brandMedia';
 import { VOLUME_UNITS } from '@/features/trade-desk/rules';
 import { inquiryFingerprint } from '@/features/trade-desk/fingerprint';
@@ -83,7 +84,7 @@ function Services({ c, uid, value, onChange }) {
           <label key={id} data-brand={brand} className={CARD}>
             <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="(max-width: 640px) 45vw, 150px" quality={50} className="h-16 w-full object-cover sm:h-auto sm:min-h-24 sm:w-16 sm:shrink-0 sm:rounded-lg" style={{ objectPosition: photo.position }} />
             <span className="grid flex-1 content-start gap-1 p-2.5 sm:py-2 sm:pr-2 sm:pl-3">
-              <span className="pr-6 text-sm leading-snug font-bold"><BrandName name={c.services[id].brand} /></span>
+              <span className="pr-6 text-sm leading-snug font-bold"><BrandName name={brandName(brand)} /></span>
               <span className="text-xs leading-snug text-ink-muted">{c.services[id].text}</span>
             </span>
             <RadioGroupItem value={id} className="absolute top-2 right-2 shadow-sm" />

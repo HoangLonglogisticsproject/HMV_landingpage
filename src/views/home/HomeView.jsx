@@ -175,7 +175,7 @@ function Network({ copy: c, corridors, labels, lang }) {
 
 // The home page: the parent brand HMV Global, in the order a new visitor asks: what HMV Global is (the hero), how its parts
 // belong together, the four brands and what each is for, how a trade runs through them, where HMV works, what it knows, and
-// how to start. It names no product and carries no form: those belong to the brands (HMV AgriTrade has the Quick RFQ).
+// how to start. It names no product and carries no form: those belong to the brands (HMV Global AgriTrade has the Quick RFQ).
 // `articles`: the HMV Insights list state (src/next/content.ts).
 export function HomeView({ lang, articles }) {
   const c = homeCopy(lang);
@@ -191,7 +191,7 @@ export function HomeView({ lang, articles }) {
         {FREIGHT.on && (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] text-ink">
             {c.services.freight}
-            <Link to="/supply-chain#freight" className={TEXT_LINK}>
+            <Link to="/logistics#freight" className={TEXT_LINK}>
               {c.services.freightLink}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

@@ -6,13 +6,13 @@ import { tags } from './html.js';
  * The homepage as the parent brand (desktop and phone): its seven areas in the order a new visitor asks, the four brands
  * each leading to its own page, one way to start a partnership, and no form, product or unproven figure of its own; all of
  * it in the server HTML, with no horizontal scroll from 320 to 1920 px. The hero's photograph is in home.desktop.spec.js.
- * The Quick RFQ, which was here, is on HMV AgriTrade (agri-trade*.spec.js).
+ * The Quick RFQ, which was here, is on HMV Global AgriTrade (agri-trade*.spec.js).
  */
 const BRANDS = [
-  { name: 'HMV AgriTrade', path: '/ecosystem/agri-trade' },
-  { name: 'HMV Border Trade', path: '/logistics' },
-  { name: 'HMV Sourcing', path: '/trade-solutions' },
-  { name: 'HMV Commerce Network', path: '/ecosystem/commerce-network' },
+  { name: 'HMV Global AgriTrade', path: '/ecosystem/agri-trade' },
+  { name: 'HMV Global Logistics', path: '/logistics' },
+  { name: 'HMV Global Sourcing', path: '/trade-solutions' },
+  { name: 'HMV Global Commerce Network', path: '/ecosystem/commerce-network' },
 ];
 const LANGS = [
   {
@@ -45,7 +45,7 @@ for (const l of LANGS) {
       return ids.filter((id, i) => ids.indexOf(id) !== i);
     });
     expect(duplicates).toEqual([]);
-    // The products and the quotation form belong to HMV AgriTrade: the parent brand's page neither names nor asks for one.
+    // The products and the quotation form belong to HMV Global AgriTrade: the parent brand's page neither names nor asks for one.
     await expect(page.locator('main form')).toHaveCount(0);
     await expect(page.locator('main a[href*="/products/"], main a[href*="/san-pham/"]')).toHaveCount(0);
     await expect(page.locator('main blockquote')).toHaveCount(0);

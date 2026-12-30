@@ -8,9 +8,21 @@
 // The brand names are those of data/ecosystem/architecture.js (checked by a test).
 
 import { PRODUCT_SLUG_VI } from '../../i18n/routes.js';
-import { hasOwn } from '../../lib/own.js';
+import { hasOwn, own } from '../../lib/own.js';
 
-const lead = (leadGroup, brand, serviceCategory, inquiryType) => ({ leadGroup, brand, serviceCategory, inquiryType });
+/**
+ * The brand as the sheet's `Brand` column and the message show it, by the name it had until 2026-12-31. The rules below keep that name as
+ * their code, and the rows written before keep it as their value: a report over both periods joins them by this table
+ * (docs/inbound/TRADE_DESK_DELIVERY.md, "Brand names").
+ */
+export const BRAND_LABELS = {
+  'HMV AgriTrade': 'HMV Global AgriTrade',
+  'HMV Border Trade': 'HMV Global Logistics',
+  'HMV Sourcing': 'HMV Global Sourcing',
+  'HMV Commerce Network': 'HMV Global Commerce Network',
+};
+
+const lead = (leadGroup, brand, serviceCategory, inquiryType) => ({ leadGroup, brand: own(BRAND_LABELS, brand) ?? brand, serviceCategory, inquiryType });
 
 /** The shipment forms, by the service id the server gives each (features/route-assessment/validation.js). */
 const SERVICES = new Map([

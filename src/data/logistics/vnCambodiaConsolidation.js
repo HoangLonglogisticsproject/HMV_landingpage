@@ -1,6 +1,6 @@
 // The Vietnam–Cambodia consolidation page (/logistics/vietnam-cambodia-consolidation): B2B less-than-truckload cargo
 // between Vietnam and Cambodia, for manufacturers, exporters, importers, traders and distributors whose recurring
-// shipments do not fill a dedicated truck. The service page of HMV Border Trade, whose own page is /logistics. Rendered by
+// shipments do not fill a dedicated truck. The service page of HMV Global Logistics, whose own page is /logistics. Rendered by
 // views/consolidation/ConsolidationView.jsx; its form by features/route-assessment/RouteAssessmentForm.jsx.
 // Road LTL (less than truckload), never CFS–CFS, which is an LCL mode. The workflow is organised and carried out within the
 // HMV ecosystem (data/ecosystem/ecosystem.js, 'ecosystem'): receive, check and count, classify, consolidate, pack, label and
@@ -34,7 +34,7 @@ const content = {
       'Dành cho nhà sản xuất, doanh nghiệp xuất nhập khẩu, thương mại và phân phối có lô hàng thương mại định kỳ chưa đủ một xe riêng. HMV tổ chức ghép hàng lẻ bằng đường bộ giữa Việt Nam và Campuchia trong hệ sinh thái HMV. Phương án nhận hàng, cửa khẩu, thủ tục hải quan và giao hàng tại Campuchia được xác nhận theo từng lô.',
     ),
     cta: t('Request a route assessment', 'Yêu cầu đánh giá tuyến'),
-    secondary: t('About HMV Border Trade', 'Về HMV Border Trade'),
+    secondary: t('About HMV Global Logistics', 'Về HMV Global Logistics'),
     points: [
       t('Commercial B2B cargo, not parcels', 'Hàng thương mại B2B, không nhận bưu kiện'),
       t('Less-than-truckload (LTL) loads', 'Hàng lẻ, ghép chuyến (LTL)'),
@@ -122,7 +122,7 @@ const content = {
       item(['Cargo and documents', 'What the cargo is and which documents its customs procedures need.'], ['Hàng hóa và chứng từ', 'Loại hàng và các chứng từ mà thủ tục hải quan của lô hàng cần.']),
       item(['Trip planning', 'How the shipment fits the planned consolidated trips.'], ['Kế hoạch chuyến', 'Lô hàng được xếp vào các chuyến ghép đã lên kế hoạch như thế nào.']),
     ],
-    hub: t('How HMV Border Trade works this corridor', 'HMV Border Trade làm việc trên hành lang này thế nào'),
+    hub: t('How HMV Global Logistics works this corridor', 'HMV Global Logistics làm việc trên hành lang này thế nào'),
   },
   info: {
     title: t('Information HMV needs to assess a shipment', 'Thông tin HMV cần để đánh giá lô hàng'),

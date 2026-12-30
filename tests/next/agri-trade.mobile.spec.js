@@ -2,7 +2,7 @@
 import { test, expect } from '../support/e2e.js';
 
 /**
- * HMV AgriTrade on a phone (375×667; collected only by the chromium-mobile project): the first screen leads to the form, and
+ * HMV Global AgriTrade on a phone (375×667; collected only by the chromium-mobile project): the first screen leads to the form, and
  * the sticky "Request a quotation" shows only after the buyer has scrolled past it, goes while the form is in view and at
  * the closing call to action, and brings the buyer back to the same form. One floating action at a time: the Trade Desk's
  * launcher makes way for it.

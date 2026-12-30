@@ -12,7 +12,7 @@
 export const FREIGHT = { on: true };
 
 /** What the customer needs a quotation for. The names fit a phone's select. Transit goes through the Vietnam–Cambodia gates and is
- * HMV Border Trade's; road LTL between Vietnam and Cambodia has a form of its own. */
+ * HMV Global Logistics's; road LTL between Vietnam and Cambodia has a form of its own. */
 export const NEEDS = {
   sea: { en: 'Ocean freight', vi: 'Vận tải đường biển' },
   air: { en: 'Air freight', vi: 'Vận tải hàng không' },

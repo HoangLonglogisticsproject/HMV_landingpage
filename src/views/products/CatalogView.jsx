@@ -86,8 +86,8 @@ function Specifications({ categories, lang, specifications: s }) {
   );
 }
 
-// /ecosystem/agri-trade/products: the catalogue of HMV AgriTrade. Every product in its group, what to specify for each, then the Quick RFQ; other
-// goods are HMV Sourcing's. The product pages keep the buying intent of each product, the group pages that of the group.
+// /ecosystem/agri-trade/products: the catalogue of HMV Global AgriTrade. Every product in its group, what to specify for each, then the Quick RFQ; other
+// goods are HMV Global Sourcing's. The product pages keep the buying intent of each product, the group pages that of the group.
 export function CatalogView({ lang }) {
   const c = catalogueCopy(lang);
   const categories = productCategories(lang);

@@ -22,28 +22,27 @@ const byDelivery = items => Object.fromEntries(Object.entries(Object.groupBy(ite
 test('one parent brand, four brands in the approved names, positioning and order, each on one URL', () => {
   const a = architecture('en');
   assert.deepEqual(a.brands.map(b => [b.id, b.name, b.positioning, b.path]), [
-    ['agri-trade', 'HMV AgriTrade', 'Agricultural Products & Raw Materials', '/ecosystem/agri-trade'],
-    ['border-trade', 'HMV Border Trade', 'Specialist Customs & Vietnam–Cambodia Trade Operations', '/logistics'],
-    ['sourcing', 'HMV Sourcing', 'Global Sourcing & B2B Trade', '/trade-solutions'],
-    ['commerce-network', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', '/ecosystem/commerce-network'],
+    ['agri-trade', 'HMV Global AgriTrade', 'Agricultural Products & Raw Materials', '/ecosystem/agri-trade'],
+    ['border-trade', 'HMV Global Logistics', 'International Freight, Customs, Transit & Consolidation', '/logistics'],
+    ['sourcing', 'HMV Global Sourcing', 'Sourcing & B2B Trade beyond the Catalogue', '/trade-solutions'],
+    ['commerce-network', 'HMV Global Commerce Network', 'B2B Cargo & Fulfillment Network for Partner Companies', '/ecosystem/commerce-network'],
   ]);
-  // The names are the same in every language, HMV first. One tagline is confirmed, HMV Border Trade's, and it is never
-  // translated; the other lines of the design's draft are proposals and stay out until the owner confirms them.
+  // One tagline is confirmed, for the customs speciality of HMV Global Logistics, and it is never translated; the other lines of the
+  // design's draft are proposals and stay out until the owner confirms them.
   for (const lang of LANGS) {
-    assert.deepEqual(architecture(lang).brands.map(b => b.name), a.brands.map(b => b.name), lang);
-    assert.deepEqual(architecture(lang).brands.map(b => b.tagline), [undefined, 'Complex Customs. Connected Trade.', undefined, undefined], lang);
+    const taglines = ecosystem(lang).brands.flatMap(b => [b.tagline, b.corridor?.tagline]).filter(Boolean);
+    assert.deepEqual(taglines, ['Complex Customs. Connected Trade.'], lang);
   }
   // Two brands have their page under /ecosystem; the two others keep the service page they were indexed under.
   assert.deepEqual([ECOSYSTEM_BRAND_IDS, CORRIDOR_IDS], [['agri-trade', 'commerce-network'], a.corridors.map(c => c.id)]);
   assert.deepEqual(a.corridors.map(c => [c.code, c.id]), [['C1', 'us-vietnam'], ['C2', 'vietnam-cambodia-global'], ['C3', 'vietnam-cambodia']]);
 });
 
-test('no fifth, logistics, brand: Logistics & Supply Chain Coordination is the capability the four share', () => {
+test('no fifth brand: Logistics & Supply Chain Coordination is the capability the four share', () => {
   for (const lang of LANGS) {
     const { brands, supplyChain } = ecosystem(lang);
     assert.equal(brands.length, 4, lang);
     assert.deepEqual([supplyChain.id, supplyChain.path], ['supply-chain', '/supply-chain']);
-    assert.ok(!brands.some(b => /logistics|supply chain/i.test(b.name)), lang);
     assert.doesNotMatch(supplyChain.name, /HMV/, lang);
     assert.match(supplyChain.lead, lang === 'en' ? /^This is a shared capability, not a separate brand\./ : /^Đây là năng lực dùng chung, không phải một thương hiệu riêng\./);
     // Every brand is served by at least one of its steps, and each step names only real brands.
@@ -55,7 +54,7 @@ test('no fifth, logistics, brand: Logistics & Supply Chain Coordination is the c
 test('no other brand name appears, in either language', () => {
   for (const lang of LANGS) {
     for (const [at, text] of strings({ ...architecture(lang), copy: ecosystem(lang) })) {
-      assert.doesNotMatch(text, /HMV Agri Trade|HMV Trade Services|HMV Supply Chain|HMV Logistics|Commerce Cargo|AgriChain|HMV International Trade|HMV Global Logistics|Mekong Gateway|CargoBridge/, `${lang}${at}`);
+      assert.doesNotMatch(text, /HMV Agri Trade|HMV Trade Services|HMV Supply Chain|HMV Logistics|Commerce Cargo|AgriChain|HMV International Trade|Mekong Gateway|CargoBridge/, `${lang}${at}`);
     }
   }
 });
@@ -158,7 +157,7 @@ const CLASSIFICATION = {
   'border-trade': {
     hmv: ['Trade documents', 'HS code & import requirements', 'Trade coordination between the two markets'],
     ecosystem: ['Customs formalities', 'Vietnam–Cambodia consolidation', 'Transit through the border gates', 'Warehousing & road transport'],
-    partner: ['Destination agents'],
+    partner: ['Ocean and air freight', 'Destination agents'],
   },
   sourcing: {
     hmv: ['Supplier search on request', 'Negotiation & contract coordination', 'HS code & import requirements', 'Trade documentation'],
@@ -254,7 +253,7 @@ test('LTL road consolidation is never presented as CFS–CFS: Vietnam–Cambodia
     const c = ecosystem(lang);
     const c3 = c.corridors.find(x => x.id === 'vietnam-cambodia');
     // The Vietnam–Cambodia item, by its place in the scope (the same in both languages; its title is checked in English above).
-    const consolidation = brandOf(lang, 'border-trade').scope.items[4];
+    const consolidation = brandOf(lang, 'border-trade').scope.items[5];
     for (const text of [c3.summary, consolidation.text]) {
       assert.match(text, /LTL|ghép hàng lẻ bằng đường bộ/, lang);
       assert.doesNotMatch(text, /CFS/, lang);
@@ -273,7 +272,7 @@ test('LTL road consolidation is never presented as CFS–CFS: Vietnam–Cambodia
   }
 });
 
-test('what is in development is shown as such, never as established: the U.S. corridor, its sourcing, HMV Commerce Network', () => {
+test('what is in development is shown as such, never as established: the U.S. corridor, its sourcing, HMV Global Commerce Network', () => {
   for (const lang of LANGS) {
     const c = ecosystem(lang);
     const scope = [...c.brands, c.supplyChain].flatMap(p => p.scope.items);
@@ -291,7 +290,7 @@ test('what is in development is shown as such, never as established: the U.S. co
   assert.match(ecosystem('vi').ecosystemPage.who.direction.text, /không phải dịch vụ đang cung cấp/);
 });
 
-test('HMV Commerce Network serves service companies only: no seller lead, partner-level data, its own aggregate form and no Trade Desk', () => {
+test('HMV Global Commerce Network serves service companies only: no seller lead, partner-level data, its own aggregate form and no Trade Desk', () => {
   for (const lang of LANGS) {
     const network = brandOf(lang, 'commerce-network');
     // The general logistics form takes free text, where seller details could be kept: the call to action leads to the brand's
@@ -308,7 +307,7 @@ test('HMV Commerce Network serves service companies only: no seller lead, partne
   assert.match(brandOf('vi', 'commerce-network').audience.note, /^HMV không bán, không báo giá và không liên hệ seller cá nhân\./);
 });
 
-test('HMV Sourcing is not limited to agriculture and hands its agricultural buyers to the HMV AgriTrade catalogue', () => {
+test('HMV Global Sourcing is not limited to agriculture and hands its agricultural buyers to the HMV Global AgriTrade catalogue', () => {
   const { categories } = brandOf('en', 'sourcing');
   assert.match(categories.text, /^Sourcing is not limited to agriculture\./);
   assert.equal(categories.link.to, CATALOGUE_PATH);
@@ -324,7 +323,7 @@ test('freight: only what the owner confirmed: seven markets with the U.S. first,
     const { freight, modes } = c.supplyChain;
     assert.deepEqual(freight.hubs.map(hub => hub.need), ['sea', 'air', 'transit'], lang);
     assert.ok(freight.hubs.every(hub => NEEDS[hub.need] && hub.caption), lang);
-    assert.match(freight.hubs[2].text, /HMV Border Trade/);
+    assert.match(freight.hubs[2].text, /HMV Global Logistics/);
     // Each kind of request that is taken for another has its own way in.
     assert.deepEqual(modes.alike.items.map(item => item.link.to), [quotePath({ need: 'transit', from: 'supply_chain' }), '/logistics/vietnam-cambodia-consolidation#route-assessment', quotePath({ need: 'sea', from: 'supply_chain' })], lang);
     // Long Thanh is a plan; no port, terminal, depot or yard is HMV's own.
@@ -338,7 +337,7 @@ test('each call to action goes to the intake that takes it: catalogue, sourcing 
   const intake = cta => (cta.desk ? `desk:${cta.mode ?? 'catalog'}` : cta.to);
   assert.deepEqual(Object.fromEntries(c.brands.map(b => [b.id, intake(b.cta)])), {
     'agri-trade': 'desk:catalog',
-    'border-trade': '/logistics/vietnam-cambodia-consolidation#route-assessment',
+    'border-trade': '/contact?service=logistics&from=logistics',
     sourcing: 'desk:sourcing',
     'commerce-network': '/ecosystem/commerce-network#request',
   });
@@ -385,9 +384,9 @@ test('U.S. sourcing is in development everywhere: never taken, reviewed or quote
     assert.match(c1.summary, lang === 'en' ? /^Product groups under study/ : /^Nhóm hàng đang nghiên cứu/);
     assert.equal(c1.goodsTitle, lang === 'en' ? 'Product groups under study' : 'Nhóm hàng đang nghiên cứu');
     // No sentence about the U.S. says a request is taken, reviewed, assessed or quoted. Freight is another matter: the U.S. is the lane HMV
-    // quotes first (the owner, 2026-12-30), and that part speaks of a shipment, never of goods HMV sources.
-    assert.doesNotMatch(JSON.stringify(c.supplyChain.freight), /sourc|supplier|nguồn hàng|nhà cung cấp/i, lang);
-    for (const [at, text] of strings(c).filter(([at]) => !at.startsWith('.supplyChain.freight.'))) {
+    // quotes first (the owner, 2026-12-30), and those parts speak of a shipment, never of goods HMV sources.
+    assert.doesNotMatch(JSON.stringify([c.supplyChain.freight, brandOf(lang, 'border-trade').lead]), /sourc|supplier|nguồn hàng|nhà cung cấp/i, lang);
+    for (const [at, text] of strings(c).filter(([at]) => !/^\.(supplyChain\.freight|brands\.1)\./.test(at))) {
       for (const sentence of text.split(/(?<=[.:;])\s+/).filter(x => /U\.S\.|Hoa Kỳ|Non-GMO/.test(x))) {
         assert.doesNotMatch(sentence, /request by request|case by case|reviewed|assessed|quot(e|ed|ation)|xem xét|đánh giá|báo giá|theo từng yêu cầu/i, `${lang}${at}: ${sentence}`);
       }

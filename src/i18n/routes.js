@@ -17,14 +17,14 @@ export const PRODUCT_SLUG_VI = {
   nuts: 'hat-dieu',
   'tapioca-starch': 'tinh-bot-san',
 };
-// The product groups of the HMV AgriTrade catalogue (data/productCategories.js), beside the products: /products/<category>.
+// The product groups of the HMV Global AgriTrade catalogue (data/productCategories.js), beside the products: /products/<category>.
 /** @type {Record<string, string>} */
 export const CATEGORY_SLUG_VI = {
   'fresh-fruit': 'trai-cay-tuoi',
   'spices-cashew-nuts': 'gia-vi-hat-dieu',
   'cassava-starch': 'san-tinh-bot-san',
 };
-/** The catalogue of HMV AgriTrade, under its brand. */
+/** The catalogue of HMV Global AgriTrade, under its brand. */
 export const CATALOGUE_PATH = '/ecosystem/agri-trade/products';
 /** Every page of the catalogue below it, at /products/<id>: the products, then their groups. @type {Record<string, string>} */
 export const CATALOGUE_SLUG_VI = { ...PRODUCT_SLUG_VI, ...CATEGORY_SLUG_VI };
@@ -32,9 +32,9 @@ const CATALOGUE_ID = Object.fromEntries(Object.entries(CATALOGUE_SLUG_VI).map(([
 
 // Every page's English key path. Products and articles add one key path per item (/products/<id>, /blog/<slug>).
 // The brand architecture (data/ecosystem/architecture.js, whose paths these are): Our Ecosystems, the four brands (HMV
-// AgriTrade and HMV Commerce Network under /ecosystem, HMV Border Trade at /logistics, HMV Sourcing at /trade-solutions,
+// AgriTrade and HMV Global Commerce Network under /ecosystem, HMV Global Logistics at /logistics, HMV Global Sourcing at /trade-solutions,
 // the URLs they were indexed under), the capability they share (/supply-chain), the three trade corridors; then the
-// catalogue of HMV AgriTrade and its product groups.
+// catalogue of HMV Global AgriTrade and its product groups.
 export const PAGES = ['/', '/about', '/supply-chain', '/trade-solutions', '/activities', '/contact', '/insights',
   '/regulations', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/packaging-logistics', '/privacy',
   '/ecosystem', '/ecosystem/agri-trade', '/ecosystem/commerce-network', '/about/strategic-projects',
@@ -85,9 +85,9 @@ export const SCOPED_CONTENT_PAGES = [
 const CONTENT_PAGE = new Set(SCOPED_CONTENT_PAGES.map(page => page.path));
 
 // URLs without a page of their own, keyed by English path: one permanent redirect each, in every locale (next.config.ts).
-// /products: in production it answers 308 to HMV AgriTrade, which browsers and search engines keep, so it stays a redirect: a
+// /products: in production it answers 308 to HMV Global AgriTrade, which browsers and search engines keep, so it stays a redirect: a
 // page here would show returning and new visitors different things. The catalogue has its own URL, CATALOGUE_PATH.
-// /logistics/commerce-cargo: what was a program under logistics is now HMV Commerce Network, a brand of its own.
+// /logistics/commerce-cargo: what was a program under logistics is now HMV Global Commerce Network, a brand of its own.
 export const INDEX_ALIASES = { '/products': '/ecosystem/agri-trade', '/logistics/commerce-cargo': '/ecosystem/commerce-network', '/blog': '/insights' };
 
 export const localeOf = pathname => (pathname === '/vi' || pathname.startsWith('/vi/') ? 'vi' : 'en');

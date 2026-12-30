@@ -58,7 +58,7 @@ test('Our Services: exactly the four brands, whole in the window; it opens on ho
   await expect(menu).toBeVisible();
   await expect(menu.locator('li')).toHaveCount(4);
   expect(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/ecosystem/agri-trade', '/logistics', '/trade-solutions', '/ecosystem/commerce-network']);
-  for (const name of ['HMV AgriTrade', 'HMV Border Trade', 'HMV Sourcing', 'HMV Commerce Network']) await expect(menu.getByRole('link', { name: new RegExp(name) })).toBeInViewport({ ratio: 1 });
+  for (const name of ['AgriTrade', 'Logistics', 'Sourcing', 'Commerce Network']) await expect(menu.getByRole('link', { name: new RegExp(name) })).toBeInViewport({ ratio: 1 });
   await expect(menu.locator('[data-status="proposed"]')).toHaveCount(1);
   await page.mouse.move(640, 700);
   await expect(menu).toBeHidden();
@@ -87,7 +87,7 @@ test('Our Services: exactly the four brands, whole in the window; it opens on ho
 
   // A brand takes the visitor to its page, and the entry stays marked there.
   await button.hover();
-  await menu.getByRole('link', { name: /HMV Border Trade/ }).click();
+  await menu.getByRole('link', { name: /Logistics/ }).click();
   await expect(page).toHaveURL(/\/logistics$/);
   await expect(menu).toBeHidden();
   await expect(button).toHaveClass(/nav-active/);
@@ -139,7 +139,7 @@ test.describe('Our Services by touch', () => {
     await expect(page).toHaveURL(/\/ecosystem$/);
     await expect(menu).toBeHidden();
     await open();
-    await menu.getByRole('link', { name: /HMV Sourcing/ }).tap();
+    await menu.getByRole('link', { name: /Sourcing/ }).tap();
     await expect(page).toHaveURL(/\/trade-solutions$/);
     await expect(menu).toBeHidden();
   });

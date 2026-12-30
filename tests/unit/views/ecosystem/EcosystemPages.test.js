@@ -67,7 +67,7 @@ test('Our Ecosystems: who HMV Global is, how the brands act together, its role, 
   }
   // One action per need, in the brands' order: the catalogue, the route assessment, a sourcing request, the partnership.
   assert.deepEqual(await deskOpens(), [{ source: 'ecosystem_agri' }, { source: 'ecosystem_sourcing', mode: 'sourcing' }]);
-  assert.deepEqual(hrefs('[data-final-cta]'), ['/vi/logistics/vietnam-cambodia-consolidation#route-assessment', '/vi/ecosystem/commerce-network#request']);
+  assert.deepEqual(hrefs('[data-final-cta]'), ['/vi/contact?service=logistics&from=logistics', '/vi/ecosystem/commerce-network#request']);
 });
 
 test('the shared capability: each step by who performs it and for which brand, the scope, the four service modes, no claim beyond the evidence', async () => {

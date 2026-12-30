@@ -8,7 +8,7 @@ import styles from './PageParts.module.css';
  * A hero with a photograph: the text on the pale sky (`children`, with the page's `#page-title`), the photograph fading
  * into it from the right on a wide screen and below the text on a narrow one. It is the page's largest element, so it
  * loads first. `sizes` and `quality` are set for a phone's slow connection, which the photograph shares with the scripts:
- * every density takes the 640 px file (52 kB on HMV AgriTrade, where a 3x screen took 140; architecture §11).
+ * every density takes the 640 px file (52 kB on HMV Global AgriTrade, where a 3x screen took 140; architecture §11).
  * `overlay`: what is drawn over the photograph; `wave`: the brand's tone along its lower edge.
  */
 export function PhotoHero({ photo, alt, overlay, wave = false, className, children }) {

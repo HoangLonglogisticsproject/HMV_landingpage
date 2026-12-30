@@ -75,7 +75,7 @@ export const validateRouteAssessment = shipmentValidator(SERVICE);
 export const validateGeneralLogistics = shipmentValidator(GENERAL_LOGISTICS, QUOTE_CHOICES);
 
 /**
- * HMV Commerce Network (/ecosystem/commerce-network): a fulfillment company's request for an assessment. HMV's customer is the
+ * HMV Global Commerce Network (/ecosystem/commerce-network): a fulfillment company's request for an assessment. HMV's customer is the
  * fulfillment company; its sellers stay the partner's, and HMV records none of their data. The contract therefore has no free
  * text at all: the partner's aggregated volumes as numbers, the frequency and the lane as controlled choices, and the partner's
  * own business contact. A key the contract does not have (a seller list, a cargo description, notes) is refused before any

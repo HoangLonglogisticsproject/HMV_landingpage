@@ -45,9 +45,9 @@ test('a business customer: from the homepage to a quotation for their lane, the 
   });
   await page.goto('/vi', { waitUntil: 'networkidle' });
   await page.getByRole('link', { name: 'Chọn tuyến của bạn' }).click();
-  await expect(page).toHaveURL(/\/vi\/supply-chain#freight$/);
+  await expect(page).toHaveURL(/\/vi\/logistics#freight$/);
   await page.getByRole('link', { name: 'Báo giá tuyến Hoa Kỳ' }).click();
-  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&market=us&from=supply_chain$/);
+  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&market=us&from=logistics$/);
   const field = name => page.locator(`main form [data-field="${name}"]`);
   await expect(field('market')).toHaveValue('us');
   await field('need').selectOption('sea');
@@ -59,14 +59,14 @@ test('a business customer: from the homepage to a quotation for their lane, the 
   if ((page.viewportSize()?.width ?? 0) <= 1079) await page.locator('.mobile-toggle').click();
   await page.locator('button.hmv-lang-trigger:visible').first().click();
   await page.getByRole('menuitem', { name: 'English' }).click();
-  await expect(page).toHaveURL(/\/contact\?service=logistics&market=us&from=supply_chain$/);
+  await expect(page).toHaveURL(/\/contact\?service=logistics&market=us&from=logistics$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   for (const [name, value] of Object.entries({ need: 'air', market: 'us', origin: 'Bình Dương', cargo: 'Đồ gỗ', 'contact.email': 'ops@example.com' })) await expect(field(name)).toHaveValue(value);
   await field('consent.contact').check();
   await page.locator('main form button[type="submit"]').click();
   await expect(page.getByText('HMV-2026-7KQ4XM')).toBeVisible();
   expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', source: 'supply_chain_freight', locale: 'en', need: 'air', market: 'us', cargo: 'Đồ gỗ' });
+  expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', source: 'logistics_freight', locale: 'en', need: 'air', market: 'us', cargo: 'Đồ gỗ' });
 });
 
 test('every market opens the form on it, and each can be changed for another; the homepage asks for a quotation in one step', async ({ page }) => {

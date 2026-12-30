@@ -27,17 +27,17 @@ const desk = {
 const sourced = { ...desk, kind: 'non-catalog', sourcing: { description: 'Durian, frozen', category: 'fresh-produce' } };
 const general = { ...assessment, service: 'general-logistics-inquiry', source: 'contact_logistics' };
 const FORMS = [
-  ['a catalogue product', createInquiryService, { ...desk, product: 'bananas' }, 'leads', ['Agricultural', 'HMV AgriTrade', 'Agricultural Products', 'RFQ']],
-  ['a catalogue raw material', createInquiryService, { ...desk, product: 'tapioca-starch' }, 'leads', ['Agricultural', 'HMV AgriTrade', 'Raw Materials', 'RFQ']],
-  ['a product outside the catalogue, agricultural too', createInquiryService, sourced, 'consol', ['Logistics', 'HMV Sourcing', 'Supplier Discovery', 'Sourcing Request']],
-  ['a route assessment', createRouteAssessmentService, assessment, 'consol', ['Logistics', 'HMV Border Trade', 'Vietnam–Cambodia Consolidation', 'Route Assessment']],
-  ['an ocean freight quotation', createGeneralLogisticsService, { ...general, need: 'sea', market: 'us' }, 'consol', ['Logistics', 'HMV Border Trade', 'Ocean Freight', 'Freight Quotation']],
-  ['an air freight quotation', createGeneralLogisticsService, { ...general, need: 'air', market: 'korea' }, 'consol', ['Logistics', 'HMV Border Trade', 'Air Freight', 'Freight Quotation']],
-  ['cargo in transit', createGeneralLogisticsService, { ...general, need: 'transit', market: 'cambodia' }, 'consol', ['Logistics', 'HMV Border Trade', 'Transit Cargo', 'Transit Quotation']],
-  ['customs and documents', createGeneralLogisticsService, { ...general, need: 'customs' }, 'consol', ['Logistics', 'HMV Border Trade', 'Customs & Documents', 'Customs Advice']],
-  ['advice needed', createGeneralLogisticsService, { ...general, need: 'unsure', market: 'us' }, 'consol', ['Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry']],
-  ['shipments and customs, from a page opened before the form asked', createGeneralLogisticsService, general, 'consol', ['Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry']],
-  ['a partnership assessment', createCommerceCargoService, cargoRequest, 'consol', ['Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership']],
+  ['a catalogue product', createInquiryService, { ...desk, product: 'bananas' }, 'leads', ['Agricultural', 'HMV Global AgriTrade', 'Agricultural Products', 'RFQ']],
+  ['a catalogue raw material', createInquiryService, { ...desk, product: 'tapioca-starch' }, 'leads', ['Agricultural', 'HMV Global AgriTrade', 'Raw Materials', 'RFQ']],
+  ['a product outside the catalogue, agricultural too', createInquiryService, sourced, 'consol', ['Logistics', 'HMV Global Sourcing', 'Supplier Discovery', 'Sourcing Request']],
+  ['a route assessment', createRouteAssessmentService, assessment, 'consol', ['Logistics', 'HMV Global Logistics', 'Vietnam–Cambodia Consolidation', 'Route Assessment']],
+  ['an ocean freight quotation', createGeneralLogisticsService, { ...general, need: 'sea', market: 'us' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Ocean Freight', 'Freight Quotation']],
+  ['an air freight quotation', createGeneralLogisticsService, { ...general, need: 'air', market: 'korea' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Air Freight', 'Freight Quotation']],
+  ['cargo in transit', createGeneralLogisticsService, { ...general, need: 'transit', market: 'cambodia' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Transit Cargo', 'Transit Quotation']],
+  ['customs and documents', createGeneralLogisticsService, { ...general, need: 'customs' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Customs & Documents', 'Customs Advice']],
+  ['advice needed', createGeneralLogisticsService, { ...general, need: 'unsure', market: 'us' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry']],
+  ['shipments and customs, from a page opened before the form asked', createGeneralLogisticsService, general, 'consol', ['Logistics', 'HMV Global Logistics', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry']],
+  ['a partnership assessment', createCommerceCargoService, cargoRequest, 'consol', ['Logistics', 'HMV Global Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership']],
 ];
 const column = (record, header) => [...COLUMNS.values()].find(c => c.header === header).value(record, 'key');
 
@@ -72,10 +72,10 @@ test.each(FORMS)('%s without any attribution: accepted, and classified the same'
 
 test('the server classifies by the checked choice, whatever else the request says', async () => {
   const record = await recordOf(createGeneralLogisticsService, {
-    ...general, need: 'sea', market: 'us', origin: 'Bình Dương', destination: 'Long Beach, CA', cargo: 'customs, transit, Tết gifts, soybeans', brand: 'HMV AgriTrade', leadGroup: 'Agricultural',
+    ...general, need: 'sea', market: 'us', origin: 'Bình Dương', destination: 'Long Beach, CA', cargo: 'customs, transit, Tết gifts, soybeans', brand: 'HMV Global AgriTrade', leadGroup: 'Agricultural',
     context: { ...context, utm: { source: 'customs', campaign: 'air-freight' } },
   });
-  assert.deepEqual(Object.values(classify(record)), ['Logistics', 'HMV Border Trade', 'Ocean Freight', 'Freight Quotation']);
+  assert.deepEqual(Object.values(classify(record)), ['Logistics', 'HMV Global Logistics', 'Ocean Freight', 'Freight Quotation']);
   assert.equal(column(record, 'Service'), 'General Logistics Inquiry · Ocean freight · United States');
   const invented = await createGeneralLogisticsService(memoryAdapter())({ ...general, need: 'express' });
   assert.deepEqual(invented, { status: 'invalid', errors: ['need'] });

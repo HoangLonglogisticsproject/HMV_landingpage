@@ -34,7 +34,7 @@ Which page answers which search, so that the pages of HMV Global and its four br
 | `/contact` | contact HMV Global | liên hệ HMV Global | To send a request to the right brand |
 | `/privacy` | HMV Global privacy notice | quyền riêng tư HMV Global | To see how personal details are used |
 
-### HMV AgriTrade: agricultural products and raw materials
+### HMV Global AgriTrade: agricultural products and raw materials
 
 | Page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
@@ -53,20 +53,20 @@ Which page answers which search, so that the pages of HMV Global and its four br
 | `/products/nuts` | Vietnam cashew nut supplier | nhà cung cấp hạt điều Việt Nam | Cashew kernels by grade |
 | `/products/tapioca-starch` | tapioca starch supplier Vietnam | nhà cung cấp tinh bột sắn Việt Nam | Starch for food or industrial use |
 
-### HMV Border Trade: customs and Vietnam–Cambodia operations
+### HMV Global Logistics: international freight, customs, transit and consolidation
 
 | Page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
-| `/logistics` | Vietnam Cambodia customs freight | hải quan vận tải Việt Nam Campuchia | Someone to coordinate papers, customs and transport |
+| `/logistics` | international freight customs U.S. | vận tải quốc tế tuyến Mỹ hải quan | A freight quote for a shipment, or someone to coordinate papers, customs and transport |
 | `/logistics/vietnam-cambodia-consolidation` | Vietnam Cambodia LTL consolidation | ghép hàng Việt Nam Campuchia | To send less than a truckload |
 
-### HMV Sourcing: global sourcing and B2B trade
+### HMV Global Sourcing: global sourcing and B2B trade
 
 | Page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
 | `/trade-solutions` | global sourcing company Vietnam | tìm nguồn hàng nhà cung cấp quốc tế | A partner to find and deal with suppliers, in any product group |
 
-### HMV Commerce Network: B2B cargo and fulfillment partnerships
+### HMV Global Commerce Network: B2B cargo and fulfillment partnerships
 
 | Page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
@@ -81,10 +81,10 @@ A word below appears only in the titles of its owner's pages and, for a brand, o
 | Owner | Words (EN) | Words (VI) | Pages |
 |---|---|---|---|
 | HMV Global | ecosystem | hệ sinh thái | `/` `/ecosystem` |
-| HMV AgriTrade | supplier, agricultural | nông sản | `/ecosystem/agri-trade` `/products` |
-| HMV Border Trade | customs, freight, LTL | hải quan, vận tải, ghép hàng | `/logistics` |
-| HMV Sourcing | sourcing | tìm nguồn | `/trade-solutions` |
-| HMV Commerce Network | fulfillment, cargo | fulfillment, cargo | `/ecosystem/commerce-network` |
+| HMV Global AgriTrade | supplier, agricultural | nông sản | `/ecosystem/agri-trade` `/products` |
+| HMV Global Logistics | customs, freight, LTL | hải quan, vận tải, ghép hàng | `/logistics` |
+| HMV Global Sourcing | sourcing | tìm nguồn | `/trade-solutions` |
+| HMV Global Commerce Network | fulfillment, cargo | fulfillment, cargo | `/ecosystem/commerce-network` |
 
 ## Where two pages are close
 
@@ -93,7 +93,7 @@ A word below appears only in the titles of its owner's pages and, for a brand, o
 | `/ecosystem/agri-trade` and `/ecosystem/agri-trade/products` | The brand and how it organises supply, against the list of products to browse |
 | A product group and its products | Buying several products or choosing between them, against one named product |
 | `/logistics`, the consolidation page and `/corridors/vietnam-cambodia` | The whole service, against one service (less than a truckload), against the route itself |
-| `/logistics` and `/supply-chain` | The Vietnam–Cambodia border, against the coordination every brand uses on any route, with its freight quotes |
+| `/logistics` and `/supply-chain` | The freight and customs service itself, with its quotes, against how the coordination works between the brands; the same chooser of a lane on both |
 | `/trade-solutions` and `/ecosystem/agri-trade` | Finding suppliers in any product group, against the agricultural products HMV supplies |
 | `/products/passion-fruit` and its two segment pages | Importers and wholesalers, against kitchens, against shops |
 

@@ -40,7 +40,7 @@ const LEGACY = [
   ['/vi/products/nuts?utm_source=x', '/vi/san-pham/hat-dieu?utm_source=x'],
   ['/products/nuts?lang=vi', '/vi/san-pham/hat-dieu'],
   ['/en/products/nuts?lang=vi', '/vi/san-pham/hat-dieu'],
-  // The catalogue's first URL: the permanent redirect to HMV AgriTrade that production has sent, one hop from every form of it.
+  // The catalogue's first URL: the permanent redirect to HMV Global AgriTrade that production has sent, one hop from every form of it.
   ['/products', '/ecosystem/agri-trade'],
   ['/vi/san-pham', '/vi/ecosystem/agri-trade'],
   ['/vi/products', '/vi/ecosystem/agri-trade'],
@@ -50,7 +50,7 @@ const LEGACY = [
   ['/products?utm_source=li', '/ecosystem/agri-trade?utm_source=li'],
   ['/vi/products/fresh-fruit', '/vi/san-pham/trai-cay-tuoi'],
   ['/products/cassava-starch?lang=vi', '/vi/san-pham/san-tinh-bot-san'],
-  // What was a program under logistics is HMV Commerce Network, a brand of its own.
+  // What was a program under logistics is HMV Global Commerce Network, a brand of its own.
   ['/logistics/commerce-cargo', '/ecosystem/commerce-network'],
   ['/vi/logistics/commerce-cargo', '/vi/ecosystem/commerce-network'],
   ['/logistics/commerce-cargo?lang=vi', '/vi/ecosystem/commerce-network'],
@@ -111,9 +111,9 @@ test('the indexed URLs of the site are still pages, not redirects', () => {
   }
 });
 
-// Written out, not taken from the contract. A browser that stored the redirect of /products goes to HMV AgriTrade without asking
+// Written out, not taken from the contract. A browser that stored the redirect of /products goes to HMV Global AgriTrade without asking
 // the site, so /products can never be a page again; the catalogue is one step from there, at a URL that never redirected.
-test('the catalogue has one URL per language under HMV AgriTrade; its first URL stays the redirect browsers have stored', () => {
+test('the catalogue has one URL per language under HMV Global AgriTrade; its first URL stays the redirect browsers have stored', () => {
   assert.equal(CATALOGUE_PATH, '/ecosystem/agri-trade/products');
   assert.deepEqual(LOCALES.map(locale => localizePath(CATALOGUE_PATH, locale)), ['/ecosystem/agri-trade/products', '/vi/ecosystem/agri-trade/products']);
   assert.ok(PAGES.includes(CATALOGUE_PATH) && !PAGES.includes('/products'));

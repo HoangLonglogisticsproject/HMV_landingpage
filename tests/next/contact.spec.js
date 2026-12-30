@@ -42,8 +42,8 @@ for (const c of LANGS) {
     test('the heading, the four services, the corporate information; no horizontal scroll, no sales mailbox or number', async ({ page }) => {
       await goto(page, c.path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(c.h1);
-      await expect(page.getByRole('radiogroup').first().locator('label')).toContainText(['HMV AgriTrade', 'HMV Border Trade', 'HMV Sourcing', 'HMV Commerce Network']);
-      await expect(brand(page, 'HMV AgriTrade')).toBeChecked();
+      await expect(page.getByRole('radiogroup').first().locator('label')).toContainText(['HMV Global AgriTrade', 'HMV Global Logistics', 'HMV Global Sourcing', 'HMV Global Commerce Network']);
+      await expect(brand(page, 'HMV Global AgriTrade')).toBeChecked();
       await expect(form(page).getByRole('link', { name: /Privacy|riêng tư/ })).toHaveAttribute('href', c.privacy);
       await expect(page.locator('main').getByRole('heading', { name: c.corporate })).toBeVisible();
       await expect(page.locator('main').getByRole('heading', { name: c.management })).toBeVisible();
@@ -52,7 +52,7 @@ for (const c of LANGS) {
       const links = await page.locator('main a[href^="mailto:"], main a[href^="tel:"], main a[href*="wa.me"], main a[href*="zalo"]').evaluateAll(a => a.map(e => e.getAttribute('href')));
       expect(links).toEqual(['mailto:minhho@hmv-global.com', 'tel:+84389335577']);
       await expect(page.locator('body')).not.toContainText(/909 123 456|support@|hmvglobal\.com|Hotline/);
-      for (const name of ['HMV Border Trade', 'HMV Sourcing', 'HMV Commerce Network']) {
+      for (const name of ['HMV Global Logistics', 'HMV Global Sourcing', 'HMV Global Commerce Network']) {
         await brand(page, name).click();
         expect(await overflow(page), name).toBeLessThanOrEqual(0);
       }
@@ -74,17 +74,17 @@ for (const c of LANGS) {
     test('keyboard: the services are a radio group, arrow keys switch them, and what was typed stays', async ({ page }) => {
       await goto(page, c.path);
       await field(page, 'destination').fill('Busan, South Korea');
-      await brand(page, 'HMV AgriTrade').focus();
+      await brand(page, 'HMV Global AgriTrade').focus();
       // Held until it is selected: Radix selects on the focus that follows a key still down.
       await page.keyboard.down('ArrowRight');
-      await expect(brand(page, 'HMV Border Trade')).toBeChecked();
+      await expect(brand(page, 'HMV Global Logistics')).toBeChecked();
       await page.keyboard.up('ArrowRight');
-      await expect(brand(page, 'HMV Border Trade')).toBeFocused();
+      await expect(brand(page, 'HMV Global Logistics')).toBeFocused();
       await expect(field(page, 'destination')).toHaveValue('Busan, South Korea');
       await field(page, 'origin').fill('Hai Phong, Vietnam');
-      await brand(page, 'HMV AgriTrade').click();
+      await brand(page, 'HMV Global AgriTrade').click();
       await expect(field(page, 'origin')).toHaveCount(0);
-      await brand(page, 'HMV Border Trade').click();
+      await brand(page, 'HMV Global Logistics').click();
       await expect(field(page, 'origin')).toHaveValue('Hai Phong, Vietnam');
       expect(await dataLayer(page)).toEqual([]);
     });
@@ -92,7 +92,7 @@ for (const c of LANGS) {
     test('logistics: checked first, its own endpoint and service, the reference, a lead counted once accepted', async ({ page }) => {
       const posted = await answerWith(page, '/api/logistics-inquiry');
       await goto(page, `${c.path}?service=logistics&utm_source=newsletter&utm_medium=email`);
-      await expect(brand(page, 'HMV Border Trade')).toBeChecked();
+      await expect(brand(page, 'HMV Global Logistics')).toBeChecked();
       await page.getByRole('button', { name: c.submit }).click();
       await expect(page.locator('p[id$="-error"]')).toHaveCount(7);
       await expect(field(page, 'need')).toBeFocused();
@@ -169,7 +169,7 @@ test('a national number typed before its country is kept for the country chosen;
   await goto(page, '/contact?service=sourcing');
   await field(page, 'volume.amount').fill('50');
   await page.getByLabel('Unit').selectOption('kg');
-  await brand(page, 'HMV AgriTrade').click();
+  await brand(page, 'HMV Global AgriTrade').click();
   await expect(field(page, 'volume.amount')).toHaveValue('');
   await expect(form(page).getByRole('alert')).toContainText('You entered 50 kg');
   await field(page, 'product').selectOption('bananas');
@@ -205,13 +205,13 @@ test('an inquiry not confirmed is retried with its own key after another service
   await field(page, 'consent.contact').check();
   await submit.click();
   await expect(form(page).getByRole('alert')).toContainText('could not confirm');
-  await brand(page, 'HMV Sourcing').click();
+  await brand(page, 'HMV Global Sourcing').click();
   await field(page, 'sourcing.category').selectOption('packaging-materials');
   await fill(page, { 'sourcing.description': 'Kraft paper bags', destination: 'Tokyo' });
   await submit.click();
   await expect.poll(() => posted.length).toBe(2);
   await expect(submit).toBeEnabled();
-  await brand(page, 'HMV AgriTrade').click();
+  await brand(page, 'HMV Global AgriTrade').click();
   await expect(form(page).getByRole('alert')).toContainText('could not confirm');
   await submit.click();
   await expect.poll(() => posted.length).toBe(3);
@@ -256,11 +256,11 @@ test('a plain link to Contact opens the form on the subject of the page left; no
   await expect(form(page)).toContainText('from the page you viewed');
   await goto(page, '/ecosystem/commerce-network');
   await contact();
-  await expect(brand(page, 'HMV Commerce Network')).toBeChecked();
+  await expect(brand(page, 'HMV Global Commerce Network')).toBeChecked();
   await expect(form(page).getByRole('heading', { level: 2 })).toHaveText('Partnership assessment');
   await goto(page, '/about');
   await contact();
-  await expect(brand(page, 'HMV AgriTrade')).toBeChecked();
+  await expect(brand(page, 'HMV Global AgriTrade')).toBeChecked();
   await expect(field(page, 'product')).toHaveValue('');
 });
 
@@ -298,7 +298,7 @@ test('product links: a recognized English label or an id selects the product; an
   for (const [query, id] of [['Cavendish%20bananas', 'bananas'], ['dried-cassava-chips', 'dried-cassava-chips'], ['Wind%20Energy', ''], ['%3Cimg%20src=x%3E', ''], ['constructor', '']]) {
     await goto(page, `/contact?product=${query}`);
     await expect(field(page, 'product')).toHaveValue(id);
-    await expect(brand(page, 'HMV AgriTrade')).toBeChecked();
+    await expect(brand(page, 'HMV Global AgriTrade')).toBeChecked();
   }
 });
 
@@ -308,7 +308,7 @@ test('the HMV Trade Desk opens from the Contact page', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'HMV Trade Desk' })).toBeVisible();
 });
 
-test('the footer states the corporate facts and maps the operating office; HMV Border Trade offers no mailbox', async ({ page }) => {
+test('the footer states the corporate facts and maps the operating office; HMV Global Logistics offers no mailbox', async ({ page }) => {
   await goto(page, '/logistics');
   const footer = page.locator('footer');
   await expect(footer).toContainText('HMV GLOBAL CO., LTD');

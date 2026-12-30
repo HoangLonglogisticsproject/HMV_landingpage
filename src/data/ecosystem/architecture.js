@@ -1,17 +1,23 @@
 // HMV Global's brand architecture, small enough for the site header: the parent brand, its four business brands (names,
-// positioning and status approved by the owner), the capability they share, and the three trade corridors. There is no
-// fifth, logistics, brand: Logistics & Supply Chain Coordination supports all four. Each brand has one landing page, on
+// positioning and status approved by the owner, 2026-12-31), the capability they share, and the three trade corridors. This is the
+// one source of the brands' names: a component takes them from here, and a test reads every sentence of the site for another one
+// (tests/unit/data/ecosystem/names.test.js). There is no fifth brand: Logistics & Supply Chain Coordination supports all four. Each brand has one landing page, on
 // the URL that already served its intent where one was indexed (/logistics, /trade-solutions), so no concept has two
 // pages. Strategic projects (wind energy) belong to no brand and to no menu. The pages' copy is in brand*.js (one file
 // per brand) and ecosystem.js.
 //
-// `status: 'proposed'`: in development, shown as such wherever the brand appears. `tagline`: written here only once the owner
-// has confirmed it, in English in both languages; today HMV Border Trade alone has one. `pillar`: the internal pillar a brand
+// `status: 'proposed'`: in development, shown as such wherever the brand appears. `pillar`: the internal pillar a brand
 // answers for (P01 Agriculture & Agro Trade, P02 Global Sourcing & International Trade, P03 Supply Chain & Logistics,
 // P04 Commerce Logistics). They organise CRM, permissions, reporting and lead routing and are never rendered.
 import { resolve } from '@/data/localized.js';
+import { PAGES } from '../../i18n/routes.js';
 
 const t = (en, vi) => lang => ({ en, vi })[lang];
+
+/** The parent's name, which begins each brand's in every language. */
+export const PARENT = 'HMV Global';
+/** Gift parcels are HMV Global Logistics's: named with its other work once their page is open. */
+const GIFTS = PAGES.includes('/send-gifts-from-vietnam');
 
 const BRANDS = [
   {
@@ -19,7 +25,7 @@ const BRANDS = [
     path: '/ecosystem/agri-trade',
     pillar: 'P01',
     corridors: ['us-vietnam', 'vietnam-cambodia-global'],
-    name: 'HMV AgriTrade',
+    name: 'HMV Global AgriTrade',
     positioning: t('Agricultural Products & Raw Materials', 'Nông sản & nguyên liệu nông nghiệp'),
     summary: t(
       'Fruit, spices, cashew and cassava from Vietnam, sourced to your specification.',
@@ -31,12 +37,13 @@ const BRANDS = [
     path: '/logistics',
     pillar: 'P03',
     corridors: ['vietnam-cambodia'],
-    name: 'HMV Border Trade',
-    positioning: t('Specialist Customs & Vietnam–Cambodia Trade Operations', 'Chuyên sâu hải quan & vận hành thương mại Việt Nam – Campuchia'),
-    tagline: 'Complex Customs. Connected Trade.',
+    name: 'HMV Global Logistics',
+    positioning: GIFTS
+      ? t('International Freight, Customs, Transit, Consolidation & Gifts Abroad', 'Vận tải quốc tế, hải quan, quá cảnh, gom hàng & gửi quà quốc tế')
+      : t('International Freight, Customs, Transit & Consolidation', 'Vận tải quốc tế, hải quan, quá cảnh & gom hàng'),
     summary: t(
-      'Trade documents, customs coordination and consolidated road freight between Vietnam and Cambodia.',
-      'Chứng từ, điều phối hải quan và gom hàng đường bộ giữa Việt Nam và Campuchia.',
+      'Ocean and air freight quotes with a focus on the U.S., and customs, transit and shared trucks between Vietnam and Cambodia.',
+      'Báo giá đường biển, hàng không chuyên tuyến Mỹ, cùng hải quan, quá cảnh và ghép xe giữa Việt Nam và Campuchia.',
     ),
   },
   {
@@ -44,8 +51,8 @@ const BRANDS = [
     path: '/trade-solutions',
     pillar: 'P02',
     corridors: ['us-vietnam', 'vietnam-cambodia-global', 'vietnam-cambodia'],
-    name: 'HMV Sourcing',
-    positioning: t('Global Sourcing & B2B Trade', 'Tìm nguồn toàn cầu & thương mại B2B'),
+    name: 'HMV Global Sourcing',
+    positioning: t('Sourcing & B2B Trade beyond the Catalogue', 'Tìm nguồn cung & thương mại B2B ngoài danh mục'),
     summary: t(
       'Supplier search, negotiation and contract coordination across B2B product groups.',
       'Tìm nhà cung cấp, đàm phán và điều phối hợp đồng cho nhiều nhóm hàng B2B.',
@@ -58,8 +65,8 @@ const BRANDS = [
     corridors: [],
     // The network is being built with its first partners: no fulfillment or cargo service is in commercial operation yet.
     status: 'proposed',
-    name: 'HMV Commerce Network',
-    positioning: t('B2B Cargo & Fulfillment Network', 'Mạng lưới cargo & fulfillment B2B'),
+    name: 'HMV Global Commerce Network',
+    positioning: t('B2B Cargo & Fulfillment Network for Partner Companies', 'Mạng lưới cargo & fulfillment B2B dành cho doanh nghiệp đối tác'),
     summary: t(
       'Cargo and fulfillment partnerships for companies that serve online sellers.',
       'Hợp tác cargo và fulfillment cho doanh nghiệp phục vụ người bán hàng trực tuyến.',
@@ -90,6 +97,9 @@ const PATHS = Object.fromEntries([...BRANDS, SUPPLY_CHAIN].map(entry => [entry.i
 /** The brands whose landing page is under /ecosystem (the others keep the URL they were indexed under). */
 export const ECOSYSTEM_BRAND_IDS = BRANDS.filter(brand => brand.path.startsWith('/ecosystem/')).map(brand => brand.id);
 export const CORRIDOR_IDS = CORRIDORS.map(corridor => corridor.id);
+
+/** A brand's full name, the same in every language. */
+export const brandName = id => BRANDS.find(brand => brand.id === id).name;
 
 /** The English key path of a brand's landing page, or of the shared capability (`supply-chain`). */
 export const brandPath = id => PATHS[id];

@@ -1,7 +1,8 @@
 import { Boxes, Leaf, PackageSearch, Stamp } from 'lucide-react';
+import { PARENT } from '@/data/ecosystem/architecture';
 import { cn } from '@/lib/utils';
 
-// How a business brand appears everywhere: "HMV" in the parent's navy, its own name in its tone, and a plain pictogram.
+// How a business brand appears everywhere: "HMV Global" in the parent's navy, its own name in its tone, and a plain pictogram.
 // Not a logo: the only logo is HMV Global's (BrandLogo). The tone comes from the `data-brand` ancestor (styles/index.css).
 const ICONS = { 'agri-trade': Leaf, 'border-trade': Stamp, sourcing: PackageSearch, 'commerce-network': Boxes };
 
@@ -14,12 +15,12 @@ export function BrandIcon({ id, className }) {
   );
 }
 
-/** "HMV AgriTrade": the parent's name, then the brand's. */
-export function BrandName({ name }) {
+/** "HMV Global AgriTrade": the parent's name, then the brand's. `short`: the brand's alone, only beside the parent's logo (the menu). */
+export function BrandName({ name, short = false }) {
   return (
     <>
-      <span className="text-navy">HMV</span>
-      <span className="text-(--tone-ink)">{name.slice(3)}</span>
+      {!short && <span className="text-navy">{PARENT}</span>}
+      <span className="text-(--tone-ink)">{name.slice(PARENT.length + Number(short))}</span>
     </>
   );
 }

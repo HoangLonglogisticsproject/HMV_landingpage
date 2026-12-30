@@ -1,5 +1,5 @@
 // The homepage's own copy: the parent brand HMV Global, an ecosystem for international B2B trade. It carries the parent's
-// intent only: the products are HMV AgriTrade's pages, the services each brand's. The brands, the shared capability and the
+// intent only: the products are HMV Global AgriTrade's pages, the services each brand's. The brands, the shared capability and the
 // corridors come from data/ecosystem. No figure, client, market share or service hours: none is backed by evidence. No slogan:
 // the parent brand has no confirmed one, so the headings say what is there.
 import { resolve } from './localized.js';
@@ -11,8 +11,8 @@ const HOME = {
   hero: {
     statement: t('An international B2B trade ecosystem', 'Hệ sinh thái thương\u00a0mại B2B quốc\u00a0tế'), // no line ends inside a word pair
     lead: t(
-      'HMV Global brings agricultural supply, cross-border operations, global sourcing and cargo partnerships together, each run by a specialised brand.',
-      'HMV Global kết nối nguồn cung nông sản, vận hành xuyên biên giới, tìm nguồn toàn cầu và hợp tác cargo, mỗi mảng do một thương hiệu chuyên môn phụ trách.',
+      'HMV Global brings agricultural supply, international logistics, global sourcing and cargo partnerships together, each run by a specialised brand.',
+      'HMV Global kết nối nguồn cung nông sản, logistics quốc tế, tìm nguồn toàn cầu và hợp tác cargo, mỗi mảng do một thương hiệu chuyên môn phụ trách.',
     ),
     brands: t('Explore our brands', 'Khám phá các thương hiệu'),
     about: t('About HMV Global', 'Về HMV Global'),
@@ -45,7 +45,7 @@ const HOME = {
   services: {
     title: t('Four specialised brands', 'Bốn thương hiệu chuyên môn'),
     text: t('Each brand answers one kind of business need, with its own services and its own way to start.', 'Mỗi thương hiệu giải quyết một nhóm nhu cầu kinh doanh, với dịch vụ và cách bắt đầu riêng.'),
-    // The capability the four share, for a visitor who only has a shipment to move (/supply-chain, the freight quotation).
+    // The capability the four share, for a visitor who only has a shipment to move (the chooser of /logistics).
     freight: t('A shipment to move? The U.S. is HMV’s strongest lane.', 'Bạn có hàng cần vận chuyển? Hoa Kỳ là tuyến mạnh nhất của HMV.'),
     freightLink: t('Choose your lane', 'Chọn tuyến của bạn'),
   },

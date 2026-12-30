@@ -45,10 +45,10 @@ const tap = async el => { await enter(el, 'touch'); await press(el, 'touch'); aw
 const drawerOpen = () => $('.nav-links-wrap').classList.contains('nav-open');
 
 const BRANDS = [
-  ['HMV AgriTrade', '/ecosystem/agri-trade'],
-  ['HMV Border Trade', '/logistics'],
-  ['HMV Sourcing', '/trade-solutions'],
-  ['HMV Commerce Network', '/ecosystem/commerce-network'],
+  ['HMV Global AgriTrade', '/ecosystem/agri-trade'],
+  ['HMV Global Logistics', '/logistics'],
+  ['HMV Global Sourcing', '/trade-solutions'],
+  ['HMV Global Commerce Network', '/ecosystem/commerce-network'],
 ];
 
 test('the entries follow the approved architecture, in both languages; no Products and no Our Brands entry', async () => {
@@ -69,11 +69,11 @@ test('the entries follow the approved architecture, in both languages; no Produc
   }
 });
 
-test('Our Services lists exactly the four brands, each with its name, what it does, its image and its own page', async () => {
+test('Our Services lists exactly the four brands, each with its name (beside the logo, without that of the parent), what it does, its image and its own page', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);
     const items = [...services().querySelectorAll('li')];
-    assert.deepEqual(items.map(li => [li.querySelector('.font-display').textContent, li.querySelector('a').getAttribute('href')]), BRANDS.map(([name, path]) => [name, localizePath(path, lang)]), lang);
+    assert.deepEqual(items.map(li => [li.querySelector('.font-display').textContent, li.querySelector('a').getAttribute('href')]), BRANDS.map(([name, path]) => [name.replace('HMV Global ', ''), localizePath(path, lang)]), lang);
     for (const li of items) {
       assert.ok(li.querySelector('img') && li.querySelector('svg'), 'its photograph and its sign');
       assert.ok(li.querySelector('.text-ink-muted').textContent.length > 20, 'its short description');
@@ -163,7 +163,7 @@ test('the section of the current page is marked, and only it', async () => {
   for (const [path, active] of [
     ['/', 'Home'],
     ['/ecosystem', 'Our Ecosystems'], ['/corridors', 'Our Ecosystems'], ['/corridors/us-vietnam', 'Our Ecosystems'], ['/supply-chain', 'Our Ecosystems'], ['/packaging-logistics', 'Our Ecosystems'],
-    // The brands' pages and what is under them: the catalogue of HMV AgriTrade, the consolidation service of HMV Border Trade.
+    // The brands' pages and what is under them: the catalogue of HMV Global AgriTrade, the consolidation service of HMV Global Logistics.
     ['/ecosystem/agri-trade', 'Our Services'], ['/ecosystem/agri-trade/products', 'Our Services'], ['/products/fresh-fruit', 'Our Services'], ['/products/bananas', 'Our Services'],
     ['/logistics', 'Our Services'], ['/logistics/vietnam-cambodia-consolidation', 'Our Services'], ['/trade-solutions', 'Our Services'], ['/ecosystem/commerce-network', 'Our Services'],
     ['/about', 'About Us'], ['/about/strategic-projects', 'About Us'], ['/activities', 'About Us'],

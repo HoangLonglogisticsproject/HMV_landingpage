@@ -1,4 +1,4 @@
-// HMV Sourcing (/trade-solutions): global sourcing and B2B trade support across product groups; HMV AgriTrade keeps the
+// HMV Global Sourcing (/trade-solutions): global sourcing and B2B trade support across product groups; HMV Global AgriTrade keeps the
 // agricultural catalogue. The process states what HMV does, what the buyer brings and the intended output of each step,
 // never a guaranteed one. HMV's commercial role and contractual responsibility are set for each trade; no price, margin,
 // negotiation tactic, client, supplier or office abroad is stated.
@@ -11,8 +11,8 @@ export const SOURCING = {
   id: 'sourcing',
   statement: t('Global sourcing and B2B trade support, across product groups', 'Tìm nguồn hàng toàn cầu và hỗ trợ giao dịch B2B đa ngành'),
   lead: t(
-    'For businesses that buy internationally. Send a requirement for any B2B product group: HMV Sourcing reviews it, approaches suitable suppliers, negotiates the terms, then coordinates the contract, the documents and the delivery.',
-    'Dành cho doanh nghiệp mua hàng quốc tế. Hãy gửi yêu cầu cho bất kỳ nhóm hàng B2B nào: HMV Sourcing xem xét, tiếp cận nhà cung cấp phù hợp, đàm phán điều kiện, rồi điều phối hợp đồng, chứng từ và giao hàng.',
+    'For businesses that buy internationally. Send a requirement for any B2B product group: HMV Global Sourcing reviews it, approaches suitable suppliers, negotiates the terms, then coordinates the contract, the documents and the delivery.',
+    'Dành cho doanh nghiệp mua hàng quốc tế. Hãy gửi yêu cầu cho bất kỳ nhóm hàng B2B nào: HMV Global Sourcing xem xét, tiếp cận nhà cung cấp phù hợp, đàm phán điều kiện, rồi điều phối hợp đồng, chứng từ và giao hàng.',
   ),
   audience: {
     title: t('Who asks us to source', 'Ai cần HMV tìm nguồn hàng'),
@@ -66,10 +66,10 @@ export const SOURCING = {
       'Buying fruit, spices, cashew or cassava from Vietnam? Those products have specifications and a quotation form of their own.',
       'Bạn mua trái cây, gia vị, hạt điều hoặc sắn Việt Nam? Các sản phẩm này đã có thông số và biểu mẫu báo giá riêng.',
     ),
-    link: link('/ecosystem/agri-trade/products', t('See the HMV AgriTrade catalogue', 'Xem danh mục HMV AgriTrade')),
+    link: link('/ecosystem/agri-trade/products', t('See the HMV Global AgriTrade catalogue', 'Xem danh mục HMV Global AgriTrade')),
   },
   scope: {
-    title: t('What HMV Sourcing does', 'HMV Sourcing làm những gì'),
+    title: t('What HMV Global Sourcing does', 'HMV Global Sourcing làm những gì'),
     text: t('Each part of the work with who performs it.', 'Từng phần việc cùng đơn vị thực hiện.'),
     items: [
       item('hmv', t('Supplier search on request', 'Tìm nhà cung cấp theo yêu cầu'), t(

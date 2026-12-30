@@ -203,16 +203,16 @@ None of the 308s sends `Cache-Control`. Browsers keep permanent redirects, which
 
 ## 7. The four-brand redesign (2026-12)
 
-HMV Global became the parent brand of HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network. Every URL that already served an intent keeps it, and every redirect of production still goes where it went; one page moved, and the catalogue got pages of its own. Every row is the same under `/vi`.
+HMV Global became the parent brand of HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing and HMV Global Commerce Network. Every URL that already served an intent keeps it, and every redirect of production still goes where it went; one page moved, and the catalogue got pages of its own. Every row is the same under `/vi`.
 
 | URL | Before | Now | Why |
 |---|---|---|---|
-| `/ecosystem/agri-trade` | Agricultural Trade | **Kept.** HMV AgriTrade | Same intent: the supplier of agricultural products |
-| `/logistics` | Logistics Services | **Kept.** HMV Border Trade | The indexed URL for Vietnam–Cambodia logistics and customs |
-| `/logistics/vietnam-cambodia-consolidation` | Consolidation | **Kept.** The service page of HMV Border Trade | |
-| `/trade-solutions` | Sourcing & International Trade | **Kept.** HMV Sourcing | The indexed URL for sourcing |
+| `/ecosystem/agri-trade` | Agricultural Trade | **Kept.** HMV Global AgriTrade | Same intent: the supplier of agricultural products |
+| `/logistics` | Logistics Services | **Kept.** HMV Global Logistics | The indexed URL for logistics and customs; since 2026-12-31 international freight first |
+| `/logistics/vietnam-cambodia-consolidation` | Consolidation | **Kept.** The service page of HMV Global Logistics | |
+| `/trade-solutions` | Sourcing & International Trade | **Kept.** HMV Global Sourcing | The indexed URL for sourcing |
 | `/logistics/commerce-cargo` | Commerce Cargo program | **308** to `/ecosystem/commerce-network`, one hop | The program became a brand; it no longer belongs under logistics |
-| `/ecosystem/commerce-network` | none | **New.** HMV Commerce Network | |
+| `/ecosystem/commerce-network` | none | **New.** HMV Global Commerce Network | |
 | `/ecosystem` | HMV Ecosystem | **Kept.** Our Ecosystems | |
 | `/supply-chain` | Integrated supply chain | **Kept.** Logistics & Supply Chain Coordination, the shared capability | |
 | `/packaging-logistics`, `/corridors`, `/corridors/*`, `/about/strategic-projects`, `/activities`, `/insights`, `/regulations`, `/contact`, `/privacy` | | **Kept** | |
@@ -222,11 +222,11 @@ HMV Global became the parent brand of HMV AgriTrade, HMV Border Trade, HMV Sourc
 | `/products/{product}`, `/products/passion-fruit/{segment}`, `/blog/{slug}`, `/zh-cn/*`, `/ko/*` | | **Kept** | |
 | `/blog` (VI `/vi/tin-tuc`) | 308 to `/insights` | **Kept** | |
 
-**The catalogue's URL.** `/products` has been a permanent redirect for as long as the site has been on Next.js: to `/trade-solutions` (M-36), then, in production since 2026-12-23, to `/ecosystem/agri-trade`. Browsers and search engines may keep a permanent redirect, so a page at `/products` would be seen by new visitors only, while returning ones went on landing on HMV AgriTrade, and it would ask search engines to undo a move they had been told was permanent. So:
+**The catalogue's URL.** `/products` has been a permanent redirect for as long as the site has been on Next.js: to `/trade-solutions` (M-36), then, in production since 2026-12-23, to `/ecosystem/agri-trade`. Browsers and search engines may keep a permanent redirect, so a page at `/products` would be seen by new visitors only, while returning ones went on landing on HMV Global AgriTrade, and it would ask search engines to undo a move they had been told was permanent. So:
 
-- `/products` answers what it answers in production, for everyone: HMV AgriTrade, which shows every product and group and links the catalogue.
+- `/products` answers what it answers in production, for everyone: HMV Global AgriTrade, which shows every product and group and links the catalogue.
 - The catalogue is at `/ecosystem/agri-trade/products` (VI `/vi/ecosystem/agri-trade/products`): its own canonical, in the sitemap with its hreflang pair, a step of every catalogue page's breadcrumb, and the target of every internal link.
-- A visitor whose browser kept the older redirect lands on HMV Sourcing, which links the catalogue too.
+- A visitor whose browser kept the older redirect lands on HMV Global Sourcing, which links the catalogue too.
 - The pages below it stay at `/products/{…}`: the products because they are indexed there, the groups beside them because that path never redirected.
 
 The redirects of the route contract are `INDEX_ALIASES` in `src/i18n/routes.js` (`/products`, `/logistics/commerce-cargo`, `/blog`); canonicals, hreflang, the sitemap and the internal links follow the same contract. Tested in `tests/unit/i18n/routes.test.js` and `tests/next/next.spec.js` (each chain with `maxRedirects: 0`, no redirect to a redirect).

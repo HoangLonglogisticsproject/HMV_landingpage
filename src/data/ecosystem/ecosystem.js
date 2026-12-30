@@ -3,7 +3,7 @@
 // Supply Chain Coordination (/supply-chain, not a fifth brand), and the trade corridors.
 //
 // `delivery` of a scope item or a step says who performs it (copy.js `item`). `status: 'proposed'` marks what is in
-// development (the U.S. corridor and its sourcing, HMV Commerce Network): shown as such, never as an established supply or
+// development (the U.S. corridor and its sourcing, HMV Global Commerce Network): shown as such, never as an established supply or
 // operation. LTL (less than truckload, road) is never called CFS–CFS, an LCL mode offered only where CFS operation at both
 // ends of a route is confirmed. The copy states no figure (claims need evidence) and no tariff rate: duties and
 // requirements are checked per HS code when quoting.
@@ -27,11 +27,11 @@ const SUPPLY_CHAIN = {
     'Nguồn hàng, chất lượng, chứng từ và vận tải được hoạch định cùng nhau, với một đầu mối thương mại.',
   ),
   lead: t(
-    'This is a shared capability, not a separate brand. It connects the work of HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network, so that the product, the papers and the shipment follow one plan.',
-    'Đây là năng lực dùng chung, không phải một thương hiệu riêng. Năng lực này kết nối công việc của HMV AgriTrade, HMV Border Trade, HMV Sourcing và HMV Commerce Network, để sản phẩm, chứng từ và lô hàng đi theo cùng một kế hoạch.',
+    'This is a shared capability, not a separate brand. It connects the work of HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing and HMV Global Commerce Network, so that the product, the papers and the shipment follow one plan.',
+    'Đây là năng lực dùng chung, không phải một thương hiệu riêng. Năng lực này kết nối công việc của HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing và HMV Global Commerce Network, để sản phẩm, chứng từ và lô hàng đi theo cùng một kế hoạch.',
   ),
   // A quotation for one shipment (views/supply-chain/Freight.jsx): the owner's lanes and handover points, confirmed on 2026-12-30. Each choice
-  // opens the request with it (data/logistics/freight.js). A photograph's caption says what it shows, never that it is that port or airport.
+  // opens the request with it (data/logistics/freight.js); /logistics shows the same chooser. A photograph's caption says what it shows, never that it is that port or airport.
   freight: {
     title: t('A freight quote for your shipment', 'Báo giá vận chuyển cho lô hàng của bạn'),
     text: t(
@@ -72,8 +72,8 @@ const SUPPLY_CHAIN = {
       {
         need: 'transit',
         ...point(t('Transit through Vietnam–Cambodia border gates', 'Quá cảnh qua cửa khẩu Việt Nam – Campuchia'), t(
-          'Goods that cross Vietnam on their way to or from Cambodia, through the border gates between the two countries, with Tay Ninh as the main point. HMV Border Trade handles these requests.',
-          'Hàng đi qua Việt Nam để đến hoặc rời Campuchia, qua các cửa khẩu giữa hai nước, trọng điểm tại Tây Ninh. HMV Border Trade phụ trách yêu cầu này.',
+          'Goods that cross Vietnam on their way to or from Cambodia, through the border gates between the two countries, with Tay Ninh as the main point. HMV Global Logistics handles these requests.',
+          'Hàng đi qua Việt Nam để đến hoặc rời Campuchia, qua các cửa khẩu giữa hai nước, trọng điểm tại Tây Ninh. HMV Global Logistics phụ trách yêu cầu này.',
         )),
         caption: t('Mobile X-ray container scanning during customs inspection', 'Soi chiếu container bằng máy X-quang di động khi kiểm hóa'),
         cta: t('Quote transit cargo', 'Báo giá quá cảnh'),
@@ -87,8 +87,8 @@ const SUPPLY_CHAIN = {
   stepsTitle: t('What is coordinated in a transaction', 'Những gì được điều phối trong một giao dịch'),
   steps: [
     { ...item('hmv', t('Sourcing & suppliers', 'Nguồn hàng & nhà cung cấp'), t(
-      'Supply matched to the buyer’s specification: from the HMV AgriTrade catalogue, or sourced on request.',
-      'Nguồn hàng theo quy cách của người mua: từ danh mục HMV AgriTrade, hoặc tìm nguồn theo yêu cầu.',
+      'Supply matched to the buyer’s specification: from the HMV Global AgriTrade catalogue, or sourced on request.',
+      'Nguồn hàng theo quy cách của người mua: từ danh mục HMV Global AgriTrade, hoặc tìm nguồn theo yêu cầu.',
     )), brands: ['agri-trade', 'sourcing'] },
     { ...item('hmv', t('Quality & specification', 'Chất lượng & quy cách'), t(
       'Grades, sampling and testing agreed before any commitment; analyses are made by independent laboratories when the buyer or the market requires them.',
@@ -231,7 +231,8 @@ const CORRIDORS = [
       'No U.S. supply source is established yet. Duties, licences, GMO rules and quarantine depend on each product’s HS code and must be verified before any transaction; this page states no tariff rate.',
       'Chưa có nguồn cung Hoa Kỳ được xác lập. Thuế, giấy phép, quy định GMO và kiểm dịch phụ thuộc mã HS của từng sản phẩm và cần được xác minh trước mọi giao dịch; trang này không nêu mức thuế nào.',
     ),
-    related: [],
+    // Freight on this route is a service in operation, and no part of what is in development.
+    related: [link('/logistics#freight', t('Freight on the U.S. lane: ask for a quote', 'Vận chuyển hàng tuyến Mỹ: yêu cầu báo giá'))],
     // No call to action: HMV does not take U.S. sourcing requests through the site yet, so the page says so instead.
     notice: t(
       'This corridor is in development: HMV does not yet take U.S. sourcing requests through this website. Supply, import conditions, HS codes and duties must be verified before any transaction can be confirmed.',
@@ -386,7 +387,7 @@ const ECOSYSTEM_PAGE = {
       point(t('Growers, processors and manufacturers', 'Nhà vườn, cơ sở chế biến và nhà sản xuất'), t('Supply goods against a specification agreed for each order.', 'Cung ứng hàng theo quy cách được thống nhất cho từng đơn hàng.')),
       point(t('Importers, distributors and industrial buyers', 'Nhà nhập khẩu, phân phối và người mua công nghiệp'), t('Buy through one contact, once or on a recurring programme.', 'Mua hàng qua một đầu mối, theo từng lần hoặc chương trình định kỳ.')),
       point(t('Carriers, customs and destination agents', 'Đơn vị vận chuyển, hải quan và đại lý điểm đến'), t('Carry out the physical and customs steps they are licensed for.', 'Thực hiện các khâu vận chuyển, hải quan trong phạm vi được cấp phép.')),
-      point(t('Fulfillment and e-commerce service companies', 'Doanh nghiệp fulfillment và dịch vụ thương mại điện tử'), t('Join HMV Commerce Network, which is in development.', 'Tham gia HMV Commerce Network, đang trong giai đoạn phát triển.')),
+      point(t('Fulfillment and e-commerce service companies', 'Doanh nghiệp fulfillment và dịch vụ thương mại điện tử'), t('Join HMV Global Commerce Network, which is in development.', 'Tham gia HMV Global Commerce Network, đang trong giai đoạn phát triển.')),
     ],
   },
   strategic: t(
@@ -434,7 +435,7 @@ const COPY = {
     ),
   },
   // One call to action per brand, in the brands' order.
-  intents: [CTA.agri, CTA.border, CTA.sourcing, CTA.commerce],
+  intents: [CTA.agri, BORDER_TRADE.cta, CTA.sourcing, CTA.commerce],
   brands: [AGRI_TRADE, BORDER_TRADE, SOURCING, COMMERCE_NETWORK],
   supplyChain: SUPPLY_CHAIN,
   corridors: CORRIDORS,

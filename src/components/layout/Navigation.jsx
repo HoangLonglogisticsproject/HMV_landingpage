@@ -15,7 +15,7 @@ import { Link, useRoutePath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 // The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights |
-// Contact | language | the partnership call to action. Products are under HMV AgriTrade, not in the header; the shared
+// Contact | language | the partnership call to action. Products are under HMV Global AgriTrade, not in the header; the shared
 // supply-chain capability, the corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to
 // the tablet width. The HMV Trade Desk has its own launcher (TradeDeskLauncher).
 const LABELS = {
@@ -87,7 +87,7 @@ function ServicesMenu({ label, lang, active, open, setOpen, close }) {
                   </span>
                   <BrandIcon id={brand.id} className="size-10 min-[1240px]:hidden" />
                   <span className="flex flex-col gap-1">
-                    <span className="font-display text-[16px] leading-snug font-bold"><BrandName name={brand.name} /></span>
+                    <span className="font-display text-[16px] leading-snug font-bold"><BrandName name={brand.name} short /></span>
                     <span className="text-[13px] leading-relaxed text-ink-muted">{brand.summary}</span>
                     {brand.status && <span className="mt-1"><StatusBadge>{label.proposed}</StatusBadge></span>}
                   </span>

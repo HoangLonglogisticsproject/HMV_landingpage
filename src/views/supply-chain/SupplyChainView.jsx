@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { Freight } from '@/components/common/Freight';
 import { CtaBand, PageHero, ScopeColumns, Section, ServiceModes } from '@/components/common/PageParts';
 import { BUTTON_SECONDARY, FOCUS, H3, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -9,7 +10,6 @@ import pallets from '@/assets/pack3.webp';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { Freight } from './Freight';
 
 const TEXT_LINK_SMALL = cn('rounded-sm py-1 text-sm font-semibold text-brand underline-offset-4 hover:underline', FOCUS);
 const GUIDES = ['port-release-guide', 'dem-det-storage-guide', 'fob-cif-buyer-guide'];
@@ -35,7 +35,7 @@ function Alike({ c }) {
 }
 
 // /supply-chain: Logistics & Supply Chain Coordination, the capability the four brands share, never a fifth brand. First a
-// quotation for one shipment, by market or by handover point (Freight.jsx); then what is
+// quotation for one shipment, by market or by handover point (components/common/Freight.jsx); then what is
 // coordinated in a transaction, each step with who performs it and the brands it serves; what the logistics part covers and
 // the service modes; the packing evidence and the guides; the general logistics inquiry. `published`: GuideLinks.
 export function SupplyChainView({ lang, published }) {
