@@ -79,7 +79,7 @@ test('the shared capability: each step by who performs it and for which brand, t
     assert.equal($$('h1').length, 1, lang);
     assert.deepEqual($$('section[id]').map(s => s.id), ['freight', 'steps', 'scope', 'service-modes', 'packaging', 'guides'], lang);
     // A quotation by market (the U.S. first) or by handover point: each link opens the form with that choice, each photograph says what it shows.
-    const quote = chosen => `${localizePath('/contact', lang)}?service=logistics&${chosen}`;
+    const quote = chosen => `${localizePath('/contact', lang)}?service=logistics&${chosen}&from=supply_chain`;
     assert.deepEqual(hrefs('#freight'), [...[...FREIGHT_MARKETS, 'other'].map(id => quote(`market=${id}`)), ...['sea', 'air', 'transit'].map(id => quote(`need=${id}`))], lang);
     assert.ok($$('#freight figure').every(figure => figure.querySelector('img') && figure.querySelector('figcaption').textContent), lang);
     assert.deepEqual($$('#steps ol > li').map(li => li.dataset.delivery), ['hmv', 'hmv', 'hmv', 'ecosystem', 'hmv'], lang);
@@ -91,7 +91,7 @@ test('the shared capability: each step by who performs it and for which brand, t
     // The packing evidence, the three logistics guides at their own language's slug, the general logistics inquiry.
     assert.deepEqual(hrefs('#packaging'), [localizePath('/packaging-logistics', lang)]);
     assert.equal(hrefs('#guides').filter(href => href.startsWith(lang === 'vi' ? '/vi/tin-tuc/' : '/blog/')).length, 3, lang);
-    for (const at of ['section[aria-labelledby="page-title"]', '[data-final-cta]']) assert.ok(hrefs(at).includes(`${localizePath('/contact', lang)}?service=logistics`), `${lang} ${at}`);
+    for (const at of ['section[aria-labelledby="page-title"]', '[data-final-cta]']) assert.ok(hrefs(at).includes(`${localizePath('/contact', lang)}?service=logistics&from=supply_chain`), `${lang} ${at}`);
   }
   await render('en', '/supply-chain', h(SupplyChainView, { lang: 'en' }));
   assert.deepEqual($$('#service-modes dt').slice(0, 4).map(e => e.textContent), ['CFS–CFS', 'Port-to-port', 'Warehouse-to-warehouse', 'Door-to-door']);

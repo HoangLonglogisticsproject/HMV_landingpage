@@ -93,7 +93,7 @@ test('general logistics: what the customer needs and the market are read in Serv
   const adapter = memoryAdapter();
   await createGeneralLogisticsService(adapter, fixed)({ ...generalRequest, need: 'transit', market: 'cambodia' });
   const [record] = adapter.records;
-  assert.deepEqual(record.service, { id: 'general-logistics-inquiry', name: 'General Logistics Inquiry · Transit cargo · Cambodia' });
+  assert.deepEqual(record.service, { id: 'general-logistics-inquiry', name: 'General Logistics Inquiry · Transit cargo · Cambodia', need: 'transit' });
   assert.equal(record.transport, 'Transit cargo');
   assert.deepEqual(record.requirements.at(-1), { key: 'market', label: 'Market', value: 'Cambodia' });
 });

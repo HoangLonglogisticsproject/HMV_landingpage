@@ -2,7 +2,7 @@ import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, validateCommerceCargo
 import { SOURCING_CATEGORIES, VOLUME_UNITS, defaultUnit, unitsFor } from '@/features/trade-desk/rules';
 import { LIMITS, validateInquiry } from '@/features/trade-desk/validation';
 import { products } from '@/data/hmv';
-import { MARKETS, NEEDS } from '@/data/logistics/freight';
+import { FREIGHT, MARKETS, NEEDS, QUOTE_SOURCES } from '@/data/logistics/freight';
 
 // The four services of the Contact form (CommercialInquiry.jsx), one per HMV brand: the few questions each needs, the endpoint that
 // takes it and the request it makes. The contracts are the endpoints' own, unchanged: a question marked optional here is
@@ -41,8 +41,7 @@ export const SERVICES = {
     validate: validateGeneralLogistics,
     questions: [
       // Not required by the endpoint: without it Sales cannot tell transit from freight, and "not sure" is an answer.
-      { name: 'need', kind: 'select', required: true, options: namesOf(NEEDS) },
-      { name: 'market', kind: 'select', options: namesOf(MARKETS) },
+      ...(FREIGHT.on ? [{ name: 'need', kind: 'select', required: true, options: namesOf(NEEDS) }, { name: 'market', kind: 'select', options: namesOf(MARKETS) }] : []),
       { name: 'origin', required: true, maxLength: 120 },
       destination,
       { name: 'cargo', kind: 'area', required: true, wide: true, maxLength: 500 },
@@ -108,8 +107,11 @@ export function fitQuantity(id, values) {
 /** The answers to a service's own questions, to come back to: the unit with its amount, or neither. */
 export const answersOf = (id, values) => Object.fromEntries(SERVICES[id].questions.flatMap(q => (q === quantity ? ['quantity', 'unit'] : [q.name])).map(name => [name, values[name]]));
 
+/** The call to action a request is counted under: the page whose link opened a freight quotation, or this form. */
+export const sourceOf = (id, from) => (id === 'logistics' && from ? QUOTE_SOURCES[from] : `contact_${id}`);
+
 /** The request without its contact, consents and visit: `service` and `source` only where the endpoint has them. */
-export function requestOf(id, values) {
+export function requestOf(id, values, from) {
   const { service, request } = SERVICES[id];
-  return { ...(service && { service, source: `contact_${id}` }), ...request(values) };
+  return { ...(service && { service, source: sourceOf(id, from) }), ...request(values) };
 }

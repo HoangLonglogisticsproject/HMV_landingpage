@@ -21,11 +21,13 @@ import { visitContext } from '@/features/trade-desk/visit';
 import { track } from '@/lib/analytics';
 import Image from '@/lib/image';
 import { Link, useSearchParams } from '@/lib/navigation';
+import { own } from '@/lib/own';
+import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
 import { ChannelAccount, ChannelConsent, ChannelList } from './ContactChannel';
 import { CONSENT_VERSION, consentWording } from './consentText';
 import { contactSelection, pageBefore } from './contactParams';
-import { SERVICES, answersOf, fitQuantity, requestOf, unitsOf, volumeOf } from './contactServices';
+import { SERVICES, answersOf, fitQuantity, requestOf, sourceOf, unitsOf, volumeOf } from './contactServices';
 import { createInquiryMailto, hasEmailDraft } from './inquiry';
 import { CHANNELS, isApp, messagingLine, withMessaging } from './messaging';
 import { useInquiryMutation } from './useInquiryMutation';
@@ -42,6 +44,12 @@ const BLANK = {
   skus: '', monthlyKg: '', cargoOrigin: '', cargoDestination: '', frequency: '', company: '', email: '',
   preference: '', phone: '', accounts: {}, consent: false, messagingConsent: false, website: '',
 };
+
+/** What the same page in the other language is given of the answers: the known fields, each of its own kind, and no consent. */
+const fromHandoff = saved => Object.fromEntries(Object.entries(BLANK).map(([name, blank]) => {
+  if (name === 'accounts') return [name, Object.fromEntries(Object.entries(saved.accounts ?? {}).filter(([id, account]) => own(CHANNELS, id) && typeof account === 'string'))];
+  return [name, typeof blank === 'string' && typeof saved[name] === 'string' ? saved[name] : blank];
+}));
 
 const consentOf = (lang, id) => consentWording(CONSENT_VERSION, { locale: lang, service: SERVICES[id].service }).processingText;
 
@@ -193,6 +201,13 @@ function InquiryForm({ lang, initial }) {
     /** @type {HTMLElement | null | undefined} */ (form.current?.querySelector('[data-field][aria-invalid="true"]'))?.focus();
   });
 
+  // Not after an inquiry that may be stored: its key stays with this page, so the other language would make a second one of it.
+  useLanguageHandoff('hmv:contact', unsure.length ? null : { service, values }, saved => {
+    if (!own(SERVICES, saved.service)) return;
+    setValues(fromHandoff(saved.values));
+    setService(saved.service);
+  });
+
   const set = changed => setValues(v => ({ ...v, ...changed }));
   const settle = (...fields) => setErrors(list => list.filter(f => !fields.includes(f)));
   /** Shows the answers with a quantity that is still what the buyer meant. */
@@ -256,7 +271,7 @@ function InquiryForm({ lang, initial }) {
   async function submit(event) {
     event.preventDefault();
     if (sending) return;
-    const content = { locale: lang, ...requestOf(service, values), ...personOf(values), context: visitContext(), website: values.website };
+    const content = { locale: lang, ...requestOf(service, values, initial.from), ...personOf(values), context: visitContext(), website: values.website };
     const { inquiry: request, fingerprint } = withKey(content, pending.current.get(inquiryFingerprint(content)) ?? null);
     const found = errorsOf(request);
     if (found.length) {
@@ -271,7 +286,7 @@ function InquiryForm({ lang, initial }) {
       pending.current.delete(fingerprint);
       setUnsure(list => list.filter(u => u.service !== service || u.asked !== askedOf(service, values)));
       // A TEST submission (a test session or a Preview deployment: the server says so) is not a lead.
-      if (!test) track('generate_lead', { ...lead(values), locale: lang, source: `contact_${service}` });
+      if (!test) track('generate_lead', { ...lead(values), locale: lang, source: sourceOf(service, initial.from) });
     } catch (error) {
       refuse(error, fingerprint);
     }
@@ -411,8 +426,8 @@ function InquiryForm({ lang, initial }) {
 }
 
 /**
- * Reads the URL (`?product=`, `?service=`, with `&need=` and `&market=` for freight), or else the page before, when the form mounts; it
- * needs the client's search params. A link to this page with another selection is a new request and starts the form again.
+ * Reads the URL (`?product=`, `?service=`, with `&need=`, `&market=` and `&from=` for freight), or else the page before, when the form
+ * mounts; it needs the client's search params. A link to this page with another selection is a new request and starts the form again.
  */
 function InquiryFromUrl({ lang }) {
   const [before] = useState(pageBefore);

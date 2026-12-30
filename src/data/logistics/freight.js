@@ -4,6 +4,13 @@
 // A market is where HMV quotes, in the owner's order: the U.S. is its strongest lane. It never says that a mode, a direction, a schedule or a
 // cargo is available there, which HMV confirms for each shipment. Long Thanh is a plan of HMV's, not a service: it is no choice here.
 
+/**
+ * The switch of the freight quotation alone. `on: false`, then a deployment: the chooser, the way to it from the homepage and the two questions
+ * go, every link opens the logistics form as it was before, and POST /api/logistics-inquiry takes the requests of either form all the same, a
+ * page left open included.
+ */
+export const FREIGHT = { on: true };
+
 /** What the customer needs a quotation for. The names fit a phone's select. Transit goes through the Vietnam–Cambodia gates and is
  * HMV Border Trade's; road LTL between Vietnam and Cambodia has a form of its own. */
 export const NEEDS = {
@@ -30,8 +37,11 @@ export const MARKETS = {
   other: { en: 'Another country', vi: 'Nước khác' },
 };
 
+/** Where a quotation was asked for, by the `from` of its link: the record's CTA Source. Without one it is the Contact page's own, `contact_logistics`. */
+export const QUOTE_SOURCES = { home: 'home_freight', supply_chain: 'supply_chain_freight', logistics: 'logistics_freight' };
+
 /**
  * The Contact form opened on a freight quotation, with the choice the customer has just made; they can change it there.
- * @param {{ need?: keyof typeof NEEDS, market?: keyof typeof MARKETS }} [chosen]
+ * @param {{ need?: keyof typeof NEEDS, market?: keyof typeof MARKETS, from?: keyof typeof QUOTE_SOURCES }} [chosen]
  */
-export const quotePath = (chosen = {}) => `/contact?${new URLSearchParams({ service: 'logistics', ...chosen })}`;
+export const quotePath = (chosen = {}) => `/contact?${new URLSearchParams({ service: 'logistics', ...(FREIGHT.on && chosen) })}`;

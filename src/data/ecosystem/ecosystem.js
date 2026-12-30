@@ -159,7 +159,7 @@ const SUPPLY_CHAIN = {
             'The goods cross Vietnam under a transit procedure on their way to another country. They are not imported into Vietnam.',
             'Hàng đi qua Việt Nam theo thủ tục quá cảnh để tới một nước khác, không nhập khẩu vào Việt Nam.',
           )),
-          link: link(quotePath({ need: 'transit' }), t('Quote transit cargo', 'Báo giá quá cảnh')),
+          link: link(quotePath({ need: 'transit', from: 'supply_chain' }), t('Quote transit cargo', 'Báo giá quá cảnh')),
         },
         {
           ...mode(t('Shared truck (LTL)', 'Ghép xe đường bộ (LTL)'), t(
@@ -173,7 +173,7 @@ const SUPPLY_CHAIN = {
             'Ocean cargo that does not fill a container is consolidated at the origin CFS and split at the destination CFS.',
             'Hàng đường biển chưa đủ một container, gom tại kho CFS đầu xuất và tách tại kho CFS đầu nhập.',
           )),
-          link: link(quotePath({ need: 'sea' }), t('Quote ocean freight', 'Báo giá đường biển')),
+          link: link(quotePath({ need: 'sea', from: 'supply_chain' }), t('Quote ocean freight', 'Báo giá đường biển')),
         },
       ],
     },
@@ -202,7 +202,7 @@ const SUPPLY_CHAIN = {
       'Gửi yêu cầu logistics tổng quát. Phạm vi, thời gian và chi phí được xác nhận theo yêu cầu thực tế và quy định áp dụng.',
     ),
   },
-  cta: CTA.logistics,
+  cta: { ...CTA.logistics, to: quotePath({ from: 'supply_chain' }) },
 };
 
 const CORRIDORS = [

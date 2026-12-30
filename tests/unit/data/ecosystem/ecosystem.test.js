@@ -326,7 +326,7 @@ test('freight: only what the owner confirmed: seven markets with the U.S. first,
     assert.ok(freight.hubs.every(hub => NEEDS[hub.need] && hub.caption), lang);
     assert.match(freight.hubs[2].text, /HMV Border Trade/);
     // Each kind of request that is taken for another has its own way in.
-    assert.deepEqual(modes.alike.items.map(item => item.link.to), [quotePath({ need: 'transit' }), '/logistics/vietnam-cambodia-consolidation#route-assessment', quotePath({ need: 'sea' })], lang);
+    assert.deepEqual(modes.alike.items.map(item => item.link.to), [quotePath({ need: 'transit', from: 'supply_chain' }), '/logistics/vietnam-cambodia-consolidation#route-assessment', quotePath({ need: 'sea', from: 'supply_chain' })], lang);
     // Long Thanh is a plan; no port, terminal, depot or yard is HMV's own.
     assert.doesNotMatch(JSON.stringify([c, NEEDS, MARKETS]), /Long Th[aà]nh|our (port|depot|terminal|yard|warehouse)|HMV[’']s (port|depot|terminal|yard|warehouse)/i, lang);
     assert.doesNotMatch(JSON.stringify(freight), /\d|guarantee|cleared|đảm bảo|thông quan/i, lang);
@@ -342,8 +342,8 @@ test('each call to action goes to the intake that takes it: catalogue, sourcing 
     sourcing: 'desk:sourcing',
     'commerce-network': '/ecosystem/commerce-network#request',
   });
-  assert.equal(brandOf('en', 'border-trade').secondaryCta.to, '/contact?service=logistics&need=customs');
-  assert.equal(c.supplyChain.cta.to, '/contact?service=logistics');
+  assert.equal(brandOf('en', 'border-trade').secondaryCta.to, '/contact?service=logistics&need=customs&from=logistics');
+  assert.equal(c.supplyChain.cta.to, '/contact?service=logistics&from=supply_chain');
   assert.deepEqual(c.corridors.filter(x => x.cta).map(x => [x.id, intake(x.cta)]), [
     ['vietnam-cambodia-global', 'desk:catalog'], ['vietnam-cambodia', '/logistics/vietnam-cambodia-consolidation#route-assessment'],
   ]);

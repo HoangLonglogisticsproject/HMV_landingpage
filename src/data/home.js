@@ -16,6 +16,8 @@ const HOME = {
     ),
     brands: t('Explore our brands', 'Khám phá các thương hiệu'),
     about: t('About HMV Global', 'Về HMV Global'),
+    // For a visitor who only has a shipment to move: straight to the request (data/logistics/freight.js).
+    quote: t('Request a freight quote', 'Yêu cầu báo giá vận chuyển'),
     photoAlt: t('Container ship under way on a blue sea, seen from above', 'Tàu container đang chạy trên biển xanh, nhìn từ trên cao'),
   },
   ecosystem: {
@@ -45,7 +47,7 @@ const HOME = {
     text: t('Each brand answers one kind of business need, with its own services and its own way to start.', 'Mỗi thương hiệu giải quyết một nhóm nhu cầu kinh doanh, với dịch vụ và cách bắt đầu riêng.'),
     // The capability the four share, for a visitor who only has a shipment to move (/supply-chain, the freight quotation).
     freight: t('A shipment to move? The U.S. is HMV’s strongest lane.', 'Bạn có hàng cần vận chuyển? Hoa Kỳ là tuyến mạnh nhất của HMV.'),
-    freightLink: t('Get a freight quote', 'Lấy báo giá vận chuyển'),
+    freightLink: t('Choose your lane', 'Chọn tuyến của bạn'),
   },
   process: {
     title: t('How HMV connects trade', 'HMV kết nối giao dịch như thế nào'),

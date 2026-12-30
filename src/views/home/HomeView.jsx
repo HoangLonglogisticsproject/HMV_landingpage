@@ -11,6 +11,7 @@ import { acrossPillars } from '@/data/articles/insights';
 import { corridorPath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { homeCopy } from '@/data/home';
+import { FREIGHT, quotePath } from '@/data/logistics/freight';
 import { ArticleGrid } from '@/features/articles/ArticleGrid';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
@@ -56,6 +57,12 @@ function Hero({ hero }) {
         </a>
         <Link to="/about" className={BUTTON_SECONDARY}>{hero.about}</Link>
       </div>
+      {FREIGHT.on && (
+        <Link to={quotePath({ from: 'home' })} className={cn(TEXT_LINK, 'min-h-11 text-[17px]')}>
+          {hero.quote}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
     </PhotoHero>
   );
 }
@@ -181,13 +188,15 @@ export function HomeView({ lang, articles }) {
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {brands.map(brand => <BrandCard key={brand.id} brand={brand} lang={lang} proposed={labels.proposed} />)}
         </ul>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] text-ink">
-          {c.services.freight}
-          <Link to="/supply-chain#freight" className={TEXT_LINK}>
-            {c.services.freightLink}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        </p>
+        {FREIGHT.on && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] text-ink">
+            {c.services.freight}
+            <Link to="/supply-chain#freight" className={TEXT_LINK}>
+              {c.services.freightLink}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </p>
+        )}
       </Section>
       <Process copy={c.process} supplyChain={supplyChain} />
       <Network copy={c.network} corridors={corridors} labels={labels} lang={lang} />

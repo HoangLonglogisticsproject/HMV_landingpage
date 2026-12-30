@@ -15,9 +15,16 @@ const lead = (leadGroup, brand, serviceCategory, inquiryType) => ({ leadGroup, b
 /** The shipment forms, by the service id the server gives each (features/route-assessment/validation.js). */
 const SERVICES = new Map([
   ['vietnam-cambodia-consolidation', lead('Logistics', 'HMV Border Trade', 'Vietnam–Cambodia Consolidation', 'Route Assessment')],
-  // One form takes shipments and customs questions and does not ask which: the type says both rather than guess.
+  // Without an answer to what is needed ("advice needed", or a page opened before the form asked) the type says both rather than guess.
   ['general-logistics-inquiry', lead('Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry')],
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
+]);
+/** A general logistics inquiry by what the customer chose, checked against the list by the server (data/logistics/freight.js NEEDS). */
+const LOGISTICS_NEEDS = new Map([
+  ['sea', lead('Logistics', 'HMV Border Trade', 'Ocean Freight', 'Freight Quotation')],
+  ['air', lead('Logistics', 'HMV Border Trade', 'Air Freight', 'Freight Quotation')],
+  ['transit', lead('Logistics', 'HMV Border Trade', 'Transit Cargo', 'Transit Quotation')],
+  ['customs', lead('Logistics', 'HMV Border Trade', 'Customs & Documents', 'Customs Advice')],
 ]);
 /** Any product outside the catalogue, agricultural or not, is HMV Sourcing's (what the Contact and catalogue pages tell the buyer). */
 const SOURCING = lead('Logistics', 'HMV Sourcing', 'Supplier Discovery', 'Sourcing Request');
@@ -29,6 +36,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 
 /** @returns {{ leadGroup: 'Agricultural' | 'Logistics' | 'Unclassified', brand: string, serviceCategory: string, inquiryType: string }} */
 export function classify(record) {
+  if (record.service?.id === 'general-logistics-inquiry' && LOGISTICS_NEEDS.has(record.service.need)) return LOGISTICS_NEEDS.get(record.service.need);
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;
   if ((record.kind ?? 'catalog') !== 'catalog' || !hasOwn(PRODUCT_SLUG_VI, record.product?.id)) return UNCLASSIFIED;

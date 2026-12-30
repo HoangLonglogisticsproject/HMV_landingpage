@@ -8,9 +8,10 @@ import { contactChannels, sendInquiry } from '@/lib/inquiry';
 import { contactPage } from '@/data/contactPage';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { CommercialInquiry } from '@/features/inquiries/CommercialInquiry.jsx';
-import { SERVICES } from '@/features/inquiries/contactServices.js';
+import { SERVICES, sourceOf } from '@/features/inquiries/contactServices.js';
 import { validateCommerceCargo, validateGeneralLogistics } from '@/features/route-assessment/validation.js';
 import { validateInquiry } from '@/features/trade-desk/validation.js';
+import { LANGUAGE_SWITCH } from '@/lib/useLanguageHandoff.js';
 
 // The inquiry port is the only I/O: each test decides what the API answers.
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
@@ -135,6 +136,37 @@ test('a freight link opens the form with its choice; the customer changes it wit
   assert.partialDeepStrictEqual(sent()[0], { service: 'general-logistics-inquiry', need: 'unsure', ...SHIPMENT });
   await again('/contact?service=logistics&need=constructor&market=vietnam');
   assert.deepEqual([field('need').value, field('market').value], ['', ''], 'an unknown word chooses nothing');
+});
+
+test('a freight quotation is counted under the page that asked for it; another service of the form is not', async () => {
+  for (const [query, source] of [['service=logistics&from=home', 'home_freight'], ['service=logistics&need=sea&from=supply_chain', 'supply_chain_freight'], ['service=logistics&from=logistics', 'logistics_freight'], ['service=logistics&from=x', 'contact_logistics']]) {
+    await again(`/contact?${query}`);
+    sendInquiry.mockReset().mockResolvedValue(ACCEPTED);
+    window.dataLayer = [];
+    await answer({ ...SHIPMENT, ...CONTACT, need: 'sea' });
+    await click(field('consent.contact'));
+    await send();
+    assert.equal(sent()[0].source, source, query);
+    assert.equal(window.dataLayer[0].source, source, query);
+  }
+  assert.equal(sourceOf('fulfillment', 'home'), 'contact_fulfillment');
+});
+
+test('the other language: the service, the choices and what was typed go with the visitor, once and without a consent', async () => {
+  await render('/contact?service=logistics&need=transit&market=cambodia');
+  await answer({ ...SHIPMENT, ...CONTACT, need: 'sea', market: 'us' });
+  await click(field('consent.contact'));
+  window.dispatchEvent(new Event(LANGUAGE_SWITCH));
+  await again('/contact?service=logistics&need=transit&market=cambodia');
+  assert.deepEqual([field('need').value, field('market').value, field('cargo').value, field('contact.email').value], ['sea', 'us', SHIPMENT.cargo, CONTACT['contact.email']]);
+  assert.equal(field('consent.contact').ariaChecked, 'false');
+  assert.equal(sessionStorage.length, 0, 'nothing stays on the device');
+  await again('/contact?service=logistics&need=transit&market=cambodia');
+  assert.equal(field('need').value, 'transit');
+  // What is not this form's own is not taken.
+  sessionStorage.setItem('hmv:contact', JSON.stringify({ service: 'constructor', values: { need: 'air' } }));
+  await again('/contact?service=logistics');
+  assert.deepEqual([radio('logistics').ariaChecked, field('need').value], ['true', '']);
 });
 
 test('a product or a brand page left by a plain link opens the form there, and says so of the product until another is chosen', async () => {

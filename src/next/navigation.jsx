@@ -5,6 +5,7 @@
 import NextLink from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { delocalizePath, localeOf, localizePath, pageLocales, switchHref } from '@/i18n/routes';
+import { LANGUAGE_SWITCH } from '@/lib/useLanguageHandoff';
 
 export function Link({ to, ...props }) {
   const locale = localeOf(usePathname());
@@ -36,7 +37,9 @@ export function useLanguageSwitch() {
     lang: localeOf(pathname),
     scoped: pageLocales(delocalizePath(pathname).path),
     hrefFor: locale => switchHref(pathname, '', locale),
-    select: locale =>
-      window.location.assign(switchHref(window.location.pathname, window.location.search, locale) + window.location.hash),
+    select: locale => {
+      window.dispatchEvent(new Event(LANGUAGE_SWITCH));
+      window.location.assign(switchHref(window.location.pathname, window.location.search, locale) + window.location.hash);
+    },
   };
 }

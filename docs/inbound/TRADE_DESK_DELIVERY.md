@@ -75,7 +75,11 @@ attribution is classified all the same.
 | Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
 | Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Sourcing | `Supplier Discovery` | `Sourcing Request` |
 | Vietnam–Cambodia route assessment | Logistics | HMV Border Trade | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
-| Contact page, shipments and customs | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (the form does not ask which) |
+| Contact page, ocean freight | Logistics | HMV Border Trade | `Ocean Freight` | `Freight Quotation` |
+| Contact page, air freight | Logistics | HMV Border Trade | `Air Freight` | `Freight Quotation` |
+| Contact page, transit cargo | Logistics | HMV Border Trade | `Transit Cargo` | `Transit Quotation` |
+| Contact page, customs and documents | Logistics | HMV Border Trade | `Customs & Documents` | `Customs Advice` |
+| Contact page, shipments and customs, "advice needed" or a page opened before the form asked | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (which of them is not known) |
 | Partnership assessment | Logistics | HMV Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
@@ -708,7 +712,7 @@ service, including the consolidation's, is refused with a 400 on `service`; `/ap
 destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets` (production) and, outside production, the local `log` mode carry this endpoint (`logisticsAdapterFromEnv`, `src/next/inquiry/route-assessment.js`). `webhook`, `sheets+webhook` and `cms` — or any other or missing value — answer 503 and nothing is sent anywhere (fail closed): the retired n8n workflow routes by `service.id === "vietnam-cambodia-consolidation"` and would put a `general-logistics-inquiry` record into the agricultural pipeline, and the CMS contract takes commodity inquiries only. The decision reads the configured mode, not the adapter's name, because the `sheets+webhook` failover adapter is also named `sheets`. `/api/inquiry` and `/api/route-assessment` keep every mode. n8n is neither reconnected nor modified.** In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
 column or Telegram channel — with `Service` = `General Logistics Inquiry`, followed by the service needed and the market the customer chose
 (`General Logistics Inquiry · Ocean freight · United States`; the lists are in `src/data/logistics/freight.js`, both optional at the endpoint;
-the service needed is also `Transport`, which Telegram shows). They are the customer's answers and route nothing (the consolidation's rows say
+the service needed is also `Transport`, which Telegram shows). They are the customer's answers and route nothing; the service needed, checked against the list by the server, also decides `Service Category` and `Inquiry Type` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 

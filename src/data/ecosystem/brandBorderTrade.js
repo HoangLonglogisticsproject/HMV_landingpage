@@ -88,7 +88,7 @@ export const BORDER_TRADE = {
       'Hàng vận chuyển đường bộ đi qua các cửa khẩu quốc tế. Mộc Bài (Tây Ninh) – Bavet là cửa khẩu đường bộ trên tuyến TP. Hồ Chí Minh – Phnom Penh; cửa khẩu khác được đánh giá khi điểm nhận hoặc điểm giao phù hợp hơn.',
     ),
     link: link('/logistics/vietnam-cambodia-consolidation', t('How Vietnam–Cambodia consolidation works', 'Cách ghép hàng Việt Nam – Campuchia')),
-    transit: link(quotePath({ need: 'transit' }), t('Quote cargo in transit through Vietnam', 'Báo giá hàng quá cảnh qua Việt Nam')),
+    transit: link(quotePath({ need: 'transit', from: 'logistics' }), t('Quote cargo in transit through Vietnam', 'Báo giá hàng quá cảnh qua Việt Nam')),
   },
   documents: {
     title: t('What to have ready', 'Hồ sơ nên chuẩn bị'),
@@ -142,5 +142,5 @@ export const BORDER_TRADE = {
     ),
   },
   cta: CTA.border,
-  secondaryCta: { ...CTA.logistics, to: quotePath({ need: 'customs' }), label: t('Ask about customs or documents', 'Hỏi về hải quan, chứng từ') },
+  secondaryCta: { ...CTA.logistics, to: quotePath({ need: 'customs', from: 'logistics' }), label: t('Ask about customs or documents', 'Hỏi về hải quan, chứng từ') },
 };

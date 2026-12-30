@@ -19,9 +19,9 @@ const [FOCUS_MARKET, ...OTHERS] = FREIGHT_MARKETS;
 
 /**
  * What a customer with a shipment looks for first: their market, or the port, airport or border it goes through, each one step from the
- * request form opened with that choice. HMV's strongest lane comes first, with what a quotation needs.
+ * request form opened with that choice. HMV's strongest lane comes first, with what a quotation needs. `from`: the page it is on.
  */
-export function Freight({ lang, c }) {
+export function Freight({ lang, c, from }) {
   const { focus } = c;
   return (
     <Section id="freight" title={c.title} text={c.text}>
@@ -40,7 +40,7 @@ export function Freight({ lang, c }) {
               </li>
             ))}
           </ul>
-          <Link to={quotePath({ market: FOCUS_MARKET })} className={cn(BUTTON, 'mt-1')}>
+          <Link to={quotePath({ market: FOCUS_MARKET, from })} className={cn(BUTTON, 'mt-1')}>
             {focus.cta}
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -50,7 +50,7 @@ export function Freight({ lang, c }) {
           <ul className="grid grid-cols-2 gap-x-6">
             {[...OTHERS, 'other'].map(market => (
               <li key={market} className="border-b border-border">
-                <Link to={quotePath({ market })} className={cn('group flex min-h-12 items-center justify-between gap-2 rounded-sm text-[15px] font-semibold text-navy hover:text-brand', FOCUS)}>
+                <Link to={quotePath({ market, from })} className={cn('group flex min-h-12 items-center justify-between gap-2 rounded-sm text-[15px] font-semibold text-navy hover:text-brand', FOCUS)}>
                   {MARKETS[market][lang]}
                   <ArrowRight className="size-4 shrink-0 text-brand" aria-hidden="true" />
                 </Link>
@@ -71,7 +71,7 @@ export function Freight({ lang, c }) {
               <div className="flex flex-1 flex-col items-start gap-2 p-5 sm:p-6">
                 <h3 className={H3}>{title}</h3>
                 <p className={cn(TEXT, 'mb-2')}>{text}</p>
-                <Link to={quotePath({ need })} className={cn(TEXT_LINK, 'mt-auto')}>
+                <Link to={quotePath({ need, from })} className={cn(TEXT_LINK, 'mt-auto')}>
                   {cta}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>

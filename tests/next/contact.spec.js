@@ -317,7 +317,7 @@ test('the footer states the corporate facts and maps the operating office; HMV B
   await expect(footer).toContainText('Registered Address: 15A/17 Le Thanh Ton Street');
   expect(await footer.locator('iframe').getAttribute('src')).toContain(encodeURIComponent('240 Nguyen Dinh Chinh'));
   await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0);
-  await expect(page.locator('main a[href="/contact?service=logistics&need=customs"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="/contact?service=logistics&need=customs&from=logistics"]').first()).toBeVisible();
 });
 
 // The real endpoint validates before any delivery (a valid request: inquiry-endpoints.local-build.spec.js); it takes the

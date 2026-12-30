@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { CtaBand, PageHero, ScopeColumns, Section, ServiceModes } from '@/components/common/PageParts';
 import { BUTTON_SECONDARY, FOCUS, H3, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
+import { FREIGHT } from '@/data/logistics/freight';
 import { GuideLinks } from '@/features/articles/GuideLinks';
 import { PageCta } from '@/features/trade-desk/PageCta';
 import pallets from '@/assets/pack3.webp';
@@ -46,7 +47,7 @@ export function SupplyChainView({ lang, published }) {
         <PageCta cta={c.cta} source="supply_chain_hero" />
       </PageHero>
 
-      <Freight lang={lang} c={c.freight} />
+      {FREIGHT.on && <Freight lang={lang} c={c.freight} from="supply_chain" />}
 
       <Section id="steps" title={c.stepsTitle} text={c.difference}>
         <ol className="flex flex-col border-b border-border">

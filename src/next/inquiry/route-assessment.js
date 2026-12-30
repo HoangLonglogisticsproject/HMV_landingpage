@@ -47,15 +47,15 @@ export const routeAssessmentRecord = shipmentRecord(SERVICE);
 
 /**
  * A general logistics inquiry's record. What the customer needs and the market follow the service's name, in the one column every logistics
- * sheet has, so that Sales tells transit from freight, and one lane from another, without opening the row. They are answers, not a
- * classification: the brand, the sheet and the channel come from the service's id (classification.js).
+ * sheet has, so that Sales tells transit from freight, and one lane from another, without opening the row. The sheet
+ * and the channel come from the service's id; `service.need`, one of the list or absent, says which request it is (classification.js).
  */
 const generalLogisticsRecord = (value, meta) => {
   const need = NEEDS[value.need]?.en ?? '';
   const market = MARKETS[value.market]?.en ?? '';
   const service = { ...GENERAL_LOGISTICS, name: [GENERAL_LOGISTICS.name, need, market].filter(Boolean).join(' · ') };
   const record = shipmentRecord(service)(value, meta);
-  return { ...record, transport: need, requirements: [...record.requirements, ...(market ? [{ key: 'market', label: 'Market', value: market }] : [])] };
+  return { ...record, ...(need && { service: { ...record.service, need: value.need } }), transport: need, requirements: [...record.requirements, ...(market ? [{ key: 'market', label: 'Market', value: market }] : [])] };
 };
 
 /**

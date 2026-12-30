@@ -32,11 +32,11 @@ test('the shared capability: five steps, each with who performs it and the brand
     await expect(page.locator('main')).not.toContainText(/HMV Logistics/);
     const ctas = page.locator('[data-final-cta]').locator('a, button');
     await expect(ctas).toHaveCount(1);
-    await expect(ctas).toHaveAttribute('href', `${prefix}/contact?service=logistics`);
+    await expect(ctas).toHaveAttribute('href', `${prefix}/contact?service=logistics&from=supply_chain`);
   }
 });
 
-test('a business customer: from the homepage to a quotation for their lane, the choice kept to the record and changed without typing again', async ({ page }) => {
+test('a business customer: from the homepage to a quotation for their lane, the choice kept to the record, through a change and another language, without typing again', async ({ page }) => {
   /** @type {any[]} */
   const posted = [];
   await page.route('**/api/logistics-inquiry', async route => {
@@ -44,21 +44,45 @@ test('a business customer: from the homepage to a quotation for their lane, the 
     await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ reference: 'HMV-2026-7KQ4XM' }) });
   });
   await page.goto('/vi', { waitUntil: 'networkidle' });
-  await page.getByRole('link', { name: 'Lấy báo giá vận chuyển' }).click();
+  await page.getByRole('link', { name: 'Chọn tuyến của bạn' }).click();
   await expect(page).toHaveURL(/\/vi\/supply-chain#freight$/);
   await page.getByRole('link', { name: 'Báo giá tuyến Hoa Kỳ' }).click();
-  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&market=us$/);
+  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&market=us&from=supply_chain$/);
   const field = name => page.locator(`main form [data-field="${name}"]`);
   await expect(field('market')).toHaveValue('us');
   await field('need').selectOption('sea');
   for (const [name, value] of Object.entries({ origin: 'Bình Dương', destination: 'Long Beach, CA 90802', cargo: 'Đồ gỗ', volume: '1 x 40HC', 'contact.email': 'ops@example.com' })) await field(name).fill(value);
   await field('need').selectOption('air');
   await expect(field('cargo')).toHaveValue('Đồ gỗ');
+  await page.evaluate(() => document.querySelector('form')?.scrollIntoView());
+  // The switcher of the header on a wide window, of the menu on a phone.
+  if ((page.viewportSize()?.width ?? 0) <= 1079) await page.locator('.mobile-toggle').click();
+  await page.locator('button.hmv-lang-trigger:visible').first().click();
+  await page.getByRole('menuitem', { name: 'English' }).click();
+  await expect(page).toHaveURL(/\/contact\?service=logistics&market=us&from=supply_chain$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  for (const [name, value] of Object.entries({ need: 'air', market: 'us', origin: 'Bình Dương', cargo: 'Đồ gỗ', 'contact.email': 'ops@example.com' })) await expect(field(name)).toHaveValue(value);
   await field('consent.contact').check();
   await page.locator('main form button[type="submit"]').click();
   await expect(page.getByText('HMV-2026-7KQ4XM')).toBeVisible();
   expect(posted).toHaveLength(1);
-  expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', need: 'air', market: 'us', cargo: 'Đồ gỗ' });
+  expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', source: 'supply_chain_freight', locale: 'en', need: 'air', market: 'us', cargo: 'Đồ gỗ' });
+});
+
+test('every market opens the form on it, and each can be changed for another; the homepage asks for a quotation in one step', async ({ page }) => {
+  const market = page.locator('main form [data-field="market"]');
+  for (const [name, id] of [['Hoa Kỳ', 'us'], ['Indonesia', 'indonesia'], ['Singapore', 'singapore'], ['Malaysia', 'malaysia'], ['Đài Loan', 'taiwan'], ['Hàn Quốc', 'korea'], ['Canada', 'canada']]) {
+    await page.goto('/vi/supply-chain');
+    await page.locator(`#freight a[href*="market=${id}&"]`).click();
+    await expect(market).toHaveValue(id);
+    const other = id === 'us' ? 'canada' : 'us';
+    await market.selectOption(other);
+    await expect(market, name).toHaveValue(other);
+  }
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Request a freight quote' }).click();
+  await expect(page).toHaveURL(/\/contact\?service=logistics&from=home$/);
+  await expect(page.locator('main form [data-field="need"]')).toHaveValue('');
 });
 
 test('the guides on ports, charges and delivery terms are linked in the page\'s language', async ({ request }) => {
