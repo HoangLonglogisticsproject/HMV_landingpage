@@ -5,9 +5,10 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { existsSync, readFileSync } from 'node:fs';
+import { seasonAt } from '@/features/gift-parcels/season.js';
 import { TestRouter } from '../../support/TestRouter.jsx';
 import { LANES } from '@/data/logistics/giftSeason.js';
-import { GIFT_PHOTO, GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView.jsx';
+import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView.jsx';
 import { giftsMeta } from '@/views/meta.js';
 import { giftEntry } from '@/data/logistics/giftParcels.js';
 import { GIFTS_PATH, PAGES, delocalizePath, localizePath, switchHref } from '@/i18n/routes.js';
@@ -20,9 +21,10 @@ vi.mock('@/lib/navigation', async importOriginal => ({ ...await importOriginal()
 const T = time => Date.parse(`${time}+07:00`);
 const TET = /Tết|before Tet/i;
 const CUTOFF = '2027-01-20T17:00:00+07:00';
-const OPEN = { status: 'open', cutoff: CUTOFF, yearRound: true, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
+const OPEN = { listed: true, status: 'open', cutoff: CUTOFF, yearRound: false, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
+const ORDINARY = { ...OPEN, yearRound: true };
 const ALL = { US: OPEN, AU: OPEN, CA: OPEN };
-const view = (lang, now, over) => h(TestRouter, { path: localizePath(GIFTS_PATH, lang) }, h(GiftParcelsView, { lang, now, live: false, lanes: LANES, hint: { route: '', role: '' }, trial: false, intake: false, ...over }));
+const view = (lang, now, over) => h(TestRouter, { path: localizePath(GIFTS_PATH, lang) }, h(GiftParcelsView, { lang, now, live: false, lanes: LANES, hint: { route: '', role: '', from: '' }, trial: false, intake: false, photo: null, ...over }));
 const html = (...args) => renderToStaticMarkup(view(...args));
 
 /** The page in a document, one at a time, with what a visitor does on it. */
@@ -58,7 +60,8 @@ async function mount(now, over) {
   };
   return page;
 }
-const answers = lanes => vi.fn(async () => Response.json({ lanes }));
+/** What GET /api/gift-lanes answers while operations say this of the lanes. */
+const answers = (lanes = LANES) => vi.fn(async () => Response.json({ now: Date.now(), ...seasonAt(Date.now(), { lanes }) }));
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(async () => {
@@ -69,10 +72,15 @@ afterEach(async () => {
 });
 
 test('from 6 February nothing on the page or in its metadata offers Tết, in either language', () => {
+  const late = { ...OPEN, cutoff: '2027-02-05T23:59:59+07:00' };
   for (const lang of ['vi', 'en']) {
-    assert.match(html(lang, T('2027-02-05T23:59:59')), TET);
+    assert.match(html(lang, T('2027-02-05T23:59:58'), { lanes: { US: late } }), TET);
     assert.match(JSON.stringify(giftsMeta(lang, true)), TET);
-    assert.doesNotMatch(html(lang, T('2027-02-06T00:00:00')), TET);
+    // Whatever was confirmed: nothing, Tết only, or the ordinary service, with the intake on or off.
+    for (const lanes of [LANES, { US: late }, { US: ORDINARY, CA: { ...ORDINARY, status: 'full' } }]) for (const intake of [true, false]) assert.doesNotMatch(html(lang, T('2027-02-06T00:00:00'), { lanes, intake }), TET);
+    // As the site stands: once it is too late to confirm a lane, the page stops inviting for Tết, weeks before the clock runs out.
+    assert.match(html(lang, T('2027-01-22T23:59:59')), TET);
+    assert.doesNotMatch(html(lang, T('2027-01-23T00:00:00')), /data-season="tet"|Send Tết gifts|Gửi quà Tết/);
     assert.doesNotMatch(JSON.stringify([giftsMeta(lang, false), giftEntry(lang)]), TET);
   }
 });
@@ -89,7 +97,10 @@ test('before anything is typed, the page says that a reply needs an email addres
 test('one lane ends without touching the others; closing the last one ends the season', () => {
   const now = T('2027-01-15T09:00:00');
   const states = markup => [...markup.matchAll(/data-lane="(\w+)" data-state="(\w+)"/g)].map(m => m[2]);
-  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, AU: { ...OPEN, status: 'full' }, US: OPEN } })), ['season', 'full', 'pending']);
+  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, CA: { ...OPEN, status: 'full' }, US: OPEN } })), ['season', 'full']);
+  // Australia is not offered; a link that names it still finds it.
+  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, US: OPEN }, hint: { route: 'AU', role: '', from: '' } })), ['season', 'pending', 'pending']);
+  assert.doesNotMatch(html('vi', now), /Úc/);
   const all = Object.fromEntries(Object.entries(LANES).map(([id, lane]) => [id, { ...lane, status: 'closed' }]));
   assert.doesNotMatch(html('vi', now, { lanes: all }), TET);
 });
@@ -111,6 +122,8 @@ test('what the page says of a lane follows what HMV takes: confirmed or not, the
   const full = { ...OPEN, status: 'full' };
   assert.doesNotMatch(page(full, { intake: true }), /chờ lịch sau Tết/);
   assert.match(page({ ...full, waitlist: true }, { intake: true }), /Đã hết tải trước Tết[\s\S]*Nhận đăng ký chờ lịch sau Tết/);
+  assert.match(page({ ...full, yearRound: true }, { intake: true }), /Đã hết tải trước Tết[\s\S]*Vẫn nhận gửi theo dịch vụ thường/);
+  assert.doesNotMatch(page({ ...full, status: 'closed', yearRound: true }, { intake: true }), /dịch vụ thường/);
 });
 
 test('a review copy never says “not sent” while its intake is on, and says when its lanes are made up', () => {
@@ -124,11 +137,12 @@ test('a review copy never says “not sent” while its intake is on, and says w
 
 // A device whose clock is behind: tests/unit/features/gift-parcels/clock.test.js.
 test('an open tab asks for the page again within half a minute of the season’s end, whatever its device’s clock says', async () => {
-  vi.stubGlobal('fetch', answers({ US: 'pending', AU: 'pending', CA: 'pending' }));
+  vi.stubGlobal('fetch', answers());
+  const lanes = { US: { ...OPEN, cutoff: '2027-02-05T23:59:59+07:00' } };
   for (const device of ['2028-05-01T00:00:00', '2027-02-05T23:59:00']) {
     vi.setSystemTime(T(device));
     refresh.mockClear();
-    const page = await mount(T('2027-02-05T23:59:00'), { live: true });
+    const page = await mount(T('2027-02-05T23:59:00'), { live: true, lanes });
     await act(() => vi.advanceTimersByTimeAsync(59_000));
     assert.equal(refresh.mock.calls.length, 0, device);
     await act(() => vi.advanceTimersByTimeAsync(2_000));
@@ -142,7 +156,7 @@ test('an open tab asks for the page again within half a minute of the season’s
 });
 
 test('a tab left open for forty days, or on a computer that slept, finds the end as well', async () => {
-  vi.stubGlobal('fetch', answers({ US: 'pending', AU: 'pending', CA: 'pending' }));
+  vi.stubGlobal('fetch', answers());
   const start = T('2026-12-28T09:00:00');
   vi.setSystemTime(start);
   await mount(start, { live: true });
@@ -166,16 +180,16 @@ test('without a network the page is not asked for again: a failed refresh would 
 test('a lane closed while the page is open: its visitor loses the answer and is told, a visitor on another lane keeps theirs', async () => {
   const now = T('2027-01-15T09:00:00');
   vi.setSystemTime(now);
-  for (const [route, zip, kept] of [['US', '02108', 0], ['AU', '3000', 1]]) {
+  for (const [route, zip, kept] of [['US', '02108', 0], ['CA', 'V6B 1A1', 1]]) {
     refresh.mockClear();
-    vi.stubGlobal('fetch', answers({ US: 'season', AU: 'season', CA: 'season' }));
+    vi.stubGlobal('fetch', answers(ALL));
     const page = await mount(now, { live: true, watch: true, intake: true, lanes: ALL });
     await page.check(route, zip);
     assert.equal(page.count('[data-result]'), 1);
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     assert.equal(vi.mocked(fetch).mock.calls.length, 1);
     assert.equal(refresh.mock.calls.length, 0);
-    vi.stubGlobal('fetch', answers({ US: 'closed', AU: 'season', CA: 'season' }));
+    vi.stubGlobal('fetch', answers({ ...ALL, US: { ...OPEN, status: 'closed' } }));
     await act(() => vi.advanceTimersByTimeAsync(30_000));
     assert.equal(refresh.mock.calls.length, 1);
     await page.show(Date.now(), { lanes: { ...ALL, US: { ...OPEN, status: 'closed' } } });
@@ -185,31 +199,39 @@ test('a lane closed while the page is open: its visitor loses the answer and is 
   }
 });
 
-test('the site was updated and the page had to load again: the parcel is still there, the visitor is told, nobody’s contact details were kept', async () => {
-  const now = T('2027-01-15T09:00:00');
-  vi.setSystemTime(now);
-  vi.stubGlobal('fetch', answers({ US: 'season', AU: 'season', CA: 'season' }));
-  /** What useRefresh says before it asks for the page (next/navigation.jsx); `stays`: the answer came to this same document. */
-  const leave = () => window.dispatchEvent(new Event('hmv:language-switch'));
-  for (const [route, zip, stays] of [['US', '02108', false], ['AU', '3000', false], ['US', '02108', true]]) {
-    const first = await mount(now, { live: true, intake: true, lanes: ALL });
-    await first.check(route, zip);
+/** What useRefresh and the language menu say before the page is asked for (next/navigation.jsx); `stays`: the answer came to this same document. */
+const leave = () => window.dispatchEvent(new Event('hmv:language-switch'));
+for (const [name, route, zip, stays] of [['its lane closed meanwhile', 'US', '02108', false], ['its lane as it was', 'CA', 'V6B 1A1', false], ['its lane closed, the same document', 'US', '02108', true]]) {
+  test(`the site was updated, or the language changed, and the page loaded again (${name}): what was typed is still there, the visitor is told, the consents are asked for again`, async () => {
+    const now = T('2027-01-15T09:00:00');
+    vi.setSystemTime(now);
+    vi.stubGlobal('fetch', answers(ALL));
+    const first = await toSend({ live: true }, [route, zip]);
     await first.set('gift-p0-i0-name', '1 áo dài đỏ');
+    await first.set('request-name', 'Nguyen Van Test');
     await first.set('request-email', 'khach@example.com');
+    await first.click(first.find('#request-consent'));
+    // Nothing is kept while the visitor types.
+    assert.equal(sessionStorage.length, 0);
     leave();
-    assert.match(sessionStorage.getItem('hmv_gift_check'), /áo dài/);
-    assert.doesNotMatch(sessionStorage.getItem('hmv_gift_check'), /khach@example/);
+    const held = sessionStorage.getItem('hmv_gift_check');
+    assert.match(held, /áo dài[\s\S]*khach@example/);
     const closed = { live: true, intake: true, lanes: { ...ALL, US: { ...OPEN, status: 'closed' } } };
     const page = stays ? first : await mount(now + 1000, closed);
     if (stays) await page.show(now + 1000, closed);
+    // Only between the two documents.
     assert.equal(sessionStorage.getItem('hmv_gift_check'), null);
     assert.equal(page.find('#gift-zip').value, zip);
-    assert.equal(page.container.textContent.includes('Tình trạng nhận của tuyến này vừa thay đổi'), route === 'US', `${route} ${stays}`);
+    assert.equal(page.container.textContent.includes('Tình trạng nhận của tuyến này vừa thay đổi'), route === 'US');
     assert.equal(page.count('[data-result]'), 0);
     await page.click('Kiểm tra');
     assert.equal(page.count('[data-result]'), 1);
-  }
-});
+    if (route !== 'CA') return;
+    await loaded(page);
+    assert.deepEqual([page.find('#request-name').value, page.find('#request-email').value], ['Nguyen Van Test', 'khach@example.com']);
+    assert.equal(page.find('#request-consent').getAttribute('aria-checked'), 'false');
+  });
+}
 
 test('a lane that takes nothing: the text to copy, and nothing to send it with', async () => {
   const page = await mount(T('2027-01-15T09:00:00'), { intake: true });
@@ -223,13 +245,19 @@ test('a lane that takes nothing: the text to copy, and nothing to send it with',
   assert.equal(page.count('[data-intake-form], [data-trial]'), 0);
 });
 
-/** The US parcel checked and named, its request form loaded. */
-async function toSend(over) {
-  const page = await mount(T('2027-01-15T09:00:00'), { intake: true, lanes: ALL, ...over });
-  await page.check();
+/** The request form, which is loaded when it is needed. */
+async function loaded(page) {
+  const at = Date.now();
   vi.useRealTimers();
   await vi.waitFor(() => assert.ok(page.find('[data-intake-form]')), 10_000);
   vi.useFakeTimers();
+  vi.setSystemTime(at);
+}
+/** A parcel checked, its request form loaded. */
+async function toSend(over, parcel = []) {
+  const page = await mount(T('2027-01-15T09:00:00'), { intake: true, lanes: ALL, ...over });
+  await page.check(...parcel);
+  await loaded(page);
   return page;
 }
 
@@ -264,7 +292,7 @@ test('HMV takes requests: the form follows the check, sending is the main action
 });
 
 test('sent: the reference and what happens next, no form left to send twice; refused by the server, the page is asked for again', async () => {
-  const page = await toSend();
+  const page = await toSend({ hint: { route: '', role: 'sender', from: 'home' } });
   await page.set('gift-p0-i0-name', '1 áo dài');
   await page.set('gift-origin', 'Đà Nẵng');
   await page.set('request-name', 'Nguyen Van Test');
@@ -294,7 +322,7 @@ test('sent: the reference and what happens next, no form left to send twice; ref
   assert.equal(page.count('[data-intake-form], [data-result]'), 0);
   const [url, request] = sent.mock.calls[0];
   const body = JSON.parse(request.body);
-  assert.deepEqual([url, body.lane, body.contact.phone, body.contact.company], ['/api/gift-parcel', 'season', '+84 912 345 678', undefined]);
+  assert.deepEqual([url, body.lane, body.offer, body.from, body.contact.phone, body.contact.company], ['/api/gift-parcel', 'season', 'tet', 'home', '+84 912 345 678', undefined]);
   // The same content kept its key through all three attempts.
   assert.equal(JSON.parse(first.body).idempotencyKey, body.idempotencyKey);
   await page.click('Kiểm tra kiện khác');
@@ -314,8 +342,53 @@ test('a list for after Tết: joined only by the visitor’s own tick, asked aga
   assert.equal(page.find('#gift-after').getAttribute('aria-checked'), 'false');
 });
 
-test('the page is published only with its photograph: a clean checkout without it fails here', () => {
-  assert.ok(!PAGES.includes(GIFTS_PATH) || existsSync(`public/media/${GIFT_PHOTO}`));
+test('too late for Tết: the answer is about the parcel just entered, says what is left, and an earlier day is one press away', async () => {
+  const page = await mount(T('2027-01-15T09:00:00'), { intake: true, lanes: { US: OPEN } });
+  await page.set('gift-ready', '2027-01-22');
+  await page.check();
+  const said = page.find('[data-result]').textContent;
+  assert.match(said, /Ngày giao kiện bạn chọn đã quá hạn trước Tết[\s\S]*17:00 20 thg 1, 2027, giờ Việt Nam[\s\S]*kiện này không gửi được trước Tết/);
+  assert.deepEqual([...page.container.querySelectorAll('[data-option]')].map(li => li.dataset.option), ['earlier', 'later']);
+  assert.equal(page.count('[data-intake-form]'), 0);
+  await page.click('Đổi ngày giao kiện');
+  assert.equal(document.activeElement.id, 'gift-ready');
+  await page.set('gift-ready', '2027-01-19');
+  await page.click('Kiểm tra');
+  assert.match(page.find('[data-result]').textContent, /Cần HMV kiểm tra kiện này/);
+  assert.equal(page.count('[data-option]'), 0);
+});
+
+test('no room left before Tết, the ordinary service confirmed: sent only with the visitor’s own tick, and as what it is', async () => {
+  const page = await toSend({ lanes: { US: { ...ORDINARY, status: 'full' }, CA: OPEN } });
+  assert.match(page.find('[data-result]').textContent, /Tuyến Mỹ đã hết tải trước Tết[\s\S]*Kiện này không gửi được trước Tết[\s\S]*Gửi theo dịch vụ thường/);
+  await page.set('gift-p0-i0-name', '1 áo dài');
+  await page.set('gift-origin', 'Đà Nẵng');
+  await page.set('request-name', 'Nguyen Van Test');
+  await page.set('request-email', 'khach@example.com');
+  await page.click(page.find('#request-consent'));
+  const sent = vi.fn(async () => Response.json({ reference: 'HMV-2027-ABCDEF' }, { status: 201 }));
+  vi.stubGlobal('fetch', sent);
+  await page.click('Gửi yêu cầu');
+  assert.match(page.find('#gift-after-error').textContent, /Chỉ đánh dấu nếu bạn đồng ý gửi theo dịch vụ thường/);
+  assert.equal(sent.mock.calls.length, 0);
+  await page.click(page.find('#gift-after'));
+  await page.click('Gửi yêu cầu');
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  const body = JSON.parse(sent.mock.calls[0][1].body);
+  assert.deepEqual([body.lane, body.offer, body.after], ['full', 'regular', true]);
+});
+
+test('a visitor who said on the homepage who they are is not asked again; an advert’s link only marks the choice', async () => {
+  const chosen = page => page.find('[role=radio][aria-checked=true]')?.value;
+  const home = await mount(T('2027-01-15T09:00:00'), { hint: { route: '', role: 'family', from: 'home' } });
+  assert.equal(chosen(home), 'family');
+  const advert = await mount(T('2027-01-15T09:00:00'), { hint: { route: 'US', role: 'family', from: '' } });
+  assert.equal(chosen(advert), undefined);
+  assert.equal(advert.container.textContent.match(/Theo liên kết bạn vừa mở/g).length, 2);
+});
+
+test('the page is published only with the season’s picture and that of its shared link: a clean checkout without them fails here', () => {
+  for (const file of ['gifts/ao-dai-gift-box.webp', 'gifts/share.jpg']) assert.ok(!PAGES.includes(GIFTS_PATH) || existsSync(`public/media/${file}`), file);
 });
 
 test('one address per language, the campaign tags kept by the language menu', () => {

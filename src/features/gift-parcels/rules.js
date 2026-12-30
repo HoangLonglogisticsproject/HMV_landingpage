@@ -2,10 +2,11 @@
 // Never "accepted", never a price, a customs decision or a delivery date. Shared by the page and by the server contract
 // (contract.js), so both give the same answer. The size limits only decide when to warn: they are not rules of a country or of every
 // carrier, operations confirm them before the intake opens, and the page states no figure.
+import { SEASON } from '@/data/logistics/giftSeason';
 import { hasOwn } from '@/lib/own';
-import { TET_OVER, takes } from './season';
+import { TET_OVER, needsWord, offerOf } from './season';
 
-export const ROUTES = ['US', 'AU', 'CA'];
+export const ROUTES = ['US', 'CA', 'AU'];
 export const ROLES = ['sender', 'family'];
 export const ADDRESSES = ['street', 'box', 'unsure'];
 /** `animal`: contains meat, egg, dairy or bird's nest. */
@@ -13,11 +14,9 @@ export const KINDS = ['clothes', 'paper', 'dry', 'animal', 'other', 'excluded'];
 export const MAX_PARCELS = 5;
 export const MAX_ITEMS = 10;
 export const LIMITS = { origin: 80, item: 120 };
-/** The last day a gift can arrive before Tết (Lunar New Year is 6 February 2027). */
-const LAST_DAY_BEFORE_TET = '2027-02-05';
-const isBeforeTet = day => day <= LAST_DAY_BEFORE_TET;
 /** The day of a configured time, which is written in Vietnam's offset (season.js). */
 const dayOf = time => (time ?? '').slice(0, 10);
+const isBeforeTet = day => day < dayOf(SEASON.endsAt);
 
 const POSTAL = {
   US: /^\d{5}(-\d{4})?$/,
@@ -136,14 +135,10 @@ function refusals(form, lane) {
 }
 
 /** What the days of the parcel mean on its lane; `cutoff`: the last handover for Tết, on a lane that still takes inquiries for it. */
-function dayNotes(form, { state, lane, waitlist, cutoff }, today) {
-  const missed = state === 'season' && lane === 'late';
+function dayNotes(form, { lane, cutoff }, today) {
   return [
-    missed && 'afterCutoff',
     lane === 'season' && !blank(form.ready) && form.ready === dayOf(cutoff) && 'cutoffDay',
     lane === 'season' && !blank(form.need) && isBeforeTet(form.need) && 'beforeTet',
-    TET_OVER.includes(lane) && !missed && 'tetOver',
-    TET_OVER.includes(lane) && (waitlist ? 'nextDeparture' : 'laterUnconfirmed'),
     !blank(form.need) && form.need === (form.ready || today) && 'sameDay',
     (blank(form.ready) || blank(form.need)) && 'dates',
   ];
@@ -154,7 +149,6 @@ function reviewNotes(form, terms, today) {
   const kinds = new Set(form.parcels.flatMap(parcel => parcel.items.map(item => item.kind)));
   const levels = new Set(form.parcels.map(parcel => sizeOf(form.route, parcel)));
   return [
-    terms.lane === 'pending' && 'pending',
     (kinds.has('dry') || kinds.has('animal')) && 'label',
     kinds.has('other') && 'other',
     form.address === 'unsure' && 'address',
@@ -167,12 +161,22 @@ function reviewNotes(form, terms, today) {
 }
 
 /**
+ * What is left to a parcel HMV does not take as the customer meant it, the best first: `earlier`, a handover day before the last one for
+ * Tết; `regular` or `waitlist`, another offer; without one only a text to keep, until a schedule is confirmed (`pending`, `later`).
+ */
+function optionsOf({ state, lane, offer }) {
+  if (offer && !needsWord(lane, offer)) return [];
+  const missed = state === 'season' && lane === 'late';
+  return [...(missed ? ['earlier'] : []), offer ?? (TET_OVER.includes(lane) ? 'later' : 'pending')];
+}
+
+/**
  * @param {object} form what the form holds: strings throughout, `parcels: [{ items: [{ kind, name }], kg, l, w, h }]`
- * @param {{ today: string, lanes: Record<string, string>, terms?: Record<string, { cutoff: string | null, waitlist: boolean }> }} at the day in
- *   Vietnam, each lane's state and what goes with it (season.js)
- * @returns {{ status: 'FIX', errors: Record<string, string> } | { status: 'OUT_OF_SCOPE', post: string, stops: { code: string, at?: string }[] } | { status: 'REVIEW_REQUIRED', post: string, lane: string, takes: boolean, cutoff: string | null, notes: string[] }}
+ * @param {{ today: string, lanes: Record<string, string>, terms?: Record<string, { cutoff: string | null, regular?: boolean, waitlist?: boolean }> }} at the
+ *   day in Vietnam, each lane's state and what goes with it (season.js)
+ * @returns {{ status: 'FIX', errors: Record<string, string> } | { status: 'OUT_OF_SCOPE', post: string, stops: { code: string, at?: string }[] } | { status: 'REVIEW_REQUIRED', post: string, lane: string, offer: string | null, cutoff: string | null, options: string[], notes: string[] }}
  *   `lane`: the lane's state for this parcel: one handed over after the last day for Tết is `late`, whatever the lane still takes for
- *   others. `takes`: whether HMV takes a request for it.
+ *   others. `offer`: what HMV takes a request for (season.js offerOf), or null. `options`: what is left when that is not what they came for.
  */
 export function reviewParcel(form, { today, lanes, terms = {} }) {
   const errors = mistakes(form ?? {}, today);
@@ -180,20 +184,22 @@ export function reviewParcel(form, { today, lanes, terms = {} }) {
   const post = postalCode(form.route, form.zip);
   // A lane nobody configured is not served.
   const state = hasOwn(lanes, form.route) ? lanes[form.route] : 'closed';
-  const { cutoff = null, waitlist = false } = terms[form.route] ?? {};
+  const { cutoff = null, ...also } = terms[form.route] ?? {};
   const stops = refusals(form, state);
   if (stops.length) return { status: 'OUT_OF_SCOPE', post, stops };
   const lane = state === 'season' && cutoff && form.ready > dayOf(cutoff) ? 'late' : state;
-  return { status: 'REVIEW_REQUIRED', post, lane, takes: takes(lane, waitlist), cutoff, notes: reviewNotes(form, { state, lane, waitlist, cutoff }, today) };
+  const offer = offerOf(lane, also);
+  return { status: 'REVIEW_REQUIRED', post, lane, offer, cutoff, options: optionsOf({ state, lane, offer }), notes: reviewNotes(form, { lane, cutoff }, today) };
 }
 
 /**
- * What a request for advice also needs: where in Vietnam the parcel leaves from, the name of every item and, where HMV takes names for a
- * departure after Tết, the customer's own word that it suits them (`form.after`) and no delivery day before it: neither is assumed.
+ * What a request for advice also needs: where in Vietnam the parcel leaves from, the name of every item and, for anything else than the
+ * Tết the customer came for, their own word that it suits them (`form.after`); on a list for after Tết, no delivery day before it. Neither
+ * is assumed.
  * @param {object} form
- * @param {{ lane: string, takes: boolean }} answer the review it is based on
+ * @param {{ lane: string, offer: string | null }} answer the review it is based on
  */
-export function requestErrors(form, answer) {
+export function requestErrors(form, { lane, offer }) {
   const errors = {};
   const text = value => (typeof value === 'string' ? value.trim() : '');
   for (const [p, parcel] of form.parcels.entries()) {
@@ -202,9 +208,7 @@ export function requestErrors(form, answer) {
     }
   }
   if (text(form.origin).length < 2 || text(form.origin).length > LIMITS.origin) errors.origin = 'origin';
-  if (answer.takes && TET_OVER.includes(answer.lane)) {
-    if (!blank(form.need) && isBeforeTet(form.need)) errors.need = 'needAfterTet';
-    if (form.after !== true) errors.after = 'after';
-  }
+  if (offer === 'waitlist' && !blank(form.need) && isBeforeTet(form.need)) errors.need = 'needAfterTet';
+  if (needsWord(lane, offer) && form.after !== true) errors.after = offer;
   return errors;
 }

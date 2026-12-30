@@ -17,12 +17,12 @@ import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
 import { GiftResult, GiftSent } from './GiftResult';
 import { LaneFlag } from './LaneFlag';
-import { LaneStatus } from './LaneStatus';
+import { LaneState, LaneStatus } from './LaneStatus';
 import { ParcelFields } from './ParcelFields';
 import { heard, serverNow } from './clock';
-import { draftText, emptyForm, emptyItem, emptyParcel, emptyPerson, fromHandoff } from './form';
-import { ADDRESSES, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES, requestErrors, reviewParcel } from './rules';
-import { seasonAt, vietnamDay } from './season';
+import { draftText, emptyForm, emptyItem, emptyParcel, emptyPerson, fromHandoff, personFromHandoff } from './form';
+import { ADDRESSES, MAX_ITEMS, MAX_PARCELS, ROLES, requestErrors, reviewParcel } from './rules';
+import { offered, seasonAt, vietnamDay } from './season';
 
 // Loaded where HMV takes requests (`intake`), and on a review copy (`trial`), where it is simulated.
 const GiftRequest = lazy(() => import('./GiftRequest').then(m => ({ default: m.GiftRequest })).catch(() => ({ default: FormNotOpened })));
@@ -30,23 +30,27 @@ const GiftRequest = lazy(() => import('./GiftRequest').then(m => ({ default: m.G
 const KEEP_UP_MS = 30_000;
 
 const HANDOFF = 'hmv_gift_check';
-const CHOICE = 'flex min-h-13 cursor-pointer items-center gap-3 rounded-xl border border-border bg-white px-4 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
+const CHOICE = 'flex min-h-13 cursor-pointer items-start gap-3 rounded-xl border border-border bg-white px-4 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
 const domId = field => `gift-${field}`;
 const focusField = field => document.getElementById(domId(field))?.focus();
 
-/** One choice out of a few, as cards. `hint`: the option the visitor's link was about, marked and never chosen for them. */
+/**
+ * One choice out of a few, as cards. `hint`: the option the visitor's link was about, marked and never chosen for them. An option's `also` is
+ * a line under its name, and its `data` the card's data attributes.
+ */
 function Choices({ field, legend, options, value, error, hint, hinted, onChange, className }) {
   const title = domId(`${field}-legend`);
   return (
     <div className="grid gap-2">
       <p id={title} className="text-sm font-semibold text-ink">{legend}</p>
       <RadioGroup value={value} onValueChange={onChange} aria-labelledby={title} className={cn('gap-2.5', className)}>
-        {options.map(({ id, label, icon }, i) => (
-          <label key={id} className={CHOICE}>
-            <RadioGroupItem value={id} id={i === 0 ? domId(field) : undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? domId(`${field}-error`) : undefined} />
+        {options.map(({ id, label, icon, also, data }, i) => (
+          <label key={id} className={CHOICE} {...data}>
+            <RadioGroupItem value={id} id={i === 0 ? domId(field) : undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? domId(`${field}-error`) : undefined} className="mt-1" />
             {icon}
-            <span className="flex flex-col">
+            <span className="flex flex-col gap-0.5 self-center">
               {label}
+              {also}
               {hint === id && !value && <span className="text-xs font-medium text-brand">{hinted}</span>}
             </span>
           </label>
@@ -60,10 +64,11 @@ function Choices({ field, legend, options, value, error, hint, hinted, onChange,
 /**
  * The first check of a gift parcel, on this device only: nothing is sent and nothing is saved while the visitor types.
  * `now` is the server's clock when the page was rendered; `live` is false on a review copy opened at another time. `watch`: operations can
- * close a lane at any moment (next/inquiry/laneBoard.js), so an open tab asks about them.
+ * close a lane at any moment (next/inquiry/laneBoard.js), so an open tab asks about them. `hint`: what the visitor's link says (`route`,
+ * `role`, and `from`, where on the site it is): a role they chose themselves on the homepage is chosen here, an advert's is only marked.
  */
 export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }) {
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => ({ ...emptyForm(), role: hint.from === 'home' ? hint.role : '' }));
   const [person, setPerson] = useState(emptyPerson);
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
@@ -84,7 +89,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   const standing = standingOf(form.route);
   const changed = result !== null && result.standing !== standing;
   const answer = changed ? null : result;
-  const sends = opens && answer?.takes === true;
+  const sends = opens && Boolean(answer?.offer);
+  const routes = offered(lanes, hint.route, form.route);
 
   const clock = () => (live ? serverNow() : now);
 
@@ -95,7 +101,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
     const over = state.changesAt !== null && clock() >= state.changesAt;
     if (document.hidden || !(watch || over)) return;
     const next = await askGiftLanes();
-    if (next && (over || ROUTES.some(id => next[id] !== state.lanes[id]))) refresh();
+    const said = of => JSON.stringify([of.season, of.lanes, of.terms]);
+    if (next && (over || said(next) !== said(state))) refresh();
   });
   useEffect(() => {
     if (!live) return undefined;
@@ -109,9 +116,12 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
     };
   }, [live]);
 
-  useLanguageHandoff(HANDOFF, { form, separated, standing }, saved => {
+  // The page may open again as another document, in the other language or because the site was updated: what they typed about themselves goes
+  // with the parcel, for the moment between the two documents of this one tab, and the consents are asked for again.
+  useLanguageHandoff(HANDOFF, { form, separated, standing, person }, saved => {
     const held = fromHandoff(saved.form);
     setForm(held);
+    setPerson(personFromHandoff(saved.person));
     setSeparated(Array.isArray(saved.separated) ? saved.separated.filter(name => typeof name === 'string').slice(0, 20) : []);
     // Loaded again because the site was updated, and the lane is no longer what the visitor was told: said here as on a page that stayed open.
     if (held.route && typeof saved.standing === 'string' && saved.standing !== standingOf(held.route)) {
@@ -202,7 +212,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   /** Whether the parcel can go into a request, looked at again: the day or the lane may have changed since the check. What is missing is shown where it is corrected. */
   const ready = () => {
     const found = review();
-    if (found.status !== 'FIX' && found.lane !== answer?.lane) {
+    if (found.status !== 'FIX' && (found.lane !== answer?.lane || found.offer !== answer?.offer)) {
       setResult(answer && { ...answer, standing: '' });
       return false;
     }
@@ -215,7 +225,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
     if (!ready()) return;
     flushSync(() => {
       count('gift_draft');
-      setDraft(draftText(form, separated, c, lang));
+      setDraft(draftText(form, separated, answer?.offer, c, lang));
     });
     document.getElementById(domId('draft'))?.focus();
   };
@@ -243,17 +253,26 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   return (
     <div className="grid items-start gap-6 min-[1100px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <form noValidate autoComplete="off" onSubmit={check} className={cn(CARD, 'grid gap-7 p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-7')}>
-        <Choices
-          field="route"
-          legend={c.check.route}
-          options={ROUTES.map(id => ({ id, label: c.lanes.names[id], icon: <LaneFlag id={id} className="w-7" /> }))}
-          value={form.route}
-          error={message('route')}
-          hint={hint.route}
-          hinted={c.check.hinted}
-          onChange={chooseRoute}
-          className="min-[560px]:grid-cols-3"
-        />
+        <div className="grid gap-2">
+          <Choices
+            field="route"
+            legend={c.check.route}
+            options={routes.map(id => ({
+              id,
+              label: c.lanes.names[id],
+              icon: <LaneFlag id={id} className="mt-1 w-7" />,
+              also: <LaneState c={c} lang={lang} id={id} state={state} opens={opens} />,
+              data: { 'data-lane': id, 'data-state': state.lanes[id] },
+            }))}
+            value={form.route}
+            error={message('route')}
+            hint={hint.route}
+            hinted={c.check.hinted}
+            onChange={chooseRoute}
+            className={routes.length > 2 ? 'min-[700px]:grid-cols-3' : 'min-[560px]:grid-cols-2'}
+          />
+          <p className="text-[13px] text-ink-muted">{c.check.elsewhere}</p>
+        </div>
         <Choices
           field="role"
           legend={c.check.role}
@@ -352,10 +371,11 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
             onRequest={(patch, field) => changeRequest(() => patch, field)}
             onCopied={() => count('gift_copy')}
             onPrepare={prepare}
+            onChangeDay={() => focusField('ready')}
           >
             {sends && (
               <Suspense fallback={<FormOpening lang={lang} />}>
-                <GiftRequest lang={lang} form={form} lane={answer.lane} ready={ready} now={clock} lanes={lanes} intake={intake} person={person} onPerson={setPerson} onSent={received} onStale={refresh} />
+                <GiftRequest lang={lang} form={form} lane={answer.lane} offer={answer.offer} from={hint.from} ready={ready} now={clock} lanes={lanes} intake={intake} person={person} onPerson={setPerson} onSent={received} onStale={refresh} />
               </Suspense>
             )}
           </GiftResult>

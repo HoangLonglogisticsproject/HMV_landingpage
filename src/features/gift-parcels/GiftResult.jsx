@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { IntakeAnswer } from '@/features/inquiries/IntakeAnswer';
 import { cn } from '@/lib/utils';
 import { LIMITS } from './rules';
-import { TET_OVER, vietnamTime } from './season';
+import { needsWord, vietnamTime } from './season';
 
 /** The item or parcel a refusal is about, in the visitor's own words. */
 function subject(at, form, c) {
@@ -68,33 +68,58 @@ export function GiftSent({ c, lang, sent, heading, onAgain }) {
 }
 
 /**
- * The answer of the check: what cannot go and what to do about it, or what HMV has to review. Never "accepted". The next step is to
- * send the request (`sends`, with its form as `children`) or, where HMV takes none, to prepare the text.
+ * What the check says of this very parcel, in words that never pass a late or full lane for a parcel HMV only has to look at. `place`: its
+ * destination in a sentence.
  */
-export function GiftResult({ c, lang, form, result, status, sends, draft, heading, domId, message, onRequest, onCopied, onPrepare, children }) {
+function verdict({ lane, options, cutoff }, c, lang, place) {
+  if (!options.length) return { title: c.result.review, text: c.result.reviewText };
+  const { title, text } = c.result.states[options[0] === 'earlier' ? 'missed' : lane];
+  return { title: title(place), text: typeof text === 'function' ? text(vietnamTime(cutoff, lang)) : text };
+}
+
+const List = ({ children }) => <ul className="grid list-disc gap-2 pl-5 text-[15px] leading-relaxed text-ink">{children}</ul>;
+
+/**
+ * The answer of the check: what cannot go and what to do about it, what is left when the parcel is not taken as its sender meant, or what
+ * HMV has to review. Never "accepted". The next step is to send the request (`sends`, with its form as `children`) or, where HMV takes
+ * none, to prepare the text. `status`: the lane as it is now.
+ */
+export function GiftResult({ c, lang, form, result, status, sends, draft, heading, domId, message, onRequest, onCopied, onPrepare, onChangeDay, children }) {
   const stopped = result.status === 'OUT_OF_SCOPE';
-  const Icon = stopped ? CircleAlert : ClipboardCheck;
+  const options = result.options ?? [];
+  const { title, text } = stopped ? { title: c.result.stop, text: '' } : verdict(result, c, lang, c.draft.places[form.route]);
+  const held = stopped || options.length > 0;
+  const Icon = held ? CircleAlert : ClipboardCheck;
   const note = code => (typeof c.notes[code] === 'function' ? c.notes[code](vietnamTime(result.cutoff, lang)) : c.notes[code]);
   return (
-    <section data-result={result.status} aria-labelledby={domId('result')} className={cn(CARD, 'grid gap-4 p-5 sm:p-6', stopped ? 'border-destructive/40' : 'border-brand/40')}>
+    <section data-result={result.status} data-lane-state={result.lane} aria-labelledby={domId('result')} className={cn(CARD, 'grid gap-4 p-5 sm:p-6', stopped ? 'border-destructive/40' : held ? 'border-amber-400' : 'border-brand/40')}>
       <h3 id={domId('result')} ref={heading} tabIndex={-1} className={cn(H3, 'flex items-start gap-2.5 text-[19px] outline-none')}>
-        <Icon className={cn('mt-0.5 size-5 shrink-0', stopped ? 'text-destructive' : 'text-brand')} aria-hidden="true" />
-        {stopped ? c.result.stop : c.result.review}
+        <Icon className={cn('mt-0.5 size-5 shrink-0', stopped ? 'text-destructive' : held ? 'text-amber-600' : 'text-brand')} aria-hidden="true" />
+        {title}
       </h3>
-      {status}
-      {!stopped && <p className={TEXT}>{c.result.reviewText}</p>}
-      <ul className="grid list-disc gap-2 pl-5 text-[15px] leading-relaxed text-ink">
-        {stopped
-          ? result.stops.map(({ code, at }) => <li key={code + at}>{subject(at, form, c)}{c.stops[code]}</li>)
-          : result.notes.map(code => <li key={code}>{note(code)}</li>)}
-      </ul>
+      {!options.length && status}
+      {text && <p className={TEXT}>{text}</p>}
+      {stopped && <List>{result.stops.map(({ code, at }) => <li key={code + at}>{subject(at, form, c)}{c.stops[code]}</li>)}</List>}
+      {options.length > 0 && (
+        <div className="grid gap-2">
+          <h4 className={H3}>{c.result.left}</h4>
+          <List>{options.map(code => <li key={code} data-option={code}>{c.result.options[code]}</li>)}</List>
+          {options[0] === 'earlier' && <Button type="button" variant="outline" size="chip" className="justify-self-start font-semibold" onClick={onChangeDay}>{c.result.changeDay}</Button>}
+        </div>
+      )}
+      {result.notes?.length > 0 && (
+        <div className="grid gap-2">
+          {options.length > 0 && <h4 className={H3}>{c.result.alsoNote}</h4>}
+          <List>{result.notes.map(code => <li key={code}>{note(code)}</li>)}</List>
+        </div>
+      )}
       {!stopped && (
         <div className="grid gap-4 border-t border-border pt-4">
           <h4 className={H3}>{c.result.next[sends ? 'send' : 'draft']}</h4>
           <FormField id={domId('origin')} label={c.result.origin} error={message('origin')}>
             {aria => <Input id={domId('origin')} value={form.origin} maxLength={LIMITS.origin} onChange={e => onRequest({ origin: e.target.value }, 'origin')} {...aria} />}
           </FormField>
-          {result.takes && TET_OVER.includes(result.lane) && <ConsentField id={domId('after')} checked={form.after} onChange={after => onRequest({ after }, 'after')} error={message('after')}>{c.result.after}</ConsentField>}
+          {needsWord(result.lane, result.offer) && <ConsentField id={domId('after')} checked={form.after} onChange={after => onRequest({ after }, 'after')} error={message('after')}>{c.result.agree[result.offer]}</ConsentField>}
           {children}
           {!draft && <Button type="button" variant={sends ? 'link' : undefined} size={sends ? 'text' : 'pill'} className={cn('justify-self-start', sends && 'min-h-11')} onClick={onPrepare}>{c.result[sends ? 'prepareInstead' : 'prepare']}</Button>}
           {draft && <Draft key={draft} c={c} draft={draft} sends={sends} domId={domId} onCopied={onCopied} />}

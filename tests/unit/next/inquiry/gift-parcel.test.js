@@ -10,11 +10,11 @@ import { testRequest } from '../../../../scripts/send-test-lead.mjs';
 import { CHATS, standIns } from '../../../support/google.js';
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
-const OPEN = { status: 'open', cutoff: '2027-01-31T17:00:00+07:00', yearRound: true, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
+const OPEN = { listed: true, status: 'open', cutoff: '2027-01-31T17:00:00+07:00', yearRound: false, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
 const lanes = { US: OPEN, AU: OPEN, CA: OPEN };
 const ON = { GIFT_PARCEL_INTAKE: 'on', INQUIRY_DELIVERY: 'log' };
 const gift = {
-  idempotencyKey: 'gift-route-key-01', locale: 'vi', service: 'gift-parcel-review', lane: 'season', route: 'US', role: 'sender', zip: '02108', address: 'street', ready: '2027-01-08', need: '', origin: 'Đà Nẵng',
+  idempotencyKey: 'gift-route-key-01', locale: 'vi', service: 'gift-parcel-review', lane: 'season', offer: 'tet', route: 'US', role: 'sender', zip: '02108', address: 'street', ready: '2027-01-08', need: '', origin: 'Đà Nẵng',
   parcels: [{ kg: '2', l: '', w: '', h: '', items: [{ kind: 'clothes', name: 'áo dài' }] }],
   contact: { name: 'Nguyen Van Test', email: 'test@example.com' }, consent: { contact: true, version: CONSENT_VERSION }, context: { page: '/x', landingPage: '/x', referrer: '', utm: {} },
 };

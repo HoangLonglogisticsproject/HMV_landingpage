@@ -3,13 +3,27 @@
 import { consentRecord, checkMessaging } from '@/features/inquiries/messaging';
 import { consentVersionOf } from '@/features/inquiries/consentText';
 import { KEY, contactErrors, errorList, sourceContext } from '@/features/trade-desk/validation';
-import { hasOwn } from '@/lib/own';
+import { SEASON } from '@/data/logistics/giftSeason';
+import { hasOwn, own } from '@/lib/own';
 import { requestErrors, reviewParcel } from './rules';
-import { TET_OVER, seasonAt, vietnamDay } from './season';
+import { needsWord, seasonAt, vietnamDay } from './season';
 
 /** Not HMV Commerce Network's B2B cargo and not HMV Border Trade: a service of the parent brand, for individuals. */
 export const GIFT_SERVICE = { id: 'gift-parcel-review', name: 'International Gift Parcels' };
 export const GIFT_LEAD = { leadGroup: 'Logistics', brand: 'HMV Global', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' };
+
+/** What a request is for (season.js offerOf), as Sales finds it at the head of the notes and in the sheet's Service column. */
+const OFFER_CODES = { tet: SEASON.code, regular: 'REGULAR', waitlist: 'WAITLIST_AFTER_TET' };
+/** What the customer agreed to, where it is not what they came for. */
+const AGREED = {
+  regular: 'Ordinary service: agrees that the parcel may arrive after Tết',
+  waitlist: 'Waiting list: agrees to a departure after Tết, schedule not confirmed',
+};
+/**
+ * Where on this site the request began, by the word of the link that led to the form (`?from=`): the event on the homepage, the shared
+ * logistics page, Contact. Any other word, or none: the page itself. Never a campaign tag, which keeps its own columns.
+ */
+export const ENTRIES = { home: 'home_tet_event', logistics: 'supply_chain_gifts', contact: 'contact_gifts' };
 
 /** The brief's codes: who asks, and where the parcel goes. The parcel always leaves from Vietnam. */
 export const ROLE_CODES = { sender: 'VN_SENDER', family: 'OVERSEAS_FAMILY' };
@@ -45,14 +59,14 @@ function checkPerson(body, check) {
 }
 
 /** What the check says against the request: the form's mistakes, the lane as it is now, what the service does not take. */
-function checkParcel(form, review, askedLane, check) {
+function checkParcel(form, review, asked, check) {
   if (review.status === 'FIX') for (const field of Object.keys(review.errors)) check.fail(field);
   else for (const field of Object.keys(requestErrors(form, review))) check.fail(field);
   const stops = (review.stops ?? []).map(({ code }) => code);
-  // A lane that takes nothing for this parcel (not confirmed, closed since, its Tết offer over without a list for later) is not about the
+  // A lane that takes nothing for this parcel (not confirmed, closed since, its Tết offer over and nothing else confirmed) is not about the
   // items; one that changed since the customer's check is asked about again, so a request for Tết never becomes one for later by itself.
-  if (stops.includes('laneClosed') || (review.status === 'REVIEW_REQUIRED' && !review.takes)) check.fail('laneNotOpen');
-  else if (review.status === 'REVIEW_REQUIRED' && askedLane !== review.lane) check.fail('laneChanged');
+  if (stops.includes('laneClosed') || (review.status === 'REVIEW_REQUIRED' && !review.offer)) check.fail('laneNotOpen');
+  else if (review.status === 'REVIEW_REQUIRED' && (asked.lane !== review.lane || asked.offer !== review.offer)) check.fail('laneChanged');
   // What the service does not take never becomes a request for a quotation.
   if (stops.some(code => code !== 'laneClosed')) check.fail('outOfScope');
 }
@@ -68,7 +82,7 @@ export function validateGift(input, now, config) {
   if (body.service !== GIFT_SERVICE.id) check.fail('service');
   const form = readForm(body);
   const review = reviewParcel(form, { today: vietnamDay(now), ...seasonAt(now, config) });
-  checkParcel(form, review, text(body.lane), check);
+  checkParcel(form, review, { lane: text(body.lane), offer: text(body.offer) }, check);
   const contact = checkPerson(body, check);
   const idempotencyKey = text(body.idempotencyKey);
   if (!KEY.test(idempotencyKey)) check.fail('idempotencyKey');
@@ -78,8 +92,8 @@ export function validateGift(input, now, config) {
     spam: text(body.website) !== '',
     value: {
       idempotencyKey, locale: body.locale === 'vi' ? 'vi' : 'en', service: GIFT_SERVICE.id,
-      ...form, zip: review.post, lane: review.lane, notes: review.notes,
-      contact, consentVersion: consentVersionOf(body), context: sourceContext(body.context),
+      ...form, zip: review.post, lane: review.lane, offer: review.offer, notes: review.notes,
+      contact, consentVersion: consentVersionOf(body), context: sourceContext(body.context), entry: own(ENTRIES, body.from) ?? 'gift_page',
     },
   };
 }
@@ -90,15 +104,15 @@ const size = ({ kg, l, w, h }) => [kg && `${kg} kg`, l && `${l} × ${w} × ${h} 
 /** The record a delivery adapter receives, in the shape of the site's shipment records (next/inquiry/route-assessment.js). */
 export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTION' }) {
   const parcels = value.parcels.map((parcel, i) => `Parcel ${i + 1}: ${parcel.items.map(itemLine).join('; ')}`);
-  // For a departure after Tết: told apart in the sheet and in the message, and never read as a request for Tết.
-  const later = TET_OVER.includes(value.lane);
+  // For Tết, ordinary or for later: told apart in the sheet and in the message, so that none is read as another.
+  const offer = OFFER_CODES[value.offer];
   const requirements = [
     { key: 'cargo', label: 'Cargo description', value: parcels.join(' | ') },
     { key: 'role', label: 'Requester', value: ROLE_CODES[value.role] },
     { key: 'address', label: 'Address type', value: value.address === 'unsure' ? 'To be confirmed' : 'Home or business' },
     { key: 'ready', label: 'Ready to hand over', value: value.ready },
     { key: 'need', label: 'Preferred delivery', value: value.need },
-    { key: 'after', label: 'Timing', value: later ? 'Waiting list: agrees to a departure after Tết, schedule not confirmed' : '' },
+    { key: 'after', label: 'Timing', value: needsWord(value.lane, value.offer) ? AGREED[value.offer] : '' },
     { key: 'review', label: 'Review', value: ['REVIEW_REQUIRED', ...value.notes].join(', ') },
   ].filter(entry => entry.value);
   return {
@@ -106,7 +120,7 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     locale: value.locale,
     kind: 'logistics',
     product: { ...GIFT_SERVICE },
-    service: { ...GIFT_SERVICE },
+    service: { ...GIFT_SERVICE, name: `${GIFT_SERVICE.name} · ${offer}` },
     origin: `${value.origin}, Vietnam`,
     destination: `${COUNTRIES[value.route]}, ${value.zip}`,
     volume: value.parcels.map(size).join(' | '),
@@ -114,9 +128,9 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     transport: 'Air',
     requirements,
     // The sheet's Notes column and the message show the brief's codes and the review without a new column.
-    notes: [ROLE_CODES[value.role], `VN → ${value.route}`, 'REVIEW_REQUIRED', later && 'WAITLIST_AFTER_TET'].filter(Boolean).join(' · '),
+    notes: [offer, ROLE_CODES[value.role], `VN → ${value.route}`, 'REVIEW_REQUIRED'].join(' · '),
     contact: value.contact,
-    source: value.context,
+    source: { ...value.context, cta: value.entry },
     consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale, service: GIFT_SERVICE.id }),
   };
 }

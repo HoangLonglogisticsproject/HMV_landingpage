@@ -1,43 +1,50 @@
-// The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam): a service of HMV Global for individuals and families,
-// never one of the four brands and never a B2B form. The parcel always leaves from Vietnam, whoever asks. `season`: whether the
-// page may still speak of Tết (features/gift-parcels/season.js); without it the same page is the year-round gift service.
+// The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam) and the lines that lead to it from the homepage, the shared
+// logistics page and Contact: a service of HMV Global for individuals and families, never one of the four brands and never a B2B form.
+// The parcel always leaves from Vietnam, whoever asks. `season`: whether the site may still speak of Tết (features/gift-parcels/season.js);
+// without it the same page is the year-round gift service. The destinations it names are the lanes giftSeason.js lists.
 // Nothing here promises acceptance, a price, customs clearance or a date: HMV checks each parcel first.
+import { LANES, SEASON } from './giftSeason';
 import { resolve } from '@/data/localized.js';
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 /** A text for the season and one for the rest of the year. */
 const either = (tet, regular) => season => (season ? tet : regular);
 
+const PLACES = { US: t('the US', 'Mỹ'), CA: t('Canada', 'Canada'), AU: t('Australia', 'Úc') };
+/** The destinations the site offers, in a sentence: "the US and Canada", "Mỹ và Canada". */
+const listed = lang => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(Object.keys(LANES).filter(id => LANES[id].listed !== false).map(id => PLACES[id](lang)));
+/** A text with those destinations in it. */
+const to = (en, vi) => lang => (lang === 'vi' ? vi : en)(listed(lang));
+
 const seasonal = {
   seo: {
     title: either(
-      t('Send Tết Gifts from Vietnam to the US, Australia & Canada', 'Gửi quà Tết từ Việt Nam đi Mỹ, Úc, Canada'),
-      t('Send Gifts from Vietnam to the US, Australia & Canada', 'Gửi quà từ Việt Nam đi Mỹ, Úc, Canada'),
+      to(places => `Send Tết Gifts from Vietnam to ${places}`, places => `Gửi quà Tết từ Việt Nam đi ${places}`),
+      to(places => `Send Gifts from Vietnam to ${places}`, places => `Gửi quà từ Việt Nam đi ${places}`),
     ),
     description: either(
-      t('Check what a Tết gift parcel from Vietnam needs before you pack it: items, postal code, weight, size and dates, by air to the US, Australia or Canada.',
-        'Kiểm tra điều kiện gửi quà Tết từ Việt Nam đi Mỹ, Úc, Canada bằng đường hàng không: món hàng, mã bưu chính, cân nặng, kích thước và ngày mong nhận.'),
-      t('Check what a gift parcel from Vietnam needs before you pack it: items, postal code, weight, size and dates, by air to the US, Australia or Canada.',
-        'Kiểm tra điều kiện gửi quà từ Việt Nam đi Mỹ, Úc, Canada bằng đường hàng không: món hàng, mã bưu chính, cân nặng, kích thước và ngày mong nhận.'),
+      to(places => `Check what a Tết gift parcel from Vietnam to ${places} needs before you pack it: items, postal code, weight, size and dates. Sent by air.`,
+        places => `Kiểm tra điều kiện gửi quà Tết từ Việt Nam đi ${places} bằng đường hàng không: món hàng, mã bưu chính, cân nặng, kích thước và ngày mong nhận.`),
+      to(places => `Check what a gift parcel from Vietnam to ${places} needs before you pack it: items, postal code, weight, size and dates. Sent by air.`,
+        places => `Kiểm tra điều kiện gửi quà từ Việt Nam đi ${places} bằng đường hàng không: món hàng, mã bưu chính, cân nặng, kích thước và ngày mong nhận.`),
     ),
   },
   crumb: either(t('Send Tết gifts', 'Gửi quà Tết'), t('Send gifts from Vietnam', 'Gửi quà từ Việt Nam')),
-  eyebrow: either(t('Tết 2027 · By air', 'Tết Đinh Mùi 2027 · Đường hàng không'), t('Gift parcels · By air', 'Quà tặng quốc tế · Đường hàng không')),
+  eyebrow: either(t(`${SEASON.name.en} · By air`, `${SEASON.name.vi} · Đường hàng không`), t('Gift parcels · By air', 'Quà tặng quốc tế · Đường hàng không')),
   h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà từ Việt Nam')),
   tagline: either(t('A little Tết for family far from home.', 'Gửi một chút Tết cho người xa nhà.'), t('Something from home, wherever they are.', 'Gửi chút quà quê nhà cho người ở xa.')),
+  photoAlt: either(t('A red áo dài embroidered with apricot blossom in a gift box', 'Hộp quà áo dài đỏ thêu hoa mai'), t('A parcel ready to be sent', 'Kiện quà đã gói, sẵn sàng gửi đi')),
 };
 
 const content = {
-  lead: t('Áo dài, cards or a packaged gift to the United States, Australia or Canada. Check the requirements first, then pack.',
-    'Áo dài, tấm thiệp hay hộp quà đi Mỹ, Úc, Canada. Kiểm tra điều kiện trước, rồi hãy dán thùng.'),
+  lead: to(places => `Áo dài, cards or a packaged gift to ${places}. Check the requirements first, then pack.`,
+    places => `Áo dài, tấm thiệp hay hộp quà đi ${places}. Kiểm tra điều kiện trước, rồi hãy dán thùng.`),
   cta: t('Check shipping requirements', 'Kiểm tra điều kiện gửi'),
-  photoAlt: t('A red áo dài embroidered with apricot blossom in a gift box', 'Hộp quà áo dài đỏ thêu hoa mai'),
   photoNote: t('Illustration', 'Ảnh minh họa'),
   preview: t('Review copy. Nothing you enter is sent to HMV.', 'Bản xem trước. Thông tin bạn nhập không được gửi tới HMV.'),
   previewSends: t('Test copy with the intake on. What you send is recorded where this server is set to.', 'Bản thử đang bật tiếp nhận. Yêu cầu gửi tại đây được ghi theo cấu hình của máy chủ này.'),
   previewLanes: t('The lane states shown are examples for this review, not HMV’s schedule.', 'Trạng thái tuyến đang hiện là ví dụ để duyệt, không phải lịch của HMV.'),
   lanes: {
-    title: t('Three destinations by air', 'Ba tuyến bằng đường hàng không'),
     names: { US: t('United States', 'Mỹ'), AU: t('Australia', 'Úc'), CA: t('Canada', 'Canada') },
     states: {
       pending: t('Schedule to be confirmed', 'Chờ xác nhận lịch'),
@@ -53,6 +60,7 @@ const content = {
       regular: t('Schedule confirmed. Online requests are not open yet.', 'Đã có lịch. Chưa mở nhận yêu cầu trực tuyến.'),
     },
     waitlist: t('Taking names for a departure after Tết', 'Nhận đăng ký chờ lịch sau Tết'),
+    regular: t('Ordinary parcels are still taken', 'Vẫn nhận gửi theo dịch vụ thường'),
     notTaking: t('HMV is still confirming the schedule. Use this page to check your items and prepare your inquiry. No parcel is taken yet.', 'HMV đang xác nhận lịch từng tuyến. Bạn có thể kiểm tra món quà và soạn sẵn nội dung. HMV chưa nhận kiện ở bước này.'),
     notOpen: t('HMV is not taking online requests at the moment. You can still check your items and prepare your message.', 'Hiện HMV chưa nhận yêu cầu trực tuyến. Bạn vẫn có thể kiểm tra món quà và soạn sẵn nội dung.'),
     cutoff: t(time => `Last handover for Tết: ${time}, Vietnam time`, time => `Hạn giao kiện trước Tết: ${time}, giờ Việt Nam`),
@@ -62,8 +70,11 @@ const content = {
     text: t('Two minutes, no account. You see what to correct, what cannot go, and the next step.', 'Khoảng hai phút, không cần tài khoản. Bạn sẽ biết điều gì cần sửa, món nào không gửi được và bước tiếp theo.'),
     /** Only while a request can be sent: said before anything is typed. */
     reply: t('To hear back from HMV, you leave your name and an email address or a phone number at the last step.', 'Để HMV phản hồi, bạn để lại tên và email hoặc số điện thoại ở bước cuối.'),
+    /** While none can: said here too, for those the homepage sends straight to the form. */
+    prepare: t('HMV takes no requests yet, so check your items and prepare the text first.', 'HMV chưa nhận yêu cầu lúc này, bạn kiểm tra và soạn sẵn nội dung trước.'),
     required: t('Fields marked * are needed for the check. The rest can follow.', 'Mục có dấu * cần cho bước kiểm tra. Phần còn lại có thể bổ sung sau.'),
     route: t('Where is the gift going? *', 'Quà gửi đến nước nào? *'),
+    elsewhere: t('HMV does not take gift parcels to other countries yet.', 'Dịch vụ gửi quà hiện chưa nhận nước khác.'),
     role: t('Who is asking? *', 'Bạn là ai? *'),
     roles: { sender: t('I’m sending from Vietnam', 'Tôi gửi từ Việt Nam'), family: t('My family is sending to me', 'Tôi nhờ người thân gửi') },
     hinted: t('From the link you opened', 'Theo liên kết bạn vừa mở'),
@@ -127,11 +138,12 @@ const content = {
     need: t('Choose a day on or after the handover, not in the past.', 'Chọn ngày không sớm hơn ngày giao kiện và không ở quá khứ.'),
     name: t('Name this item, with its quantity.', 'Ghi tên và số lượng món này.'),
     origin: t('Enter the province or city in Vietnam.', 'Nhập tỉnh, thành phố gửi tại Việt Nam.'),
-    needAfterTet: t('This is a waiting list for after Tết. Choose a day from 6 February 2027, or leave it blank.', 'Đây là danh sách chờ sau Tết. Chọn ngày từ 06/02/2027 trở đi hoặc để trống.'),
-    after: t('Tick this only if you want to wait for a departure after Tết.', 'Chỉ đánh dấu nếu bạn muốn đăng ký chờ chuyến sau Tết.'),
+    needAfterTet: t('This is a waiting list for after Tết. Choose a day after Tết, or leave it blank.', 'Đây là danh sách chờ sau Tết. Chọn ngày từ mùng Một Tết trở đi hoặc để trống.'),
+    regular: t('Tick this only if the ordinary service suits you.', 'Chỉ đánh dấu nếu bạn đồng ý gửi theo dịch vụ thường.'),
+    waitlist: t('Tick this only if you want to wait for a departure after Tết.', 'Chỉ đánh dấu nếu bạn muốn đăng ký chờ chuyến sau Tết.'),
   },
   stops: {
-    laneClosed: t('HMV is not taking parcels to this country at the moment.', 'HMV tạm chưa nhận kiện đi nước này.'),
+    laneClosed: t('HMV has stopped taking parcels to this country for now, yours included. Please do not hand one over.', 'HMV đang tạm ngừng nhận kiện đi nước này, gồm cả kiện bạn vừa nhập. Vui lòng chưa giao kiện.'),
     box: t('This service does not deliver to PO boxes. Use a home or business address, then check again.', 'Dịch vụ không giao đến hộp thư PO Box. Hãy dùng địa chỉ nhà hoặc cơ quan rồi kiểm tra lại.'),
     area: t('This ZIP code is in Alaska or Hawaii, outside this service.', 'Mã ZIP này thuộc Alaska hoặc Hawaii, nằm ngoài phạm vi giao của dịch vụ.'),
     excluded: t('cannot be sent with this service. Take it out, then check the rest.', 'không gửi được qua dịch vụ này. Hãy tách ra rồi kiểm tra lại phần còn lại.'),
@@ -139,7 +151,6 @@ const content = {
     oversize: t('is over the weight or size this service takes. Split it into smaller parcels.', 'vượt cân nặng hoặc kích thước dịch vụ này nhận. Hãy chia thành các kiện nhỏ hơn.'),
   },
   notes: {
-    pending: t('HMV has not confirmed the schedule of this destination. You can prepare the text now, and send it once HMV announces that it takes inquiries.', 'HMV chưa xác nhận lịch của tuyến này. Bạn có thể soạn sẵn nội dung và gửi khi HMV thông báo nhận tư vấn.'),
     sizeCheck: t('The weight or size of a parcel is close to what the service refuses. HMV has to confirm it with the carrier, or you can split the parcel.', 'Có kiện gần mức hãng từ chối về cân nặng hoặc kích thước. HMV cần xác nhận với hãng, hoặc bạn chia nhỏ kiện.'),
     carrierAU: t('A parcel is over what Australia Post takes. HMV checks whether another service can carry it, or you can split it.', 'Có kiện vượt mức Australia Post nhận. HMV kiểm tra xem dịch vụ khác có nhận được không, hoặc bạn chia nhỏ kiện.'),
     surcharge: t('A parcel is large or heavy enough for a surcharge. HMV states it in the quotation.', 'Có kiện nặng hoặc cồng kềnh đến mức phát sinh phụ phí. HMV sẽ ghi rõ trong báo giá.'),
@@ -149,11 +160,7 @@ const content = {
     areaCheck: t('This ZIP code may be a military address or a U.S. territory. HMV must check whether it can be delivered to.', 'Mã ZIP này có thể là địa chỉ quân đội hoặc vùng lãnh thổ của Mỹ. HMV cần kiểm tra có giao được không.'),
     size: t('HMV needs the packed weight and three outside measurements of each parcel to work out the cost.', 'HMV cần cân nặng cả bì và ba cạnh ngoài của từng kiện để tính cước.'),
     cutoffDay: t(time => `The last handover for Tết is on the day you chose: ${time}, Vietnam time. HMV has to confirm that your parcel can still make it.`, time => `Hạn giao kiện trước Tết rơi đúng ngày bạn chọn: ${time}, giờ Việt Nam. HMV cần xác nhận kiện của bạn còn kịp hay không.`),
-    afterCutoff: t(time => `The handover day you chose is after the last handover for Tết on this destination: ${time}, Vietnam time. If you can hand the parcel over earlier, change the day and check again.`, time => `Ngày giao kiện bạn chọn đã qua hạn giao kiện trước Tết của tuyến này: ${time}, giờ Việt Nam. Nếu giao được sớm hơn, bạn đổi ngày rồi kiểm tra lại.`),
     beforeTet: t('Before Tết: HMV checks the handover deadline, the flights and local delivery before saying whether the date is possible.', 'Trước Tết: HMV kiểm tra hạn nhận, lịch bay và chặng giao cuối trước khi trả lời có kịp ngày hay không.'),
-    tetOver: t('This destination takes no more parcels before Tết.', 'Tuyến này không còn nhận kiện trước Tết.'),
-    nextDeparture: t('HMV takes names for a departure after Tết. Its date is not confirmed, and you join the list only if you tick the box below.', 'HMV có nhận đăng ký chờ chuyến sau Tết. Lịch chuyến đó chưa được xác nhận, và bạn chỉ vào danh sách chờ khi tự đánh dấu bên dưới.'),
-    laterUnconfirmed: t('HMV has not confirmed a schedule after Tết for this destination, so no request can be sent yet. You can prepare the text and keep it.', 'HMV chưa xác nhận lịch sau Tết cho tuyến này nên chưa nhận yêu cầu. Bạn có thể soạn sẵn nội dung và giữ lại.'),
     sameDay: t('An international parcel cannot arrive the day it is handed over. Choose a later date.', 'Kiện quốc tế không thể đến trong ngày bàn giao. Hãy chọn ngày nhận muộn hơn.'),
     dates: t('Add the handover and preferred delivery dates when you know them.', 'Bổ sung ngày giao kiện và ngày mong nhận khi bạn đã biết.'),
   },
@@ -170,13 +177,46 @@ const content = {
   result: {
     stop: t('This cannot go as it is', 'Chưa thể gửi như hiện tại'),
     review: t('HMV needs to review this parcel', 'Cần HMV kiểm tra kiện này'),
+    /** What becomes of the parcel just entered, where HMV does not take it as its sender meant. `missed`: only its own handover day is too late. */
+    states: {
+      pending: {
+        title: t(place => `The schedule to ${place} is not confirmed yet`, place => `Tuyến ${place} chưa có lịch nhận kiện`),
+        text: t('HMV is not taking this parcel yet.', 'HMV chưa nhận kiện này.'),
+      },
+      full: {
+        title: t(place => `No room left to ${place} before Tết`, place => `Tuyến ${place} đã hết tải trước Tết`),
+        text: t('This parcel cannot leave before Tết.', 'Kiện này không gửi được trước Tết.'),
+      },
+      late: {
+        title: t(place => `The last handover to ${place} before Tết has passed`, place => `Tuyến ${place} đã qua hạn giao kiện trước Tết`),
+        text: t('This parcel cannot leave before Tết.', 'Kiện này không gửi được trước Tết.'),
+      },
+      missed: {
+        title: t(() => 'The handover day you chose is too late for Tết', () => 'Ngày giao kiện bạn chọn đã quá hạn trước Tết'),
+        text: t(time => `The last handover for Tết is ${time}, Vietnam time. Handed over on your day, this parcel cannot leave before Tết.`, time => `Hạn giao kiện trước Tết là ${time}, giờ Việt Nam. Giao vào ngày bạn chọn thì kiện này không gửi được trước Tết.`),
+      },
+    },
+    left: t('What you can still do', 'Bạn vẫn có thể'),
+    options: {
+      earlier: t('Hand the parcel over earlier, if you can: change the day and check again.', 'Giao kiện sớm hơn, nếu sắp xếp được: đổi ngày rồi kiểm tra lại.'),
+      regular: t('Send it with the ordinary service. HMV gives the schedule after checking the parcel, and it may arrive after Tết.', 'Gửi theo dịch vụ thường. HMV báo lịch sau khi xem kiện, và quà có thể đến sau Tết.'),
+      waitlist: t('Join the list for a departure after Tết. Its date is not confirmed.', 'Đăng ký chờ chuyến sau Tết. Lịch chuyến này chưa được xác nhận.'),
+      later: t('Prepare the text and keep it. HMV has not confirmed a schedule after Tết, so no request can be sent yet.', 'Soạn sẵn nội dung và giữ lại. HMV chưa xác nhận lịch sau Tết nên chưa nhận yêu cầu.'),
+      pending: t('Prepare the text now, and send it once HMV announces that it takes inquiries.', 'Soạn sẵn nội dung và gửi khi HMV thông báo nhận tư vấn.'),
+    },
+    changeDay: t('Change the handover day', 'Đổi ngày giao kiện'),
+    alsoNote: t('About this parcel', 'Lưu ý cho kiện này'),
     next: {
       send: t('Next step: send your request to HMV', 'Bước tiếp theo: gửi yêu cầu cho HMV'),
       draft: t('Next step: prepare your message', 'Bước tiếp theo: soạn sẵn nội dung'),
     },
     reviewText: t('Nothing here is outside the service at first sight. This is not an acceptance, a price or a delivery date.', 'Bước kiểm tra sơ bộ chưa thấy điều gì ngoài phạm vi. Đây chưa phải xác nhận nhận kiện, báo giá hay ngày giao.'),
     origin: t('Province or city in Vietnam the parcel leaves from *', 'Tỉnh, thành phố gửi tại Việt Nam *'),
-    after: t('Put me on the waiting list for a departure after Tết. I understand that its date is not confirmed.', 'Tôi muốn đăng ký chờ chuyến sau Tết. Tôi hiểu lịch chuyến này chưa được xác nhận.'),
+    /** The customer's own word for an offer they did not come for. */
+    agree: {
+      regular: t('Send it with the ordinary service. I understand that it may arrive after Tết.', 'Tôi muốn gửi theo dịch vụ thường. Tôi hiểu quà có thể đến sau Tết.'),
+      waitlist: t('Put me on the waiting list for a departure after Tết. I understand that its date is not confirmed.', 'Tôi muốn đăng ký chờ chuyến sau Tết. Tôi hiểu lịch chuyến này chưa được xác nhận.'),
+    },
     prepare: t('Prepare inquiry', 'Soạn yêu cầu tư vấn'),
     prepareInstead: t('Get the text to copy instead', 'Lấy nội dung để sao chép'),
     draft: t('Your inquiry', 'Nội dung yêu cầu tư vấn'),
@@ -198,7 +238,10 @@ const content = {
     post: t('Postal code', 'Mã bưu chính'),
     origin: t('Leaving from', 'Nơi gửi'),
     unsure: t('Address type still to be confirmed.', 'Loại địa chỉ giao hàng cần được xác minh.'),
-    after: t('Please put me on the waiting list for a departure after Tết.', 'Tôi muốn đăng ký chờ chuyến sau Tết.'),
+    agreed: {
+      regular: t('The ordinary service suits me, even if the parcel arrives after Tết.', 'Tôi đồng ý gửi theo dịch vụ thường, kể cả khi quà đến sau Tết.'),
+      waitlist: t('Please put me on the waiting list for a departure after Tết.', 'Tôi muốn đăng ký chờ chuyến sau Tết.'),
+    },
     ask: t('Please advise on the requirements, the schedule and the estimated total cost. Thank you.', 'Vui lòng tư vấn điều kiện nhận hàng, lịch vận chuyển và tổng chi phí dự kiến. Xin cảm ơn.'),
   },
   packing: {
@@ -250,7 +293,7 @@ const REGULAR_FAQ = q(t('How long does it take?', 'Bao lâu thì nhận được
 export function giftCopy(lang, season) {
   const chosen = {
     seo: { title: seasonal.seo.title(season), description: seasonal.seo.description(season) },
-    crumb: seasonal.crumb(season), eyebrow: seasonal.eyebrow(season), h1: seasonal.h1(season), tagline: seasonal.tagline(season),
+    crumb: seasonal.crumb(season), eyebrow: seasonal.eyebrow(season), h1: seasonal.h1(season), tagline: seasonal.tagline(season), photoAlt: seasonal.photoAlt(season),
   };
   return resolve({ ...content, ...chosen, faq: { title: faqTitle, items: [...FAQ, season ? TET_FAQ : REGULAR_FAQ] } }, lang);
 }
@@ -258,5 +301,22 @@ export function giftCopy(lang, season) {
 /** The line that leads here from the shared logistics page: a static page, so its words hold all year and never mention Tết. */
 export const giftEntry = lang => ({
   title: resolve(seasonal.h1(false), lang),
-  text: lang === 'vi' ? 'Dành cho cá nhân và gia đình: gửi quà bằng đường hàng không đi Mỹ, Úc, Canada.' : 'For individuals and families: gifts by air to the US, Australia and Canada.',
+  text: to(places => `For individuals and families: gifts by air to ${places}.`, places => `Dành cho cá nhân và gia đình: gửi quà bằng đường hàng không đi ${places}.`)(lang),
 });
+
+const event = {
+  for: t(`For families · ${SEASON.name.en}`, `Dành cho gia đình · ${SEASON.name.vi}`),
+  title: t('Send Tết gifts abroad', 'Gửi quà Tết quốc tế'),
+  route: to(places => `From Vietnam to ${places}`, places => `Từ Việt Nam đi ${places}`),
+  days: t('days', 'ngày'),
+  until: t('until Tết, 6 Feb', 'đến mùng Một Tết'),
+  clock: t('Vietnam time.', 'Giờ Việt Nam.'),
+  waiting: t('Handover closes earlier, date TBC.', 'Hạn giao kiện sớm hơn, chờ xác nhận.'),
+  deadline: t('Last handover:', 'Hạn giao kiện:'),
+  photoAlt: seasonal.photoAlt(true),
+  photoNote: content.photoNote,
+  places: Object.keys(LANES).filter(id => LANES[id].listed !== false).map(id => ({ id, name: content.lanes.names[id] })),
+  roles: Object.entries(content.check.roles).map(([id, label]) => ({ id, label })),
+};
+/** The season's event on the homepage (features/gift-parcels/HomeEvent.jsx). */
+export const giftEvent = lang => resolve(event, lang);

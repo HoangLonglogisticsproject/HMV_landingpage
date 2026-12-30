@@ -32,6 +32,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `quick_rfq_submit` | It is sent | `product`, `locale`, `step` |
 | `quick_rfq_success` | It is accepted | `product`, `locale` |
 | `quick_rfq_error` | It is refused or unanswered | `product`, `locale`, `step`, `reason` |
+| `home_event_click` | One of the two links of the season's event on the homepage. It shows where people stop, not a result: a visit is not a request | `role`, `locale` |
 | `gift_check` | A gift parcel is checked, on the visitor's device. Not a lead | `destination`, `role`, `outcome`, `locale` |
 | `gift_draft` · `gift_copy` | The text of a gift inquiry is prepared, then copied. Neither is sent to HMV. Not a lead | `destination`, `role`, `locale` |
 | `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
@@ -44,7 +45,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `trade_route_discovery` | The buyer is still exploring, or the product is outside the catalogue | `product`, `category` |
 | `trade_contact_start` | The contact card opens, once per conversation | `product`, `route`, `category` |
 
-Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only).
+Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only), and `features/gift-parcels` (the gift page and the homepage's event).
 
 ## 3. What HMV must provide
 

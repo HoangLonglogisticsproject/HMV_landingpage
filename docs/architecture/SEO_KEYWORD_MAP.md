@@ -80,9 +80,9 @@ Built, not published: the page is not in `PAGES` (`src/i18n/routes.js`), so the 
 
 | Prepared page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
-| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ Úc Canada | An individual who wants to know if a gift can go, and how to prepare it |
+| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ Canada | An individual who wants to know if a gift can go, and how to prepare it |
 
-One page for the three countries and for Tết: a country or a season is a section, never a second URL. It is a consumer search; `/logistics` (businesses, Vietnam–Cambodia) and `/supply-chain` (businesses) are not.
+One page for every country offered (`listed` in `src/data/logistics/giftSeason.js`: the U.S. and Canada) and for Tết: a country or a season is a section, never a second URL. The homepage's strip in season and the lines on `/supply-chain` and `/contact` lead here and take no search of their own: the homepage's title, description and share picture stay the parent brand's all year. It is a consumer search; `/logistics` (businesses, Vietnam–Cambodia) and `/supply-chain` (businesses) are not.
 
 ## Reserved words
 

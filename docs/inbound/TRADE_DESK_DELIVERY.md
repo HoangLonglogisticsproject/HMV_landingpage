@@ -699,7 +699,7 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
 An intake behind a switch (below) is not in this list: **add its path, `/api/gift-parcel` or `/api/agri-import`, before it is opened**. Never
-`/api/gift-lanes`: every open gift page asks it twice a minute, and a family or an office shares one address.
+`/api/gift-lanes`: every open gift page asks it twice a minute, the homepage in season once per visit, and a family or an office shares one address.
 
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
@@ -749,10 +749,10 @@ What a visitor meets in each state:
 | State | Page | Form | Contact, navigation, sitemap | Endpoint |
 | --- | --- | --- | --- | --- |
 | Not published | 404 | none | no link | 503 |
-| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; no "send" link from Contact | 503 |
+| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; Contact links to the gift page, not to the imports | 503 |
 | Published, intake `on` | shown | shown | Contact links to it | takes requests |
 | Intake `test` | as it is when off | none | as when off | takes test sessions only, 503 to everyone else |
-| Paused: the variable removed | as published, without its form | none | the Contact link goes | 503, an open tab included |
+| Paused: the variable removed | as published, without its form | none | as when off | 503, an open tab included |
 
 An intake also needs `INQUIRY_DELIVERY=sheets` (or `log` outside production) with the sheet of its lead group; otherwise it stays off.
 Off, nothing is stored or announced. A changed variable needs a new deployment (the Contact and import pages are rendered at build time).
@@ -774,33 +774,65 @@ notification`), and it is a lead like any other. The TEST record:
    `TEST — not a lead —`. Send it again with the same key (`--key`): the same reference, no second row, no second message.
 4. Then `on`, or remove the variable.
 
-### Closing one gift lane at once
+### What a gift lane takes, and how to stop it
 
-`src/data/logistics/giftSeason.js` says which lanes HMV has confirmed, by whom, when and until when; changing it needs a deployment. With
-`GIFT_LANES_TAB` set to the name of a tab of the logistics sheet, operations can also **close** a lane from that tab
-(`src/next/inquiry/laneBoard.js`):
+`src/data/logistics/giftSeason.js` says what HMV has confirmed for each lane, by whom and when; changing it needs a deployment. A lane has
+two offers, and neither waits for the other: **for Tết** (`status: 'open'` with its `cutoff`, the last handover) and its **ordinary service**
+(`yearRound: true`), which takes requests before, during and after the event. With `GIFT_LANES_TAB` set to the name of a tab of the logistics
+sheet, operations can also **stop** a lane from that tab, without a deployment (`src/next/inquiry/laneBoard.js`):
 
 | Lane | Status | Updated By | Updated At |
 | --- | --- | --- | --- |
-| US | open | (who) | 10/01/2027 08:00 |
-| AU | full | (who) | 10/01/2027 08:00 |
-| CA | closed | | |
+| US | full | (who) | 10/01/2027 08:00 |
+| CA | open | (who) | 10/01/2027 08:00 |
+| AU | closed | | |
 
-- It only narrows. `open` leaves what the site says. `full` means no more room **before Tết**: a customer may still join the list for after Tết
-  if HMV has approved one (`waitlist` in `giftSeason.js`). `closed` stops **every** request of that lane, the list included.
-- To close, the word is enough. `open` and `full` count only with a name and a time (Vietnam time, `10/01/2027 08:00` or `2027-01-10 08:00`,
-  not in the future); without them the lane is not confirmed, and takes nothing. Any other word closes the lane; a lane without a row is not
-  confirmed. No cell opens a lane the site has not confirmed.
-- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open page asks every 30 seconds
+| To do | In the tab, at once | In `giftSeason.js`, with a deployment |
+| --- | --- | --- |
+| No more room before Tết on one lane; its ordinary service goes on | `full`, with name and time | `status: 'full'` |
+| **End the event early; ordinary service goes on** | `full` on every lane that is offered, each with name and time | `SEASON.on: false` |
+| Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
+| Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
+
+- **It only narrows.** `open` leaves what the site says. `full` ends the Tết offer; the customer is told that this parcel cannot leave before
+  Tết and, only where HMV confirmed it, may choose the ordinary service or a list for after Tết (`waitlist`), with their own tick. `closed` stops
+  **every** request of that lane. Once no lane is left for Tết, the invitations go too (homepage, gift page), whatever the clock says.
+- **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
+  without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
+  still to come counts when it comes. An unsigned `full` ends the Tết offer and takes nothing else either.
+- A lane is written as people say it: `US`, `USA`, `United States`, `Mỹ`, `Hoa Kỳ`; `CA`, `Canada`; `AU`, `Australia`, `Úc`. A row that stops
+  a lane under any other name could mean any of them: until it is corrected no lane takes anything. Any other word closes its lane; of two rows
+  for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
+- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page asks every 30 seconds
   (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
-  lanes keep their work.
-- While the tab cannot be read, its last answer stands for one minute, then no lane takes anything until it can be read again. That is the
-  longest a closing can take.
+  lanes keep their work. The homepage asks as soon as it works and whenever its visitor comes back to it; the copy kept for new visitors
+  follows within ten minutes.
+- While the tab cannot be read, its last answer stands for one minute. Then no lane takes anything and nobody is invited until it can be read
+  again; a lane that was stopped is still shown as stopped. That minute is the longest a closing can take.
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
   and at most one more for each request that is sent.
-- The log says `gift lanes:` with each lane's word when it changes, and when the tab could not be read; never a name.
-- To check a closing: open `/api/gift-lanes` on the site. It shows each lane's state and nothing else.
+- The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time and what the site says of each lane, nothing else.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
+
+### Telling gift requests apart, and following them to revenue
+
+Every value is one the sheet already has; nothing is added to it.
+
+| Question | Where |
+| --- | --- |
+| For Tết, ordinary, or waiting for after Tết | the first word of `Notes`, also in the Telegram message: `TET_2027`, `REGULAR`, `WAITLIST_AFTER_TET`; the same in `Service` |
+| Who asks | `Notes`: `VN_SENDER` or `OVERSEAS_FAMILY` |
+| Where on the site it began | `CTA Source`: `home_tet_event`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
+| Which campaign or site brought the visitor | `UTM Source`, `UTM Medium`, `UTM Campaign`, `Referrer`, `Landing Page`: never changed by the above |
+| Freight, customs and transit instead | `Inquiry Type` and `Service`: not `Gift Parcel Review` |
+
+A link of the homepage's event that somebody shares keeps its `?from=home`: count a request as the homepage's when `CTA Source` is
+`home_tet_event` **and** `Landing Page` is `/` or `/vi`.
+
+To follow a lane from requests to money: leave out `Record Type` = `TEST` and the rows marked `DUPLICATE of …`, group by `Destination` and
+`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the quotation issued, the parcel received or the money
+collected; until HMV decides on one, they are matched by `Reference` in the accounts.
 
 ## Partnership assessments of HMV Commerce Network (fulfillment companies)
 

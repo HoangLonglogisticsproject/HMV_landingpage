@@ -7,7 +7,8 @@ export const LANGUAGE_SWITCH = 'hmv:language-switch';
 /**
  * Carries a form's choices to the same page in the other language, or loaded again, which is another document. Written only at that
  * moment, read once and removed on arrival: nothing is saved while they type, and nothing goes in the URL.
- * `state`: what to carry, never contact details. `restore(saved)` must check what it is given.
+ * `state`: what to carry; it never leaves this tab of the visitor's device. `restore(saved)` must check what it is given, and gives back no
+ * consent: that is given to the words on the screen.
  */
 export function useLanguageHandoff(key, state, restore) {
   const keep = useEffectEvent(() => {

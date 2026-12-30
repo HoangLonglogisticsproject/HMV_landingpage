@@ -5,7 +5,7 @@ import { seasonAt } from '@/features/gift-parcels/season.js';
 import { FRESH_MS, SENDING_MS, STALE_MS, hasLaneBoard, laneSource } from '@/next/inquiry/laneBoard.js';
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
-const OPEN = { status: 'open', cutoff: '2027-01-31T17:00:00+07:00', yearRound: true, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
+const OPEN = { listed: true, status: 'open', cutoff: '2027-01-31T17:00:00+07:00', yearRound: true, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
 const lanes = { US: OPEN, AU: OPEN, CA: OPEN };
 const ON = { GIFT_LANES_TAB: 'Lanes' };
 const HEAD = ['Lane', 'Status', 'Updated By', 'Updated At'];
@@ -27,18 +27,56 @@ test('a slip never leaves a lane open: an unknown word closes, two rows take the
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open' }), ['US', 'closed'], ['AU', 'full', 'Tester', '2027-01-04 08:40']]), ['closed', 'full', 'pending']);
 });
 
-test('to close, one word is enough; open and full also say who wrote it and when, in Vietnam time, never ahead of the clock', async () => {
+test('to stop, one word is enough; to go on, the row also says who wrote it and when, in Vietnam time, never ahead of the clock', async () => {
   const us = async (...row) => (await states([...board({ AU: 'open', CA: 'open' }), ['US', ...row]]))[0];
-  assert.equal(await us('closed'), 'closed');
-  for (const when of ['04/01/2027 09:00', '4/1/2027 9:00', '2027-01-04 09:00', '2027-01-04T08:59:59']) assert.equal(await us('open', 'Tester', when), 'season', when);
-  for (const row of [['open'], ['full'], ['open', ' ', '04/01/2027 08:30'], ['open', 'Tester'], ['open', 'Tester', 'sáng nay'], ['open', 'Tester', '04/01/2027'], ['open', 'Tester', '30/02/2026 08:30'], ['open', 'Tester', '04/01/2027 09:01']]) assert.equal(await us(...row), 'pending', JSON.stringify(row));
+  assert.deepEqual([await us('closed'), await us('full')], ['closed', 'full']);
+  for (const when of ['04/01/2027 09:00', '4/1/2027 9:00', '2027-01-04 09:00', '2027-01-04T08:59:59', ' 04/01/2027  08:30:00 ']) assert.equal(await us('open', 'Tester', when), 'season', when);
+  for (const row of [['open'], ['open', ' ', '04/01/2027 08:30'], ['open', 'Tester'], ['open', 'Tester', '04/01/2027 09:01']]) assert.equal(await us(...row), 'pending', JSON.stringify(row));
 });
 
-test('the tab narrows only: it opens no lane the site has not confirmed or has closed', async () => {
+test('a time that does not exist, or with anything after it, is no time: 07:75, 08:30abc, 08:30 PM, 24:00, 30 February', async () => {
+  const at = when => states([HEAD, ...['US', 'AU', 'CA'].map(lane => [lane, 'open', 'Tester', when])]);
+  for (const when of ['04/01/2027 07:75', '04/01/2027 08:30abc', '04/01/2027 08:30 PM', '03/01/2027 24:00', '03/01/2027 08:30:61', '30/02/2026 08:30', '2026-13-01 08:30', '04/01/2027', '08:30', 'sáng nay', '04-01-2027 08:30', '04/01/27 08:30', '46026.35']) {
+    assert.deepEqual(await at(when), ['pending', 'pending', 'pending'], when);
+  }
+  assert.deepEqual(await at('04/01/2027 08:30'), ['season', 'season', 'season']);
+});
+
+test('a time ahead of the clock counts only once it has come', async () => {
+  let clock = NOW;
+  const source = laneSource(ON, { read: async () => [HEAD, ['US', 'open', 'Tester', '04/01/2027 09:30']], lanes: { US: OPEN }, now: () => clock });
+  assert.deepEqual(await statesOf(source, clock, 0), ['pending']);
+  clock += 30 * 60_000;
+  assert.deepEqual(await statesOf(source, clock, 0), ['season']);
+});
+
+test('people write a lane as they say it; a row that stops a lane nobody knows by that name holds them all until it is corrected', async () => {
+  for (const name of ['US', 'us', 'USA', 'U.S.', 'United States', 'Mỹ', 'mỹ ', 'Hoa Kỳ']) assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), [name, 'closed']]), ['closed', 'season', 'season'], name);
+  assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['Úc', 'full'], ['Ca-na-đa', 'closed']].filter(([lane]) => lane !== 'Ca-na-đa')), ['season', 'full', 'season']);
+  // "Closed", for a lane that could be any of them: what is open waits, what is stopped stays stopped.
+  for (const name of ['UK', 'tuyến Mỹ', '', 'constructor']) assert.deepEqual(await states([...board({ US: 'open', AU: 'full', CA: 'open' }), [name, 'closed']]), ['pending', 'full', 'pending'], name);
+  // A note, or a lane that is not one of ours, stops nothing.
+  assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['UK', 'open'], ['Tuyến do Ms A phụ trách'], []]), ['season', 'season', 'season']);
+});
+
+test('the tab narrows only: it opens no lane the site has not confirmed or has closed, and ends the Tết offer of any other', async () => {
   const all = board({ US: 'open', AU: 'open', CA: 'full' });
-  assert.deepEqual(await states(all, { US: { ...OPEN, status: 'pending' }, AU: { ...OPEN, status: 'closed' }, CA: { ...OPEN, status: 'pending' } }), ['pending', 'closed', 'pending']);
+  assert.deepEqual(await states(all, { US: { ...OPEN, status: 'pending' }, AU: { ...OPEN, status: 'closed' }, CA: { ...OPEN, status: 'pending' } }), ['pending', 'closed', 'full']);
   assert.deepEqual(await states(all, { US: { ...OPEN, updatedBy: '' } }), ['pending', 'season', 'full']);
-  assert.deepEqual(await states(all, { US: { ...OPEN, cutoff: '2027-01-01T00:00:00+07:00' } }), ['late', 'season', 'full']);
+  assert.deepEqual(await states(all, { US: { ...OPEN, cutoff: '2027-01-01T00:00:00+07:00' }, CA: { ...OPEN, status: 'closed' } }), ['late', 'season', 'closed']);
+});
+
+test('“full” on every lane ends the event and keeps the ordinary service that is confirmed; “closed” stops both', async () => {
+  const now = async (word, signed = true) => {
+    const rows = signed ? board({ US: word, CA: word }) : [HEAD, ['US', word], ['CA', word]];
+    const at = seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => rows, lanes: { US: OPEN, CA: { ...OPEN, yearRound: false } }, now: () => NOW })() });
+    return [at.season, at.taking, at.terms.US.regular, at.terms.CA.regular];
+  };
+  assert.deepEqual(await now('open'), [true, true, true, false]);
+  assert.deepEqual(await now('full'), [false, true, true, false]);
+  assert.deepEqual(await now('closed'), [false, false, false, false]);
+  // Not signed: the Tết offer ends all the same, and nothing else is taken on nobody's word.
+  assert.deepEqual(await now('full', false), [false, false, false, false]);
 });
 
 test('read once for the pages of a quarter of a minute, and again for a request being sent', async () => {
@@ -72,23 +110,25 @@ test('two server instances: each finds a closed lane by itself, for the next req
   for (const source of [one, two]) assert.deepEqual(await statesOf(source, NOW, SENDING_MS), ['closed', 'season', 'season']);
 });
 
-test('unreadable: the last answer stands for a minute, then no lane takes anything; it recovers by itself', async () => {
+test('unreadable: the last answer stands for a minute; then no lane takes anything, and what was stopped stays stopped; it recovers by itself', async () => {
   let clock = NOW;
   let fails = false;
-  const read = vi.fn(async () => { if (fails) throw new Error('503'); return board({ US: 'open', AU: 'closed', CA: 'open' }); });
+  const read = vi.fn(async () => { if (fails) throw new Error('503'); return board({ US: 'open', AU: 'closed', CA: 'full' }); });
   const source = laneSource(ON, { read, lanes, now: () => clock });
   await source();
   fails = true;
   clock += STALE_MS - 1;
-  assert.deepEqual(await statesOf(source, NOW, SENDING_MS), ['season', 'closed', 'season']);
+  assert.deepEqual(await statesOf(source, NOW, SENDING_MS), ['season', 'closed', 'full']);
   // Not asked again by every request meanwhile.
   await source(SENDING_MS);
   assert.equal(read.mock.calls.length, 2);
   clock += 1;
-  assert.deepEqual(await statesOf(source, NOW, SENDING_MS), ['pending', 'pending', 'pending']);
+  assert.deepEqual(await statesOf(source, NOW, SENDING_MS), ['pending', 'closed', 'full']);
+  const unread = seasonAt(NOW, { lanes: await source() });
+  assert.deepEqual([unread.season, unread.taking], [false, false]);
   fails = false;
   clock += FRESH_MS;
-  assert.deepEqual(await statesOf(source), ['season', 'closed', 'season']);
+  assert.deepEqual(await statesOf(source), ['season', 'closed', 'full']);
 });
 
 test('a tab without its columns, or a sheet that is not configured, confirms no lane', async () => {
@@ -116,6 +156,7 @@ test('the tab is read from the logistics sheet with the service account of the l
   });
   const env = { ...ON, GOOGLE_SHEETS_CONSOL_ID: 'b'.repeat(44), GOOGLE_SHEETS_CLIENT_EMAIL: 'stand-in@example.iam.gserviceaccount.com', GOOGLE_SHEETS_PRIVATE_KEY: privateKey };
   assert.deepEqual(await statesOf(laneSource(env, { lanes, now: () => NOW })), ['full', 'season', 'season']);
-  assert.ok(asked[1].endsWith(`/${'b'.repeat(44)}/values/'Lanes'!A1:Z50`), asked[1]);
+  // Whole columns: a row below the fiftieth counts like any other.
+  assert.ok(asked[1].endsWith(`/${'b'.repeat(44)}/values/'Lanes'!A:Z`), asked[1]);
   vi.unstubAllGlobals();
 });

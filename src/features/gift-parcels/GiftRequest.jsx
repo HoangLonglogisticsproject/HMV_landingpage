@@ -12,6 +12,7 @@ import { track } from '@/lib/analytics';
 import { visitContext } from '@/features/trade-desk/visit';
 import { cn } from '@/lib/utils';
 import { GIFT_LEAD, GIFT_SERVICE, giftRecord, validateGift } from './contract';
+import { APPS } from './form';
 
 // Who HMV answers, and the button that sends a gift parcel request. `intake`: HMV takes requests, and it goes to POST /api/gift-parcel.
 // Otherwise a review copy only: what HMV would record, worked out on this device by the same contract, with no network call and made-up details.
@@ -35,19 +36,19 @@ const COPY = {
     refused: { laneNotOpen: 'Quy tắc máy chủ từ chối: tuyến này không nhận yêu cầu.', laneChanged: 'Quy tắc máy chủ từ chối: tuyến đã đổi trạng thái sau lần kiểm tra. Hãy kiểm tra lại.', outOfScope: 'Quy tắc máy chủ từ chối: ngoài phạm vi dịch vụ.' },
   },
 };
-const APPS = { zalo: 'Zalo', whatsapp: 'WhatsApp' };
 /** The control to correct for each code of the contract. */
 const CONTROL = { 'contact.name': 'name', 'contact.reach': 'email', 'contact.email': 'email', 'contact.phone': 'phone', 'contact.messaging': 'phone', 'consent.contact': 'consent', 'consent.messaging': 'messaging' };
 const domId = control => `request-${control}`;
 
 /**
  * `person`, `onPerson`: who to answer, held by the page, so that correcting the parcel does not empty them. `ready()`: checks the parcel once
- * more, shows what is missing there and answers whether it can be sent. `lane`: its state in the answer the visitor was given, which the
- * contract compares with the one it finds. `onSent`: with the accepted answer; `onStale`: the server refused what the page still offers.
+ * more, shows what is missing there and answers whether it can be sent. `lane` and `offer`: what the visitor was told of the lane and what
+ * the request is for, which the contract compares with what it finds. `from`: the word of the link they came by. `onSent`: with the accepted
+ * answer; `onStale`: the server refused what the page still offers.
  */
 export const GiftRequest = props => <QueryProvider><RequestForm {...props} /></QueryProvider>;
 
-function RequestForm({ lang, form, lane, ready, now, lanes, intake, person, onPerson, onSent, onStale }) {
+function RequestForm({ lang, form, lane, offer, from, ready, now, lanes, intake, person, onPerson, onSent, onStale }) {
   const c = { ...COPY[lang], ...(intake && COPY[lang].intake) };
   const real = useIntake('/api/gift-parcel');
   const [errors, setErrors] = useState([]);
@@ -74,7 +75,7 @@ function RequestForm({ lang, form, lane, ready, now, lanes, intake, person, onPe
     const { app, consent, messaging, ...contact } = person;
     const at = now();
     const draft = {
-      ...form, lane, service: GIFT_SERVICE.id, locale: lang,
+      ...form, lane, offer, from, service: GIFT_SERVICE.id, locale: lang,
       contact: { ...contact, ...(app && { preference: app, messaging: contact.phone }) },
       consent: { contact: consent, version: CONSENT_VERSION, ...(app && { messaging }) },
       context: visitContext(),
@@ -94,8 +95,8 @@ function RequestForm({ lang, form, lane, ready, now, lanes, intake, person, onPe
     const record = giftRecord(answer.value, { reference: 'TEST-0001', createdAt: new Date(at).toISOString(), recordType: 'TEST' });
     setRows([
       ['Lead Group', GIFT_LEAD.leadGroup], ['Brand', GIFT_LEAD.brand], ['Service Category', GIFT_LEAD.serviceCategory], ['Inquiry Type', GIFT_LEAD.inquiryType],
-      ['Destination', record.destination], ['Origin', record.origin], ['Notes', record.notes], ['Record Type', record.recordType],
-      ['Landing Page', record.source.landingPage], ['UTM', Object.values(record.source.utm).filter(Boolean).join(' / ') || '-'], ['Messaging Contact Consent', record.consent.messagingContact],
+      ['Service', record.service.name], ['Destination', record.destination], ['Origin', record.origin], ['Notes', record.notes], ['Record Type', record.recordType],
+      ['CTA Source', record.source.cta], ['Landing Page', record.source.landingPage], ['UTM', Object.values(record.source.utm).filter(Boolean).join(' / ') || '-'], ['Messaging Contact Consent', record.consent.messagingContact],
     ]);
   };
   // The server's word on a field counts like the form's own.

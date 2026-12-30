@@ -1,13 +1,15 @@
 import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
+import { ENTRIES } from '@/features/gift-parcels/contract';
 import { seasonAt } from '@/features/gift-parcels/season';
 import { ROLES, ROUTES } from '@/features/gift-parcels/rules';
 import { GIFTS_PATH } from '@/i18n/routes';
-import { GIFT_PHOTO, GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
+import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
 import { giftsMeta } from '@/views/meta';
 import { isIntakeOpen } from './inquiry/intake';
 import { giftLanes, hasLaneBoard } from './inquiry/laneBoard';
-import { hasMedia, shareImage } from './media';
+import { giftPhoto } from './giftMedia';
+import { shareImage } from './media';
 import { isPageOpen, isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
@@ -17,13 +19,13 @@ type Query = Record<string, string | string[] | undefined>;
 type Props = Readonly<{ searchParams: Promise<Query> }>;
 
 /** A lane as operations would confirm it, for a review address only: the page says that it is an example. */
-const said = { cutoff: '2027-01-20T17:00:00+07:00', yearRound: true, waitlist: false, updatedBy: 'review', updatedAt: '2026-12-01T00:00:00+07:00' };
+const said = { cutoff: '2027-01-20T17:00:00+07:00', yearRound: false, waitlist: false, updatedBy: 'review', updatedAt: '2026-12-01T00:00:00+07:00' };
 /** What each word of a review address makes of a lane. */
 const TRIED: Record<string, object> = {
-  open: { ...said, status: 'open' },
-  full: { ...said, status: 'full' },
-  late: { ...said, status: 'open', cutoff: '2026-12-01T00:00:00+07:00' },
-  closed: { ...said, status: 'closed' },
+  open: { status: 'open' },
+  full: { status: 'full' },
+  late: { status: 'open', cutoff: '2026-12-01T00:00:00+07:00' },
+  closed: { status: 'closed' },
 };
 
 const listed = (value: Query[string], known: string[]) => {
@@ -33,8 +35,8 @@ const listed = (value: Query[string], known: string[]) => {
 
 /**
  * The page's clock and lanes. A review copy can be opened at another time (`?at=2027-02-06T00:00`, Vietnam time) and with lanes as
- * operations may set them (`?open=US&full=AU&late=CA`, or `closed`; `&waitlist=AU` with a list for after Tết), to see what customers will
- * see. The public site ignores all six.
+ * operations may set them (`?open=US&full=CA`, or `late`, `closed`; `&regular=US` with the ordinary service confirmed, `&waitlist=CA` with a
+ * list for after Tết), to see what customers will see. The public site ignores all seven.
  */
 async function situation(query: Query) {
   const confirmed = await giftLanes();
@@ -45,9 +47,11 @@ async function situation(query: Query) {
   const asked = (id: string) => Object.keys(TRIED).find(state => names(query[state]).includes(id));
   const lanes = Object.fromEntries(Object.entries(confirmed).map(([id, lane]) => {
     const state = asked(id);
-    return [id, state ? { ...lane, ...TRIED[state], waitlist: names(query.waitlist).includes(id) } : lane];
+    const also = { yearRound: names(query.regular).includes(id), waitlist: names(query.waitlist).includes(id) };
+    if (!state && !also.yearRound) return [id, lane];
+    return [id, { ...lane, ...said, ...TRIED[state ?? ''], ...also }];
   }));
-  return { now: live ? Date.now() : at, live, lanes, tried: ROUTES.some(asked) };
+  return { now: live ? Date.now() : at, live, lanes, tried: ROUTES.some(id => asked(id) || names(query.regular).includes(id)) };
 }
 
 export function giftsRoute(lang: Lang) {
@@ -55,17 +59,20 @@ export function giftsRoute(lang: Lang) {
     generateMetadata: async ({ searchParams }: Props) => {
       if (!isPageOpen(GIFTS_PATH)) notFound();
       const { now, lanes } = await situation(await searchParams);
-      const meta = giftsMeta(lang, seasonAt(now, { lanes }).season);
-      return pageMetadata({ lang, path: GIFTS_PATH, ...meta, image: shareImage('gifts/share.jpg', meta.title) });
+      const { season } = seasonAt(now, { lanes });
+      const meta = giftsMeta(lang, season);
+      // A shared link is kept by Facebook and Zalo as it was: the season's picture never stands for the rest of the year.
+      return pageMetadata({ lang, path: GIFTS_PATH, ...meta, image: shareImage(season ? 'gifts/share.jpg' : 'gifts/share-regular.jpg', meta.title) });
     },
     Page: async ({ searchParams }: Props) => {
       const query = await searchParams;
       if (!isPageOpen(GIFTS_PATH)) notFound();
-      // What the post the visitor comes from was about: shown beside the choice, never chosen for them.
-      const hint = { route: listed(query.to, ROUTES), role: listed(query.as, ROLES) };
+      // What the visitor's link was about: beside the choice, and chosen for them only when they chose it on this site (GiftCheck.jsx).
+      const hint = { route: listed(query.to, ROUTES), role: listed(query.as, ROLES), from: listed(query.from, Object.keys(ENTRIES)) };
+      const at = await situation(query);
       return (
         <SiteShell lang={lang} desk={false}>
-          <GiftParcelsView lang={lang} {...await situation(query)} hint={hint} trial={isTrial()} watch={hasLaneBoard(process.env)} intake={isIntakeOpen('gift', process.env)} illustrated={hasMedia([GIFT_PHOTO])} />
+          <GiftParcelsView lang={lang} {...at} hint={hint} trial={isTrial()} watch={hasLaneBoard(process.env)} intake={isIntakeOpen('gift', process.env)} photo={giftPhoto(seasonAt(at.now, { lanes: at.lanes }).season)} />
         </SiteShell>
       );
     },

@@ -5,10 +5,12 @@ import { test, expect } from '../support/e2e.js';
  * The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam), prepared and not published: this build is a
  * review copy (src/next/pageOpen.ts), so it is open and noindex. The rules themselves are in the unit tests; here, what the visitor
  * meets, on desktop and on a phone. The intake is off and what a review copy shows in its place is simulated: no request may leave for an endpoint.
+ * A test about the season opens the page on a day of its own (`?at=`, `IN_SEASON`), so it means the same on any day of the year.
  */
+const IN_SEASON = 'at=2027-01-10T09:00';
 const LANGS = [
-  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi muốn đăng ký chờ chuyến sau Tết\./, instead: 'Lấy nội dung để sao chép', cutoff: /17:00 20 thg 1, 2027, giờ Việt Nam/, nextSend: 'gửi yêu cầu cho HMV', nextDraft: 'soạn sẵn nội dung', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
-  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /waiting list for a departure after Tết\./, instead: 'Get the text to copy instead', cutoff: /20 Jan 2027, 17:00, Vietnam time/, nextSend: 'send your request to HMV', nextDraft: 'prepare your message', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
+  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi muốn đăng ký chờ chuyến sau Tết\./, ordinary: 'Tôi muốn gửi theo dịch vụ thường. Tôi hiểu quà có thể đến sau Tết.', full: 'Tuyến Mỹ đã hết tải trước Tết', missed: 'Ngày giao kiện bạn chọn đã quá hạn trước Tết', changeDay: 'Đổi ngày giao kiện', closed: 'gồm cả kiện bạn vừa nhập', instead: 'Lấy nội dung để sao chép', cutoff: /17:00 20 thg 1, 2027, giờ Việt Nam/, nextSend: 'gửi yêu cầu cho HMV', nextDraft: 'soạn sẵn nội dung', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
+  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /waiting list for a departure after Tết\./, ordinary: 'Send it with the ordinary service. I understand that it may arrive after Tết.', full: 'No room left to the United States before Tết', missed: 'The handover day you chose is too late for Tết', changeDay: 'Change the handover day', closed: 'yours included', instead: 'Get the text to copy instead', cutoff: /20 Jan 2027, 17:00, Vietnam time/, nextSend: 'send your request to HMV', nextDraft: 'prepare your message', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
 ];
 const id = (page, name) => page.locator(`#gift-${name}`);
 const country = (page, value) => page.locator(`#gift-route-legend + [role=radiogroup] button[value="${value}"]`);
@@ -94,7 +96,10 @@ for (const c of LANGS) {
     });
 
     test('a PO box is refused for all three countries; another country clears the postal code and the answer', async ({ page }) => {
+      // Australia is not offered, and stays for whoever has a link that names it.
       await page.goto(c.path, { waitUntil: 'networkidle' });
+      await expect(country(page, 'AU')).toHaveCount(0);
+      await page.goto(`${c.path}?to=au`, { waitUntil: 'networkidle' });
       for (const [route, zip] of [['US', '92683'], ['AU', '0800'], ['CA', 'v6b1a1']]) {
         await fill(page, { route, zip, address: 'box' });
         await page.getByRole('button', { name: c.check, exact: true }).click();
@@ -119,11 +124,44 @@ for (const c of LANGS) {
       await expect(id(page, 'zip')).toHaveValue('');
     });
 
-    test('after Tết the same page is the service of every day', async ({ page }) => {
-      await page.goto(`${c.path}?at=2027-02-05T23:59`);
+    test('after Tết, or once it is too late to confirm a lane, the same page is the service of every day: words, picture, title and share picture', async ({ page }) => {
+      const share = () => page.locator('meta[property="og:image"]').getAttribute('content');
+      await page.goto(`${c.path}?${IN_SEASON}`);
       await expect(page.locator('h1')).toContainText(c.tet);
-      await page.goto(`${c.path}?at=2027-02-06T00:00`);
+      await expect(page.locator('[data-season]')).toHaveAttribute('data-season', 'tet');
+      const inSeason = await share();
+      for (const at of ['2027-01-23T00:00', '2027-02-06T00:00']) {
+        await page.goto(`${c.path}?at=${at}`);
+        await expect(page.locator('[data-season]')).toHaveAttribute('data-season', 'regular');
+        await expect(page).not.toHaveTitle(c.tet);
+        await expect(page.locator('h1')).not.toContainText(c.tet);
+        // A clean checkout has neither of the two pictures (public/media): then both are the site's own.
+        if (/media\/gifts/.test(inSeason ?? '')) expect(await share()).not.toBe(inSeason);
+      }
       expect(await page.content()).not.toMatch(c.tet);
+    });
+
+    test('the ordinary service, once confirmed, takes a parcel after the event; a lane closed in an emergency does not', async ({ page }) => {
+      await page.goto(`${c.path}?at=2027-02-10T09:00&regular=US`, { waitUntil: 'networkidle' });
+      expect(await page.locator('[data-lane]').evaluateAll(all => all.map(lane => /** @type {HTMLElement} */ (lane).dataset.state))).toEqual(['regular', 'pending']);
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      // What they came for: nothing to agree to.
+      await expect(page.locator('[data-trial]')).toBeVisible();
+      await expect(id(page, 'after')).toHaveCount(0);
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.locator('#request-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('[data-trial] dl')).toContainText('International Gift Parcels · REGULAR');
+      await expect(page.locator('main')).not.toContainText(c.tet);
+
+      await page.goto(`${c.path}?at=2027-02-10T09:00&regular=US&closed=US`, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page)).toHaveAttribute('data-result', 'OUT_OF_SCOPE');
+      await expect(result(page)).toContainText(c.closed);
+      await expect(page.locator('[data-trial]')).toHaveCount(0);
     });
 
     test('each lane speaks for itself: to be confirmed, open, full, closed; only an open one is said to take inquiries', async ({ page }) => {
@@ -131,24 +169,25 @@ for (const c of LANGS) {
         await page.goto(`${c.path}${query}`);
         return page.locator('[data-lane]').evaluateAll(all => all.map(lane => /** @type {HTMLElement} */ (lane).dataset.state));
       };
-      expect(await states('')).toEqual(['pending', 'pending', 'pending']);
+      expect(await states('')).toEqual(['pending', 'pending']);
       await expect(page.locator('main')).toContainText(c.notTaking);
-      expect(await states('?open=US&full=AU')).toEqual(['season', 'full', 'pending']);
+      expect(await states(`?${IN_SEASON}&open=US&full=CA`)).toEqual(['season', 'full']);
       await expect(page.locator('main')).not.toContainText(c.notTaking);
-      expect(await states('?late=US&closed=CA')).toEqual(['late', 'pending', 'closed']);
+      expect(await states(`?${IN_SEASON}&late=US&closed=CA&to=au`)).toEqual(['late', 'closed', 'pending']);
     });
 
     test('a full lane: nothing to send, unless HMV takes names for after Tết, and then only with the visitor’s own tick', async ({ page }) => {
-      await page.goto(`${c.path}?full=US`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?${IN_SEASON}&full=US`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page)).toContainText(c.full);
       await id(page, 'origin').fill('Đà Nẵng');
       await page.getByRole('button', { name: c.prepare }).click();
       await expect(id(page, 'draft')).not.toHaveValue(c.after);
       await expect(id(page, 'after')).toHaveCount(0);
       await expect(page.locator('[data-trial]')).toHaveCount(0);
 
-      await page.goto(`${c.path}?full=US&waitlist=US`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?${IN_SEASON}&full=US&waitlist=US`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await expect(page.locator('[data-trial]')).toBeVisible();
@@ -161,8 +200,23 @@ for (const c of LANGS) {
       await expect(id(page, 'draft')).toHaveValue(c.after);
     });
 
+    test('a full lane whose ordinary service goes on: said about this parcel, sent only with the visitor’s own tick, and recorded as ordinary', async ({ page }) => {
+      await page.goto(`${c.path}?${IN_SEASON}&full=US&regular=US`, { waitUntil: 'networkidle' });
+      await fill(page);
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page)).toContainText(c.full);
+      await id(page, 'origin').fill('Đà Nẵng');
+      await page.getByRole('button', { name: c.sample }).click();
+      await page.locator('#request-consent').click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(id(page, 'after')).toBeFocused();
+      await page.getByText(c.ordinary).click();
+      await page.getByRole('button', { name: c.send }).click();
+      await expect(page.locator('[data-trial] dl')).toContainText('REGULAR · VN_SENDER · VN → US · REVIEW_REQUIRED');
+    });
+
     test('without the code of the request form the page stays, says so, and loads again with what was chosen', async ({ page }) => {
-      await page.goto(`${c.path}?open=US`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?${IN_SEASON}&open=US`, { waitUntil: 'networkidle' });
       await fill(page);
       // The connection dropped, or the site was updated since the page was opened.
       await page.route('**/_next/static/**', route => route.abort());
@@ -181,13 +235,19 @@ for (const c of LANGS) {
       await page.goto(`${c.path}?open=US&at=2027-01-15T09:00`, { waitUntil: 'networkidle' });
       await expect(page.locator('[data-lane=US]')).toContainText(c.cutoff);
       await fill(page);
-      for (const [day, forms] of /** @type {const} */ ([['2027-01-22', 0], ['2027-01-20', 1]])) {
-        await id(page, 'ready').fill(day);
-        await page.getByRole('button', { name: c.check, exact: true }).click();
-        await expect(result(page).locator('li').filter({ hasText: c.cutoff })).toHaveCount(1);
-        await expect(result(page).locator('h4').first()).toContainText(forms ? c.nextSend : c.nextDraft);
-        await expect(page.locator('[data-trial]')).toHaveCount(forms);
-      }
+      await id(page, 'ready').fill('2027-01-22');
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page).getByRole('heading', { name: c.missed })).toBeVisible();
+      await expect(result(page)).toContainText(c.cutoff);
+      await expect(result(page).getByRole('heading', { name: c.nextDraft })).toBeVisible();
+      await expect(page.locator('[data-trial]')).toHaveCount(0);
+      await page.getByRole('button', { name: c.changeDay }).click();
+      await expect(id(page, 'ready')).toBeFocused();
+      await id(page, 'ready').fill('2027-01-20');
+      await page.getByRole('button', { name: c.check, exact: true }).click();
+      await expect(result(page).locator('li').filter({ hasText: c.cutoff })).toHaveCount(1);
+      await expect(result(page).getByRole('heading', { name: c.nextSend })).toBeVisible();
+      await expect(page.locator('[data-trial]')).toHaveCount(1);
     });
 
     test('the campaign of the first page of the visit reaches the record, through a change of language and of choice', async ({ page }) => {
@@ -203,7 +263,7 @@ for (const c of LANGS) {
         return page.locator('[data-trial] dl');
       };
       const tags = 'utm_source=zalo&utm_medium=social&utm_campaign=tet_2027_03_us';
-      await page.goto(`${c.path}?to=us&open=US&${tags}`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?to=us&${IN_SEASON}&open=US&${tags}`, { waitUntil: 'networkidle' });
       const menu = page.locator('button.hmv-lang-trigger:visible');
       if (!(await menu.count())) await page.locator('.site-nav .mobile-toggle').click();
       await menu.first().click();
@@ -213,13 +273,13 @@ for (const c of LANGS) {
       // A visit that began elsewhere keeps its own campaign when another link of the season is opened.
       await page.evaluate(() => sessionStorage.clear());
       await page.goto('/about?utm_source=newsletter&utm_campaign=first', { waitUntil: 'networkidle' });
-      await page.goto(`${c.path}?open=US&${tags}`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?${IN_SEASON}&open=US&${tags}`, { waitUntil: 'networkidle' });
       await expect(await simulate()).toContainText('Landing Page/aboutUTMnewsletter / first');
     });
 
     test('a browser that blocks storage: the page works and the campaign is still known', async ({ page }) => {
       await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
-      await page.goto(`${c.path}?open=US&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027_01`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?${IN_SEASON}&open=US&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027_01`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
@@ -235,7 +295,7 @@ for (const c of LANGS) {
     });
 
     test('the simulated intake of a review copy shows the proposed classification and sends nothing', async ({ page }) => {
-      await page.goto(`${c.path}?open=US`, { waitUntil: 'networkidle' });
+      await page.goto(`${c.path}?${IN_SEASON}&open=US`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await id(page, 'origin').fill('Đà Nẵng');
@@ -247,7 +307,7 @@ for (const c of LANGS) {
       const trial = page.locator('[data-trial]');
       await expect(trial).toContainText(c.done);
       await expect(trial).toContainText('International Gift Parcels');
-      await expect(trial).toContainText('VN_SENDER · VN → US · REVIEW_REQUIRED');
+      await expect(trial).toContainText('TET_2027 · VN_SENDER · VN → US · REVIEW_REQUIRED');
       // Checked and simulated: counted in the page, and never as a lead.
       expect(await page.evaluate(() => /** @type {any} */ (window).dataLayer)).toEqual([
         { event: 'gift_check', destination: 'us', role: 'sender', outcome: 'review_required', locale: c.lang },

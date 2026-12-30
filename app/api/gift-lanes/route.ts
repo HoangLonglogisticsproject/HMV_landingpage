@@ -5,9 +5,13 @@ import { isPageOpen } from '@/next/pageOpen';
 
 export const dynamic = 'force-dynamic';
 
-/** What each gift lane takes now, for a page that is already open (features/gift-parcels/GiftCheck.jsx): the states its visitors read, nothing else. */
+/**
+ * The server's clock and what the site says of the gift lanes now, for a page that is already open (features/gift-parcels: GiftCheck.jsx,
+ * HomeEvent.jsx): what its visitors read, nothing else.
+ */
 export async function GET() {
   if (!isPageOpen(GIFTS_PATH)) return Response.json({ error: 'not_found' }, { status: 404 });
-  const { lanes } = seasonAt(Date.now(), { lanes: await giftLanes() });
-  return Response.json({ lanes }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=5' } });
+  const lanes = await giftLanes();
+  const now = Date.now();
+  return Response.json({ now, ...seasonAt(now, { lanes }) }, { headers: { 'cache-control': 'public, max-age=0, s-maxage=5' } });
 }

@@ -81,7 +81,7 @@ export function SupplyChainView({ lang, published, gifts }) {
         <section aria-label={gifts.title} className={cn(WIDTH, 'pb-12 lg:pb-16')}>
           <p className="flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-border py-5 text-[15px] text-ink-muted">
             {gifts.text}
-            <Link to={GIFTS_PATH} className={TEXT_LINK}>
+            <Link to={`${GIFTS_PATH}?from=logistics`} className={TEXT_LINK}>
               {gifts.title}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

@@ -14,6 +14,8 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
  *   page (their CJK and Hangul text in the image's system fonts);
  * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page.
  * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
+ * Left out: the season's event of the homepage, another picture every second. The homepage is taken as it is for the rest of the year; the
+ * event has its own suite (tests/next/home.event.desktop.spec.js).
  * Google Fonts serves different builds of the same font by user agent, region and day (CI got a different Poppins build
  * than the image that rendered the baselines), so the pages get the CSS and font files in fonts/, captured in that
  * image. Plus Jakarta Sans and Poppins are under the SIL Open Font License. Once the site self-hosts its fonts (D-20),
@@ -35,6 +37,7 @@ test.beforeEach(async ({ page }) => {
 
 async function settle(page) {
   await page.evaluate(async () => {
+    for (const event of document.querySelectorAll('[data-home-event]')) /** @type {HTMLElement} */ (event).hidden = true;
     for (const img of document.images) img.loading = 'eager';
     await Promise.all([...document.images].map(img => img.decode().catch(() => {})));
     // Every declared face, not only those already requested: `fonts.ready` does not wait for a face that text

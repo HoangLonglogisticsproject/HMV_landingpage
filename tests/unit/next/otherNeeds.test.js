@@ -9,15 +9,16 @@ const needs = env => {
 };
 afterEach(() => vi.unstubAllEnvs());
 
-test('Contact names a need only while its page is public and its intake is on', () => {
+test('Contact names a need only while its page is public; an import needs its intake too, a gift parcel does not', () => {
   const both = { GIFT_PARCEL_INTAKE: 'on', AGRI_IMPORT_INTAKE: 'on' };
   // Neither page is published: nothing, whatever the switches say.
   publish();
   assert.deepEqual(needs({}), []);
   assert.deepEqual(needs(both), []);
   publish('/send-gifts-from-vietnam', '/ecosystem/agri-trade/imports/us');
-  assert.deepEqual(needs({}), []);
-  assert.deepEqual(needs({ GIFT_PARCEL_INTAKE: 'on' }), ['gift']);
-  assert.deepEqual(needs({ AGRI_IMPORT_INTAKE: 'on' }), ['importBuyer', 'importSupplier']);
-  assert.deepEqual(needs(both), ['gift', 'importBuyer', 'importSupplier']);
+  assert.deepEqual(needs({}), ['gift']);
+  assert.deepEqual(needs({ AGRI_IMPORT_INTAKE: 'on' }), ['gift', 'importBuyer', 'importSupplier']);
+  assert.deepEqual(otherNeeds().map(({ to }) => to), ['/send-gifts-from-vietnam?from=contact', '/ecosystem/agri-trade/imports/us', '/ecosystem/agri-trade/imports/us#supplier']);
+  publish('/ecosystem/agri-trade/imports/us');
+  assert.deepEqual(needs(both), ['importBuyer', 'importSupplier']);
 });

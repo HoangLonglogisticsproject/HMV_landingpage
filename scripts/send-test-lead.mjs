@@ -15,7 +15,7 @@ const TESTS = {
   gift: {
     to: '/api/gift-parcel', page: '/send-gifts-from-vietnam',
     body: {
-      service: 'gift-parcel-review', lane: 'regular', route: 'US', role: 'sender', zip: '02108', address: 'street', ready: '', need: '', origin: 'TEST - ignore',
+      service: 'gift-parcel-review', lane: 'regular', offer: 'regular', route: 'US', role: 'sender', zip: '02108', address: 'street', ready: '', need: '', origin: 'TEST - ignore',
       parcels: [{ kg: '2', l: '', w: '', h: '', items: [{ kind: 'clothes', name: 'TEST - 1 áo dài' }] }],
       contact: { name: COMPANY.name, email: COMPANY.email },
     },

@@ -10,8 +10,9 @@ export const emptyItem = () => ({ key: key(), kind: '', name: '' });
 export const emptyParcel = () => ({ key: key(), kg: '', l: '', w: '', h: '', items: [emptyItem()] });
 export const emptyForm = () => ({ route: '', role: '', zip: '', address: '', ready: '', need: '', origin: '', after: false, parcels: [emptyParcel()] });
 
-/** Who HMV answers: typed on this page only, never carried to the other language. */
+/** Who HMV answers. */
 export const emptyPerson = () => ({ name: '', email: '', phone: '', app: '', consent: false, messaging: false });
+export const APPS = { zalo: 'Zalo', whatsapp: 'WhatsApp' };
 
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
 const choice = (value, known) => (known.includes(value) ? value : '');
@@ -31,10 +32,15 @@ export function fromHandoff(saved) {
   };
 }
 
+/** Who to answer, carried over with the parcel; never the consents, which are given to the words on the screen. */
+export const personFromHandoff = saved => ({
+  ...emptyPerson(), name: text(saved?.name, 100), email: text(saved?.email, 254), phone: text(saved?.phone, 40), app: choice(saved?.app, Object.keys(APPS)),
+});
+
 const shownDay = day => day.split('-').reverse().join('/');
 
-/** The inquiry as a message the visitor copies. */
-export function draftText(form, separated, c, lang) {
+/** The inquiry as a message the visitor copies. `offer`: what they agreed to where it is not what they came for (rules.js), when they did. */
+export function draftText(form, separated, offer, c, lang) {
   const d = c.draft;
   const lines = [d.hello, d[form.role](d.places[form.route]), `${d.post}: ${postalCode(form.route, form.zip)}`, `${d.origin}: ${form.origin.trim()}`];
   for (const [i, parcel] of form.parcels.entries()) {
@@ -46,6 +52,6 @@ export function draftText(form, separated, c, lang) {
   if (form.ready) lines.push(`${c.check.ready}: ${lang === 'vi' ? shownDay(form.ready) : form.ready}`);
   if (form.need) lines.push(`${c.check.need}: ${lang === 'vi' ? shownDay(form.need) : form.need}`);
   if (form.address === 'unsure') lines.push(d.unsure);
-  if (form.after) lines.push(d.after);
+  if (form.after && offer) lines.push(d.agreed[offer]);
   return [...lines, d.ask].join('\n');
 }
