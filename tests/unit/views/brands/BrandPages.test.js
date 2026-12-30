@@ -173,8 +173,8 @@ test('HMV Border Trade: the crossing in four places, six steps, the consolidatio
     assert.equal($$('#process li').length, 6);
     const consolidation = localizePath('/logistics/vietnam-cambodia-consolidation', lang);
     const logistics = `${localizePath('/contact', lang)}?service=logistics`;
-    for (const at of [HERO, '[data-final-cta]']) assert.deepEqual(hrefs(at).filter(href => !/^\/(vi)?$/.test(href)), [`${consolidation}#route-assessment`, logistics], `${lang} ${at}`);
-    assert.deepEqual(hrefs('#cross-border'), [consolidation]);
+    for (const at of [HERO, '[data-final-cta]']) assert.deepEqual(hrefs(at).filter(href => !/^\/(vi)?$/.test(href)), [`${consolidation}#route-assessment`, `${logistics}&need=customs`], `${lang} ${at}`);
+    assert.deepEqual(hrefs('#cross-border'), [consolidation, `${logistics}&need=transit`]);
     assert.equal($$('form, button').length, 0, lang);
   }
 });

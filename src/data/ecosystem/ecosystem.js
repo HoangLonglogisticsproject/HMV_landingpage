@@ -8,6 +8,7 @@
 // ends of a route is confirmed. The copy states no figure (claims need evidence) and no tariff rate: duties and
 // requirements are checked per HS code when quoting.
 import { resolve } from '@/data/localized.js';
+import { quotePath } from '@/data/logistics/freight.js';
 import { architecture } from './architecture.js';
 import { AGRI_TRADE } from './brandAgriTrade.js';
 import { BORDER_TRADE } from './brandBorderTrade.js';
@@ -29,6 +30,60 @@ const SUPPLY_CHAIN = {
     'This is a shared capability, not a separate brand. It connects the work of HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network, so that the product, the papers and the shipment follow one plan.',
     'Đây là năng lực dùng chung, không phải một thương hiệu riêng. Năng lực này kết nối công việc của HMV AgriTrade, HMV Border Trade, HMV Sourcing và HMV Commerce Network, để sản phẩm, chứng từ và lô hàng đi theo cùng một kế hoạch.',
   ),
+  // A quotation for one shipment (views/supply-chain/Freight.jsx): the owner's lanes and handover points, confirmed on 2026-12-30. Each choice
+  // opens the request with it (data/logistics/freight.js). A photograph's caption says what it shows, never that it is that port or airport.
+  freight: {
+    title: t('A freight quote for your shipment', 'Báo giá vận chuyển cho lô hàng của bạn'),
+    text: t(
+      'Choose a market or a handover point. The request form opens with that choice, and you can change it there.',
+      'Chọn thị trường hoặc nơi giao nhận. Biểu mẫu báo giá mở sẵn theo lựa chọn đó và bạn đổi lại được.',
+    ),
+    focus: {
+      badge: t('HMV’s strongest lane', 'Tuyến mạnh nhất của HMV'),
+      text: t('For a quote that fits the shipment, have ready:', 'Để HMV báo giá sát với lô hàng, bạn chuẩn bị sẵn:'),
+      ready: [
+        t('Pickup and delivery points, with the U.S. city and ZIP code', 'Điểm nhận và điểm giao, kèm thành phố và mã ZIP tại Hoa Kỳ'),
+        t('The goods, and their HS code if you have it', 'Mặt hàng, kèm mã HS nếu đã có'),
+        t('Packages, weight and volume, or the container type', 'Số kiện, trọng lượng và thể tích, hoặc loại container'),
+        t('When the goods are ready and the delivery terms (Incoterms)', 'Thời điểm hàng sẵn sàng và điều kiện giao hàng (Incoterms)'),
+      ],
+      cta: t('Get a U.S. quote', 'Báo giá tuyến Hoa Kỳ'),
+    },
+    markets: t('Other markets', 'Các thị trường khác'),
+    hubs: [
+      {
+        need: 'sea',
+        ...point(t('Cat Lai and the Cat Lai – Dong Nai ports', 'Cảng Cát Lái và khu vực Cát Lái – Đồng Nai'), t(
+          'Ocean cargo received and handed over at Cat Lai port and the port clusters of the Cat Lai – Dong Nai area.',
+          'Giao nhận hàng đường biển tại cảng Cát Lái và các cụm cảng khu vực Cát Lái – Đồng Nai.',
+        )),
+        caption: t('Container handling at the depot', 'Xếp dỡ container tại bãi depot'),
+        cta: t('Quote ocean freight', 'Báo giá đường biển'),
+      },
+      {
+        need: 'air',
+        ...point(t('Air cargo through Tan Son Nhat', 'Hàng không qua Tân Sơn Nhất'), t(
+          'Air cargo received and handed over at Tan Son Nhat airport in Ho Chi Minh City.',
+          'Giao nhận hàng không tại sân bay Tân Sơn Nhất, TP. Hồ Chí Minh.',
+        )),
+        caption: t('Export cargo palletised and ready for dispatch', 'Hàng xuất khẩu đã đóng pallet, sẵn sàng xuất đi'),
+        cta: t('Quote air freight', 'Báo giá hàng không'),
+      },
+      {
+        need: 'transit',
+        ...point(t('Transit through Vietnam–Cambodia border gates', 'Quá cảnh qua cửa khẩu Việt Nam – Campuchia'), t(
+          'Goods that cross Vietnam on their way to or from Cambodia, through the border gates between the two countries, with Tay Ninh as the main point. HMV Border Trade handles these requests.',
+          'Hàng đi qua Việt Nam để đến hoặc rời Campuchia, qua các cửa khẩu giữa hai nước, trọng điểm tại Tây Ninh. HMV Border Trade phụ trách yêu cầu này.',
+        )),
+        caption: t('Mobile X-ray container scanning during customs inspection', 'Soi chiếu container bằng máy X-quang di động khi kiểm hóa'),
+        cta: t('Quote transit cargo', 'Báo giá quá cảnh'),
+      },
+    ],
+    note: t(
+      'Each shipment is reviewed for its goods, documents and handover points. The mode, the schedule, the cost and the scope are confirmed in the quote: not every mode is available for every market.',
+      'HMV xem xét từng lô về mặt hàng, hồ sơ và nơi giao nhận. Phương thức, lịch, chi phí và phạm vi được xác nhận trong báo giá: không phải thị trường nào cũng có đủ các phương thức.',
+    ),
+  },
   stepsTitle: t('What is coordinated in a transaction', 'Những gì được điều phối trong một giao dịch'),
   steps: [
     { ...item('hmv', t('Sourcing & suppliers', 'Nguồn hàng & nhà cung cấp'), t(
@@ -95,6 +150,33 @@ const SUPPLY_CHAIN = {
       mode(t('Warehouse-to-warehouse', 'Kho đến kho (Warehouse-to-Warehouse)'), t('From the shipper’s warehouse to the consignee’s warehouse.', 'Từ kho của người gửi đến kho của người nhận.')),
       mode(t('Door-to-door', 'Tận nơi (Door-to-Door)'), t('From the shipper’s premises to the consignee’s premises.', 'Từ địa điểm của người gửi đến địa điểm của người nhận.')),
     ],
+    // Three requests customers take for one another, each with the way to ask for it.
+    alike: {
+      title: t('Transit, shared truck or shared container?', 'Quá cảnh, ghép xe hay ghép container?'),
+      items: [
+        {
+          ...mode(t('Transit', 'Hàng quá cảnh'), t(
+            'The goods cross Vietnam under a transit procedure on their way to another country. They are not imported into Vietnam.',
+            'Hàng đi qua Việt Nam theo thủ tục quá cảnh để tới một nước khác, không nhập khẩu vào Việt Nam.',
+          )),
+          link: link(quotePath({ need: 'transit' }), t('Quote transit cargo', 'Báo giá quá cảnh')),
+        },
+        {
+          ...mode(t('Shared truck (LTL)', 'Ghép xe đường bộ (LTL)'), t(
+            'Goods traded between Vietnam and Cambodia that do not fill a truck travel by road with other shippers’ goods.',
+            'Hàng mua bán giữa Việt Nam và Campuchia, chưa đủ một xe, đi đường bộ cùng hàng của chủ khác.',
+          )),
+          link: link('/logistics/vietnam-cambodia-consolidation#route-assessment', t('Request a route assessment', 'Yêu cầu đánh giá tuyến')),
+        },
+        {
+          ...mode(t('Shared container (LCL, CFS–CFS)', 'Ghép container đường biển (LCL, CFS–CFS)'), t(
+            'Ocean cargo that does not fill a container is consolidated at the origin CFS and split at the destination CFS.',
+            'Hàng đường biển chưa đủ một container, gom tại kho CFS đầu xuất và tách tại kho CFS đầu nhập.',
+          )),
+          link: link(quotePath({ need: 'sea' }), t('Quote ocean freight', 'Báo giá đường biển')),
+        },
+      ],
+    },
     note: t(
       'LTL (less than truckload) is road consolidation, as between Vietnam and Cambodia, and is not a CFS–CFS service. CFS–CFS is offered only where CFS operation at both ends of the route is confirmed.',
       'LTL (hàng lẻ ghép xe tải) là ghép hàng bằng đường bộ, như tuyến Việt Nam – Campuchia, và không phải dịch vụ CFS–CFS. CFS–CFS chỉ được cung cấp khi khả năng khai thác CFS tại hai đầu tuyến được xác nhận.',

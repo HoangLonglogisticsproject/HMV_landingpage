@@ -2,6 +2,7 @@
 // prepares; a declaration is always lodged by the party licensed to do so, and no licence, customs-agent status, vehicle,
 // warehouse or transit time is claimed. LTL (less than truckload, road) is never called CFS–CFS. Its consolidation service
 // has its own page (/logistics/vietnam-cambodia-consolidation, data/logistics/vnCambodiaConsolidation.js).
+import { quotePath } from '@/data/logistics/freight.js';
 import { CTA, CUSTOMS, DESTINATION_AGENTS, REQUIREMENTS, WAREHOUSE_ROAD, item, link, point, t } from './copy.js';
 
 export const BORDER_TRADE = {
@@ -71,6 +72,10 @@ export const BORDER_TRADE = {
         'HMV arranges road-based LTL consolidation between Vietnam and Cambodia for shipments that do not require a dedicated truck. Pickup, border formalities and delivery arrangements in Cambodia are confirmed for each shipment.',
         'HMV tổ chức ghép hàng lẻ bằng đường bộ giữa Việt Nam và Campuchia, phù hợp với những lô hàng chưa đủ một xe riêng. Phương án nhận hàng, cửa khẩu, thủ tục hải quan và giao hàng tại Campuchia được xác nhận theo từng lô.',
       )),
+      item('ecosystem', t('Transit through the border gates', 'Quá cảnh qua cửa khẩu'), t(
+        'Transit cargo through the border gates between Vietnam and Cambodia, with Tay Ninh as the main point. The goods, the documents and the right gate are reviewed for each shipment.',
+        'Hàng quá cảnh qua các cửa khẩu giữa Việt Nam và Campuchia, trọng điểm tại Tây Ninh. Mặt hàng, hồ sơ và cửa khẩu phù hợp được xem xét theo từng lô.',
+      )),
       WAREHOUSE_ROAD,
       DESTINATION_AGENTS,
     ],
@@ -83,6 +88,7 @@ export const BORDER_TRADE = {
       'Hàng vận chuyển đường bộ đi qua các cửa khẩu quốc tế. Mộc Bài (Tây Ninh) – Bavet là cửa khẩu đường bộ trên tuyến TP. Hồ Chí Minh – Phnom Penh; cửa khẩu khác được đánh giá khi điểm nhận hoặc điểm giao phù hợp hơn.',
     ),
     link: link('/logistics/vietnam-cambodia-consolidation', t('How Vietnam–Cambodia consolidation works', 'Cách ghép hàng Việt Nam – Campuchia')),
+    transit: link(quotePath({ need: 'transit' }), t('Quote cargo in transit through Vietnam', 'Báo giá hàng quá cảnh qua Việt Nam')),
   },
   documents: {
     title: t('What to have ready', 'Hồ sơ nên chuẩn bị'),
@@ -136,5 +142,5 @@ export const BORDER_TRADE = {
     ),
   },
   cta: CTA.border,
-  secondaryCta: { ...CTA.logistics, label: t('Ask about customs or documents', 'Hỏi về hải quan, chứng từ') },
+  secondaryCta: { ...CTA.logistics, to: quotePath({ need: 'customs' }), label: t('Ask about customs or documents', 'Hỏi về hải quan, chứng từ') },
 };

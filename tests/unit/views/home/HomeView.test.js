@@ -56,6 +56,13 @@ test('our services: exactly the four brands, each card to its landing page, only
   }
 });
 
+test('a visitor with a shipment finds the freight quotation from the four brands, which stay four', async () => {
+  for (const lang of ['en', 'vi']) {
+    await render(lang);
+    assert.deepEqual(hrefs('#services').slice(4), [`${localizePath('/supply-chain', lang)}#freight`], lang);
+  }
+});
+
 test('the parent brand sells no product and carries no form: no catalogue link, Trade Desk or inquiry field', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);

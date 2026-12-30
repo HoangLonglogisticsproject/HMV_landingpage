@@ -20,7 +20,7 @@ Which page answers which search, so that the pages of HMV Global and its four br
 |---|---|---|---|
 | `/` | international B2B trade ecosystem | hệ sinh thái thương mại B2B quốc tế | To know who HMV Global is and which brand fits |
 | `/ecosystem` | HMV Global B2B brands | hệ sinh thái HMV Global | To see how the four brands relate |
-| `/supply-chain` | supply chain coordination Vietnam | điều phối logistics chuỗi cung ứng | To see what is coordinated between order and delivery |
+| `/supply-chain` | supply chain coordination Vietnam | điều phối logistics chuỗi cung ứng | To see what is coordinated between order and delivery, and to get a freight quote for one lane |
 | `/packaging-logistics` | export packaging container loading | đóng gói xuất khẩu đóng container | To check how cargo is packed and loaded |
 | `/corridors` | US Vietnam Cambodia trade corridors | hành lang thương mại Hoa Kỳ Việt Nam Campuchia | To see which markets are connected |
 | `/corridors/us-vietnam` | US Vietnam trade corridor | hành lang thương mại Hoa Kỳ Việt Nam | To see what is planned between the two markets |
@@ -93,7 +93,7 @@ A word below appears only in the titles of its owner's pages and, for a brand, o
 | `/ecosystem/agri-trade` and `/ecosystem/agri-trade/products` | The brand and how it organises supply, against the list of products to browse |
 | A product group and its products | Buying several products or choosing between them, against one named product |
 | `/logistics`, the consolidation page and `/corridors/vietnam-cambodia` | The whole service, against one service (less than a truckload), against the route itself |
-| `/logistics` and `/supply-chain` | The Vietnam–Cambodia border, against the coordination every brand uses on any route |
+| `/logistics` and `/supply-chain` | The Vietnam–Cambodia border, against the coordination every brand uses on any route, with its freight quotes |
 | `/trade-solutions` and `/ecosystem/agri-trade` | Finding suppliers in any product group, against the agricultural products HMV supplies |
 | `/products/passion-fruit` and its two segment pages | Importers and wholesalers, against kitchens, against shops |
 

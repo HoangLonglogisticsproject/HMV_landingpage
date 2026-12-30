@@ -1,3 +1,4 @@
+import { MARKETS, NEEDS } from '@/data/logistics/freight';
 import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, SERVICE, validateCommerceCargo, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation';
 import { consentRecord } from '@/features/inquiries/messaging';
 import { deliveryAdapterFromEnv } from './adapters';
@@ -43,7 +44,19 @@ const shipmentRecord = service => (value, { reference, createdAt, recordType = '
 };
 
 export const routeAssessmentRecord = shipmentRecord(SERVICE);
-const generalLogisticsRecord = shipmentRecord(GENERAL_LOGISTICS);
+
+/**
+ * A general logistics inquiry's record. What the customer needs and the market follow the service's name, in the one column every logistics
+ * sheet has, so that Sales tells transit from freight, and one lane from another, without opening the row. They are answers, not a
+ * classification: the brand, the sheet and the channel come from the service's id (classification.js).
+ */
+const generalLogisticsRecord = (value, meta) => {
+  const need = NEEDS[value.need]?.en ?? '';
+  const market = MARKETS[value.market]?.en ?? '';
+  const service = { ...GENERAL_LOGISTICS, name: [GENERAL_LOGISTICS.name, need, market].filter(Boolean).join(' · ') };
+  const record = shipmentRecord(service)(value, meta);
+  return { ...record, transport: need, requirements: [...record.requirements, ...(market ? [{ key: 'market', label: 'Market', value: market }] : [])] };
+};
 
 /**
  * An HMV Commerce Network assessment as a shipment record, written by the server from the validated aggregates only: the partner's

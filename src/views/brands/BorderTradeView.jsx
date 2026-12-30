@@ -60,10 +60,14 @@ export function BorderTradeView({ lang }) {
       <Section id="cross-border" title={corridor.title} band>
         <CorridorLine lang={lang} />
         <p className={cn(TEXT, 'max-w-[760px]')}>{corridor.text}</p>
-        <Link to={corridor.link.to} className={TEXT_LINK}>
-          {corridor.link.label}
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
+        <p className="flex flex-wrap gap-x-8 gap-y-3">
+          {[corridor.link, corridor.transit].map(({ to, label }) => (
+            <Link key={to} to={to} className={TEXT_LINK}>
+              {label}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          ))}
+        </p>
       </Section>
 
       <Problems problems={brand.problems} />

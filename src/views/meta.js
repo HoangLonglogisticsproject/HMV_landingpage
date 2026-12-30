@@ -52,11 +52,11 @@ export const contactMeta = lang => CONTACT[lang];
 const SUPPLY_CHAIN = {
   en: {
     title: 'Logistics & Supply Chain Coordination from Vietnam',
-    description: 'The capability the four HMV brands share: sourcing, quality, packing, documents and transport planned as one order, with one commercial contact.',
+    description: 'Freight quotes for the U.S., Indonesia, Singapore, Malaysia, Taiwan, Korea and Canada, and the supply chain coordination HMV’s four brands share.',
   },
   vi: {
     title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam',
-    description: 'Năng lực dùng chung của bốn thương hiệu HMV: nguồn hàng, chất lượng, đóng gói, chứng từ và vận tải được lên kế hoạch như một đơn hàng, qua một đầu mối.',
+    description: 'Báo giá vận chuyển Hoa Kỳ, Indonesia, Singapore, Malaysia, Đài Loan, Hàn Quốc, Canada, cùng năng lực điều phối chuỗi cung ứng của bốn thương hiệu HMV.',
   },
 };
 export const supplyChainMeta = lang => SUPPLY_CHAIN[lang];

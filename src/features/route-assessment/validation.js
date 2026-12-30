@@ -4,8 +4,10 @@
 // context and idempotency key follow the Trade Desk's rules (features/trade-desk/validation.js); the shipment fields are
 // the shipper's own text, trimmed, each with one length limit (the field's maxLength): over it is an error, never a
 // shortened value. Unknown keys are dropped.
+import { MARKETS, NEEDS } from '@/data/logistics/freight';
 import { consentVersionOf } from '@/features/inquiries/consentText';
 import { KEY, LIMITS as CONTACT_LIMITS, checkContact, errorList, sourceContext } from '@/features/trade-desk/validation';
+import { hasOwn } from '@/lib/own';
 
 /** The service a route assessment is for: its id in the request, its name for the commercial team (record, sheet). */
 export const SERVICE = { id: 'vietnam-cambodia-consolidation', name: 'Vietnam–Cambodia Consolidation' };
@@ -20,15 +22,19 @@ export const LIMITS = { origin: 120, destination: 120, cargo: 500, volume: 120, 
 /** The shipment fields, in form order; the first four are required. */
 export const SHIPMENT = ['origin', 'destination', 'cargo', 'volume', 'frequency', 'notes'];
 const REQUIRED = new Set(['origin', 'destination', 'cargo', 'volume']);
+/** What a general inquiry also chooses: optional, since a page opened before the form asked sends neither. */
+const QUOTE_CHOICES = Object.entries({ need: NEEDS, market: MARKETS });
 // The call to action's analytics slug (`en_route_assessment`); anything else is dropped.
 const SOURCE = /^[a-z0-9_]{1,40}$/;
 
 /**
- * The validation of the inquiries of one service: the request must name that service's id, and the value it yields does.
+ * The validation of the inquiries of one service: the request must name that service's id, and the value it yields does. `choices`: the
+ * fields answered with an id of a list; one the list does not have is that field's error.
  * @param {{ id: string }} service
+ * @param {[string, object][]} [choices]
  * @returns {(input: any) => { ok: true, value: object, spam: boolean } | { ok: false, errors: string[] }} takes the request body
  */
-const shipmentValidator = service => function validate(input) {
+const shipmentValidator = (service, choices = []) => function validate(input) {
   const body = input && typeof input === 'object' ? input : {};
   const check = errorList();
   // The checks run in form order, which is the order of the errors: service, shipment, contact, then the key.
@@ -37,6 +43,11 @@ const shipmentValidator = service => function validate(input) {
   for (const field of SHIPMENT) {
     shipment[field] = check.typed(field, body[field], LIMITS[field]);
     if (REQUIRED.has(field) && !shipment[field]) check.fail(field);
+  }
+  for (const [field, list] of choices) {
+    if (body[field] == null || body[field] === '') continue;
+    if (hasOwn(list, body[field])) shipment[field] = body[field];
+    else check.fail(field);
   }
   const contact = checkContact(body, check);
   const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.trim() : '';
@@ -61,7 +72,7 @@ const shipmentValidator = service => function validate(input) {
 };
 
 export const validateRouteAssessment = shipmentValidator(SERVICE);
-export const validateGeneralLogistics = shipmentValidator(GENERAL_LOGISTICS);
+export const validateGeneralLogistics = shipmentValidator(GENERAL_LOGISTICS, QUOTE_CHOICES);
 
 /**
  * HMV Commerce Network (/ecosystem/commerce-network): a fulfillment company's request for an assessment. HMV's customer is the

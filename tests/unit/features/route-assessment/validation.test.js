@@ -61,6 +61,14 @@ test('general logistics: missing shipment information, a bad contact and a missi
   assert.deepEqual(validateGeneralLogistics({ ...general, idempotencyKey: 'x' }).errors, ['idempotencyKey']);
 });
 
+test('general logistics: the need and the market are ids of a list, optional; anything else is that field’s error, and the route assessment drops both', () => {
+  const both = { need: 'transit', market: 'cambodia' };
+  assert.partialDeepStrictEqual(validateGeneralLogistics({ ...general, ...both }).value, both);
+  for (const none of [{}, { need: '', market: '' }, { need: null }]) assert.equal(validateGeneralLogistics({ ...general, ...none }).ok, true);
+  for (const wrong of ['Transit', 'constructor', 7, false, ['sea'], { sea: 1 }]) assert.deepEqual(validateGeneralLogistics({ ...general, need: wrong, market: wrong }).errors, ['need', 'market'], JSON.stringify(wrong));
+  assert.equal('need' in validateRouteAssessment({ ...assessment, ...both }).value, false);
+});
+
 test('each endpoint refuses the other service, an unknown one and a label it did not issue', () => {
   assert.deepEqual(validateGeneralLogistics({ ...general, service: SERVICE.id }).errors, ['service']);
   assert.deepEqual(validateRouteAssessment({ ...general }).errors, ['service']);

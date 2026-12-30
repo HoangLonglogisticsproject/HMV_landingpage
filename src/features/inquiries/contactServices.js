@@ -2,6 +2,7 @@ import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, validateCommerceCargo
 import { SOURCING_CATEGORIES, VOLUME_UNITS, defaultUnit, unitsFor } from '@/features/trade-desk/rules';
 import { LIMITS, validateInquiry } from '@/features/trade-desk/validation';
 import { products } from '@/data/hmv';
+import { MARKETS, NEEDS } from '@/data/logistics/freight';
 
 // The four services of the Contact form (CommercialInquiry.jsx), one per HMV brand: the few questions each needs, the endpoint that
 // takes it and the request it makes. The contracts are the endpoints' own, unchanged: a question marked optional here is
@@ -39,13 +40,22 @@ export const SERVICES = {
     endpoint: '/api/logistics-inquiry',
     validate: validateGeneralLogistics,
     questions: [
+      // Not required by the endpoint: without it Sales cannot tell transit from freight, and "not sure" is an answer.
+      { name: 'need', kind: 'select', required: true, options: namesOf(NEEDS) },
+      { name: 'market', kind: 'select', options: namesOf(MARKETS) },
       { name: 'origin', required: true, maxLength: 120 },
       destination,
       { name: 'cargo', kind: 'area', required: true, wide: true, maxLength: 500 },
       { name: 'load', at: 'volume', required: true, wide: true, maxLength: 120 },
     ],
-    request: v => ({ origin: v.origin, destination: v.destination, cargo: v.cargo, volume: v.load }),
-    draft: v => ({ product: GENERAL_LOGISTICS.name, destination: v.destination, volume: v.load, requirements: [['Origin', v.origin], ['Cargo', v.cargo]], message: '' }),
+    request: v => ({ need: v.need, market: v.market, origin: v.origin, destination: v.destination, cargo: v.cargo, volume: v.load }),
+    draft: v => ({
+      product: GENERAL_LOGISTICS.name,
+      destination: v.destination,
+      volume: v.load,
+      requirements: [['Service needed', NEEDS[v.need]?.en ?? ''], ['Market', MARKETS[v.market]?.en ?? ''], ['Origin', v.origin], ['Cargo', v.cargo]],
+      message: '',
+    }),
     lead: () => ({ product: GENERAL_LOGISTICS.id, route: 'general_logistics_inquiry' }),
   },
   sourcing: {

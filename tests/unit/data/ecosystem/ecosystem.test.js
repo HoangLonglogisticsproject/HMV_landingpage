@@ -6,6 +6,7 @@ import { ecosystem } from '@/data/ecosystem/ecosystem.js';
 import { findArticle } from '@/data/articles/articles.js';
 import { claimsIn } from '@/data/unsupportedClaims.js';
 import { recognizeProduct } from '@/features/trade-desk/rules.js';
+import { FREIGHT_MARKETS, MARKETS, NEEDS, quotePath } from '@/data/logistics/freight.js';
 import { CARGO_FIELDS } from '@/features/route-assessment/validation.js';
 import { CATALOGUE_PATH, INDEX_ALIASES, PAGES, PRODUCT_PATHS, SCOPED_CONTENT_PAGES } from '@/i18n/routes.js';
 
@@ -94,7 +95,7 @@ test('the copy is complete in English and Vietnamese, and the two languages diff
   const SAME = /^(HMV[\w\s–]*|CFS–CFS|Complex Customs\. Connected Trade\.)$/;
   const viStrings = strings(vi);
   strings(en).forEach(([at, text], i) => {
-    if (/\.(id|code|brand|delivery|status|to|path|source|mode|pillar|brands\.\d|corridors\.\d)$/.test(at) || SAME.test(text)) return;
+    if (/\.(id|code|brand|delivery|status|to|path|source|mode|pillar|need|brands\.\d|corridors\.\d)$/.test(at) || SAME.test(text)) return;
     assert.notEqual(viStrings[i][1], text, at);
   });
 });
@@ -126,7 +127,7 @@ const OWNERSHIP = /same owner|common owner|sister compan|affiliate|group compan|
 test('the pages state no figure, no unsupported claim, no partner or customer name and no tariff rate', () => {
   for (const lang of LANGS) {
     for (const [at, text] of strings(ecosystem(lang))) {
-      if (/\.(id|code|brand|delivery|status|to|path|source|mode|pillar|brands\.\d|corridors\.\d)$/.test(at)) continue;
+      if (/\.(id|code|brand|delivery|status|to|path|source|mode|pillar|need|brands\.\d|corridors\.\d)$/.test(at)) continue;
       assert.deepEqual(claimsIn(text), [], `${lang}${at}`);
       // A figure is a claim of the claim registry (50+ countries, 1,000+ companies, 24/7, 30 years, 0%): only B2B and 3PL carry digits.
       assert.doesNotMatch(text.replaceAll(/\b(B2B|3PLs?)\b/g, ''), /\d/, `${lang}${at}`);
@@ -156,7 +157,7 @@ const CLASSIFICATION = {
   },
   'border-trade': {
     hmv: ['Trade documents', 'HS code & import requirements', 'Trade coordination between the two markets'],
-    ecosystem: ['Customs formalities', 'Vietnam–Cambodia consolidation', 'Warehousing & road transport'],
+    ecosystem: ['Customs formalities', 'Vietnam–Cambodia consolidation', 'Transit through the border gates', 'Warehousing & road transport'],
     partner: ['Destination agents'],
   },
   sourcing: {
@@ -314,6 +315,24 @@ test('HMV Sourcing is not limited to agriculture and hands its agricultural buye
   assert.match(brandOf('vi', 'sourcing').categories.text, /không giới hạn|không chỉ/i);
 });
 
+test('freight: only what the owner confirmed: seven markets with the U.S. first, two handover places, transit; no plan, figure or clearance promised', () => {
+  assert.deepEqual(FREIGHT_MARKETS, ['us', 'indonesia', 'singapore', 'malaysia', 'taiwan', 'korea', 'canada']);
+  assert.ok(FREIGHT_MARKETS.every(id => MARKETS[id]));
+  assert.equal(quotePath({ need: 'transit' }), '/contact?service=logistics&need=transit');
+  for (const lang of LANGS) {
+    const c = ecosystem(lang);
+    const { freight, modes } = c.supplyChain;
+    assert.deepEqual(freight.hubs.map(hub => hub.need), ['sea', 'air', 'transit'], lang);
+    assert.ok(freight.hubs.every(hub => NEEDS[hub.need] && hub.caption), lang);
+    assert.match(freight.hubs[2].text, /HMV Border Trade/);
+    // Each kind of request that is taken for another has its own way in.
+    assert.deepEqual(modes.alike.items.map(item => item.link.to), [quotePath({ need: 'transit' }), '/logistics/vietnam-cambodia-consolidation#route-assessment', quotePath({ need: 'sea' })], lang);
+    // Long Thanh is a plan; no port, terminal, depot or yard is HMV's own.
+    assert.doesNotMatch(JSON.stringify([c, NEEDS, MARKETS]), /Long Th[aà]nh|our (port|depot|terminal|yard|warehouse)|HMV[’']s (port|depot|terminal|yard|warehouse)/i, lang);
+    assert.doesNotMatch(JSON.stringify(freight), /\d|guarantee|cleared|đảm bảo|thông quan/i, lang);
+  }
+});
+
 test('each call to action goes to the intake that takes it: catalogue, sourcing request, logistics inquiry, route assessment', () => {
   const c = ecosystem('en');
   const intake = cta => (cta.desk ? `desk:${cta.mode ?? 'catalog'}` : cta.to);
@@ -323,7 +342,7 @@ test('each call to action goes to the intake that takes it: catalogue, sourcing 
     sourcing: 'desk:sourcing',
     'commerce-network': '/ecosystem/commerce-network#request',
   });
-  assert.equal(brandOf('en', 'border-trade').secondaryCta.to, '/contact?service=logistics');
+  assert.equal(brandOf('en', 'border-trade').secondaryCta.to, '/contact?service=logistics&need=customs');
   assert.equal(c.supplyChain.cta.to, '/contact?service=logistics');
   assert.deepEqual(c.corridors.filter(x => x.cta).map(x => [x.id, intake(x.cta)]), [
     ['vietnam-cambodia-global', 'desk:catalog'], ['vietnam-cambodia', '/logistics/vietnam-cambodia-consolidation#route-assessment'],
@@ -365,8 +384,10 @@ test('U.S. sourcing is in development everywhere: never taken, reviewed or quote
     assert.match(us.text, lang === 'en' ? /^Product groups under study:/ : /^Nhóm hàng đang nghiên cứu:/);
     assert.match(c1.summary, lang === 'en' ? /^Product groups under study/ : /^Nhóm hàng đang nghiên cứu/);
     assert.equal(c1.goodsTitle, lang === 'en' ? 'Product groups under study' : 'Nhóm hàng đang nghiên cứu');
-    // No sentence about the U.S. says a request is taken, reviewed, assessed or quoted.
-    for (const [at, text] of strings(c)) {
+    // No sentence about the U.S. says a request is taken, reviewed, assessed or quoted. Freight is another matter: the U.S. is the lane HMV
+    // quotes first (the owner, 2026-12-30), and that part speaks of a shipment, never of goods HMV sources.
+    assert.doesNotMatch(JSON.stringify(c.supplyChain.freight), /sourc|supplier|nguồn hàng|nhà cung cấp/i, lang);
+    for (const [at, text] of strings(c).filter(([at]) => !at.startsWith('.supplyChain.freight.'))) {
       for (const sentence of text.split(/(?<=[.:;])\s+/).filter(x => /U\.S\.|Hoa Kỳ|Non-GMO/.test(x))) {
         assert.doesNotMatch(sentence, /request by request|case by case|reviewed|assessed|quot(e|ed|ation)|xem xét|đánh giá|báo giá|theo từng yêu cầu/i, `${lang}${at}: ${sentence}`);
       }

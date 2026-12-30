@@ -36,6 +36,31 @@ test('the shared capability: five steps, each with who performs it and the brand
   }
 });
 
+test('a business customer: from the homepage to a quotation for their lane, the choice kept to the record and changed without typing again', async ({ page }) => {
+  /** @type {any[]} */
+  const posted = [];
+  await page.route('**/api/logistics-inquiry', async route => {
+    posted.push(route.request().postDataJSON());
+    await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ reference: 'HMV-2026-7KQ4XM' }) });
+  });
+  await page.goto('/vi', { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'Lấy báo giá vận chuyển' }).click();
+  await expect(page).toHaveURL(/\/vi\/supply-chain#freight$/);
+  await page.getByRole('link', { name: 'Báo giá tuyến Hoa Kỳ' }).click();
+  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&market=us$/);
+  const field = name => page.locator(`main form [data-field="${name}"]`);
+  await expect(field('market')).toHaveValue('us');
+  await field('need').selectOption('sea');
+  for (const [name, value] of Object.entries({ origin: 'Bình Dương', destination: 'Long Beach, CA 90802', cargo: 'Đồ gỗ', volume: '1 x 40HC', 'contact.email': 'ops@example.com' })) await field(name).fill(value);
+  await field('need').selectOption('air');
+  await expect(field('cargo')).toHaveValue('Đồ gỗ');
+  await field('consent.contact').check();
+  await page.locator('main form button[type="submit"]').click();
+  await expect(page.getByText('HMV-2026-7KQ4XM')).toBeVisible();
+  expect(posted).toHaveLength(1);
+  expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', need: 'air', market: 'us', cargo: 'Đồ gỗ' });
+});
+
 test('the guides on ports, charges and delivery terms are linked in the page\'s language', async ({ request }) => {
   for (const [path, slugs] of [
     ['/supply-chain', ['/blog/cargo-arrived-at-port-not-released', '/blog/demurrage-detention-storage-charges', '/blog/fob-vs-cif-buyer-guide']],
@@ -50,7 +75,7 @@ test('the guides on ports, charges and delivery terms are linked in the page\'s 
 test('the Vietnamese capability and About headings are in sentence case', async ({ page }) => {
   await page.goto('/vi/supply-chain');
   await expect(page.locator('main h2')).toHaveText([
-    'Những gì được điều phối trong một giao dịch', 'Điều phối logistics gồm những gì', 'Hình thức dịch vụ', 'Đóng gói xuất khẩu qua hình ảnh',
+    'Báo giá vận chuyển cho lô hàng của bạn', 'Những gì được điều phối trong một giao dịch', 'Điều phối logistics gồm những gì', 'Hình thức dịch vụ', 'Đóng gói xuất khẩu qua hình ảnh',
     'Hướng dẫn về cảng, chi phí và điều kiện giao hàng', 'Bạn đang chuẩn bị một lô hàng?',
   ]);
   // No wind energy, no "closed-loop" operation: the strategic projects have their own page, the steps are coordinated.

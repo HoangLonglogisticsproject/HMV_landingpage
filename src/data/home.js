@@ -43,6 +43,9 @@ const HOME = {
   services: {
     title: t('Four specialised brands', 'Bốn thương hiệu chuyên môn'),
     text: t('Each brand answers one kind of business need, with its own services and its own way to start.', 'Mỗi thương hiệu giải quyết một nhóm nhu cầu kinh doanh, với dịch vụ và cách bắt đầu riêng.'),
+    // The capability the four share, for a visitor who only has a shipment to move (/supply-chain, the freight quotation).
+    freight: t('A shipment to move? The U.S. is HMV’s strongest lane.', 'Bạn có hàng cần vận chuyển? Hoa Kỳ là tuyến mạnh nhất của HMV.'),
+    freightLink: t('Get a freight quote', 'Lấy báo giá vận chuyển'),
   },
   process: {
     title: t('How HMV connects trade', 'HMV kết nối giao dịch như thế nào'),
@@ -64,8 +67,8 @@ const HOME = {
   network: {
     title: t('Global network', 'Mạng lưới toàn cầu'),
     text: t(
-      'HMV organises its trade along three corridors. The U.S.–Vietnam corridor is still in development.',
-      'HMV tổ chức hoạt động thương mại theo ba hành lang. Hành lang Hoa Kỳ\u00a0– Việt Nam còn đang phát triển.',
+      'HMV organises its trade along three corridors. Sourcing goods from the U.S. is still in development; this does not affect freight.',
+      'HMV tổ chức hoạt động thương mại theo ba hành lang. Mảng tìm nguồn hàng từ Hoa Kỳ còn đang phát triển; dịch vụ vận chuyển không thuộc giới hạn này.',
     ),
     link: t('See the trade corridors', 'Xem các hành lang thương mại'),
     // The page-scoped procurement pages for dried cassava chips (i18n/routes.js PAGE_LOCALES).

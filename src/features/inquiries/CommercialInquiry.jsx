@@ -38,7 +38,7 @@ import { useInquiryMutation } from './useInquiryMutation';
 // to come back to; it never reaches analytics, and only what is on screen is sent.
 const CARD = 'relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-border bg-white transition-colors sm:flex-row sm:p-1.5 hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand)]';
 const BLANK = {
-  product: '', destination: '', quantity: '', unit: '', notes: '', origin: '', cargo: '', load: '', category: '', description: '',
+  product: '', destination: '', quantity: '', unit: '', notes: '', need: '', market: '', origin: '', cargo: '', load: '', category: '', description: '',
   skus: '', monthlyKg: '', cargoOrigin: '', cargoDestination: '', frequency: '', company: '', email: '',
   preference: '', phone: '', accounts: {}, consent: false, messagingConsent: false, website: '',
 };
@@ -173,7 +173,7 @@ function InquiryForm({ lang, initial }) {
   // The first field with an error takes the focus once the form shows it (a disabled field takes none).
   const refocus = useRef(false);
   const [service, setService] = useState(initial.lane);
-  const [values, setValues] = useState({ ...BLANK, product: initial.product ?? '' });
+  const [values, setValues] = useState({ ...BLANK, product: initial.product ?? '', need: initial.need ?? '', market: initial.market ?? '' });
   const [phonePossible, setPhonePossible] = useState(true);
   const [errors, setErrors] = useState(/** @type {string[]} */ ([]));
   // By service: whether its last send was refused. Then the inquiries that may be stored.
@@ -411,13 +411,13 @@ function InquiryForm({ lang, initial }) {
 }
 
 /**
- * Reads the URL (`?product=`, `?service=`), or else the page before, when the form mounts; it needs the client's search params. A
- * link to this page with another selection (a different product or service) is a new request and starts the form again.
+ * Reads the URL (`?product=`, `?service=`, with `&need=` and `&market=` for freight), or else the page before, when the form mounts; it
+ * needs the client's search params. A link to this page with another selection is a new request and starts the form again.
  */
 function InquiryFromUrl({ lang }) {
   const [before] = useState(pageBefore);
   const initial = contactSelection(useSearchParams(), before);
-  return <InquiryForm key={`${initial.lane}:${initial.product}`} lang={lang} initial={initial} />;
+  return <InquiryForm key={[initial.lane, initial.product, initial.need, initial.market].join(':')} lang={lang} initial={initial} />;
 }
 
 /** Render inside the page; the fallback of a prerendered page is the agricultural service, which the URL then refines. */

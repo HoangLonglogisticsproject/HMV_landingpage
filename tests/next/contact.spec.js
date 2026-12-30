@@ -94,16 +94,17 @@ for (const c of LANGS) {
       await goto(page, `${c.path}?service=logistics&utm_source=newsletter&utm_medium=email`);
       await expect(brand(page, 'HMV Border Trade')).toBeChecked();
       await page.getByRole('button', { name: c.submit }).click();
-      await expect(page.locator('p[id$="-error"]')).toHaveCount(6);
-      await expect(field(page, 'origin')).toBeFocused();
+      await expect(page.locator('p[id$="-error"]')).toHaveCount(7);
+      await expect(field(page, 'need')).toBeFocused();
       expect(posted).toEqual([]);
+      await field(page, 'need').selectOption('sea');
       await fill(page, { ...SHIPMENT, ...CONTACT });
       await field(page, 'consent.contact').check();
       await page.getByRole('button', { name: c.submit }).click();
       await expect(page.getByRole('heading', { name: c.received })).toBeFocused();
       await expect(page.getByText('HMV-2026-7KQ4XM')).toBeVisible();
       expect(posted).toHaveLength(1);
-      expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', source: 'contact_logistics', locale: c.lang, ...SHIPMENT, contact: { company: 'Example Co', email: 'ops@example.com' }, consent: { contact: true } });
+      expect(posted[0]).toMatchObject({ service: 'general-logistics-inquiry', source: 'contact_logistics', locale: c.lang, need: 'sea', ...SHIPMENT, contact: { company: 'Example Co', email: 'ops@example.com' }, consent: { contact: true } });
       expect(posted[0].context).toMatchObject({ utm: { source: 'newsletter', medium: 'email' } });
       const events = await dataLayer(page);
       expect(events).toEqual([{ event: 'generate_lead', product: 'general-logistics-inquiry', locale: c.lang, route: 'general_logistics_inquiry', source: 'contact_logistics' }]);
@@ -145,6 +146,7 @@ for (const c of LANGS) {
       let status = 503;
       const posted = await answerWith(page, '/api/logistics-inquiry', () => status);
       await goto(page, `${c.path}?service=logistics`);
+      await field(page, 'need').selectOption('sea');
       await fill(page, { ...SHIPMENT, ...CONTACT });
       await field(page, 'consent.contact').check();
       await page.getByRole('button', { name: c.submit }).click();
@@ -225,7 +227,8 @@ test('a gateway answers in the endpoint\'s place (empty, HTML, malformed): the i
     return route.fulfill(reply);
   });
   await goto(page, '/contact?service=logistics');
-  await fill(page, { ...SHIPMENT, ...CONTACT });
+  await field(page, 'need').selectOption('sea');
+      await fill(page, { ...SHIPMENT, ...CONTACT });
   await field(page, 'consent.contact').check();
   for (const status of [502, 503]) {
     for (const body of ['', '<html><body>Bad Gateway</body></html>', '{"error":"fail']) {
@@ -314,7 +317,7 @@ test('the footer states the corporate facts and maps the operating office; HMV B
   await expect(footer).toContainText('Registered Address: 15A/17 Le Thanh Ton Street');
   expect(await footer.locator('iframe').getAttribute('src')).toContain(encodeURIComponent('240 Nguyen Dinh Chinh'));
   await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0);
-  await expect(page.locator('main a[href="/contact?service=logistics"]').first()).toBeVisible();
+  await expect(page.locator('main a[href="/contact?service=logistics&need=customs"]').first()).toBeVisible();
 });
 
 // The real endpoint validates before any delivery (a valid request: inquiry-endpoints.local-build.spec.js); it takes the
@@ -340,6 +343,8 @@ test('the real general logistics endpoint: 400 for an invalid or mismatched requ
   const bad = await request.post('/api/logistics-inquiry', { data: { service: 'general-logistics-inquiry' } });
   expect(bad.status()).toBe(400);
   expect((await bad.json()).fields).toEqual(expect.arrayContaining(['origin', 'contact.email', 'consent.contact']));
+  const unknown = await request.post('/api/logistics-inquiry', { data: { ...valid, need: 'teleport', market: 'us' } });
+  expect([unknown.status(), (await unknown.json()).fields]).toEqual([400, ['need']]);
   const mismatched = await request.post('/api/logistics-inquiry', { data: { ...valid, service: 'vietnam-cambodia-consolidation' } });
   expect([mismatched.status(), (await mismatched.json()).fields]).toEqual([400, ['service']]);
 });

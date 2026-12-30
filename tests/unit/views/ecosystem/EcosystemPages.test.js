@@ -5,6 +5,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
 import { CORRIDOR_IDS, brandPath, corridorPath } from '@/data/ecosystem/architecture.js';
+import { FREIGHT_MARKETS } from '@/data/logistics/freight';
 import { ecosystem } from '@/data/ecosystem/ecosystem.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { localizePath } from '@/i18n/routes.js';
@@ -76,12 +77,16 @@ test('the shared capability: each step by who performs it and for which brand, t
   ]) {
     await render(lang, '/supply-chain', h(SupplyChainView, { lang }));
     assert.equal($$('h1').length, 1, lang);
-    assert.deepEqual($$('section[id]').map(s => s.id), ['steps', 'scope', 'service-modes', 'packaging', 'guides'], lang);
+    assert.deepEqual($$('section[id]').map(s => s.id), ['freight', 'steps', 'scope', 'service-modes', 'packaging', 'guides'], lang);
+    // A quotation by market (the U.S. first) or by handover point: each link opens the form with that choice, each photograph says what it shows.
+    const quote = chosen => `${localizePath('/contact', lang)}?service=logistics&${chosen}`;
+    assert.deepEqual(hrefs('#freight'), [...[...FREIGHT_MARKETS, 'other'].map(id => quote(`market=${id}`)), ...['sea', 'air', 'transit'].map(id => quote(`need=${id}`))], lang);
+    assert.ok($$('#freight figure').every(figure => figure.querySelector('img') && figure.querySelector('figcaption').textContent), lang);
     assert.deepEqual($$('#steps ol > li').map(li => li.dataset.delivery), ['hmv', 'hmv', 'hmv', 'ecosystem', 'hmv'], lang);
     assert.deepEqual([...new Set(hrefs('#steps'))].sort(), BRAND_IDS.map(id => localizePath(brandPath(id), lang)).sort(), lang);
     assert.deepEqual($$('#scope [data-delivery]').map(e => e.dataset.delivery), ['hmv', 'ecosystem', 'partner'], lang);
     assert.ok(container.querySelector('[data-legal-note]'), lang);
-    assert.equal($$('#service-modes dt').length, 4, lang);
+    assert.equal($$('#service-modes dt').length, 4 + 3, lang);
     assert.doesNotMatch(container.textContent, unsupported, lang);
     // The packing evidence, the three logistics guides at their own language's slug, the general logistics inquiry.
     assert.deepEqual(hrefs('#packaging'), [localizePath('/packaging-logistics', lang)]);
@@ -89,7 +94,7 @@ test('the shared capability: each step by who performs it and for which brand, t
     for (const at of ['section[aria-labelledby="page-title"]', '[data-final-cta]']) assert.ok(hrefs(at).includes(`${localizePath('/contact', lang)}?service=logistics`), `${lang} ${at}`);
   }
   await render('en', '/supply-chain', h(SupplyChainView, { lang: 'en' }));
-  assert.deepEqual($$('#service-modes dt').map(e => e.textContent), ['CFS–CFS', 'Port-to-port', 'Warehouse-to-warehouse', 'Door-to-door']);
+  assert.deepEqual($$('#service-modes dt').slice(0, 4).map(e => e.textContent), ['CFS–CFS', 'Port-to-port', 'Warehouse-to-warehouse', 'Door-to-door']);
 });
 
 test('the shared capability links only the guides the content mode publishes', async () => {

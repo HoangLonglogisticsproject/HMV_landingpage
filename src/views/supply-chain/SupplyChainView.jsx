@@ -8,10 +8,33 @@ import pallets from '@/assets/pack3.webp';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { Freight } from './Freight';
 
+const TEXT_LINK_SMALL = cn('rounded-sm py-1 text-sm font-semibold text-brand underline-offset-4 hover:underline', FOCUS);
 const GUIDES = ['port-release-guide', 'dem-det-storage-guide', 'fob-cif-buyer-guide'];
 
-// /supply-chain: Logistics & Supply Chain Coordination, the capability the four brands share, never a fifth brand. What is
+/** Requests that are easily taken for one another: what tells each apart, and its own way to ask. */
+function Alike({ c }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <h3 className={H3}>{c.title}</h3>
+      <dl className="grid gap-x-8 gap-y-6 md:grid-cols-3">
+        {c.items.map(({ term, text, link }) => (
+          <div key={term} className="flex flex-col items-start gap-1 border-t-2 border-brand/40 pt-3">
+            <dt className="text-[15px] font-semibold text-navy">{term}</dt>
+            <dd className="flex flex-1 flex-col items-start gap-2 text-sm leading-relaxed text-ink-muted">
+              {text}
+              <Link to={link.to} className={cn(TEXT_LINK_SMALL, 'mt-auto')}>{link.label}</Link>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+// /supply-chain: Logistics & Supply Chain Coordination, the capability the four brands share, never a fifth brand. First a
+// quotation for one shipment, by market or by handover point (Freight.jsx); then what is
 // coordinated in a transaction, each step with who performs it and the brands it serves; what the logistics part covers and
 // the service modes; the packing evidence and the guides; the general logistics inquiry. `published`: GuideLinks.
 export function SupplyChainView({ lang, published }) {
@@ -22,6 +45,8 @@ export function SupplyChainView({ lang, published }) {
       <PageHero lang={lang} trail={[{ name: c.name, path: c.path }]} title={c.title} lead={c.lead}>
         <PageCta cta={c.cta} source="supply_chain_hero" />
       </PageHero>
+
+      <Freight lang={lang} c={c.freight} />
 
       <Section id="steps" title={c.stepsTitle} text={c.difference}>
         <ol className="flex flex-col border-b border-border">
@@ -53,6 +78,7 @@ export function SupplyChainView({ lang, published }) {
 
       <Section id="service-modes" title={c.modes.title} text={c.modes.text}>
         <ServiceModes items={c.modes.items} note={c.modes.note} />
+        <Alike c={c.modes.alike} />
       </Section>
 
       <section id="packaging" aria-labelledby="packaging-title" className="bg-sky">
