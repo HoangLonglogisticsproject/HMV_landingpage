@@ -10,8 +10,7 @@ export default async function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: siteJsonLd('en') }} />
-      <SeasonEvent lang="en" />
-      <HomeView lang="en" articles={await loadArticleList('en')} />
+      <HomeView lang="en" articles={await loadArticleList('en')} event={hero => <SeasonEvent lang="en">{hero}</SeasonEvent>} />
     </>
   );
 }

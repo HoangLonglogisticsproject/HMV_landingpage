@@ -11,7 +11,7 @@ export function leftUntil(ends, now) {
  * nothing from outside itself but `left`, which is `leftUntil`.
  */
 export function beforePaint(left, ends, until) {
-  const event = document.currentScript.closest('[data-home-event]');
+  const event = document.querySelector('[data-home-event]');
   const now = Date.now();
   event.hidden = now >= until;
   const figures = left(ends, now);

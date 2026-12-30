@@ -169,13 +169,14 @@ function Network({ copy: c, corridors, labels, lang }) {
 // The home page: the parent brand HMV Global, in the order a new visitor asks: what HMV Global is (the hero), how its parts
 // belong together, the four brands and what each is for, how a trade runs through them, where HMV works, what it knows, and
 // how to start. It names no product and carries no form: those belong to the brands (HMV AgriTrade has the Quick RFQ).
-// `articles`: the HMV Insights list state (src/next/content.ts).
-export function HomeView({ lang, articles }) {
+// `articles`: the HMV Insights list state (src/next/content.ts). `event`: puts the season's event around the hero
+// (src/next/homeEvent.tsx); the hero alone for most of the year.
+export function HomeView({ lang, articles, event = hero => hero }) {
   const c = homeCopy(lang);
   const { brands, labels, corridors, supplyChain } = ecosystem(lang);
   return (
     <>
-      <Hero hero={c.hero} />
+      {event(<Hero hero={c.hero} />)}
       <Ecosystem copy={c.ecosystem} />
       <Section id="services" title={c.services.title} text={c.services.text} band>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">

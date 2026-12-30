@@ -88,15 +88,17 @@ test('the figures are set before they are painted, by the visitor’s clock, on 
   for (const [device, shown] of [[made + 5 * 3_600_000, true], [T('2027-01-23T00:00:00'), false]]) {
     vi.setSystemTime(device);
     container.innerHTML = renderToStaticMarkup(event('vi', made));
-    const script = container.querySelector('script');
-    Object.defineProperty(document, 'currentScript', { value: script, configurable: true });
     // As the browser runs it: its text, with nothing from this module.
-    new Function(script.textContent)();
+    new Function(container.querySelector('script').textContent)();
     assert.equal(!strip().hidden, shown, new Date(device).toISOString());
     if (shown) assert.deepEqual(figures(), leftUntil(TET, device));
   }
-  Reflect.deleteProperty(document, 'currentScript');
   container.innerHTML = '';
+});
+
+test('the homepage’s hero follows the strip, and comes before the script, for which a browser stops reading the page', () => {
+  const html = renderToStaticMarkup(event('vi', T('2027-01-04T09:00:00'), LANES, { children: h('section', null, 'HERO') }));
+  assert.match(html, /<\/aside><section>HERO<\/section><script/);
 });
 
 test('the page React takes over is the one the server sent, however old it is: no error, and the figures go on by the second', async () => {
@@ -155,7 +157,7 @@ test('the homepage has the event only while its page is published and a listed l
   const at = async (time, lanes = LANES) => {
     vi.setSystemTime(T(time));
     lanesNow.mockReset().mockResolvedValue(lanes);
-    return await SeasonEvent({ lang: 'vi' }) !== null;
+    return await SeasonEvent({ lang: 'vi', children: 'HERO' }) !== 'HERO';
   };
   // A clean public build, before the gift page is published.
   vi.stubEnv('SITE_INDEXABLE', 'true');
