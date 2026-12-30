@@ -16,7 +16,7 @@ const h1 = page => page.locator('h1');
 /** What the site answers of the lanes: by default a lane that takes parcels for Tết until its eve. */
 const say = (page, over = {}) => page.route('**/api/gift-lanes', async route => {
   const now = await page.evaluate(() => Date.now());
-  await route.fulfill({ json: { now, season: true, until: TET, taking: true, lanes: { US: 'season', CA: 'pending' }, terms: { US: { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false }, CA: { cutoff: null, regular: false, waitlist: false } }, changesAt: TET, ...over } });
+  await route.fulfill({ json: { now, season: true, until: TET, invites: { US: TET }, taking: true, lanes: { US: 'season', CA: 'pending' }, terms: { US: { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false }, CA: { cutoff: null, regular: false, waitlist: false } }, changesAt: TET, ...over } });
 });
 
 test.beforeEach(async ({ page }) => {
@@ -111,12 +111,28 @@ test('a tab left open over New Year’s Eve: at midnight in Vietnam the event go
   expect(await page.locator('main').innerText()).not.toMatch(/Tết/);
 });
 
+test('two lanes, two last handovers: at the first, an open tab names only the other, without asking anybody; nothing is read out by the second', async ({ page }) => {
+  const [first, last] = ['2027-01-18T17:00:00+07:00', '2027-01-20T17:00:00+07:00'];
+  await page.clock.install({ time: new Date(Date.parse(first) - 10_000) });
+  const terms = { US: { cutoff: first, regular: false, waitlist: false }, CA: { cutoff: last, regular: false, waitlist: false } };
+  await say(page, { until: Date.parse(last), invites: { US: Date.parse(first), CA: Date.parse(last) }, lanes: { US: 'season', CA: 'season' }, terms });
+  await page.goto('/vi', { waitUntil: 'networkidle' });
+  await expect(strip(page)).toContainText('Từ Việt Nam đi Mỹ và Canada');
+  await expect(strip(page).getByRole('timer')).toHaveAttribute('aria-live', 'off');
+  let asked = 0;
+  page.on('request', request => { if (request.url().includes('/api/gift-lanes')) asked += 1; });
+  await page.clock.runFor(12_000);
+  await expect(strip(page)).toContainText('Từ Việt Nam đi Canada');
+  await expect(strip(page)).not.toContainText('Mỹ');
+  expect(asked).toBe(0);
+});
+
 test('HMV ends the event early, or operations stop the last lane: gone for the next visitor, and for an open tab when they come back to it', async ({ page }) => {
   await say(page);
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(strip(page)).toBeVisible();
   await page.unroute('**/api/gift-lanes');
-  await say(page, { season: false, until: null, lanes: { US: 'full', CA: 'closed' } });
+  await say(page, { season: false, until: null, invites: {}, lanes: { US: 'full', CA: 'closed' } });
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(strip(page)).toBeHidden();
   await page.reload({ waitUntil: 'networkidle' });

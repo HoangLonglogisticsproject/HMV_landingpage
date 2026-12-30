@@ -7,7 +7,8 @@ import { privateKeyFrom, sheetTarget, tableReader } from './sheets';
 
 // The lanes as operations stop them by hand, without a deployment: a small tab of the logistics sheet (GIFT_LANES_TAB), one row per
 // lane: `Lane` (US, CA, AU), `Status` (open, full, closed), `Updated By` and `Updated At` (Vietnam time). It only ever narrows what
-// giftSeason.js allows, one lane at a time: no cell opens a lane the site has not confirmed. Without the variable nothing is read and
+// giftSeason.js allows, one lane at a time: no cell opens a lane the site has not confirmed. One more row, `TET`, ends the event on the site
+// and touches no lane. Without the variable nothing is read and
 // giftSeason.js decides alone.
 
 /** How long an answer serves the pages, and the requests being sent. */
@@ -19,8 +20,10 @@ const RETRY_MS = 5_000;
 
 /** A cell's letters, without accents, spaces or points: "Hoa Kỳ" is `hoaky`, "U.S." is `us`. */
 const plain = cell => String(cell ?? '').normalize('NFD').toLowerCase().replaceAll(/[^a-z]/g, '');
+/** The row that is no lane: the Tết event as a whole. */
+const EVENT = 'TET';
 /** What people write for a lane, as `plain` leaves it. */
-const LANE_NAMES = { us: 'US', usa: 'US', unitedstates: 'US', my: 'US', hoaky: 'US', ca: 'CA', canada: 'CA', au: 'AU', australia: 'AU', uc: 'AU' };
+const LANE_NAMES = { us: 'US', usa: 'US', unitedstates: 'US', my: 'US', hoaky: 'US', ca: 'CA', canada: 'CA', au: 'AU', australia: 'AU', uc: 'AU', tet: EVENT, event: EVENT, sukien: EVENT, sukientet: EVENT, tetevent: EVENT };
 
 const TIME = /^(\d{4})-(\d\d?)-(\d\d?)[ T]+(\d\d?):(\d\d)(?::(\d\d))?$/;
 /** A time of the tab, in Vietnam, as people type it or as Sheets shows it: `2027-01-10 14:05` or `10/01/2027 14:05:00`; NaN for anything else, whatever follows it. */
@@ -56,6 +59,9 @@ export function wordsOf(rows, now) {
     return { word: words.includes('full') ? 'full' : 'open', signed };
   };
 }
+
+/** Whether operations ended the event: any word on its row but `open`, signed or not. Without the row the site's own switch decides (giftSeason.js). */
+const isEventOff = wordFor => !['', 'open'].includes(wordFor(EVENT).word);
 
 /** One lane after the board's word. `unread`: the board cannot be read now, and `word` is the last it said. */
 function narrowed(lane, { word, signed }, unread) {
@@ -95,7 +101,7 @@ export function laneSource(env, { now = Date.now, read = readerFrom(env), lanes 
       const said = Object.keys(lanes).map(id => {
         const { word, signed } = wordFor(id);
         return `${id} ${word || 'without a row'}${word && !signed ? ' (not signed)' : ''}`;
-      }).join(', ');
+      }).join(', ') + (isEventOff(wordFor) ? ', the Tết event off' : '');
       if (said !== held.said) console.warn(`gift lanes: the tab says ${said}`);
       held.said = said;
     } catch (error) {
@@ -110,7 +116,8 @@ export function laneSource(env, { now = Date.now, read = readerFrom(env), lanes 
       await asking;
     }
     const unread = now() - held.at >= STALE_MS;
-    return Object.fromEntries(Object.entries(lanes).map(([id, lane]) => [id, narrowed(lane, held.wordFor(id), unread)]));
+    const eventOff = isEventOff(held.wordFor);
+    return Object.fromEntries(Object.entries(lanes).map(([id, lane]) => [id, { ...narrowed(lane, held.wordFor(id), unread), ...(eventOff && { eventOff }) }]));
   };
 }
 

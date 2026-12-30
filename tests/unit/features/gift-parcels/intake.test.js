@@ -32,7 +32,7 @@ test('Vietnam → Boston: the logistics sheet and channel only, the leading zero
   assert.equal(answer.status, 'accepted');
   assert.equal(rowsOf('leads').length, 0);
   const [row] = rowsOf('consol');
-  expect(row).toMatchObject({ 'Reference': answer.reference, 'Lead Group': 'Logistics', 'Brand': 'HMV Global', 'Service Category': 'International Gift Parcels', 'Inquiry Type': 'Gift Parcel Review', 'Destination': 'United States, 02108', 'Origin': 'Đà Nẵng, Vietnam', 'Company': '', 'UTM Campaign': 'tet_2027_03_us', 'Messaging Contact Consent': 'Not provided' });
+  expect(row).toMatchObject({ 'Reference': answer.reference, 'Lead Group': 'Logistics', 'Brand': 'HMV Global Logistics', 'Service Category': 'International Gift Parcels', 'Inquiry Type': 'Gift Parcel Review', 'Destination': 'United States, 02108', 'Origin': 'Đà Nẵng, Vietnam', 'Company': '', 'UTM Campaign': 'tet_2027_03_us', 'Messaging Contact Consent': 'Not provided' });
   assert.deepEqual([row.Service, row.Notes, row['CTA Source']], ['International Gift Parcels · TET_2027', 'TET_2027 · VN_SENDER · VN → US · REVIEW_REQUIRED', 'gift_page']);
   assert.deepEqual(messages.map(m => m.chat_id), [CHATS.consol]);
   assert.match(messages[0].text, /Lead Group: LOGISTICS\nBrand: HMV Global/);
@@ -50,7 +50,7 @@ test('the page, the campaign, the language or a made-up field never changes wher
   const submit = service(adapter);
   await submit(gift({ locale: 'en', brand: 'HMV AgriTrade', leadGroup: 'Agricultural', product: 'bananas', kind: 'catalog', context: { page: '/ecosystem/agri-trade', landingPage: '/products/bananas', referrer: '', utm: { source: 'agri', medium: '', campaign: 'us_corn' } } }));
   assert.equal(rowsOf('leads').length, 0);
-  assert.equal(rowsOf('consol')[0].Brand, 'HMV Global');
+  assert.equal(rowsOf('consol')[0].Brand, 'HMV Global Logistics');
 });
 
 test('what is refused: outside the service, no consent, one consent taken for the other, no way to answer, a closed season date', async () => {
@@ -157,9 +157,9 @@ test('during the event, the ordinary service for a parcel that misses Tết: wit
 
 test('where the request began on this site is kept beside the campaign it came from, and an unknown word is only the page', async () => {
   const { adapter, messages, rowsOf } = standIns();
-  const from = ['home', 'logistics', 'contact', '', 'constructor', 'facebook', undefined];
+  const from = ['home', 'logistics', 'supply_chain', 'contact', '', 'constructor', 'facebook', undefined];
   for (const [i, word] of from.entries()) await service(adapter)(gift({ from: word, idempotencyKey: `gift-entry-key-${i}` }));
-  assert.deepEqual(rowsOf('consol').map(row => row['CTA Source']), ['home_tet_event', 'supply_chain_gifts', 'contact_gifts', ...Array(4).fill('gift_page')]);
+  assert.deepEqual(rowsOf('consol').map(row => row['CTA Source']), ['home_tet_event', 'logistics_gifts', 'supply_chain_gifts', 'contact_gifts', ...Array(4).fill('gift_page')]);
   for (const row of rowsOf('consol')) assert.deepEqual([row['UTM Source'], row['UTM Medium'], row['UTM Campaign']], ['facebook', 'social', 'tet_2027_03_us']);
   assert.match(messages[0].text, /\nCTA Source: home_tet_event\n/);
 });

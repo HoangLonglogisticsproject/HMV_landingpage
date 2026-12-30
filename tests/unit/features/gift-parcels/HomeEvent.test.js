@@ -137,6 +137,52 @@ test('a tab left open: it goes by itself when the season is over, and at once wh
   assert.equal(strip().hidden, true);
 });
 
+test('two cut-offs in one open tab: at the first only the other lane is still named, by the clock alone; at the last the event goes', async () => {
+  const lanes = { US: { ...OPEN, cutoff: '2027-01-18T17:00:00+07:00' }, CA: OPEN };
+  const first = T('2027-01-18T17:00:00');
+  // The line is down all along: no answer is needed for a time already known.
+  const ask = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+  vi.stubGlobal('fetch', ask);
+  for (const [lang, both, one, other] of [['vi', 'Từ Việt Nam đi Mỹ và Canada', 'Từ Việt Nam đi Canada', /Mỹ/], ['en', 'From Vietnam to the US and Canada', 'From Vietnam to Canada', /the US|United States/]]) {
+    vi.setSystemTime(first - 2_000);
+    await mount(null);
+    await mount(event(lang, first - 2_000, lanes));
+    assert.ok(strip().textContent.includes(both), strip().textContent);
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    assert.ok(strip().textContent.includes(one), strip().textContent);
+    assert.doesNotMatch(strip().textContent, other);
+    assert.match(strip().textContent, lang === 'vi' ? /Canada 17:00 20\/1/ : /Canada 20 Jan, 17:00/);
+    assert.equal(strip().hidden, false);
+  }
+  vi.setSystemTime(T('2027-01-20T16:59:59'));
+  await act(() => vi.advanceTimersByTimeAsync(2_000));
+  assert.equal(strip().hidden, true);
+  // The other lane still waits for its schedule, or is full.
+  for (const [status, hidden] of [['pending', false], ['full', true]]) {
+    vi.setSystemTime(first - 1_000);
+    await mount(null);
+    await mount(event('vi', first - 1_000, { ...lanes, CA: { ...OPEN, status } }));
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    assert.equal(strip().hidden, hidden, status);
+  }
+});
+
+test('HMV ends the event, or stops a lane, before its time: an open tab that nobody touches follows within a minute, and asks no more often', async () => {
+  const now = T('2027-01-10T09:00:00');
+  vi.setSystemTime(now);
+  const lanes = { US: OPEN, CA: OPEN };
+  vi.stubGlobal('fetch', server(lanes));
+  await mount(event('vi', now, lanes));
+  const said = server({ ...lanes, US: { ...OPEN, status: 'full' } });
+  vi.stubGlobal('fetch', said);
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  assert.match(strip().textContent, /Từ Việt Nam đi Canada/);
+  assert.equal(said.mock.calls.length, 1);
+  vi.stubGlobal('fetch', server({ US: { ...OPEN, eventOff: true }, CA: OPEN }));
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  assert.equal(strip().hidden, true);
+});
+
 test('the same moment for everyone: a device days off follows the server; in another time zone the figures are the same', async () => {
   const now = T('2027-01-10T09:00:00');
   vi.setSystemTime(now + 3 * DAY);

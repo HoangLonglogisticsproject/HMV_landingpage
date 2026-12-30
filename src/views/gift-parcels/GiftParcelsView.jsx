@@ -3,10 +3,11 @@ import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { CtaBand, Section, Steps } from '@/components/common/PageParts';
 import { PhotoHero } from '@/components/common/PhotoHero';
 import { BUTTON, H1, H3, LEAD, TEXT } from '@/components/common/pageClasses';
+import { architecture } from '@/data/ecosystem/architecture';
 import { giftCopy } from '@/data/logistics/giftParcels';
 import { GiftCheck } from '@/features/gift-parcels/GiftCheck';
 import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
-import { offered, seasonAt } from '@/features/gift-parcels/season';
+import { namedOf, offered, seasonAt } from '@/features/gift-parcels/season';
 import { GIFTS_PATH } from '@/i18n/routes';
 import { cn } from '@/lib/utils';
 
@@ -26,7 +27,8 @@ function ReviewNote({ c, intake, tried }) {
 // or the year's, when this build has it (next/gifts.tsx).
 export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, intake, watch, photo }) {
   const state = seasonAt(now, { lanes });
-  const c = giftCopy(lang, state.season);
+  const c = giftCopy(lang, state.season, namedOf(state, lanes));
+  const brand = architecture(lang).brands.find(({ id }) => id === 'border-trade');
   const opens = intake || trial;
   const sends = opens && state.taking;
   const routes = offered(lanes, hint.route);
@@ -52,7 +54,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
           </>
         )}
       >
-        <Breadcrumbs lang={lang} trail={[{ name: c.crumb, path: GIFTS_PATH }]} className="lg:mb-7" />
+        <Breadcrumbs lang={lang} trail={[{ name: brand.name, path: brand.path }, { name: c.crumb, path: GIFTS_PATH }]} className="lg:mb-7" />
         <p className="text-sm font-semibold text-(--tone)">{c.eyebrow}</p>
         <h1 id="page-title" className={H1}>{c.h1}</h1>
         <p className="font-display text-[19px] font-semibold text-navy sm:text-[21px]">{c.tagline}</p>

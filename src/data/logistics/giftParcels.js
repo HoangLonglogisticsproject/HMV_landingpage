@@ -1,7 +1,7 @@
-// The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam) and the lines that lead to it from the homepage, the shared
-// logistics page and Contact: a service of HMV Global for individuals and families, never one of the four brands and never a B2B form.
+// The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam) and the lines that lead to it from the homepage, the logistics
+// pages and Contact: a service for individuals and families of the brand of customs and freight (/logistics), never a B2B form.
 // The parcel always leaves from Vietnam, whoever asks. `season`: whether the site may still speak of Tết (features/gift-parcels/season.js);
-// without it the same page is the year-round gift service. The destinations it names are the lanes giftSeason.js lists.
+// without it the same page is the year-round gift service. The destinations it names are the lanes that stand (season.js namedOf).
 // Nothing here promises acceptance, a price, customs clearance or a date: HMV checks each parcel first.
 import { LANES, SEASON } from './giftSeason';
 import { resolve } from '@/data/localized.js';
@@ -11,33 +11,32 @@ const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 const either = (tet, regular) => season => (season ? tet : regular);
 
 const PLACES = { US: t('the US', 'Mỹ'), CA: t('Canada', 'Canada'), AU: t('Australia', 'Úc') };
-/** The destinations the site offers, in a sentence: "the US and Canada", "Mỹ và Canada". */
-const listed = lang => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(Object.keys(LANES).filter(id => LANES[id].listed !== false).map(id => PLACES[id](lang)));
-/** A text with those destinations in it. */
-const to = (en, vi) => lang => (lang === 'vi' ? vi : en)(listed(lang));
+/** Destinations in a sentence: "the US and Canada", "Mỹ và Canada". */
+const inWords = (ids, lang) => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(ids.map(id => PLACES[id](lang)));
+const LISTED = Object.keys(LANES).filter(id => LANES[id].listed !== false);
 
 const seasonal = {
   seo: {
     title: either(
-      to(places => `Send Tết Gifts from Vietnam to ${places}`, places => `Gửi quà Tết từ Việt Nam đi ${places}`),
-      to(places => `Send Gifts from Vietnam to ${places}`, places => `Gửi quà từ Việt Nam đi ${places}`),
+      t(places => `Send Tết Gifts from Vietnam to ${places}`, places => `Gửi quà Tết từ Việt Nam đi ${places}`),
+      t(places => `Send Gifts from Vietnam to ${places}`, places => `Gửi quà quốc tế từ Việt Nam đi ${places}`),
     ),
     description: either(
-      to(places => `Check what a Tết gift parcel from Vietnam to ${places} needs before you pack it: items, postal code, weight, size and dates. Sent by air.`,
+      t(places => `Check what a Tết gift parcel from Vietnam to ${places} needs before you pack it: items, postal code, weight, size and dates. Sent by air.`,
         places => `Kiểm tra điều kiện gửi quà Tết từ Việt Nam đi ${places} bằng đường hàng không: món hàng, mã bưu chính, cân nặng, kích thước và ngày mong nhận.`),
-      to(places => `Check what a gift parcel from Vietnam to ${places} needs before you pack it: items, postal code, weight, size and dates. Sent by air.`,
+      t(places => `Check what a gift parcel from Vietnam to ${places} needs before you pack it: items, postal code, weight, size and dates. Sent by air.`,
         places => `Kiểm tra điều kiện gửi quà từ Việt Nam đi ${places} bằng đường hàng không: món hàng, mã bưu chính, cân nặng, kích thước và ngày mong nhận.`),
     ),
   },
   crumb: either(t('Send Tết gifts', 'Gửi quà Tết'), t('Send gifts from Vietnam', 'Gửi quà từ Việt Nam')),
   eyebrow: either(t(`${SEASON.name.en} · By air`, `${SEASON.name.vi} · Đường hàng không`), t('Gift parcels · By air', 'Quà tặng quốc tế · Đường hàng không')),
-  h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà từ Việt Nam')),
+  h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà quốc tế từ Việt Nam')),
   tagline: either(t('A little Tết for family far from home.', 'Gửi một chút Tết cho người xa nhà.'), t('Something from home, wherever they are.', 'Gửi chút quà quê nhà cho người ở xa.')),
   photoAlt: either(t('A red áo dài embroidered with apricot blossom in a gift box', 'Hộp quà áo dài đỏ thêu hoa mai'), t('A parcel ready to be sent', 'Kiện quà đã gói, sẵn sàng gửi đi')),
 };
 
 const content = {
-  lead: to(places => `Áo dài, cards or a packaged gift to ${places}. Check the requirements first, then pack.`,
+  lead: t(places => `Áo dài, cards or a packaged gift to ${places}. Check the requirements first, then pack.`,
     places => `Áo dài, tấm thiệp hay hộp quà đi ${places}. Kiểm tra điều kiện trước, rồi hãy dán thùng.`),
   cta: t('Check shipping requirements', 'Kiểm tra điều kiện gửi'),
   photoNote: t('Illustration', 'Ảnh minh họa'),
@@ -289,25 +288,26 @@ const REGULAR_FAQ = q(t('How long does it take?', 'Bao lâu thì nhận được
   t('It depends on the handover day, the flight, customs and local delivery. Give the date you would like it to arrive and HMV answers for your parcel.',
     'Tùy ngày giao kiện, chuyến bay, thông quan và chặng giao cuối. Bạn ghi ngày mong nhận, HMV trả lời cho từng kiện.'));
 
-/** The page's words in `lang`; `season`: whether Tết may still be mentioned. */
-export function giftCopy(lang, season) {
+/** The page's words in `lang`; `season`: whether Tết may still be mentioned; `ids`: the destinations to name (season.js namedOf), else the listed ones. */
+export function giftCopy(lang, season, ids = LISTED) {
+  const places = inWords(ids, lang);
   const chosen = {
-    seo: { title: seasonal.seo.title(season), description: seasonal.seo.description(season) },
+    seo: { title: seasonal.seo.title(season)(lang)(places), description: seasonal.seo.description(season)(lang)(places) }, lead: content.lead(lang)(places),
     crumb: seasonal.crumb(season), eyebrow: seasonal.eyebrow(season), h1: seasonal.h1(season), tagline: seasonal.tagline(season), photoAlt: seasonal.photoAlt(season),
   };
   return resolve({ ...content, ...chosen, faq: { title: faqTitle, items: [...FAQ, season ? TET_FAQ : REGULAR_FAQ] } }, lang);
 }
 
-/** The line that leads here from the shared logistics page: a static page, so its words hold all year and never mention Tết. */
+/** The line that leads here from the two logistics pages: static pages, so its words hold all year, name no country and never mention Tết. */
 export const giftEntry = lang => ({
   title: resolve(seasonal.h1(false), lang),
-  text: to(places => `For individuals and families: gifts by air to ${places}.`, places => `Dành cho cá nhân và gia đình: gửi quà bằng đường hàng không đi ${places}.`)(lang),
+  text: t('For individuals and families: gifts by air, each destination with its own conditions.', 'Dành cho cá nhân và gia đình: gửi quà bằng đường hàng không, mỗi nước nhận có điều kiện riêng.')(lang),
 });
 
 const event = {
   for: t(`For families · ${SEASON.name.en}`, `Dành cho gia đình · ${SEASON.name.vi}`),
   title: t('Send Tết gifts abroad', 'Gửi quà Tết quốc tế'),
-  route: to(places => `From Vietnam to ${places}`, places => `Từ Việt Nam đi ${places}`),
+  route: t('From Vietnam to', 'Từ Việt Nam đi'),
   days: t('days', 'ngày'),
   until: t('until Tết, 6 Feb', 'đến mùng Một Tết'),
   clock: t('Vietnam time.', 'Giờ Việt Nam.'),
@@ -315,7 +315,7 @@ const event = {
   deadline: t('Last handover:', 'Hạn giao kiện:'),
   photoAlt: seasonal.photoAlt(true),
   photoNote: content.photoNote,
-  places: Object.keys(LANES).filter(id => LANES[id].listed !== false).map(id => ({ id, name: content.lanes.names[id] })),
+  places: LISTED.map(id => ({ id, name: content.lanes.names[id], place: PLACES[id] })),
   roles: Object.entries(content.check.roles).map(([id, label]) => ({ id, label })),
 };
 /** The season's event on the homepage (features/gift-parcels/HomeEvent.jsx). */

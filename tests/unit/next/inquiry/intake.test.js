@@ -69,7 +69,7 @@ test('`test`: nothing for customers, on an unpublished page too; a signed test s
 });
 
 test('the rows of both intakes, from the validated contract only', () => {
-  expect(classify({ service: { id: 'gift-parcel-review' } })).toEqual({ leadGroup: 'Logistics', brand: 'HMV Global', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' });
+  expect(classify({ service: { id: 'gift-parcel-review' } })).toEqual({ leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' });
   assert.equal(destinationOf({ service: { id: 'gift-parcel-review' } }), 'consol');
   for (const [role, inquiryType] of [['buyer', 'Buyer Interest'], ['supplier', 'Supplier Introduction']]) {
     const record = { kind: 'agri-import', market: 'us', role };

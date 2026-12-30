@@ -1,10 +1,10 @@
 import { ArrowRight } from 'lucide-react';
+import { GiftEntry } from '@/components/common/GiftEntry';
 import { CtaBand, PageHero, ScopeColumns, Section, ServiceModes } from '@/components/common/PageParts';
-import { BUTTON_SECONDARY, FOCUS, H3, TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
+import { BUTTON_SECONDARY, FOCUS, H3, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { GuideLinks } from '@/features/articles/GuideLinks';
 import { PageCta } from '@/features/trade-desk/PageCta';
-import { GIFTS_PATH } from '@/i18n/routes';
 import pallets from '@/assets/pack3.webp';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
@@ -77,17 +77,7 @@ export function SupplyChainView({ lang, published, gifts }) {
         <PageCta cta={c.cta} source="supply_chain_final" />
       </CtaBand>
 
-      {gifts && (
-        <section aria-label={gifts.title} className={cn(WIDTH, 'pb-12 lg:pb-16')}>
-          <p className="flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-border py-5 text-[15px] text-ink-muted">
-            {gifts.text}
-            <Link to={`${GIFTS_PATH}?from=logistics`} className={TEXT_LINK}>
-              {gifts.title}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </p>
-        </section>
-      )}
+      {gifts && <GiftEntry c={gifts} from="supply_chain" />}
     </>
   );
 }

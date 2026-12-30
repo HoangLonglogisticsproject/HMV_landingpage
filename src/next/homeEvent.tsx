@@ -10,12 +10,12 @@ import { giftPhoto } from './giftMedia';
 import { isPageOpen } from './pageOpen';
 import type { Lang } from './seo';
 
-/** The lanes for a page that is not made on each request; asking for them has that page made again once they are five minutes old. */
-const recentLanes = unstable_cache(() => giftLanes(), ['gift-lanes', JSON.stringify(LANES)], { revalidate: 300 });
+/** The lanes for a page that is not made on each request; asking for them has that page made again once they are a minute old. */
+const recentLanes = unstable_cache(() => giftLanes(), ['gift-lanes', JSON.stringify(LANES)], { revalidate: 60 });
 
 /**
  * The season's event above the homepage's hero (its children), once the gift page is published (pageOpen.ts) and while the season lasts. The homepage stays a page
- * made ahead: again at most every five minutes during the season, never outside it, when nothing is asked here. Nothing in it may tell when
+ * made ahead: again at most every minute during the season, never outside it, when nothing is asked here. Nothing in it may tell when
  * it was made: Vercel counts a write for every page that comes out different, and none for the same one.
  */
 export async function SeasonEvent({ lang, children }: Readonly<{ lang: Lang; children: ReactNode }>) {

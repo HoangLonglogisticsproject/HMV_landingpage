@@ -34,6 +34,33 @@ test('to stop, one word is enough; to go on, the row also says who wrote it and 
   for (const row of [['open'], ['open', ' ', '04/01/2027 08:30'], ['open', 'Tester'], ['open', 'Tester', '04/01/2027 09:01']]) assert.equal(await us(...row), 'pending', JSON.stringify(row));
 });
 
+test('the row TET ends the event and touches no lane; without it, or with "open", the site decides; the site cannot be overruled into one', async () => {
+  const seen = async (rows, over = {}) => seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => rows, lanes: { ...lanes, ...over }, now: () => NOW })() });
+  const said = board({ US: 'open', AU: 'full', CA: 'closed' });
+  const running = await seen(said);
+  assert.deepEqual([running.season, running.lanes], [true, { US: 'season', AU: 'full', CA: 'closed' }]);
+  for (const name of ['TET', 'Tết', 'tet', 'Event', 'Sự kiện']) for (const word of ['off', 'stop', 'closed', 'tắt', 'opne', '']) {
+    const ended = await seen([...said, [name, word]]);
+    assert.deepEqual([ended.season, ended.lanes, ended.taking], [false, { US: 'regular', AU: 'regular', CA: 'closed' }, true], `${name} ${word}`);
+  }
+  for (const word of ['open', ' Open ']) assert.equal((await seen([...said, ['TET', word]])).season, true, word);
+  // Of two rows the one that stops counts.
+  assert.equal((await seen([...said, ['TET', 'open'], ['TET', 'off']])).season, false);
+});
+
+test('while the tab cannot be read, an event that was ended does not come back, and no lane opens', async () => {
+  let clock = NOW;
+  const read = vi.fn(async () => [...board({ US: 'open', AU: 'open', CA: 'closed' }), ['TET', 'off']]);
+  const source = laneSource(ON, { read, lanes, now: () => clock });
+  await source();
+  read.mockRejectedValue(new Error('slow'));
+  for (const later of [FRESH_MS, STALE_MS, 10 * STALE_MS]) {
+    clock = NOW + later;
+    const now = seasonAt(clock, { lanes: await source() });
+    assert.deepEqual([now.season, now.lanes.CA], [false, 'closed'], String(later));
+  }
+});
+
 test('a time that does not exist, or with anything after it, is no time: 07:75, 08:30abc, 08:30 PM, 24:00, 30 February', async () => {
   const at = when => states([HEAD, ...['US', 'AU', 'CA'].map(lane => [lane, 'open', 'Tester', when])]);
   for (const when of ['04/01/2027 07:75', '04/01/2027 08:30abc', '04/01/2027 08:30 PM', '03/01/2027 24:00', '03/01/2027 08:30:61', '30/02/2026 08:30', '2026-13-01 08:30', '04/01/2027', '08:30', 'sáng nay', '04-01-2027 08:30', '04/01/27 08:30', '46026.35']) {

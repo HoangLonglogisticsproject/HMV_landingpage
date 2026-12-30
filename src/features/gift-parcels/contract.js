@@ -10,7 +10,7 @@ import { needsWord, seasonAt, vietnamDay } from './season';
 
 /** Not HMV Commerce Network's B2B cargo and not HMV Border Trade: a service of the parent brand, for individuals. */
 export const GIFT_SERVICE = { id: 'gift-parcel-review', name: 'International Gift Parcels' };
-export const GIFT_LEAD = { leadGroup: 'Logistics', brand: 'HMV Global', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' };
+export const GIFT_LEAD = { leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' };
 
 /** What a request is for (season.js offerOf), as Sales finds it at the head of the notes and in the sheet's Service column. */
 const OFFER_CODES = { tet: SEASON.code, regular: 'REGULAR', waitlist: 'WAITLIST_AFTER_TET' };
@@ -20,10 +20,10 @@ const AGREED = {
   waitlist: 'Waiting list: agrees to a departure after Tết, schedule not confirmed',
 };
 /**
- * Where on this site the request began, by the word of the link that led to the form (`?from=`): the event on the homepage, the shared
- * logistics page, Contact. Any other word, or none: the page itself. Never a campaign tag, which keeps its own columns.
+ * Where on this site the request began, by the word of the link that led to the form (`?from=`): the event on the homepage, the page of
+ * logistics, the supply chain's, Contact. Any other word, or none: the page itself. Never a campaign tag, which keeps its own columns.
  */
-export const ENTRIES = { home: 'home_tet_event', logistics: 'supply_chain_gifts', contact: 'contact_gifts' };
+export const ENTRIES = { home: 'home_tet_event', logistics: 'logistics_gifts', supply_chain: 'supply_chain_gifts', contact: 'contact_gifts' };
 
 /** The brief's codes: who asks, and where the parcel goes. The parcel always leaves from Vietnam. */
 export const ROLE_CODES = { sender: 'VN_SENDER', family: 'OVERSEAS_FAMILY' };

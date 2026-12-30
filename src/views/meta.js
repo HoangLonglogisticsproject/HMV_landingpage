@@ -101,8 +101,8 @@ export const insightsMeta = lang => INSIGHTS[lang];
 // The Vietnam–Cambodia consolidation page: its own heading (the page's h1), so the title is its search title only.
 export const consolidationMeta = lang => vnCambodiaConsolidation[lang].seo;
 
-// Gift parcels: `season`, whether the page may still speak of Tết (features/gift-parcels/season.js).
-export const giftsMeta = (lang, season) => giftCopy(lang, season).seo;
+// Gift parcels: `season`, whether the page may still speak of Tết; `ids`, the destinations it names (features/gift-parcels/season.js).
+export const giftsMeta = (lang, season, ids) => giftCopy(lang, season, ids).seo;
 
 const PACKAGING = {
   en: {

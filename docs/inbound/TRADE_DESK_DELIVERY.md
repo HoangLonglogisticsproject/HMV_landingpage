@@ -786,14 +786,18 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 | US | full | (who) | 10/01/2027 08:00 |
 | CA | open | (who) | 10/01/2027 08:00 |
 | AU | closed | | |
+| TET | off | | |
 
 | To do | In the tab, at once | In `giftSeason.js`, with a deployment |
 | --- | --- | --- |
 | No more room before Tết on one lane; its ordinary service goes on | `full`, with name and time | `status: 'full'` |
-| **End the event early; ordinary service goes on** | `full` on every lane that is offered, each with name and time | `SEASON.on: false` |
+| **End the event early; every lane stays as it is** | a row `TET` with `off` (any word but `open`), no name needed; delete the row or write `open` to have it back | `SEASON.on: false` |
 | Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
 | Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
 
+- **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
+  Tết off the site and changes no lane: one that is `closed` stays closed, an ordinary service that is confirmed goes on. Never write `full` over
+  `closed` to hide the event. Without the row, `giftSeason.js` decides; the row cannot start an event that is over.
 - **It only narrows.** `open` leaves what the site says. `full` ends the Tết offer; the customer is told that this parcel cannot leave before
   Tết and, only where HMV confirmed it, may choose the ordinary service or a list for after Tết (`waitlist`), with their own tick. `closed` stops
   **every** request of that lane. Once no lane is left for Tết, the invitations go too (homepage, gift page), whatever the clock says.
@@ -805,8 +809,9 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
   for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
 - A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page asks every 30 seconds
   (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
-  lanes keep their work. The homepage asks as soon as it works and whenever its visitor comes back to it; the copy kept for new visitors
-  follows within ten minutes.
+  lanes keep their work. An open homepage asks as soon as it works, every minute and whenever its visitor comes back to it, and names only
+  the lanes that still invite; a lane's own cut-off needs no asking, it leaves by the clock. The copy kept for new visitors is made again when
+  somebody opens it a minute or more after the last: until then its strip corrects itself as soon as the page works.
 - While the tab cannot be read, its last answer stands for one minute. Then no lane takes anything and nobody is invited until it can be read
   again; a lane that was stopped is still shown as stopped. That minute is the longest a closing can take.
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
@@ -823,7 +828,7 @@ Every value is one the sheet already has; nothing is added to it.
 | --- | --- |
 | For Tết, ordinary, or waiting for after Tết | the first word of `Notes`, also in the Telegram message: `TET_2027`, `REGULAR`, `WAITLIST_AFTER_TET`; the same in `Service` |
 | Who asks | `Notes`: `VN_SENDER` or `OVERSEAS_FAMILY` |
-| Where on the site it began | `CTA Source`: `home_tet_event`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
+| Where on the site it began | `CTA Source`: `home_tet_event`, `logistics_gifts`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
 | Which campaign or site brought the visitor | `UTM Source`, `UTM Medium`, `UTM Campaign`, `Referrer`, `Landing Page`: never changed by the above |
 | Freight, customs and transit instead | `Inquiry Type` and `Service`: not `Gift Parcel Review` |
 

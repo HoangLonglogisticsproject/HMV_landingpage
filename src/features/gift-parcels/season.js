@@ -50,7 +50,8 @@ export const needsWord = (state, offer) => offer === 'waitlist' || (offer === 'r
 
 /**
  * What the site may say at `now` (milliseconds): `season`, whether it may still invite for Tết: a listed lane takes inquiries for it, or may
- * yet be confirmed in time; `until`, when that ends by itself (else null); `lanes`, each lane's state: 'pending' (to be confirmed by
+ * yet be confirmed in time; `invites`, those lanes, each with the moment its own invitation ends by itself; `until`, the last of these (else
+ * null); `lanes`, each lane's state: 'pending' (to be confirmed by
  * operations), 'season' (inquiries for Tết), 'full', 'late' (after its cut-off), 'regular' (outside the campaign) or 'closed'; `terms`, for
  * each lane its `cutoff` while it takes inquiries for Tết (else null), whether its ordinary service does (`regular`) and whether HMV takes
  * names for after Tết (`waitlist`); `taking`, whether HMV takes anything for any lane; `changesAt`, the next moment this answer changes by
@@ -58,28 +59,39 @@ export const needsWord = (state, offer) => offer === 'waitlist' || (offer === 'r
  */
 export function seasonAt(now, { season = SEASON, lanes = LANES } = {}) {
   const last = instant(season.endsAt);
-  const ends = season.on === true && now < last ? last : null;
+  // Operations may end the event by hand too, whatever each lane takes (`eventOff`: next/inquiry/laneBoard.js).
+  const stopped = Object.values(lanes).some(lane => lane.eventOff === true);
+  const ends = season.on === true && !stopped && now < last ? last : null;
   const confirmBy = Math.min(last, instant(season.confirmBy));
   const entries = Object.entries(lanes).map(([id, lane]) => {
     const { state, regular, waitlist } = laneAt(lane, now, ends);
-    const invites = state === 'season' || (state === 'pending' && lane.unread !== true && now < confirmBy);
-    return { id, state, invites: ends !== null && lane.listed !== false && invites, terms: { cutoff: state === 'season' ? lane.cutoff : null, regular, waitlist } };
+    const inviting = state === 'season' || (state === 'pending' && lane.unread !== true && now < confirmBy);
+    const until = state === 'season' ? instant(lane.cutoff) : confirmBy;
+    return { id, state, until: ends !== null && lane.listed !== false && inviting ? until : null, terms: { cutoff: state === 'season' ? lane.cutoff : null, regular, waitlist } };
   });
   const cutoffs = list => list.filter(({ terms }) => terms.cutoff).map(({ terms }) => instant(terms.cutoff));
-  const inviting = entries.filter(({ invites }) => invites);
-  const until = inviting.length ? Math.max(...(inviting.some(({ state }) => state === 'pending') ? [confirmBy] : []), ...cutoffs(inviting)) : null;
+  const invites = Object.fromEntries(entries.filter(({ until }) => until !== null).map(({ id, until }) => [id, until]));
+  const moments = Object.values(invites);
   return {
-    season: inviting.length > 0,
-    until,
+    season: moments.length > 0,
+    until: moments.length ? Math.max(...moments) : null,
+    invites,
     taking: entries.some(({ state, terms }) => offerOf(state, terms) !== null),
     lanes: Object.fromEntries(entries.map(({ id, state }) => [id, state])),
     terms: Object.fromEntries(entries.map(({ id, terms }) => [id, terms])),
-    changesAt: ends === null ? null : Math.min(ends, until ?? ends, ...cutoffs(entries)),
+    changesAt: ends === null ? null : Math.min(ends, ...moments, ...cutoffs(entries)),
   };
 }
 
 /** The lanes the site offers, in their order; `named`: one more that the visitor's own link or form names. */
 export const offered = (lanes, ...named) => Object.keys(lanes).filter(id => lanes[id].listed !== false || named.includes(id));
+
+/** The destinations the page's own sentences name: those that still invite for Tết, or for the rest of the year those not closed; else all it offers. */
+export function namedOf(state, lanes) {
+  const all = offered(lanes);
+  const standing = all.filter(id => (state.season ? id in state.invites : state.lanes[id] !== 'closed'));
+  return standing.length ? standing : all;
+}
 
 /** A configured time as people read it, always on Vietnam's clock; `short`: without its year. */
 export function vietnamTime(time, lang, short = false) {

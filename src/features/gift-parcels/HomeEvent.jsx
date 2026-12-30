@@ -13,6 +13,8 @@ import { vietnamTime } from './season';
 
 /** A device whose clock is further off than this follows the server's. */
 const TOLERANCE_MS = 60_000;
+/** How often a homepage that is being looked at asks again: a lane HMV stops by hand is told here within this and the server's own seconds. */
+const ASK_MS = 60_000;
 const seconds = time => Math.floor(time / 1000);
 const everySecond = changed => {
   const timer = setInterval(changed, 1000);
@@ -34,10 +36,10 @@ const Blossom = () => (
 );
 
 /** The last handover of each lane that takes inquiries for Tết; none yet: that it comes before Tết. */
-function Deadline({ c, lang, lanes, terms }) {
-  const open = c.places.filter(({ id }) => lanes[id] === 'season');
-  if (!open.length) return c.waiting;
-  return `${c.deadline} ${open.map(({ id, name }) => `${name} ${vietnamTime(terms[id].cutoff, lang, true)}`).join(' · ')}`;
+function deadlines(c, lang, open, { lanes, terms }) {
+  const dated = open.filter(({ id }) => lanes[id] === 'season');
+  if (!dated.length) return c.waiting;
+  return `${c.deadline} ${dated.map(({ id, name }) => `${name} ${vietnamTime(terms[id].cutoff, lang, true)}`).join(' · ')}`;
 }
 
 /**
@@ -45,8 +47,9 @@ function Deadline({ c, lang, lanes, terms }) {
  * down to and in whose time, that a parcel is handed over earlier than that, and one step to the check for either side of the family.
  * `ends`: the moment counted to; `state`: what the site says of the lanes (season.js seasonAt), made with the page, up to hours ago. The
  * page holds no figure, so it is the same page until that changes (src/next/homeEvent.tsx): the figures are set by the visitor's clock
- * before they are painted. The state is asked for again once the page works and whenever they come back to the tab: the event goes when
- * the season is over, by the clock or by HMV's word, and leaves no gap.
+ * before they are painted. Only the lanes that still invite are named: each leaves at its own moment by the clock, in a tab left open too. The
+ * state is asked for again once the page works, every minute while it is looked at and whenever they come back to the tab: the event goes
+ * when no lane is left, by the clock or by HMV's word, and leaves no gap.
  * `children`: the homepage's hero. The script comes after it, because the browser stops at a script while it reads the page: in front of the
  * hero it made the ship, the largest thing of the first screen, wait. The event's own photograph waits for the ship as well.
  */
@@ -59,19 +62,29 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
     const ask = () => {
       if (document.hidden) return;
       askGiftLanes().then(said => {
-        const off = said ? said.now - Date.now() : 0;
-        if (said) setState({ ...said, ahead: Math.abs(off) > TOLERANCE_MS ? off : 0 });
+        // Nothing, or not an answer this page knows: it goes on with what it has.
+        if (!said?.invites) return;
+        const off = said.now - Date.now();
+        setState({ ...said, ahead: Math.abs(off) > TOLERANCE_MS ? off : 0 });
       });
     };
     ask();
+    const timer = setInterval(ask, ASK_MS);
     document.addEventListener('visibilitychange', ask);
-    return () => document.removeEventListener('visibilitychange', ask);
+    window.addEventListener('pageshow', ask);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', ask);
+      window.removeEventListener('pageshow', ask);
+    };
   }, []);
+  // The server's page names every lane it was made with: what the clock has ended since goes as the page works.
+  const open = c.places.filter(({ id }) => state.invites[id] > (now ?? 0));
 
   const [days, hours, minutes, secs] = (now ? leftUntil(ends, now) : ['–', '–', '–', '–']).map((text, i) => <span key={i} data-figure suppressHydrationWarning>{text}</span>);
   return (
     <>
-      <aside data-home-event hidden={!state.season || now >= state.until} suppressHydrationWarning aria-labelledby="home-event-title" className="relative -mt-(--site-content-clearance) mb-(--site-content-clearance) border-b border-[#b3192e]/25 bg-[linear-gradient(100deg,#fff_0%,var(--sky)_38%,#fff7ec_100%)]">
+      <aside data-home-event hidden={!open.length} suppressHydrationWarning aria-labelledby="home-event-title" className="relative -mt-(--site-content-clearance) mb-(--site-content-clearance) border-b border-[#b3192e]/25 bg-[linear-gradient(100deg,#fff_0%,var(--sky)_38%,#fff7ec_100%)]">
         <div className={cn(WIDTH, LAYOUT, photo ? WITH_PHOTO : WITHOUT)}>
           {photo && (
             <span className="relative [grid-area:photo]">
@@ -82,15 +95,15 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
           <div className="grid gap-0.5 [grid-area:title]">
             <p className="text-[13px] leading-snug font-semibold text-[#b3192e] max-xl:hidden">{c.for}</p>
             <p id="home-event-title" className="font-display text-[17px] leading-tight font-extrabold text-navy min-[380px]:text-[19px] xl:text-[23px]">{c.title} <Blossom /></p>
-            <p className="text-[13px] leading-snug text-ink max-[359px]:hidden">{c.route}</p>
+            <p className="text-[13px] leading-snug text-ink max-[359px]:hidden">{c.route} {new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(open.map(({ place }) => place))}</p>
           </div>
-          <p role="timer" className="text-[13px] leading-snug text-ink [grid-area:timer] xl:self-end noscript:hidden">
+          <p role="timer" aria-live="off" className="text-[13px] leading-snug text-ink [grid-area:timer] xl:self-end noscript:hidden">
             <strong className="font-display text-[15px] font-bold text-[#b3192e] tabular-nums xl:text-[22px]">{days}</strong>
             {` ${c.days} `}
             <strong className="font-display text-[15px] font-bold text-[#b3192e] tabular-nums xl:text-[22px]">{hours}:{minutes}<span className="motion-reduce:hidden">:{secs}</span></strong>
             {` ${c.until}`}
           </p>
-          <p className="text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} <Deadline c={c} lang={lang} lanes={state.lanes} terms={state.terms} /></p>
+          <p className="text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} {deadlines(c, lang, open, state)}</p>
           <p className="flex gap-1.5 pt-0.5 [grid-area:go] sm:grid sm:pt-0">
             {c.roles.map(({ id, label }, i) => (
               <Link

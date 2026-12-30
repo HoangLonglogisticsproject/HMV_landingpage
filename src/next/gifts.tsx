@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { ENTRIES } from '@/features/gift-parcels/contract';
-import { seasonAt } from '@/features/gift-parcels/season';
+import { namedOf, seasonAt } from '@/features/gift-parcels/season';
 import { ROLES, ROUTES } from '@/features/gift-parcels/rules';
 import { GIFTS_PATH } from '@/i18n/routes';
 import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
@@ -59,8 +59,9 @@ export function giftsRoute(lang: Lang) {
     generateMetadata: async ({ searchParams }: Props) => {
       if (!isPageOpen(GIFTS_PATH)) notFound();
       const { now, lanes } = await situation(await searchParams);
-      const { season } = seasonAt(now, { lanes });
-      const meta = giftsMeta(lang, season);
+      const state = seasonAt(now, { lanes });
+      const { season } = state;
+      const meta = giftsMeta(lang, season, namedOf(state, lanes));
       // A shared link is kept by Facebook and Zalo as it was: the season's picture never stands for the rest of the year.
       return pageMetadata({ lang, path: GIFTS_PATH, ...meta, image: shareImage(season ? 'gifts/share.jpg' : 'gifts/share-regular.jpg', meta.title) });
     },
