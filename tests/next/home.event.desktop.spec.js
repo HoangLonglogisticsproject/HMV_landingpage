@@ -45,6 +45,19 @@ for (const l of LANGS) {
     }
   });
 
+  test(`${l.path}: a deadline for every lane still leaves the event a strip, and the hero its place`, async ({ page }) => {
+    const term = { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false };
+    await say(page, { invites: { US: TET, AU: TET, CA: TET }, lanes: { US: 'season', AU: 'season', CA: 'season' }, terms: { US: term, AU: term, CA: term } });
+    for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1280, 720], [1366, 768], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(l.path);
+      await page.evaluate(() => document.fonts.ready.then(() => null));
+      await expect(strip(page).getByText(/(17:00.*){2}/), `${width}px`).toBeInViewport({ ratio: 1 });
+      expect((await strip(page).boundingBox())?.height ?? 999, `${width}px`).toBeLessThanOrEqual(width < 640 ? 185 : 135);
+      await expect(page.locator('main').getByRole('link', { name: l.hero[0], exact: true }).first(), `${width}px`).toBeInViewport({ ratio: 1 });
+    }
+  });
+
   test(`${l.path}: one press leads to the check, with who they are already chosen and nothing else assumed; the other language keeps it`, async ({ page }) => {
     await page.goto(l.path, { waitUntil: 'networkidle' });
     await strip(page).getByRole('link', { name: l.family }).click();

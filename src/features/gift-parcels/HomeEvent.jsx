@@ -22,10 +22,10 @@ const everySecond = changed => {
 };
 
 // On a phone the figures are beside the photograph, and the note and the two ways in under it; from a tablet on these are the last
-// column; on a wide screen the figures have a column of their own.
+// column; on a wide screen the figures have a column of their own, which takes the room that is left: three deadlines wrap, never the title.
 const LAYOUT = 'grid items-center gap-x-3 gap-y-1 py-2.5 sm:gap-x-6 sm:gap-y-0.5 xl:gap-x-8';
-const WITH_PHOTO = 'grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:"photo_title"_"photo_timer"_"note_note"_"go_go"] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:[grid-template-areas:"photo_title_go"_"photo_timer_go"_"photo_note_go"] xl:grid-cols-[auto_minmax(0,1fr)_auto_auto] xl:[grid-template-areas:"photo_title_timer_go"_"photo_title_note_go"]';
-const WITHOUT = '[grid-template-areas:"title"_"timer"_"note"_"go"] sm:grid-cols-[minmax(0,1fr)_auto] sm:[grid-template-areas:"title_go"_"timer_go"_"note_go"] xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:[grid-template-areas:"title_timer_go"_"title_note_go"]';
+const WITH_PHOTO = 'grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:"photo_title"_"photo_timer"_"note_note"_"go_go"] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:[grid-template-areas:"photo_title_go"_"photo_timer_go"_"photo_note_go"] xl:grid-cols-[auto_auto_minmax(0,1fr)_auto] xl:[grid-template-areas:"photo_title_timer_go"_"photo_title_note_go"]';
+const WITHOUT = '[grid-template-areas:"title"_"timer"_"note"_"go"] sm:grid-cols-[minmax(0,1fr)_auto] sm:[grid-template-areas:"title_go"_"timer_go"_"note_go"] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:[grid-template-areas:"title_timer_go"_"title_note_go"]';
 
 /** Apricot blossom, the flower of Tết in the south. Decorative. */
 const Blossom = () => (
