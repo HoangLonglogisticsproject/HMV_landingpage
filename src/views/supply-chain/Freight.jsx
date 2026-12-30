@@ -65,7 +65,7 @@ export function Freight({ lang, c }) {
           return (
             <li key={need} className={cn(CARD, 'flex flex-col overflow-hidden')}>
               <figure className="relative">
-                <Image src={image} alt="" width={width} height={height} sizes="(max-width: 767px) calc(100vw - 40px), 380px" loading="lazy" decoding="async" className="aspect-[5/3] w-full object-cover" style={{ objectPosition: position }} />
+                <Image src={image} alt="" width={width} height={height} sizes="(max-width: 767px) calc(100vw - 40px), 380px" quality={50} loading="lazy" decoding="async" className="aspect-[5/3] w-full object-cover" style={{ objectPosition: position }} />
                 <figcaption className="absolute inset-x-0 bottom-0 bg-white/85 px-4 py-1.5 text-[12.5px] leading-snug text-ink">{caption}</figcaption>
               </figure>
               <div className="flex flex-1 flex-col items-start gap-2 p-5 sm:p-6">
