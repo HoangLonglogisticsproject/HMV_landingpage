@@ -319,12 +319,12 @@ tag with an email address anywhere in it is dropped whole, from the sheet, `Raw 
 failed. A retry of a stored key sends nothing either, with one exception: the same server instance knows that it wrote the row and
 could not go on to announce it (the answers were lost), and announces it then, once. Any other instance cannot know, so it does not
 send: it logs `already stored as <reference>, no second notification` and the message is checked by hand (below). It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
-at most, so 13 s together), makes **one attempt and never retries** (an ambiguous answer, such as a timeout after Telegram
-accepted the message, would otherwise send it twice). **A Telegram failure never changes the inquiry**: the lead stays
-stored, the buyer sees success, nothing is written again; it is logged as
-`Telegram notification for <reference> not sent (<status>)` when Telegram refused it (a 4xx: it is certain), or
-`… not confirmed (<status or error name>)` when nobody knows (a timeout, a cut connection, a 5xx: the message may be in the
-channel), never with the token or lead data.
+at most, so 13 s together). Within those 3 s it tries **once more only when the message certainly was not posted** and waiting may help: Telegram
+answered `429` and names a wait that still fits, or was never reached (its name not found, no connection). It **never repeats after an
+ambiguous answer** (a timeout, a cut connection, a 5xx: the message may be in the channel, and would be there twice). **A Telegram failure
+never changes the inquiry**: the lead stays stored, the buyer sees success, nothing is written again; it is logged as
+`Telegram notification for <reference> not sent (<status or cause>)` when it certainly was not posted (a 4xx, Telegram not reached), or
+`… not confirmed (<status or cause>)` when nobody knows, never with the token or lead data.
 
 **Not exactly-once, not durable.** There is no queue or outbox, so:
 
@@ -353,8 +353,8 @@ without a message was not announced: assign it from the sheet. Nothing is sent a
 
 **In Vercel Logs** (someone with access to the project): the project → *Logs* → *Environment* `production`, *Timeline* the period,
 then search the message text for `Telegram notification`, and for `no second notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
-`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `TimeoutError` no answer in 3 s (the
-message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
+`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `ENOTFOUND`/`ECONNREFUSED` Telegram not reached,
+`TimeoutError` no answer in 3 s (the message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
 these logs for 1 hour on Hobby and 1 day on Pro (October 2026), so the comparison with the sheet above is the check that always works.
 A lead that was **not** stored has no Reference: search for `not delivered`, which names the Idempotency Key and the cause.
 

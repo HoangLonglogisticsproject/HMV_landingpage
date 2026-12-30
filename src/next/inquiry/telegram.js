@@ -1,11 +1,13 @@
 // Telegram notifications for new leads, after the lead is stored in the Google Sheets lead sheet (sheets.js calls `notify` once, only for
 // a newly confirmed row). Two private channels: agricultural leads and logistics leads (classification.js).
 //
-// Not exactly-once, and not durable: one attempt per stored lead, no retry (a retry after an ambiguous answer could send
-// the message twice), nothing queued. A failure never changes the outcome of the inquiry; it is logged with the Reference and what is
-// known (never the token or lead data): `not sent` when Telegram refused, `not confirmed` when no answer says either way. Such a lead is
-// in the sheet and is looked up in the channel by its Reference (docs/inbound/TRADE_DESK_DELIVERY.md, "A lead without a message").
+// Not exactly-once, and not durable: one message per stored lead, tried once more only when it certainly was not posted (a second try after
+// an ambiguous answer could post it twice), nothing queued. A failure never changes the outcome of the inquiry; it is logged with the
+// Reference and what is known (never the token or lead data): `not sent` when it certainly was not posted, `not confirmed` when no answer
+// says either way. Such a lead is in the sheet and is looked up in the channel by its Reference (docs/inbound/TRADE_DESK_DELIVERY.md,
+// "A lead without a message").
 
+import { setTimeout as pause } from 'node:timers/promises';
 import { allowsContactInTelegram } from '../../features/inquiries/consentText.js';
 import { classify, destinationOf, isClassified } from './classification.js';
 import { cellOf } from './sheets.js';
@@ -72,21 +74,28 @@ export function leadMessage(record, sheetId) {
 }
 
 /** One Bot API call; resolves with Telegram's JSON, rejects with the HTTP status only. */
-async function call(token, method, body, fetchImpl, timeoutMs) {
+async function call(token, method, body, fetchImpl, signal = AbortSignal.timeout(8000)) {
   const res = await fetchImpl(`${API}/bot${token}/${method}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(timeoutMs),
+    signal,
   });
   const reply = await res.json().catch(() => ({}));
-  if (!res.ok || reply.ok !== true) throw Object.assign(new Error(`Telegram responded ${res.status}`), { status: res.status });
+  if (!res.ok || reply.ok !== true) throw Object.assign(new Error(`Telegram responded ${res.status}`), { status: res.status, retryAfter: reply.parameters?.retry_after });
   return reply;
 }
 
+/** Failures before Telegram had anything: its name was not found, or no connection was made. */
+const UNREACHED = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT']);
+/** A 4xx is Telegram's refusal; after a timeout, a cut connection or a 5xx the message may be in the channel. */
+const isUnposted = error => (error.status >= 400 && error.status < 500) || UNREACHED.has(error.cause?.code);
+/** In how many ms an unposted message may get through: too many messages for the moment (Telegram says how long), or no connection. NaN: never by itself. */
+const waitAfter = error => (error.status ? error.retryAfter * 1000 : UNREACHED.has(error.cause?.code) ? 300 : NaN);
+
 /**
  * `chats`: `{ leads, consol }` chat ids (a logistics lead with no Consol chat is not announced). `notify(record, { target })`
- * never throws: one attempt, `timeoutMs` at most (the request waits for it, inside the browser's 15 s), no retry.
+ * never throws, and takes `timeoutMs` at most, its second try included (the request waits for it, inside the browser's 15 s).
  */
 export function telegramNotifier({ token, chats, fetchImpl = fetch, timeoutMs = 3000 }) {
   return async function notify(record, { target }) {
@@ -95,13 +104,19 @@ export function telegramNotifier({ token, chats, fetchImpl = fetch, timeoutMs = 
       console.error(`Telegram notification for ${clean(record.reference, 40)} not sent (no channel configured for this lead group)`);
       return;
     }
+    const until = performance.now() + timeoutMs;
+    const signal = AbortSignal.timeout(timeoutMs);
+    const send = () => call(token, 'sendMessage', { chat_id: chat, text: leadMessage(record, target.id), link_preview_options: { is_disabled: true } }, fetchImpl, signal);
     try {
-      await call(token, 'sendMessage', { chat_id: chat, text: leadMessage(record, target.id), link_preview_options: { is_disabled: true } }, fetchImpl, timeoutMs);
+      await send().catch(async error => {
+        const wait = waitAfter(error);
+        if (!(performance.now() + wait < until)) throw error;
+        await pause(wait);
+        await send();
+      });
     } catch (error) {
-      // A 4xx is Telegram's refusal; a timeout, a cut connection or a 5xx may follow a message it did post.
-      const refused = error.status >= 400 && error.status < 500;
       // The cause only: the status, or the error's name for a timeout or a network failure. Never the URL (it holds the token).
-      console.error(`Telegram notification for ${clean(record.reference, 40)} ${refused ? 'not sent' : 'not confirmed'} (${error.status ?? error.name})`);
+      console.error(`Telegram notification for ${clean(record.reference, 40)} ${isUnposted(error) ? 'not sent' : 'not confirmed'} (${error.status ?? error.cause?.code ?? error.name})`);
     }
   };
 }
@@ -124,10 +139,10 @@ export function telegramFromEnv(env) {
 }
 
 /** The owner's setup tools (scripts/check-inquiry-sheet.mjs): a labelled test message, and the channels the bot has seen. */
-export const sendTestMessage = (token, chat, text, fetchImpl = fetch) => call(token, 'sendMessage', { chat_id: chat, text }, fetchImpl, 8000);
+export const sendTestMessage = (token, chat, text, fetchImpl = fetch) => call(token, 'sendMessage', { chat_id: chat, text }, fetchImpl);
 
 export async function seenChannels(token, fetchImpl = fetch) {
-  const { result } = await call(token, 'getUpdates', { allowed_updates: ['channel_post', 'my_chat_member'] }, fetchImpl, 8000);
+  const { result } = await call(token, 'getUpdates', { allowed_updates: ['channel_post', 'my_chat_member'] }, fetchImpl);
   const chats = new Map();
   for (const update of result) {
     const chat = update.channel_post?.chat ?? update.my_chat_member?.chat;
@@ -146,7 +161,7 @@ const TITLES = { leads: 'HMV Agricultural Leads', consol: 'HMV Logistics Leads' 
  */
 export async function inspectChannel(token, kind, chat, fetchImpl = fetch) {
   if (!CHAT.test(chat ?? '')) return { title: '', members: 0, problems: ['the id is missing or not a channel id (-100...)'] };
-  const ask = async (method, body = {}) => (await call(token, method, body, fetchImpl, 8000)).result;
+  const ask = async (method, body = {}) => (await call(token, method, body, fetchImpl)).result;
   const { id } = await ask('getMe');
   const channel = await ask('getChat', { chat_id: chat });
   const bot = await ask('getChatMember', { chat_id: chat, user_id: id });
