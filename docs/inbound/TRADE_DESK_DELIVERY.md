@@ -699,7 +699,7 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
 An intake behind a switch (below) is not in this list: **add its path, `/api/gift-parcel` or `/api/agri-import`, before it is opened**. Never
-`/api/gift-lanes`: every open gift page asks it twice a minute, the homepage in season once per visit, and a family or an office shares one address.
+`/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
 
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
@@ -807,7 +807,7 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 - A lane is written as people say it: `US`, `USA`, `United States`, `Mỹ`, `Hoa Kỳ`; `CA`, `Canada`; `AU`, `Australia`, `Úc`. A row that stops
   a lane under any other name could mean any of them: until it is corrected no lane takes anything. Any other word closes its lane; of two rows
   for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
-- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page asks every 30 seconds
+- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page follows a last handover at its moment, and asks every 30 seconds
   (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
   lanes keep their work. An open homepage asks as soon as it works, every minute and whenever its visitor comes back to it, and names only
   the lanes that still invite; a lane's own cut-off needs no asking, it leaves by the clock. The copy kept for new visitors is made again when

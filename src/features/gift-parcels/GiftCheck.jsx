@@ -80,6 +80,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   const outcome = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const notice = useRef(/** @type {HTMLOutputElement | null} */ (null));
   const refresh = useRefresh();
+  const askedAt = useRef(0);
 
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season);
@@ -102,7 +103,10 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
     if (document.hidden || !(watch || over)) return;
     const next = await askGiftLanes();
     const said = of => JSON.stringify([of.season, of.lanes, of.terms]);
-    if (next && (over || said(next) !== said(state))) refresh();
+    // Not twice for one change: the new page needs a moment to arrive.
+    if (!next || !(over || said(next) !== said(state)) || serverNow() - askedAt.current < 5_000) return;
+    askedAt.current = serverNow();
+    refresh();
   });
   useEffect(() => {
     if (!live) return undefined;
@@ -136,6 +140,14 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
       sessionStorage.removeItem(HANDOFF);
     } catch { /* No storage: nothing was kept. */ }
   }, [live, now]);
+  // A last handover or the end of the season is known beforehand: the page follows it then, not at the next half minute.
+  useEffect(() => {
+    const wait = state.changesAt === null ? 0 : state.changesAt - serverNow();
+    // Within a day only: the half minute sees to a tab that is open for longer.
+    if (!live || wait <= 0 || wait > 86_400_000) return undefined;
+    const timer = setTimeout(keepUp, wait + 100);
+    return () => clearTimeout(timer);
+  }, [live, state.changesAt]);
 
   const forget = () => {
     setResult(null);

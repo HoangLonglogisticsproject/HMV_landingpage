@@ -407,3 +407,15 @@ test('its titles fit a result page and take no reserved word of a brand', () => 
     assert.doesNotMatch(title, /supplier|agricultural|nông sản|customs|freight|LTL|hải quan|vận tải|ghép hàng|sourcing|tìm nguồn|fulfillment|cargo|ecosystem|hệ sinh thái/i);
   }
 });
+
+// Last, on a device a day behind: the page keeps the best of what its visit heard of the server's clock (clock.js), from one test to the next too.
+test('a last handover in a few seconds: the page is asked for again at that moment, not at the next half minute', async () => {
+  vi.stubGlobal('fetch', answers());
+  const start = T('2027-01-20T16:59:55');
+  vi.setSystemTime(start - 86_400_000);
+  await mount(start, { live: true, lanes: { US: OPEN, CA: { ...OPEN, cutoff: '2027-01-25T17:00:00+07:00' } } });
+  await act(() => vi.advanceTimersByTimeAsync(4_900));
+  assert.equal(refresh.mock.calls.length, 0);
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  assert.equal(refresh.mock.calls.length, 1);
+});
