@@ -10,8 +10,8 @@ import { test, expect } from '../support/e2e.js';
  */
 const EN = '/ecosystem/agri-trade/imports/us';
 const LANGS = [
-  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', status: 'đậu nành không biến đổi gen', view: /^Xem quy cách/, search: 'dau nanh', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
-  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Offer U.S. supply', status: 'non gmo soybeans', view: /^View specifications/, search: 'tofu', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
+  { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', status: 'đậu nành không biến đổi gen', view: /^Xem quy cách/, search: 'dau nanh', next: 'Tiếp tục', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
+  { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Submit a supplier offer', status: 'non gmo soybeans', view: /^View specifications/, search: 'tofu', next: 'Continue', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
 ];
 const FONTS = path.join(import.meta.dirname, '../next-visual/fonts');
 const panel = page => page.locator('[data-import-dialog]');
@@ -92,10 +92,18 @@ for (const c of LANGS) {
       await page.locator('#products input[type=search]').fill(c.search);
       await expect(card(page, 'corn')).toHaveCount(0);
       await card(page, 'soy').getByRole('button', { name: c.view }).click();
+      // Neither the application nor the side is chosen for them; what is missing is asked for, one after the other.
+      for (const group of ['use', 'role']) await expect(chosen(page, group)).toHaveCount(0);
+      const on = panel(page).getByRole('button', { name: c.next, exact: true });
+      await on.click();
+      await expect(page.locator('#import-use')).toBeFocused();
+      await pick(page, 'use', 'SOY_FOOD').click();
+      await on.click();
+      await expect(page.locator('#import-role')).toBeFocused();
+      await pick(page, 'role', 'buyer').click();
       await expect(chosen(page, 'status')).toHaveCount(0);
       await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
       await expect(page.locator('#import-status')).toBeFocused();
-      await pick(page, 'use', 'SOY_FOOD').click();
       await pick(page, 'status', 'NON').click();
       await panel(page).getByRole('button', { name: c.prepare.buyer }).click();
       const trial = page.locator('[data-trial]');
@@ -146,6 +154,7 @@ for (const c of LANGS) {
       await expect(pick(page, 'role', 'supplier')).toHaveAttribute('aria-checked', 'true');
       await panel(page).locator('ul button').first().click();
       await expect(pick(page, 'role', 'supplier')).toHaveAttribute('aria-checked', 'true');
+      await pick(page, 'use', 'CORN_FOOD').click();
       await pick(page, 'status', 'UNKNOWN').click();
       await panel(page).getByRole('button', { name: c.prepare.supplier }).click();
       await page.getByRole('button', { name: c.sample }).click();
@@ -157,6 +166,8 @@ for (const c of LANGS) {
     test('without the code of the form the page stays, says so, and loads again with what was chosen', async ({ page }) => {
       await page.goto(c.path, { waitUntil: 'networkidle' });
       await card(page, 'soy').getByRole('button', { name: c.view }).click();
+      await pick(page, 'use', 'SOY_FOOD').click();
+      await pick(page, 'role', 'buyer').click();
       await pick(page, 'status', 'NON').click();
       // The connection dropped, or the site was updated since the page was opened.
       await page.route('**/_next/static/**', route => route.abort());
@@ -229,6 +240,8 @@ for (const c of LANGS) {
     const campaign = 'utm_source=linkedin&utm_medium=social&utm_campaign=us_import_soy';
     const record = async () => {
       await card(page, 'soy').getByRole('button', { name: LANGS.find(l => page.url().endsWith(l.path) || page.url().includes(`${l.path}?`)).view }).click();
+      await pick(page, 'use', 'SOY_FOOD').click();
+      await pick(page, 'role', 'buyer').click();
       await pick(page, 'status', 'GM').click();
       await panel(page).getByRole('button', { name: /buying request|Soạn yêu cầu/ }).click();
       await page.getByRole('button', { name: /made-up details|thông tin giả/ }).click();

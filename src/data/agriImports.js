@@ -1,3 +1,4 @@
+import { brandName } from '@/data/ecosystem/architecture.js';
 import { resolve } from './localized.js';
 
 // What HMV AgriTrade is preparing to bring into Vietnam, by market of origin. Direction, origin, product, application and role are
@@ -9,6 +10,8 @@ import { resolve } from './localized.js';
 //
 // Where the wording depends on whether requests can be sent, both are here: `open` (HMV takes them, or a review copy simulates it) and
 // `closed` (the page is published for its specifications only).
+
+const BRAND = brandName('agri-trade');
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 const point = (title, text) => ({ title, text });
@@ -73,19 +76,19 @@ const MARKETS = {
     },
     crumb: t('Imports from the U.S.', 'Nhập khẩu từ Mỹ'),
     h1: t('U.S. corn and soybeans for Vietnam', 'Ngô và đậu nành nhập khẩu từ Mỹ'),
-    lead: t('HMV AgriTrade is developing U.S. corn and soybean sources for food processors, oil crushers and feed mills in Vietnam.',
-      'HMV AgriTrade đang tìm nguồn ngô hạt và đậu nành Mỹ cho các nhà máy chế biến thực phẩm, ép dầu và sản xuất thức ăn chăn nuôi tại Việt Nam.'),
+    lead: t(`${BRAND} is developing U.S. corn and soybean sources for food processors, oil crushers and feed mills in Vietnam.`,
+      `${BRAND} đang tìm nguồn ngô hạt và đậu nành Mỹ cho các nhà máy chế biến thực phẩm, ép dầu và sản xuất thức ăn chăn nuôi tại Việt Nam.`),
     place: t('U.S. loading point', 'Điểm xếp hàng tại Mỹ'),
     supplier: t('U.S. supplier', 'Nhà cung cấp Mỹ'),
     // The two buttons that open the dialog for one side of the trade.
     action: {
-      open: { buyer: t('Send a buying requirement', 'Gửi nhu cầu thu mua'), supplier: t('Offer U.S. supply', 'Chào hàng từ Mỹ') },
+      open: { buyer: t('Submit a purchase inquiry', 'Gửi nhu cầu thu mua'), supplier: t('Submit a supplier offer', 'Chào hàng từ Mỹ') },
       closed: { buyer: t('Buyer’s checklist', 'Phiếu quy cách bên mua'), supplier: t('U.S. supplier’s checklist', 'Phiếu quy cách nhà cung cấp Mỹ') },
     },
     partners: {
-      title: t('Trading with HMV AgriTrade', 'Giao dịch cùng HMV AgriTrade'),
-      text: t('HMV Global organises international B2B trade from Ho Chi Minh City. HMV AgriTrade, its agricultural brand, is the commercial contact for both sides: it clarifies the requirement, compares specifications and documents, and coordinates supply.',
-        'HMV Global tổ chức thương mại B2B quốc tế từ TP. Hồ Chí Minh. HMV AgriTrade, thương hiệu nông sản của HMV, là đầu mối thương mại cho cả hai bên: làm rõ nhu cầu, đối chiếu quy cách và hồ sơ, phối hợp nguồn cung.'),
+      title: t(`Trading with ${BRAND}`, `Giao dịch cùng ${BRAND}`),
+      text: t(`HMV Global organises international B2B trade from Ho Chi Minh City. ${BRAND}, its agricultural brand, is the commercial contact for both sides: it clarifies the requirement, compares specifications and documents, and coordinates supply.`,
+        `HMV Global tổ chức thương mại B2B quốc tế từ TP. Hồ Chí Minh. ${BRAND}, thương hiệu nông sản của HMV, là đầu mối thương mại cho cả hai bên: làm rõ nhu cầu, đối chiếu quy cách và hồ sơ, phối hợp nguồn cung.`),
       prepare: t('What to prepare', 'Cần chuẩn bị'),
       next: t('What HMV does next', 'HMV làm gì tiếp theo'),
       sides: [
@@ -121,14 +124,14 @@ const MARKETS = {
     notice: {
       open: {
         title: t('U.S. corn and soybeans', 'Ngô và đậu nành từ Hoa Kỳ'),
-        text: t('HMV AgriTrade welcomes sourcing inquiries from buyers in Vietnam and offers from U.S. corn and soybean suppliers. Specifications, quantities and delivery terms are confirmed for each lot.',
-          'HMV AgriTrade tiếp nhận nhu cầu thu mua tại Việt Nam và hồ sơ chào hàng ngô, đậu nành từ Hoa Kỳ. Quy cách, sản lượng và điều kiện giao hàng được xác nhận theo từng lô.'),
+        text: t(`${BRAND} welcomes sourcing inquiries from buyers in Vietnam and offers from U.S. corn and soybean suppliers. Specifications, quantities and delivery terms are confirmed for each lot.`,
+          `${BRAND} tiếp nhận nhu cầu thu mua tại Việt Nam và hồ sơ chào hàng ngô, đậu nành từ Hoa Kỳ. Quy cách, sản lượng và điều kiện giao hàng được xác nhận theo từng lô.`),
         link: t('Send a requirement or an offer', 'Gửi nhu cầu hoặc chào hàng'),
       },
       closed: {
         title: t('U.S. corn and soybeans', 'Ngô và đậu nành từ Hoa Kỳ'),
-        text: t('U.S. sourcing is in development. HMV AgriTrade publishes the specifications to agree for corn and soybeans, by application; it does not take U.S. buying or supply requests through this website yet.',
-          'Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. HMV AgriTrade giới thiệu quy cách ngô và đậu nành cần thống nhất theo từng ứng dụng, và chưa tiếp nhận yêu cầu mua hoặc chào hàng từ Hoa Kỳ qua website này.'),
+        text: t(`U.S. sourcing is in development. ${BRAND} publishes the specifications to agree for corn and soybeans, by application; it does not take U.S. buying or supply requests through this website yet.`,
+          `Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. ${BRAND} giới thiệu quy cách ngô và đậu nành cần thống nhất theo từng ứng dụng, và chưa tiếp nhận yêu cầu mua hoặc chào hàng từ Hoa Kỳ qua website này.`),
         link: t('See the specifications', 'Xem quy cách'),
       },
     },
@@ -138,7 +141,7 @@ const MARKETS = {
       t('Not yet. U.S. sourcing is under development. You can review and print the points to specify for each application.', 'Chưa. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể xem và in các chỉ tiêu cần thống nhất cho từng ứng dụng.')),
     // The same question once HMV takes inquiries here (next/inquiry/intake.js).
     taking: point(t('Is HMV taking U.S. import orders?', 'HMV đã nhận đơn nhập khẩu từ Mỹ chưa?'),
-      t('Not orders yet. U.S. sourcing is under development. You can send a buying requirement or introduce your supply here, and HMV AgriTrade reviews it.', 'Chưa nhận đơn. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể gửi nhu cầu thu mua hoặc giới thiệu nguồn hàng tại đây để HMV AgriTrade xem xét.')),
+      t(`Not orders yet. U.S. sourcing is under development. You can send a buying requirement or introduce your supply here, and ${BRAND} reviews it.`, `Chưa nhận đơn. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể gửi nhu cầu thu mua hoặc giới thiệu nguồn hàng tại đây để ${BRAND} xem xét.`)),
   },
 };
 
@@ -146,7 +149,7 @@ const PAGE = {
   products: { title: t('Products', 'Danh mục nguyên liệu'), search: t('Product, end use or Non-GMO', 'Tên hàng, ứng dụng, Non-GMO'), view: t('View specifications', 'Xem quy cách'), none: t('No matching product.', 'Không tìm thấy mặt hàng phù hợp.'), clear: t('Clear search', 'Xóa tìm kiếm'), found: t(n => `${n} products`, n => `${n} mặt hàng`) },
   gmo: {
     // On a product card, and above the results of a search that asks for it: a status is never a property of the product shown.
-    card: t('Non-GMO or GMO: stated by you, reviewed by HMV for each lot.', 'Non-GMO hoặc GMO: bạn nêu yêu cầu, HMV đối chiếu theo từng lô.'),
+    card: t('Non-GMO, GMO or to be confirmed: stated by you, reviewed by HMV for each lot.', 'Non-GMO (không biến đổi gen), GMO (biến đổi gen) hoặc cần xác minh: bạn nêu rõ, HMV đối chiếu theo từng lô.'),
     asked: point(t('Non-GMO or GMO is confirmed for each lot', 'Non-GMO hay GMO được xác nhận theo từng lô'),
       t('The products below are not listed as Non-GMO or as GMO. Open one to state what you require as a buyer, or declare as a supplier.', 'Các mặt hàng dưới đây chưa được xếp là Non-GMO hay GMO. Mở từng mặt hàng để nêu yêu cầu của bên mua hoặc khai báo của bên bán.')),
     meaning: t('What each status asks for', 'Mỗi tình trạng cần những gì'),
@@ -168,7 +171,7 @@ const PAGE = {
       point(t('Can a supplier offer both Non-GMO and GMO?', 'Có thể chào cả Non-GMO và GMO không?'), t('Yes, as separate offers. Identity preservation (IP) records address segregation and traceability. On their own they do not establish Non-GMO status.', 'Có, bằng hai hồ sơ riêng. Hồ sơ bảo toàn nhận dạng (IP) ghi nhận việc phân tách và truy xuất. Riêng hồ sơ IP chưa đủ xác nhận Non-GMO.')),
     ],
   },
-  closing: { title: t('Work with HMV AgriTrade', 'Hợp tác thương mại'), text: t('One commercial contact for the buyer in Vietnam and the supplier in the U.S.', 'Một đầu mối thương mại cho bên mua tại Việt Nam và nhà cung cấp tại Mỹ.') },
+  closing: { title: t(`Work with ${BRAND}`, 'Hợp tác thương mại'), text: t('One commercial contact for the buyer in Vietnam and the supplier in the U.S.', 'Một đầu mối thương mại cho bên mua tại Việt Nam và nhà cung cấp tại Mỹ.') },
   credits: t('Photo credits', 'Nguồn hình ảnh'),
   creditsNote: t('Photographs resized and converted for the web, cropped by the layout.', 'Ảnh được thu nhỏ, chuyển định dạng cho web và cắt theo khung hiển thị.'),
   enlarge: t('Enlarge photograph', 'Xem ảnh lớn'),
@@ -187,16 +190,16 @@ const PAGE = {
     role: t('Your role', 'Vai trò của doanh nghiệp'),
     buyer: t('Buyer in Vietnam', 'Bên mua tại Việt Nam'),
     status: {
-      buyer: { title: t('Buyer requirement', 'Yêu cầu của bên mua'), NON: t('Require Non-GMO', 'Yêu cầu Non-GMO'), GM: t('Accept GMO', 'Chấp nhận GMO'), UNKNOWN: t('Not decided yet', 'Chưa xác định yêu cầu') },
-      supplier: { title: t('Supplier declaration', 'Khai báo của nhà cung cấp'), NON: t('Declare Non-GMO', 'Khai báo Non-GMO'), GM: t('Declare GMO', 'Khai báo GMO'), UNKNOWN: t('Not verified yet', 'Chưa xác minh') },
+      buyer: { title: t('Buyer requirement', 'Yêu cầu của bên mua'), NON: t('Require Non-GMO', 'Yêu cầu Non-GMO (không biến đổi gen)'), GM: t('Accept GMO', 'Chấp nhận GMO (biến đổi gen)'), UNKNOWN: t('Not decided yet', 'Chưa xác định yêu cầu') },
+      supplier: { title: t('Supplier declaration', 'Khai báo của nhà cung cấp'), NON: t('Declare Non-GMO', 'Khai báo Non-GMO (không biến đổi gen)'), GM: t('Declare GMO', 'Khai báo GMO (biến đổi gen)'), UNKNOWN: t('Not verified yet', 'Chưa xác minh') },
     },
     note: t('A choice here is a requirement or a declaration, never a certificate.', 'Lựa chọn ở đây là yêu cầu hoặc khai báo, không phải chứng nhận.'),
-    must: t('Choose one of the three.', 'Hãy chọn một trong ba mục.'),
+    must: { use: t('Choose the end use.', 'Hãy chọn mục đích sử dụng.'), role: t('Choose your side of the trade.', 'Hãy chọn vai trò của doanh nghiệp.'), status: t('Choose one of the three.', 'Hãy chọn một trong ba mục.') },
     print: t('Print checklist', 'In phiếu quy cách'),
     paper: t('Checklist for discussion. It is not an offer, an order or a certificate.', 'Phiếu tham khảo để trao đổi quy cách. Phiếu không phải chào giá, đơn hàng hay chứng nhận.'),
     closed: t('HMV is not taking U.S. import inquiries through this page yet.', 'HMV chưa tiếp nhận yêu cầu nhập khẩu từ Mỹ qua trang này.'),
-    prepare: { buyer: t('Prepare a buying request', 'Soạn yêu cầu thu mua'), supplier: t('Prepare an offer', 'Soạn hồ sơ chào hàng') },
-    sent: t('Sent to HMV AgriTrade', 'Đã gửi tới HMV AgriTrade'),
+    prepare: { open: t('Continue', 'Tiếp tục'), buyer: t('Prepare a buying request', 'Soạn yêu cầu thu mua'), supplier: t('Prepare an offer', 'Soạn hồ sơ chào hàng') },
+    sent: t(`Sent to ${BRAND}`, `Đã gửi tới ${BRAND}`),
   },
 };
 

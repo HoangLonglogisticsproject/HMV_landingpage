@@ -6,6 +6,7 @@ import { CARD, FOCUS, H2, H3 } from '@/components/common/pageClasses';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { brandName } from '@/data/ecosystem/architecture';
 import { importPhotos } from '@/data/agriImportPhotos';
 import { FormNotOpened, FormOpening } from '@/features/inquiries/LateForm';
 import { track } from '@/lib/analytics';
@@ -36,6 +37,10 @@ function Choice({ name, legend, options, value, error, onChange }) {
   );
 }
 
+const sideOf = (c, role) => (role === 'supplier' ? c.market.supplier : c.desk.buyer);
+/** On the printed sheet, for what is not chosen. */
+const BLANK = '……………';
+
 /** The points to agree on for one application, as the page's own table and the printed sheet show them. */
 const Points = ({ use }) => (
   <dl className="grid border-b border-border">
@@ -48,25 +53,33 @@ const Points = ({ use }) => (
   </dl>
 );
 
+/** The application chosen; before that every one the product has, each under its name. */
+const Specs = ({ item, use }) => (use ? [use] : item.uses).map(each => (
+  <div key={each.id} className="grid gap-2">
+    {!use && <h4 className="text-[15px] font-bold text-navy">{each.app}</h4>}
+    <Points use={each} />
+  </div>
+));
+
 /** What the printer gets instead of the page, beside it in the document: only while a product is open. */
 function PrintSheet({ c, item, use, role, status }) {
   return createPortal(
     <div data-print-sheet className="hidden bg-white p-8 text-black print:block">
       <style>{'@media print{body>:not([data-print-sheet]){display:none!important}}'}</style>
-      <p className="font-bold">HMV AgriTrade</p>
+      <p className="font-bold">{brandName('agri-trade')}</p>
       <h2 className="text-2xl font-bold">{item.name}</h2>
-      <p>{use.app}</p>
-      <Points use={use} />
-      <p className="mt-4">{c.desk.role}: {role === 'supplier' ? c.market.supplier : c.desk.buyer}</p>
-      <p>{c.desk.status[role].title}: {status ? c.desk.status[role][status] : '……………'}</p>
+      {use && <p>{use.app}</p>}
+      <Specs item={item} use={use} />
+      <p className="mt-4">{c.desk.role}: {role ? sideOf(c, role) : BLANK}</p>
+      {role && <p>{c.desk.status[role].title}: {status ? c.desk.status[role][status] : BLANK}</p>}
       <p className="mt-6 text-sm">{c.desk.paper}</p>
     </div>,
     document.body,
   );
 }
 
-const RoleChoice = ({ c, role, dispatch }) => (
-  <Choice name="role" legend={c.desk.role} options={ROLES.map(id => [id, id === 'supplier' ? c.market.supplier : c.desk.buyer])} value={role} onChange={next => dispatch({ type: 'role', role: next })} />
+const RoleChoice = ({ c, role, error, dispatch }) => (
+  <Choice name="role" legend={c.desk.role} options={ROLES.map(id => [id, sideOf(c, id)])} value={role} error={error} onChange={next => dispatch({ type: 'role', role: next })} />
 );
 
 /** The first step for who came for one side of the trade: that side, which can still be changed, then the product. */
@@ -80,7 +93,7 @@ function ChooseProduct({ c, photos, role, dispatch }) {
           const photo = photos.includes(item.photo) && importPhotos[item.photo];
           return (
             <li key={item.id}>
-              <button type="button" className={cn(CARD, FOCUS, 'flex w-full items-center gap-4 p-3 text-left hover:border-(--tone)')} onClick={() => dispatch({ type: 'product', keepRole: true, product: item.id, use: item.uses[0].id })}>
+              <button type="button" className={cn(CARD, FOCUS, 'flex w-full items-center gap-4 p-3 text-left hover:border-(--tone)')} onClick={() => dispatch({ type: 'product', keepRole: true, product: item.id })}>
                 {photo && <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="96px" className="size-20 shrink-0 rounded-xl object-cover" />}
                 <span className="flex flex-col gap-0.5">
                   <span className="font-display text-[17px] font-bold text-navy">{item.name}</span>
@@ -98,18 +111,21 @@ function ChooseProduct({ c, photos, role, dispatch }) {
 
 function ProductDetail({ lang, c, item, state, dispatch, opens, intake, photos }) {
   const { role, status } = state;
-  const [missing, setMissing] = useState(false);
+  // Asked for in their order, once the visitor means to go on.
+  const [asked, setAsked] = useState(false);
   const photo = photos.includes(item.photo) && importPhotos[item.photo];
-  const use = item.uses.find(({ id }) => id === state.use) ?? item.uses[0];
-  const words = c.desk.status[role];
-  const count = (event, also) => track(event, { market: state.market, product: use.id.toLowerCase(), role, locale: lang, ...also });
+  const use = item.uses.find(({ id }) => id === state.use);
+  const words = role && c.desk.status[role];
+  const missing = ['use', 'role', 'status'].filter(name => !state[name]);
+  const errorOf = name => (asked && missing.includes(name) ? c.desk.must[name] : undefined);
+  const count = (event, also) => track(event, { market: state.market, product: use?.id.toLowerCase() ?? item.id, role: role || undefined, locale: lang, ...also });
   const prepare = () => {
-    if (status) {
+    if (!missing.length) {
       dispatch({ type: 'form' });
       return;
     }
-    flushSync(() => setMissing(true));
-    document.getElementById('import-status')?.focus();
+    flushSync(() => setAsked(true));
+    document.getElementById(`import-${missing[0]}`)?.focus();
   };
   return (
     <>
@@ -119,17 +135,17 @@ function ProductDetail({ lang, c, item, state, dispatch, opens, intake, photos }
         </ZoomTrigger>
         <figcaption className="text-[13px] text-ink-muted">{photo.alt[lang]} · {photo.author} · {photo.licence}</figcaption>
       </figure>}
-      <Choice name="use" legend={c.desk.use} options={item.uses.map(({ id, app }) => [id, app])} value={use.id} onChange={next => dispatch({ type: 'use', use: next })} />
-      <Points use={use} />
-      <RoleChoice c={c} role={role} dispatch={dispatch} />
+      <Choice name="use" legend={c.desk.use} options={item.uses.map(({ id, app }) => [id, app])} value={state.use} error={errorOf('use')} onChange={next => dispatch({ type: 'use', use: next })} />
+      <Specs item={item} use={use} />
+      <RoleChoice c={c} role={role} error={errorOf('role')} dispatch={dispatch} />
       {/* Another role or application asks again: the group is a new one, with nothing chosen. */}
-      <Choice key={`${role}-${use.id}`} name="status" legend={words.title} options={STATUSES.map(id => [id, words[id]])} value={status} error={missing && !status ? c.desk.must : undefined} onChange={next => {
+      {role && <Choice key={`${role}-${state.use}`} name="status" legend={words.title} options={STATUSES.map(id => [id, words[id]])} value={status} error={errorOf('status')} onChange={next => {
         count('import_status', { status: next.toLowerCase() });
         dispatch({ type: 'status', status: next });
-      }} />
-      <p className="text-sm leading-relaxed text-ink-muted">{status ? `${c.gmo.items[STATUSES.indexOf(status)].text} ` : ''}{c.desk.note}</p>
+      }} />}
+      <p className="text-sm leading-relaxed text-ink-muted">{status ? c.gmo.items[STATUSES.indexOf(status)].text : c.gmo.card} {c.desk.note}</p>
       <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
-        {opens && <Button type="button" size="pill" onClick={prepare}>{c.desk.prepare[role]}</Button>}
+        {opens && <Button type="button" size="pill" onClick={prepare}>{role ? c.desk.prepare[role] : c.desk.prepare.open}</Button>}
         <Button type="button" variant={opens ? 'outline' : 'default'} size="pill" onClick={() => {
           count('import_print');
           window.print();
@@ -185,7 +201,7 @@ export function ImportDialog({ lang, c, state, dispatch, trial, intake, photos, 
           <Button type="button" variant="link" size="text" lang={lang === 'vi' ? 'en' : 'vi'} className="ml-auto min-h-11" onClick={() => select(lang === 'vi' ? 'en' : 'vi')}>{c.desk.other}</Button>
         </div>}
         <div className={cn('grid gap-1.5', sent && 'pr-14')}>
-          <p className="text-sm font-semibold text-(--tone-ink)">HMV AgriTrade · {c.market.crumb}</p>
+          <p className="text-sm font-semibold text-(--tone-ink)">{brandName('agri-trade')} · {c.market.crumb}</p>
           <DialogTitle ref={title} tabIndex={-1} className={cn(H2, 'outline-none')}>{heading}</DialogTitle>
         </div>
         {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{intake ? c.previewSends : c.preview}</p>}

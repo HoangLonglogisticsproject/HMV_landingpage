@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { TestRouter } from '../../support/TestRouter.jsx';
 import { importPhotos } from '@/data/agriImportPhotos.js';
 import { MARKET_IDS, importCopy, importPath } from '@/data/agriImports.js';
+import { brandName } from '@/data/ecosystem/architecture.js';
 import { PAGES, localizePath } from '@/i18n/routes.js';
 import { AgriImportView } from '@/views/agri-imports/AgriImportView.jsx';
 
@@ -18,6 +19,7 @@ globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {
 
 const ALL = Object.keys(importPhotos);
 const PATH = importPath('us');
+const SEND = `Gửi tới ${brandName('agri-trade')}`;
 const view = (lang, over) => h(TestRouter, { path: localizePath(PATH, lang) }, h(AgriImportView, { lang, id: 'us', menu: null, trial: false, intake: false, photos: ALL, ...over }));
 const html = (lang, over) => renderToStaticMarkup(view(lang, over));
 const NOT_SENT = { en: 'Nothing you enter is sent to HMV', vi: 'không được gửi tới HMV' };
@@ -129,6 +131,12 @@ test('search for Non-GMO: what the status asks for comes before the products, an
 /** From the page to the filled form of a buyer. */
 async function fill(c) {
   await click([...document.querySelectorAll('[data-product="soy"] button')].at(-1));
+  // Nothing is chosen for them; what is missing is asked for in its order.
+  assert.equal(panel().querySelector('[aria-checked=true]'), null);
+  await click(button(c.desk.prepare.open, panel()));
+  assert.equal(document.activeElement.id, 'import-use');
+  await click(button('SOY_FOOD', panel()));
+  await click(button('buyer', panel()));
   await click(button('NON', panel()));
   await click(button(c.desk.prepare.buyer, panel()));
   await settle(() => assert.ok(document.getElementById('import-company')));
@@ -142,11 +150,11 @@ test('a buyer sends: the first mistake takes the focus, HMV’s answer replaces 
   vi.stubGlobal('fetch', answer);
   await mount('vi', { intake: true });
   await fill(c);
-  await click(button('Gửi tới HMV AgriTrade', panel()));
+  await click(button(SEND, panel()));
   assert.equal(document.activeElement.id, 'import-consent');
   assert.equal(answer.mock.calls.length, 0);
   await click(document.getElementById('import-consent'));
-  await click(button('Gửi tới HMV AgriTrade', panel()));
+  await click(button(SEND, panel()));
   await settle(() => assert.ok(panel().querySelector('[data-sent]')));
   assert.match(panel().textContent, /HMV-TEST-1/);
   assert.ok(panel().textContent.includes(c.market.partners.sides[0].next));
@@ -163,7 +171,7 @@ test('the intake closed while the form was open: the visitor is told that nothin
   await mount('vi', { intake: true });
   await fill(importCopy('vi', 'us'));
   await click(document.getElementById('import-consent'));
-  await click(button('Gửi tới HMV AgriTrade', panel()));
+  await click(button(SEND, panel()));
   await settle(() => assert.ok(panel().querySelector('[data-intake="unavailable"]')));
   assert.equal(document.getElementById('import-company').value, 'Nhà máy Test');
   assert.ok(!events().includes('generate_lead'));
@@ -174,7 +182,7 @@ test('a record of HMV’s own test is said to be one, and is no lead', async () 
   await mount('vi', { intake: true });
   await fill(importCopy('vi', 'us'));
   await click(document.getElementById('import-consent'));
-  await click(button('Gửi tới HMV AgriTrade', panel()));
+  await click(button(SEND, panel()));
   await settle(() => assert.ok(panel().querySelector('[data-sent]')));
   assert.match(panel().textContent, /Bản ghi thử/);
   assert.ok(!events().includes('generate_lead'));

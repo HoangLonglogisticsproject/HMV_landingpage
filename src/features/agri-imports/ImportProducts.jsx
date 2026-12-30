@@ -45,7 +45,7 @@ export function ImportProducts({ lang }) {
                   <h3 className={cn(H3, 'text-[21px]')}>{item.name}</h3>
                   <ul className="flex list-disc flex-col gap-1 pl-4.5 text-[15px] leading-snug text-ink-muted">{item.uses.map(use => <li key={use.id}>{use.app}</li>)}</ul>
                   <p className="text-[15px] leading-snug font-medium text-ink">{c.gmo.card}</p>
-                  <Button type="button" variant="link" size="text" className="mt-auto min-h-11 after:absolute after:inset-0" onClick={() => openWith({ type: 'product', product: item.id, use: item.uses[0].id })}>
+                  <Button type="button" variant="link" size="text" className="mt-auto min-h-11 after:absolute after:inset-0" onClick={() => openWith({ type: 'product', product: item.id })}>
                     {c.products.view}
                     <span className="sr-only">: {item.name}</span>
                     <ArrowRight aria-hidden="true" />

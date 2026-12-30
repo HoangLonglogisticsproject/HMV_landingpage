@@ -7,6 +7,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { QueryProvider } from '@/components/common/QueryProvider';
 import { IntakeAnswer, PrivacyLink } from '@/features/inquiries/IntakeAnswer';
+import { brandName } from '@/data/ecosystem/architecture';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText';
 import { useIntake } from '@/features/inquiries/useIntake';
 import { track } from '@/lib/analytics';
@@ -15,9 +16,10 @@ import { EVIDENCE, IMPORT_KIND, LIMITS, importLead, importRecord, validateImport
 
 // The form of a buyer or a supplier, then HMV's answer (`sent`). `intake`: HMV takes these inquiries, and it is sent to POST /api/agri-import.
 // Otherwise a review copy only: what HMV would record, worked out on this device by the same contract, with no network call and made-up details.
+const BRAND = brandName('agri-trade');
 const COPY = {
   en: {
-    intake: { text: 'HMV AgriTrade reviews this and replies by email. It is not an order, a quotation or a confirmation of GM status.', send: 'Send to HMV AgriTrade' },
+    intake: { text: `${BRAND} reviews this and replies by email. It is not an order, a quotation or a confirmation of GM status.`, send: `Send to ${BRAND}` },
     text: 'Simulation for HMV’s review, with made-up details. Nothing leaves this device.',
     company: 'Company *', name: 'Contact name', email: 'Business email *', phone: 'Phone (with country code)',
     buyer: { place: 'Delivery location in Vietnam', amount: 'Initial volume (MT)', evidence: 'Non-GMO documents requested', company: 'Example Buyer (Test)' },
@@ -28,7 +30,7 @@ const COPY = {
     errors: { 'contact.company': 'Enter the company.', 'contact.name': 'Shorten the name.', 'contact.email': 'Check the email address.', 'contact.phone': 'Check the phone number.', amount: 'Enter a volume above 0, e.g. 25.', 'consent.contact': 'This consent is required.' },
   },
   vi: {
-    intake: { text: 'HMV AgriTrade xem thông tin và phản hồi qua email. Đây chưa phải là đơn hàng, báo giá hay xác nhận tình trạng biến đổi gen.', send: 'Gửi tới HMV AgriTrade' },
+    intake: { text: `${BRAND} xem thông tin và phản hồi qua email. Đây chưa phải là đơn hàng, báo giá hay xác nhận tình trạng biến đổi gen.`, send: `Gửi tới ${BRAND}` },
     text: 'Mô phỏng để HMV duyệt, dùng thông tin giả. Không có dữ liệu nào rời khỏi thiết bị này.',
     company: 'Doanh nghiệp *', name: 'Người liên hệ', email: 'Email công việc *', phone: 'Điện thoại (kèm mã quốc gia)',
     buyer: { place: 'Địa điểm nhận hàng tại Việt Nam', amount: 'Khối lượng lô đầu (tấn)', evidence: 'Hồ sơ Non-GMO yêu cầu', company: 'Nhà máy Ví Dụ (Test)' },

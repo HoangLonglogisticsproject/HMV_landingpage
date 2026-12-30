@@ -91,6 +91,9 @@ const PATHS = Object.fromEntries([...BRANDS, SUPPLY_CHAIN].map(entry => [entry.i
 export const ECOSYSTEM_BRAND_IDS = BRANDS.filter(brand => brand.path.startsWith('/ecosystem/')).map(brand => brand.id);
 export const CORRIDOR_IDS = CORRIDORS.map(corridor => corridor.id);
 
+/** A brand's full name, the same in every language. */
+export const brandName = id => BRANDS.find(brand => brand.id === id).name;
+
 /** The English key path of a brand's landing page, or of the shared capability (`supply-chain`). */
 export const brandPath = id => PATHS[id];
 export const corridorPath = id => `/corridors/${id}`;

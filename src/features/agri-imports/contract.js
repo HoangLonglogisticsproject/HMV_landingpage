@@ -1,6 +1,7 @@
 // The intake contract behind POST /api/agri-import (next/inquiry/agri-import.js), off unless AGRI_IMPORT_INTAKE=on.
 // The form checks with it before sending and a review copy simulates with it; the classification is next/inquiry/classification.js's, from the validated record only.
 import { APPLICATIONS_OF, marketOrigin, namesOfUse } from '@/data/agriImports';
+import { brandName } from '@/data/ecosystem/architecture';
 import { consentVersionOf } from '@/features/inquiries/consentText';
 import { checkMessaging, consentRecord } from '@/features/inquiries/messaging';
 import { KEY, contactErrors, errorList, isAmount, sourceContext } from '@/features/trade-desk/validation';
@@ -100,6 +101,6 @@ export function importRecord(value, { reference, createdAt, recordType = 'PRODUC
 
 /** The row of the classification, from the validated record. */
 export const importLead = record => ({
-  leadGroup: 'Agricultural', brand: 'HMV AgriTrade', serviceCategory: `${marketOrigin(record.market)} Imports`,
+  leadGroup: 'Agricultural', brand: brandName('agri-trade'), serviceCategory: `${marketOrigin(record.market)} Imports`,
   inquiryType: record.role === 'supplier' ? 'Supplier Introduction' : 'Buyer Interest',
 });

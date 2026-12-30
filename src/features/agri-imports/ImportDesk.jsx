@@ -31,7 +31,7 @@ export function ImportDesk({ lang, market, trial, intake, photos, children }) {
     opens,
     openWith: action => {
       if (!open) window.history.pushState(null, '');
-      track('import_open', { market, product: action.use?.toLowerCase(), role: action.role ?? 'buyer', locale: lang });
+      track('import_open', { market, product: action.product, role: action.role, locale: lang });
       dispatch(action);
     },
   }), [c, photos, opens, open, market, lang]);

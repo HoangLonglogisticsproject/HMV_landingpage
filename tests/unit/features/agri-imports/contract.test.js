@@ -27,21 +27,24 @@ test('24 combinations: a buyer requires, a supplier declares, an unknown status 
 
 test('another role, product or application starts again: no status, no draft; nothing is chosen in advance', () => {
   const run = (state, ...actions) => actions.reduce(importState, state);
-  const buyer = run({ ...CLOSED, market: 'us' }, { type: 'product', product: 'soy', use: 'SOY_FOOD' });
-  assert.deepEqual([buyer.role, buyer.status, buyer.open], ['buyer', '', true]);
-  const filled = run(buyer, { type: 'status', status: 'NON' }, { type: 'draft', patch: { company: 'Test', evidence: 'ip' } }, { type: 'form' });
+  const buyer = run({ ...CLOSED, market: 'us' }, { type: 'product', product: 'soy' });
+  assert.deepEqual([buyer.use, buyer.role, buyer.status, buyer.open], ['', '', '', true]);
+  const filled = run(buyer, { type: 'use', use: 'SOY_FOOD' }, { type: 'role', role: 'buyer' }, { type: 'status', status: 'NON' }, { type: 'draft', patch: { company: 'Test', evidence: 'ip' } }, { type: 'form' });
   assert.deepEqual(run(filled, { type: 'back' }).draft, { company: 'Test', evidence: 'ip' });
-  for (const action of [{ type: 'role', role: 'supplier' }, { type: 'use', use: 'SOY_EDIBLE_OIL' }, { type: 'product', product: 'corn', use: 'CORN_FOOD' }]) {
+  for (const action of [{ type: 'role', role: 'supplier' }, { type: 'use', use: 'SOY_EDIBLE_OIL' }, { type: 'product', product: 'corn' }]) {
     const next = run(filled, action);
     assert.deepEqual([next.status, next.draft], ['', {}], action.type);
   }
+  // Another product: the application and the side of the first are gone too.
+  const other = run(filled, { type: 'product', product: 'corn' });
+  assert.deepEqual([other.product, other.use, other.role], ['corn', '', '']);
   assert.deepEqual(run(filled, { type: 'status', status: 'GM' }).draft, {});
   // Accepted: what was typed is gone, and the choices stay for the page.
   const sent = run(filled, { type: 'sent', answer: { reference: 'HMV-1' } });
   assert.deepEqual([sent.step, sent.draft, sent.sent, sent.use], ['sent', {}, { reference: 'HMV-1' }, 'SOY_FOOD']);
   assert.deepEqual([run(sent, { type: 'close' }).sent, carried(sent).step], [null, 'detail']);
   // The supplier's button goes straight to the supplier's side.
-  assert.equal(run(CLOSED, { type: 'partner', role: 'supplier' }, { type: 'product', keepRole: true, product: 'corn', use: 'CORN_FEED' }).role, 'supplier');
+  assert.equal(run(CLOSED, { type: 'partner', role: 'supplier' }, { type: 'product', keepRole: true, product: 'corn' }).role, 'supplier');
 });
 
 test('the language menu carries the choices and nothing typed; what it finds is checked', () => {
@@ -49,6 +52,8 @@ test('the language menu carries the choices and nothing typed; what it finds is 
   assert.doesNotMatch(JSON.stringify(carried(state)), /Secret/);
   assert.deepEqual(restored(carried(state), 'us'), { ...state, step: 'detail', draft: {} });
   assert.deepEqual(restored({ open: true, use: 'x', role: '__proto__', status: 'y' }, 'us'), { ...CLOSED, market: 'us', step: 'choose' });
+  // An application of another product, or a status without a side, is not taken over.
+  assert.deepEqual(restored({ open: true, step: 'detail', product: 'corn', use: 'SOY_FOOD', status: 'NON' }, 'us'), { ...CLOSED, market: 'us', open: true, product: 'corn' });
   assert.equal(restored(null, 'us').open, false);
 });
 

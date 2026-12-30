@@ -18,8 +18,8 @@ const SERVICES = new Map([
   // One form takes shipments and customs questions and does not ask which: the type says both rather than guess.
   ['general-logistics-inquiry', lead('Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry')],
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
-  // For individuals: a service of the parent brand, never HMV Commerce Network's B2B cargo.
-  ['gift-parcel-review', lead('Logistics', 'HMV Global', 'International Gift Parcels', 'Gift Parcel Review')],
+  // For individuals: a service of the brand of customs and freight (the owner, 2026-12-31), never HMV Commerce Network's B2B cargo.
+  ['gift-parcel-review', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Review')],
 ]);
 /** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
 const IMPORTS = new Map([['us', 'United States']]);
