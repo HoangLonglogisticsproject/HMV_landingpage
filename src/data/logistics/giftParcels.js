@@ -30,7 +30,7 @@ const seasonal = {
   },
   crumb: either(t('Send Tết gifts', 'Gửi quà Tết'), t('Send gifts from Vietnam', 'Gửi quà từ Việt Nam')),
   eyebrow: either(t(`${SEASON.name.en} · By air`, `${SEASON.name.vi} · Đường hàng không`), t('Gift parcels · By air', 'Quà tặng quốc tế · Đường hàng không')),
-  h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà quốc tế từ Việt Nam')),
+  h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà quốc\u00a0tế từ Việt\u00a0Nam')),
   tagline: either(t('A little Tết for family far from home.', 'Gửi một chút Tết cho người xa nhà.'), t('Something from home, wherever they are.', 'Gửi chút quà quê nhà cho người ở xa.')),
   photoAlt: either(t('A red áo dài embroidered with apricot blossom in a gift box', 'Hộp quà áo dài đỏ thêu hoa mai'), t('A parcel ready to be sent', 'Kiện quà đã gói, sẵn sàng gửi đi')),
 };
