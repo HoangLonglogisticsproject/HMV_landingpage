@@ -75,7 +75,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
         <div className={cn(WIDTH, LAYOUT, photo ? WITH_PHOTO : WITHOUT)}>
           {photo && (
             <span className="relative [grid-area:photo]">
-              <Image src={photo.src} alt={c.photoAlt} width={photo.width} height={photo.height} sizes="(max-width: 639px) 80px, 130px" quality={50} loading="lazy" fetchPriority="low" className="size-15 rounded-lg object-cover sm:h-[84px] sm:w-[126px]" style={{ objectPosition: photo.position }} />
+              <Image src={photo.src} alt={c.photoAlt} width={photo.width} height={photo.height} sizes="(max-width: 639px) 90px, 130px" quality={50} loading="lazy" fetchPriority="low" className="size-15 rounded-lg object-cover sm:h-[84px] sm:w-[126px]" style={{ objectPosition: photo.position }} />
               <span className="absolute right-1 bottom-1 rounded bg-white/85 px-1 text-[10px] leading-snug font-medium text-navy max-sm:sr-only">{c.photoNote}</span>
             </span>
           )}
