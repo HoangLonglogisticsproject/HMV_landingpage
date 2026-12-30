@@ -72,10 +72,10 @@ for (const c of LANGS) {
         return late && file.includes('jakarta') ? route.abort() : route.fulfill({ path: path.join(FONTS, file), contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } });
       });
       for (late of [true, false]) {
-        for (const [address, from] of /** @type {const} */ ([[c.path, 360], [c.brand, Infinity], [`${c.brand}/products`, Infinity]])) {
+        for (const [address, from] of /** @type {const} */ ([[c.path, 412], [c.brand, Infinity], [`${c.brand}/products`, Infinity]])) {
           await page.goto(address);
           await page.evaluate(() => document.fonts.ready);
-          for (const width of [320, 344, 360, 375, 390, 430]) {
+          for (const width of [320, 344, 360, 375, 390, 412, 430]) {
             await page.setViewportSize({ width, height: 800 });
             const { beside, inside } = await page.locator('nav:has(> [data-trade-menu])').evaluate(menu => {
               const { top, right } = menu.getBoundingClientRect();
