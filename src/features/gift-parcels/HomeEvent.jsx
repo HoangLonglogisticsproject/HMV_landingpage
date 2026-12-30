@@ -103,7 +103,8 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
             <strong className="font-display text-[15px] font-bold text-[#b3192e] tabular-nums xl:text-[22px]">{hours}:{minutes}<span className="motion-reduce:hidden">:{secs}</span></strong>
             {` ${c.until}`}
           </p>
-          <p className="text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} {deadlines(c, lang, open, state)}</p>
+          {/* The display face has every Vietnamese letter; the text face takes some from the device, and on some devices the line broke. */}
+          <p className="font-display text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} {deadlines(c, lang, open, state)}</p>
           <p className="flex gap-1.5 pt-0.5 [grid-area:go] sm:grid sm:pt-0">
             {c.roles.map(({ id, label }, i) => (
               <Link
