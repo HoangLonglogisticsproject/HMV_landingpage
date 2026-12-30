@@ -182,9 +182,12 @@ function sheetsFromEnv(env, timeoutMs) {
  * (docs/inbound/TRADE_DESK_DELIVERY.md), or sheets+webhook, which sends through the webhook only when the sheet fails;
  * INQUIRY_DELIVERY=log outside production keeps inquiries in memory and logs only
  * their reference. Server-side variables only: none of them may be NEXT_PUBLIC_*.
+ * A Vercel deployment that is not Production delivers nowhere, whatever variables it was given: a branch under review writes no
+ * row, sends no message and calls no webhook or CMS.
  * @param {Record<string, string | undefined>} env
  */
 export function deliveryAdapterFromEnv(env) {
+  if (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') return null;
   if (env.INQUIRY_DELIVERY === 'cms') {
     const url = env.CMS_INQUIRY_URL ?? '';
     if (!isCmsUrl(url) || (env.CMS_INQUIRY_SECRET ?? '').length < CMS_SECRET_MIN_LENGTH) return null;
