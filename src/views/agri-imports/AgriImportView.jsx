@@ -1,10 +1,10 @@
-import { ArrowDown, ChevronDown, MapPin } from 'lucide-react';
+import { ChevronDown, MapPin } from 'lucide-react';
 import { BrandIcon, BrandName } from '@/components/common/BrandMark';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { Lightbox, ZoomTrigger } from '@/components/common/Lightbox';
 import { CtaBand, PointColumns, Section } from '@/components/common/PageParts';
 import { PhotoHero } from '@/components/common/PhotoHero';
-import { BUTTON, CARD, FOCUS, H1, H3, LEAD, TEXT, WIDTH } from '@/components/common/pageClasses';
+import { CARD, FOCUS, H1, H3, LEAD, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { importPhotos } from '@/data/agriImportPhotos';
 import { importCopy, importPath } from '@/data/agriImports';
 import { brandPath } from '@/data/ecosystem/architecture';
@@ -150,10 +150,7 @@ export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
               <>
                 <p className={cn(LEAD, 'max-w-[540px] text-ink')}>{intake ? c.market.notice.open.text : c.market.lead}</p>
                 <div className="flex flex-wrap gap-3 max-lg:-order-1 max-sm:flex-col max-sm:items-start">
-                  <a href="#products" className={BUTTON}>
-                    {c.explore}
-                    <ArrowDown className="size-4" aria-hidden="true" />
-                  </a>
+                  <ImportButton role="buyer" />
                   <ImportButton role="supplier" variant="outline" />
                 </div>
                 {trial && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-300">{intake ? c.previewSends : c.preview}</p>}

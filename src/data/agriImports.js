@@ -143,7 +143,6 @@ const MARKETS = {
 };
 
 const PAGE = {
-  explore: t('Explore products', 'Xem sản phẩm'),
   products: { title: t('Products', 'Danh mục nguyên liệu'), search: t('Product, end use or Non-GMO', 'Tên hàng, ứng dụng, Non-GMO'), view: t('View specifications', 'Xem quy cách'), none: t('No matching product.', 'Không tìm thấy mặt hàng phù hợp.'), clear: t('Clear search', 'Xóa tìm kiếm'), found: t(n => `${n} products`, n => `${n} mặt hàng`) },
   gmo: {
     // On a product card, and above the results of a search that asks for it: a status is never a property of the product shown.
