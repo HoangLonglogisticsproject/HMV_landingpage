@@ -61,7 +61,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
   useEffect(() => {
     const ask = () => {
       if (document.hidden) return;
-      askGiftLanes().then(said => {
+      void askGiftLanes().then(said => {
         // Nothing, or not an answer this page knows: it goes on with what it has.
         if (!said?.invites) return;
         const off = said.now - Date.now();

@@ -91,7 +91,7 @@ const UNREACHED = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CO
 /** A 4xx is Telegram's refusal; after a timeout, a cut connection or a 5xx the message may be in the channel. */
 const isUnposted = error => (error.status >= 400 && error.status < 500) || UNREACHED.has(error.cause?.code);
 /** In how many ms an unposted message may get through: too many messages for the moment (Telegram says how long), or no connection. NaN: never by itself. */
-const waitAfter = error => (error.status ? error.retryAfter * 1000 : UNREACHED.has(error.cause?.code) ? 300 : NaN);
+const waitAfter = error => (error.status ? error.retryAfter * 1000 : UNREACHED.has(error.cause?.code) ? 300 : Number.NaN);
 
 /**
  * `chats`: `{ leads, consol }` chat ids (a logistics lead with no Consol chat is not announced). `notify(record, { target })`
