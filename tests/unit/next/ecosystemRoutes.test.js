@@ -2,6 +2,7 @@ import { test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { publish } from '../../support/publish.js';
 import { TestRouter } from '../../support/TestRouter';
 import * as EnEcosystem from '../../../app/(en)/(site)/ecosystem/page.tsx';
 import * as ViEcosystem from '../../../app/(vi)/vi/(site)/ecosystem/page.tsx';
@@ -82,6 +83,32 @@ test('the corridors: static params of the known ids only, their metadata and pag
       assert.equal(render(lang, `/corridors/${corridor}`, await r.corridor.default(props({ corridor }))).match(/<h1\b/g).length, 1);
     }
     await assert.rejects(r.corridor.default(props({ corridor: 'constructor' })), /NEXT_HTTP_ERROR_FALLBACK;404/);
+  }
+});
+
+// HMV Global AgriTrade's page and the U.S. corridor say what the site takes at that moment (data/agriImports.js importNotice).
+test('imports from the U.S. in their three states: not published, published for its specifications, taking requests', async () => {
+  const states = [
+    // Not published: the switch alone opens nothing.
+    [{ VERCEL_ENV: 'production', AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' }, { en: /does not yet take U\.S\. sourcing requests/, vi: /chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ/ }, false],
+    [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: '' }, { en: /does not take U\.S\. buying or supply requests/, vi: /chưa tiếp nhận yêu cầu mua hoặc chào hàng/ }, true],
+    [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' }, { en: /welcomes sourcing inquiries from buyers in Vietnam/, vi: /tiếp nhận nhu cầu thu mua tại Việt Nam và hồ sơ chào hàng/ }, true],
+  ];
+  publish();
+  for (const [env, said, linked] of states) {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    for (const [lang, r] of Object.entries(ROUTES)) {
+      const pages = [
+        render(lang, '/ecosystem/agri-trade', await r.brand.default(props({ brand: 'agri-trade' }))),
+        render(lang, '/corridors/us-vietnam', await r.corridor.default(props({ corridor: 'us-vietnam' }))),
+      ];
+      for (const html of pages) {
+        assert.match(html, said[lang], JSON.stringify(env));
+        assert.equal(html.includes(localizePath('/ecosystem/agri-trade/imports/us', lang)), linked, JSON.stringify(env));
+        for (const [, other] of states) if (other !== said) assert.doesNotMatch(html, other[lang]);
+      }
+    }
+    vi.unstubAllEnvs();
   }
 });
 

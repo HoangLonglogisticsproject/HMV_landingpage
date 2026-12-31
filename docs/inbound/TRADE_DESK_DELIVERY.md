@@ -102,10 +102,10 @@ them, and no column, tab, channel, service id or key changed. A report or a filt
 
 | `Brand` before | `Brand` since | Lead group |
 |---|---|---|
-| `HMV AgriTrade` | `HMV Global AgriTrade` | Agricultural |
-| `HMV Border Trade` | `HMV Global Logistics` | Logistics |
-| `HMV Sourcing` | `HMV Global Sourcing` | Logistics |
-| `HMV Commerce Network` | `HMV Global Commerce Network` | Logistics |
+| `HMV Global AgriTrade` | `HMV Global AgriTrade` | Agricultural |
+| `HMV Global Logistics` | `HMV Global Logistics` | Logistics |
+| `HMV Global Sourcing` | `HMV Global Sourcing` | Logistics |
+| `HMV Global Commerce Network` | `HMV Global Commerce Network` | Logistics |
 
 ### Preferred contact channel
 

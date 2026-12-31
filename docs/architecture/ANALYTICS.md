@@ -44,6 +44,9 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `trade_route_rfq` | The requirement is complete: ready for a quotation | `product` |
 | `trade_route_discovery` | The buyer is still exploring, or the product is outside the catalogue | `product`, `category` |
 | `trade_contact_start` | The contact card opens, once per conversation | `product`, `route`, `category` |
+| `import_open` | A product or a side of the trade is opened on an import page. Not a lead | `market`, `product`, `role`, `locale` |
+| `import_status` | Non-GMO, GMO or neither yet is chosen there. Not a lead | `market`, `product`, `role`, `status`, `locale` |
+| `import_print` | The checklist is printed. Not a lead | `market`, `product`, `role`, `locale` |
 
 Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only), and `features/gift-parcels` (the gift page and the homepage's event).
 

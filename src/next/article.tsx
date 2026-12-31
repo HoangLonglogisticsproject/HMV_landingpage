@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { localizePath } from '@/i18n/routes';
 import { loadArticle, loadArticleIndex } from '@/next/content';
+import { openImports } from '@/next/openImports';
 import { pageMetadata, type Lang, type LocalePaths } from '@/next/seo';
 import { ArticleView } from '@/views/article/ArticleView';
 import { articleCopy } from '@/views/article/copy';
@@ -42,7 +43,7 @@ export async function ArticlePage({ lang, slug }: Readonly<{ lang: Lang; slug: s
       {state.status === 'ready' && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: articleJsonLd(lang, state.article) }} />
       )}
-      <SiteShell lang={lang} className="article-page">
+      <SiteShell lang={lang} className="article-page" imports={openImports()}>
         <ArticleView
           lang={lang}
           state={state}

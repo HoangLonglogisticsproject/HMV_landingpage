@@ -68,8 +68,8 @@ for (const [lang, width] of [['en', 1240], ['vi', 1240], ['en', 1440], ['vi', 14
     // AgriTrade opens its own pages beside the brands and leads nowhere itself; the mouse reaches them without losing either list.
     await agri.hover();
     await expect(pages.getByRole('menuitem')).toHaveText(lang === 'vi'
-      ? ['Giới thiệu AgriTrade', 'Danh mục sản phẩm', 'Trái cây tươi', 'Gia vị & hạt điều', 'Sắn & tinh bột sắn']
-      : ['About AgriTrade', 'Product catalogue', 'Fresh fruit', 'Spices & cashew nuts', 'Cassava & starch']);
+      ? ['Giới thiệu AgriTrade', 'Danh mục sản phẩm', 'Trái cây tươi', 'Gia vị & hạt điều', 'Sắn & tinh bột sắn', 'Ngô & đậu nành Mỹ']
+      : ['About AgriTrade', 'Product catalogue', 'Fresh fruit', 'Spices & cashew nuts', 'Cassava & starch', 'U.S. corn & soybeans']);
     for (const link of await pages.getByRole('menuitem').all()) await expect(link).toBeInViewport({ ratio: 1 });
     await agri.click();
     await expect(page).toHaveURL(new RegExp(`:\\d+${root || '/'}$`));
@@ -143,7 +143,7 @@ for (const [lang, width] of [['en', 375], ['vi', 375], ['en', 1239], ['vi', 1239
       await expect(menu.locator('> ul > li')).toHaveCount(4);
       await expect(pages).toBeHidden();
       await agri.click();
-      await expect(pages.locator('a')).toHaveCount(5);
+      await expect(pages.locator('a')).toHaveCount(6);
       for (const link of await menu.locator('a, button').all()) {
         const box = await link.boundingBox();
         expect(box?.height, 'a finger').toBeGreaterThanOrEqual(44);

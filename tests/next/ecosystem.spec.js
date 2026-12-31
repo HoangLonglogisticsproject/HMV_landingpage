@@ -74,7 +74,7 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
   await links.first().click();
   const pages = phone ? menu.locator('#brand-menu a') : page.locator('[role=menu]').nth(1).locator('a');
   await expect(pages.first()).toBeInViewport({ ratio: 1 });
-  expect(await pages.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(['/vi/ecosystem/agri-trade', '/vi/ecosystem/agri-trade/products', '/vi/san-pham/trai-cay-tuoi', '/vi/san-pham/gia-vi-hat-dieu', '/vi/san-pham/san-tinh-bot-san']);
+  expect(await pages.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(['/vi/ecosystem/agri-trade', '/vi/ecosystem/agri-trade/products', '/vi/san-pham/trai-cay-tuoi', '/vi/san-pham/gia-vi-hat-dieu', '/vi/san-pham/san-tinh-bot-san', '/vi/ecosystem/agri-trade/imports/us']);
   // Past the 100 ms after which a mouse over AgriTrade opens its pages: a visitor's Escape comes later than a script's.
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -160,15 +160,18 @@ test('calls to action: a quotation on HMV Global AgriTrade, a freight quotation 
   await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&from=supply_chain$/);
 });
 
-test('C1 (U.S. – Vietnam), in development: no call to action that could not be completed, its notice instead', async ({ page }) => {
-  for (const [path, notice] of [
-    ['/corridors/us-vietnam', 'HMV does not yet take U.S. sourcing requests through this website.'],
-    ['/vi/corridors/us-vietnam', 'HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này.'],
+// This build is a review copy, which shows the prepared page of U.S. imports: the corridor leads to its specifications. As the public site
+// says it while that page is not published: tests/unit/views/corridors/CorridorPages.test.js.
+test('C1 (U.S. – Vietnam), in development: no call to action that could not be completed, its notice and the specifications instead', async ({ page }) => {
+  for (const [path, notice, imports] of [
+    ['/corridors/us-vietnam', 'it does not take U.S. buying or supply requests through this website yet.', '/ecosystem/agri-trade/imports/us'],
+    ['/vi/corridors/us-vietnam', 'chưa tiếp nhận yêu cầu mua hoặc chào hàng từ Hoa Kỳ qua website này.', '/vi/ecosystem/agri-trade/imports/us'],
   ]) {
     await page.goto(path);
     const main = page.locator('main');
     await expect(cta(page)).toContainText(notice);
-    await expect(cta(page).locator('a, button')).toHaveCount(0);
+    await expect(cta(page).locator('a, button')).toHaveCount(1);
+    await expect(cta(page).locator('a')).toHaveAttribute('href', imports);
     // Nothing on the page opens the Trade Desk or leads to an inquiry form.
     await expect(main.locator('button, form')).toHaveCount(0);
     await expect(main.locator('a[href*="contact"], a[href*="trade-desk"], a[href*="#route-assessment"]')).toHaveCount(0);

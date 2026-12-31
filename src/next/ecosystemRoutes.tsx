@@ -1,8 +1,12 @@
 import type { ComponentType } from 'react';
 import { notFound } from 'next/navigation';
+import { SiteShell } from '@/components/layout/SiteShell';
+import { importPhotos } from '@/data/agriImportPhotos';
+import { importMeta, importNotice, importPath } from '@/data/agriImports';
 import { CORRIDOR_IDS, ECOSYSTEM_BRAND_IDS, brandPath, corridorPath } from '@/data/ecosystem/architecture';
 import { products } from '@/data/hmv';
 import { CATALOGUE_SLUG_VI } from '@/i18n/routes';
+import { AgriImportView } from '@/views/agri-imports/AgriImportView';
 import { AgriTradeView } from '@/views/brands/AgriTradeView';
 import { CommerceNetworkView } from '@/views/brands/CommerceNetworkView';
 import { CorridorView } from '@/views/corridors/CorridorView';
@@ -10,6 +14,10 @@ import { brandMeta, categoryMeta, corridorMeta, productMeta } from '@/views/meta
 import { CategoryView } from '@/views/products/CategoryView';
 import { ProductView } from '@/views/products/ProductView';
 import { publishedArticleSlugs } from './content';
+import { isIntakeOpen } from './inquiry/intake';
+import { hasMedia, shareImage } from './media';
+import { openImports } from './openImports';
+import { isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
 type Props = Readonly<{ params: Promise<Record<string, string>> }>;
@@ -26,7 +34,7 @@ function idRoute({ lang, param, ids, slugOf = id => id, path, meta, View }: Read
   ids: string[];
   slugOf?: (id: string) => string;
   path: (id: string) => string;
-  meta: (lang: Lang, id: string) => { title: string; description: string };
+  meta: (lang: Lang, id: string) => { title: string; description: string; image?: { url: string; alt: string } };
   View: ComponentType<PageProps>;
 }>) {
   const idAt = async ({ params }: Props) => {
@@ -43,13 +51,34 @@ function idRoute({ lang, param, ids, slugOf = id => id, path, meta, View }: Read
   };
 }
 
+/** What HMV Global AgriTrade's page and the U.S. corridor say of imports from there now; nothing new while its page is not open. */
+const usImports = (lang: Lang) => (openImports().includes('us') ? importNotice(lang, 'us', isIntakeOpen('import', process.env)) : undefined);
+
 // The two brands with their page under /ecosystem; HMV Global Logistics is /logistics and HMV Global Sourcing /trade-solutions.
-const BrandPage = ({ lang, id }: PageProps) => (id === 'agri-trade' ? <AgriTradeView lang={lang} /> : <CommerceNetworkView lang={lang} />);
+const BrandPage = ({ lang, id }: PageProps) => (id === 'agri-trade' ? <AgriTradeView lang={lang} usImports={usImports(lang)} /> : <CommerceNetworkView lang={lang} />);
 export const brandRoute = (lang: Lang) =>
   idRoute({ lang, param: 'brand', ids: ECOSYSTEM_BRAND_IDS, path: brandPath, meta: brandMeta, View: BrandPage });
 
+// What HMV Global AgriTrade prepares to import, one page per market of origin. Its own chrome, without the HMV Trade Desk.
+const heldPhotos = () => Object.entries(importPhotos).filter(([, { src }]) => hasMedia([src.replace('/media/', '')])).map(([id]) => id);
+const ImportPage = ({ lang, id }: PageProps) => (
+  <SiteShell lang={lang} desk={false} imports={openImports()}>
+    <AgriImportView lang={lang} id={id} trial={isTrial()} intake={isIntakeOpen('import', process.env)} photos={heldPhotos()} />
+  </SiteShell>
+);
+export const importRoute = (lang: Lang) =>
+  idRoute({
+    lang,
+    param: 'market',
+    ids: openImports(),
+    path: importPath,
+    meta: (locale, id) => ({ ...importMeta(locale, id), image: shareImage(`agri-imports/${id}-share.jpg`, importMeta(locale, id).title) }),
+    View: ImportPage,
+  });
+
+const CorridorPage = ({ lang, id }: PageProps) => <CorridorView lang={lang} id={id} imports={id === 'us-vietnam' ? usImports(lang) : undefined} />;
 export const corridorRoute = (lang: Lang) =>
-  idRoute({ lang, param: 'corridor', ids: CORRIDOR_IDS, path: corridorPath, meta: corridorMeta, View: CorridorView });
+  idRoute({ lang, param: 'corridor', ids: CORRIDOR_IDS, path: corridorPath, meta: corridorMeta, View: CorridorPage });
 
 // The catalogue of HMV Global AgriTrade under /products (/vi/san-pham): one page per product and per product group.
 const productAt = (id: string) => products.find(product => product.id === id);

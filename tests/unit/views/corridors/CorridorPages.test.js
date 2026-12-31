@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
+import { importNotice, importPath } from '@/data/agriImports.js';
 import { CORRIDOR_IDS, corridorPath } from '@/data/ecosystem/architecture.js';
 import { OPEN_TRADE_DESK } from '@/features/trade-desk/open.js';
 import { localizePath } from '@/i18n/routes.js';
@@ -57,6 +58,19 @@ test('C1, in development: no action that could not be completed, its notice inst
   // The goods are product groups under study: nothing "moves on this corridor" yet.
   assert.equal(container.querySelector('#goods h2').textContent, 'Nhóm hàng đang nghiên cứu');
   assert.deepEqual([...container.querySelectorAll('#brands a')].map(a => a.getAttribute('href')), ['/vi/ecosystem/agri-trade', '/vi/trade-solutions']);
+});
+
+test('C1 once the page of U.S. imports is open: what it is for now, in the state of the intake, and the way to it', async () => {
+  for (const lang of ['en', 'vi']) for (const intake of [true, false]) {
+    const imports = importNotice(lang, 'us', intake);
+    await render(lang, '/corridors/us-vietnam', h(CorridorView, { lang, id: 'us-vietnam', imports }));
+    assert.equal(cta().querySelector('a').getAttribute('href'), localizePath(importPath('us'), lang));
+    assert.ok(cta().textContent.includes(imports.text));
+    // Said to be taken only when it is.
+    assert.equal(/does not take U\.S\.|chưa tiếp nhận/.test(cta().textContent), !intake, `${lang} ${intake}`);
+    // Still a corridor in development, with no supply established.
+    assert.ok(container.querySelector('section[aria-labelledby="page-title"] [data-status="proposed"]'));
+  }
 });
 
 test('C2, a trade corridor of catalog products, opens the Trade Desk with its code as the source', async () => {

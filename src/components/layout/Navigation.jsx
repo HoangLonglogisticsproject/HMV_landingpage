@@ -7,13 +7,13 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { PARENT, architecture } from '@/data/ecosystem/architecture';
+import { PARENT, architecture, importMenu } from '@/data/ecosystem/architecture';
 import { Link, useRoutePath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 // The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights | Contact |
-// language | the partnership call to action. HMV Global AgriTrade opens a list of its own pages there (exports, its catalogue),
-// so no page of the brand carries a second menu. The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
+// language | the partnership call to action. HMV Global AgriTrade opens a list of its own pages there (its catalogue, and
+// its imports once their page is open: `imports`), so no page of the brand carries a second menu. The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
 // Dropdown Menu in the full row, Collapsible in the drawer (40-header-navigation.css). The shared supply-chain capability, the
 // corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to the tablet width. The HMV Trade
 // Desk has its own launcher (TradeDeskLauncher).
@@ -245,7 +245,8 @@ function ServicesDrawer({ label, brands, active, open, setOpen, pages, setPages,
   );
 }
 
-export function Navigation({ lang = 'en' }) {
+/** @param {{ lang?: 'en' | 'vi', imports?: string[] }} props `imports`: the markets whose import page may be shown (src/next/openImports.ts) */
+export function Navigation({ lang = 'en', imports = [] }) {
   const label = LABELS[lang];
   const [menu, setMenu] = useState(false);
   const [services, setServicesOpen] = useState(false);
@@ -253,7 +254,7 @@ export function Navigation({ lang = 'en' }) {
   const header = useRef(/** @type {HTMLElement | null} */ (null));
   const section = sectionOf(useRoutePath());
   const fullRow = useFullRow();
-  const { brands } = architecture(lang);
+  const brands = architecture(lang).brands.map(brand => (brand.menu ? { ...brand, menu: [...brand.menu, ...importMenu(lang, imports)] } : brand));
 
   // The brand's list belongs to the services': it is closed with them, and closed when they open again.
   const setServices = useCallback(open => {

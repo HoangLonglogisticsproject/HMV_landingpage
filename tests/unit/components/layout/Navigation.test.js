@@ -105,6 +105,21 @@ test('Our Services lists exactly the four brands, each with its icon, in its ton
   }
 });
 
+test('the imports are named only where their page may be shown, in the full row and in the drawer', async () => {
+  for (wide of [true, false]) {
+    for (const [imports, titles] of [[undefined, ['Export from Vietnam']], [['us'], ['Export from Vietnam', 'Import into Vietnam']]]) {
+      await act(() => root.render(h(TestRouter, { key: `${wide} ${imports}`, path: '/' }, h(Navigation, { lang: 'en', imports }))));
+      if (wide) {
+        await press(toggle(), 'touch');
+        await click(menu().children[0]);
+      }
+      const list = wide ? pages() : agri();
+      assert.deepEqual(texts(list.querySelectorAll('.nav-group-title')), titles);
+      assert.equal(list.querySelectorAll('a[href="/ecosystem/agri-trade/imports/us"]').length, imports ? 1 : 0);
+    }
+  }
+});
+
 test('the full row: Escape closes the pages of AgriTrade, then the brands, and gives the focus back; the page being read is marked; choosing one closes both', async () => {
   await render('en', '/ecosystem/agri-trade/products');
   await act(() => toggle().focus());

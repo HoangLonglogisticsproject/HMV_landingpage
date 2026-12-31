@@ -120,3 +120,13 @@ Read from ordinary result pages, to see who answers a search and what the search
 | International B2B trade ecosystem | No clear commercial result | The home page builds the brand; the brand and product pages earn the traffic |
 
 After release, compare this table with Search Console (queries by page) and move a keyword only when two pages show up for the same search.
+
+## Prepared: imports of HMV Global AgriTrade
+
+Built, not published: the page is not in `PAGES` (`src/i18n/routes.js`), so the public site answers 404 and no menu links to it. When HMV publishes it, the row moves to the table of HMV Global AgriTrade above in the same change.
+
+| Prepared page | Keyword (EN) | Keyword (VI) | What the visitor wants |
+|---|---|---|---|
+| `/ecosystem/agri-trade/imports/us` | US corn soybeans for Vietnam | ngô đậu nành nhập khẩu từ Mỹ | A plant in Vietnam that needs U.S. raw material, or a U.S. supplier looking for a buyer |
+
+One page per market of origin: a product or an application is a section, never a second URL. `/corridors/us-vietnam` stays the page about the trade corridor; `/trade-solutions` stays the page for products HMV has no category for.

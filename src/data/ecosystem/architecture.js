@@ -112,6 +112,11 @@ const PATHS = Object.fromEntries([...BRANDS, SUPPLY_CHAIN].map(entry => [entry.i
 export const ECOSYSTEM_BRAND_IDS = BRANDS.filter(brand => brand.path.startsWith('/ecosystem/')).map(brand => brand.id);
 export const CORRIDOR_IDS = CORRIDORS.map(corridor => corridor.id);
 
+/** What HMV Global AgriTrade's list in the header adds for its imports, by market: a page that is prepared, not published, so it is no link of the copy above. */
+const IMPORTS = { us: { path: '/ecosystem/agri-trade/imports/us', name: t('U.S. corn & soybeans', 'Ngô & đậu nành Mỹ') } };
+/** `markets`: those whose import page may be shown (src/next/openImports.ts); none, no group. */
+export const importMenu = (lang, markets) => (markets.length ? [resolve({ title: t('Import into Vietnam', 'Nhập khẩu về Việt Nam'), pages: markets.map(id => IMPORTS[id]) }, lang)] : []);
+
 /** A brand's full name, the same in every language. */
 export const brandName = id => BRANDS.find(brand => brand.id === id).name;
 
