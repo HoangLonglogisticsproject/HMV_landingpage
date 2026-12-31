@@ -86,7 +86,7 @@ export function Measurement({ lang, ga, pixel }: Readonly<{ lang: PageLang; ga: 
     if (pixel) (window as Providers).fbq?.('track', 'PageView');
   }, [agreed, pathname, ga, pixel]);
 
-  const privacy = /\/privacy$/.test(pathname);
+  const privacy = pathname.endsWith('/privacy');
   if (answer && !privacy) return null;
   const c = WORDS[lang === 'vi' ? 'vi' : 'en'];
   const say = (word: 'yes' | 'no') => {

@@ -107,6 +107,9 @@ function Sent({ c, lang, sent, heading, onAgain }) {
   );
 }
 
+/** The channels that need a consent of their own. */
+const APPS = { zalo: 'Zalo', whatsapp: 'WhatsApp' };
+
 /**
  * The short request: where to, what, and how to answer, on one screen; the rest can be added by who knows it. `state`: what HMV says of each
  * destination now, asked for again with the page (GiftCheck.jsx keeps it up); `hint`: what the visitor's link says (`route`, `role`, `from`),
@@ -153,7 +156,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
     setRows(null);
     real.clear();
   };
-  const app = form.channel === 'zalo' ? 'Zalo' : form.channel === 'whatsapp' ? 'WhatsApp' : '';
+  const app = APPS[form.channel];
   const kind = form.to && requestOf(state, form.to);
   const wrong = [...errors, ...(real.result?.fields ?? [])];
   const message = control => {

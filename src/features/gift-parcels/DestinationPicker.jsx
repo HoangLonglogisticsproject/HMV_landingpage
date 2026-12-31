@@ -71,23 +71,25 @@ export function DestinationPicker({ id, lang, value, onChange, className, ...pro
         {...props}
       />
       <ChevronDown aria-hidden="true" className={cn('pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-navy transition-transform motion-reduce:transition-none', open && 'rotate-180')} />
-      <ul ref={box} id={list} role="listbox" aria-label={c.placeholder} hidden={!open} className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 min-w-60 overflow-y-auto overscroll-contain rounded-xl border border-border bg-white p-1.5 shadow-[0_18px_40px_-16px_rgb(0_29_89/0.35)]">
+      <div ref={box} id={list} role="listbox" aria-label={c.placeholder} hidden={!open} className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 min-w-60 overflow-y-auto overscroll-contain rounded-xl border border-border bg-white p-1.5 shadow-[0_18px_40px_-16px_rgb(0_29_89/0.35)]">
         {found.map((code, i) => (
-          <li
+          <button
             key={code}
+            type="button"
+            tabIndex={-1}
             id={`${list}-${code}`}
             role="option"
             aria-selected={code === value}
             // The field keeps the focus, so a press here is not a way out of it.
             onMouseDown={event => event.preventDefault()}
             onClick={() => pick(code)}
-            className={cn('flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-[15px] text-ink', i === active ? 'bg-sky' : 'hover:bg-sky/60', code === OTHER && 'font-semibold text-brand')}
+            className={cn('flex min-h-11 w-full cursor-pointer items-center justify-between text-left gap-3 rounded-lg px-3 py-2 text-[15px] text-ink', i === active ? 'bg-sky' : 'hover:bg-sky/60', code === OTHER && 'font-semibold text-brand')}
           >
             {nameOf(code)}
             {code === value && <CheckIcon className="size-4 shrink-0 text-brand" aria-hidden="true" />}
-          </li>
+          </button>
         ))}
-      </ul>
+      </div>
       <p aria-live="polite" className="sr-only">{open && found.length === 1 && c.none}</p>
     </div>
   );

@@ -19,6 +19,23 @@ export const REQUEST_LIMITS = { place: 80, items: 300, origin: 80, zip: 12, kg: 
 /** HMV's U.S. service takes nothing with meat, egg, dairy or bird's nest (rules.js). A condition of that lane, never of another country. */
 export const isRefusedKind = (kind, to) => kind === 'animal' && to === 'US';
 
+/** Where the gift goes, and what HMV takes there now (season.js requestOf). */
+function checkDestination(to, place, site, check) {
+  const kind = to && requestOf(site, to);
+  if (!to) check.fail('to');
+  else if (!kind) check.fail('laneNotOpen');
+  if (to === OTHER) {
+    if (place.length < 2) check.fail('place');
+    if (destinationsIn(place).length) check.fail('placeListed');
+  }
+  return kind;
+}
+/** What is asked of HMV: of a route it has not confirmed, only whether it can be served. */
+function askOf(kind, ask) {
+  if (kind === 'check') return 'route';
+  return ASKS.includes(ask) ? ask : 'advice';
+}
+
 /**
  * What is wrong with a request, as codes: `to`, `place`, `placeListed` (a country of the list, written by hand: it is chosen there, so that a
  * lane that is stopped is stopped here too), `role`, `kinds`, `outOfScope`, `kg`, `laneNotOpen`; contact and consents as everywhere.
@@ -33,11 +50,7 @@ export function validateRequest(input, now, config) {
   const typed = Object.fromEntries(Object.entries(REQUEST_LIMITS).map(([field, limit]) => [field, check.typed(field, body[field], limit)]));
   const to = body.to === OTHER || isDestination(body.to) ? body.to : '';
   const site = seasonAt(now, config);
-  if (!to) check.fail('to');
-  const kind = to && requestOf(site, to);
-  if (to && !kind) check.fail('laneNotOpen');
-  if (to === OTHER && typed.place.length < 2) check.fail('place');
-  if (to === OTHER && destinationsIn(typed.place).length) check.fail('placeListed');
+  const kind = checkDestination(to, typed.place, site, check);
   if (!ROLES.includes(body.role)) check.fail('role');
   const kinds = GIFT_KINDS.filter(id => Array.isArray(body.kinds) && body.kinds.includes(id));
   if (!kinds.length) check.fail('kinds');
@@ -53,7 +66,7 @@ export function validateRequest(input, now, config) {
     value: {
       form: SHORT, idempotencyKey, locale: body.locale === 'vi' ? 'vi' : 'en', service: GIFT_SERVICE.id,
       ...typed, place: to === OTHER ? typed.place : '', to, role: body.role, kinds,
-      ask: kind === 'check' ? 'route' : (ASKS.includes(body.ask) ? body.ask : 'advice'),
+      ask: askOf(kind, body.ask),
       lane: own(site.lanes, to) ?? '', campaign: site.event ? SEASON.code : 'REGULAR',
       contact, consentVersion: consentVersionOf(body), context: sourceContext(body.context), entry: own(ENTRIES, body.from) ?? 'gift_page',
     },
