@@ -2,15 +2,15 @@
 import { test, expect } from '../support/e2e.js';
 
 /**
- * The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam), prepared and not published: this build is a
- * review copy (src/next/pageOpen.ts), so it is open and noindex. The rules themselves are in the unit tests; here, what the visitor
+ * The gift parcel page (/send-gifts-from-vietnam, /vi/gui-qua-tu-viet-nam). This build is a review copy (src/next/pageOpen.ts), so it is
+ * noindex. The rules themselves are in the unit tests; here, what the visitor
  * meets, on desktop and on a phone. The intake is off and what a review copy shows in its place is simulated: no request may leave for an endpoint.
  * A test about the season opens the page on a day of its own (`?at=`, `IN_SEASON`), so it means the same on any day of the year.
  */
 const IN_SEASON = 'at=2027-01-10T09:00';
 const LANGS = [
-  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi muốn đăng ký chờ chuyến sau Tết\./, ordinary: 'Tôi muốn gửi theo dịch vụ thường. Tôi hiểu quà có thể đến sau Tết.', full: 'Tuyến Mỹ đã hết tải trước Tết', missed: 'Ngày giao kiện bạn chọn đã quá hạn trước Tết', changeDay: 'Đổi ngày giao kiện', closed: 'gồm cả kiện bạn vừa nhập', instead: 'Lấy nội dung để sao chép', cutoff: /17:00 20 thg 1, 2027, giờ Việt Nam/, nextSend: 'gửi yêu cầu cho HMV', nextDraft: 'soạn sẵn nội dung', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', prepare: 'Soạn yêu cầu tư vấn', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
-  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /waiting list for a departure after Tết\./, ordinary: 'Send it with the ordinary service. I understand that it may arrive after Tết.', full: 'No room left to the United States before Tết', missed: 'The handover day you chose is too late for Tết', changeDay: 'Change the handover day', closed: 'yours included', instead: 'Get the text to copy instead', cutoff: /20 Jan 2027, 17:00, Vietnam time/, nextSend: 'send your request to HMV', nextDraft: 'prepare your message', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', prepare: 'Prepare inquiry', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
+  { lang: 'vi', notTaking: 'HMV chưa nhận kiện ở bước này.', after: /Tôi muốn đăng ký chờ chuyến sau Tết\./, ordinary: 'Tôi muốn gửi theo dịch vụ thường. Tôi hiểu quà có thể đến sau Tết.', full: 'Tuyến Mỹ đã hết tải trước Tết', missed: 'Ngày giao kiện bạn chọn đã quá hạn trước Tết', changeDay: 'Đổi ngày giao kiện', closed: 'gồm cả kiện bạn vừa nhập', instead: 'Lấy nội dung để sao chép', cutoff: /17:00 20 thg 1, 2027, giờ Việt Nam/, nextSend: 'gửi yêu cầu cho HMV', advice: 'Nhận tư vấn và báo giá', notBooked: 'Đây chưa phải là đặt chỗ.', path: '/vi/gui-qua-tu-viet-nam', other: '/send-gifts-from-vietnam', us: 'Mỹ', sender: 'Tôi gửi từ Việt Nam', check: 'Kiểm tra', separate: 'Tách món này ra', copy: 'Sao chép nội dung', copied: 'Đã sao chép. Yêu cầu chưa được gửi.', box: /PO Box/, add: 'Thêm món', tet: /Tết/, sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.' },
+  { lang: 'en', notTaking: 'No parcel is taken yet.', after: /waiting list for a departure after Tết\./, ordinary: 'Send it with the ordinary service. I understand that it may arrive after Tết.', full: 'No room left to the United States before Tết', missed: 'The handover day you chose is too late for Tết', changeDay: 'Change the handover day', closed: 'yours included', instead: 'Get the text to copy instead', cutoff: /20 Jan 2027, 17:00, Vietnam time/, nextSend: 'send your request to HMV', advice: 'Taking questions and quotation requests', notBooked: 'Nothing is booked yet.', path: '/send-gifts-from-vietnam', other: '/vi/gui-qua-tu-viet-nam', us: 'United States', sender: 'I am sending from Vietnam', check: 'Check this shipment', separate: 'Take this item out', copy: 'Copy inquiry', copied: 'Copied. Not sent.', box: /PO boxes/, add: 'Add an item', tet: /Tết/, sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.' },
 ];
 const id = (page, name) => page.locator(`#gift-${name}`);
 const country = (page, value) => page.locator(`#gift-route-legend + [role=radiogroup] button[value="${value}"]`);
@@ -66,10 +66,10 @@ for (const c of LANGS) {
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await expect(result(page)).toHaveAttribute('data-result', 'REVIEW_REQUIRED');
       await expect(id(page, 'result')).toBeFocused();
-      await page.getByRole('button', { name: c.prepare }).click();
+      await page.getByRole('button', { name: c.instead }).click();
       await expect(id(page, 'origin')).toBeFocused();
       await id(page, 'origin').fill('Đà Nẵng');
-      await page.getByRole('button', { name: c.prepare }).click();
+      await page.getByRole('button', { name: c.instead }).click();
       await expect(id(page, 'draft')).toHaveValue(/02108[\s\S]*1 áo dài đỏ/);
       await page.getByRole('button', { name: c.copy }).click();
       await expect(page.getByText(c.copied)).toBeVisible();
@@ -164,28 +164,31 @@ for (const c of LANGS) {
       await expect(page.locator('[data-trial]')).toHaveCount(0);
     });
 
-    test('each lane speaks for itself: to be confirmed, open, full, closed; only an open one is said to take inquiries', async ({ page }) => {
+    test('each lane speaks for itself: to be confirmed, open, full, closed; a parcel is said to be taken only where one is, a question on any but a closed one', async ({ page }) => {
       const states = async query => {
         await page.goto(`${c.path}${query}`);
         return page.locator('[data-lane]').evaluateAll(all => all.map(lane => /** @type {HTMLElement} */ (lane).dataset.state));
       };
       expect(await states('')).toEqual(['pending', 'pending']);
-      await expect(page.locator('main')).toContainText(c.notTaking);
+      await expect(page.locator('main')).not.toContainText(c.notTaking);
+      for (const lane of ['US', 'CA']) await expect(page.locator(`[data-lane=${lane}]`)).toContainText(c.advice);
+      expect(await states('?closed=US')).toEqual(['closed', 'pending']);
+      await expect(page.locator('[data-lane=US]')).not.toContainText(c.advice);
       expect(await states(`?${IN_SEASON}&open=US&full=CA`)).toEqual(['season', 'full']);
       await expect(page.locator('main')).not.toContainText(c.notTaking);
       expect(await states(`?${IN_SEASON}&late=US&closed=CA&to=au`)).toEqual(['late', 'closed', 'pending']);
     });
 
-    test('a full lane: nothing to send, unless HMV takes names for after Tết, and then only with the visitor’s own tick', async ({ page }) => {
+    test('a full lane: a question, never a parcel; where HMV takes names for after Tết, only with the visitor’s own tick', async ({ page }) => {
       await page.goto(`${c.path}?${IN_SEASON}&full=US`, { waitUntil: 'networkidle' });
       await fill(page);
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await expect(result(page)).toContainText(c.full);
       await id(page, 'origin').fill('Đà Nẵng');
-      await page.getByRole('button', { name: c.prepare }).click();
-      await expect(id(page, 'draft')).not.toHaveValue(c.after);
+      await expect(result(page).locator('[data-option]')).toHaveAttribute('data-option', 'advice');
       await expect(id(page, 'after')).toHaveCount(0);
-      await expect(page.locator('[data-trial]')).toHaveCount(0);
+      await page.getByRole('button', { name: c.instead }).click();
+      await expect(id(page, 'draft')).not.toHaveValue(c.after);
 
       await page.goto(`${c.path}?${IN_SEASON}&full=US&waitlist=US`, { waitUntil: 'networkidle' });
       await fill(page);
@@ -212,7 +215,7 @@ for (const c of LANGS) {
       await expect(id(page, 'after')).toBeFocused();
       await page.getByText(c.ordinary).click();
       await page.getByRole('button', { name: c.send }).click();
-      await expect(page.locator('[data-trial] dl')).toContainText('REGULAR · VN_SENDER · VN → US · REVIEW_REQUIRED');
+      await expect(page.locator('[data-trial] dl')).toContainText('REGULAR · CONSULTATION · VN_SENDER · VN → US · REVIEW_REQUIRED');
     });
 
     test('without the code of the request form the page stays, says so, and loads again with what was chosen', async ({ page }) => {
@@ -239,8 +242,8 @@ for (const c of LANGS) {
       await page.getByRole('button', { name: c.check, exact: true }).click();
       await expect(result(page).getByRole('heading', { name: c.missed })).toBeVisible();
       await expect(result(page)).toContainText(c.cutoff);
-      await expect(result(page).getByRole('heading', { name: c.nextDraft })).toBeVisible();
-      await expect(page.locator('[data-trial]')).toHaveCount(0);
+      expect(await result(page).locator('[data-option]').evaluateAll(all => all.map(li => /** @type {HTMLElement} */ (li).dataset.option))).toEqual(['earlier', 'advice']);
+      await expect(result(page).getByRole('heading', { name: c.nextSend })).toBeVisible();
       await page.getByRole('button', { name: c.changeDay }).click();
       await expect(id(page, 'ready')).toBeFocused();
       await id(page, 'ready').fill('2027-01-20');
@@ -307,21 +310,27 @@ for (const c of LANGS) {
       const trial = page.locator('[data-trial]');
       await expect(trial).toContainText(c.done);
       await expect(trial).toContainText('International Gift Parcels');
-      await expect(trial).toContainText('TET_2027 · VN_SENDER · VN → US · REVIEW_REQUIRED');
+      await expect(trial).toContainText('TET_2027 · CONSULTATION · VN_SENDER · VN → US · REVIEW_REQUIRED');
       // Checked and simulated: counted in the page, and never as a lead.
       expect(await page.evaluate(() => /** @type {any} */ (window).dataLayer)).toEqual([
         { event: 'gift_check', destination: 'us', role: 'sender', outcome: 'review_required', locale: c.lang },
       ]);
     });
 
-    test('a lane operations have not confirmed: a draft, and nothing to send it with', async ({ page }) => {
-      await page.goto(c.path, { waitUntil: 'networkidle' });
-      await fill(page);
-      await page.getByRole('button', { name: c.check, exact: true }).click();
-      await id(page, 'origin').fill('Đà Nẵng');
-      await page.getByRole('button', { name: c.prepare }).click();
-      await expect(id(page, 'draft')).toHaveValue(/02108/);
-      await expect(page.locator('[data-trial], [data-intake-form]')).toHaveCount(0);
+    test('a lane operations have not confirmed: advice or a quotation is asked for, said not to be a booking, and recorded as that', async ({ page }) => {
+      for (const [at, season] of [[IN_SEASON, 'TET_2027'], ['at=2027-03-01T09:00', 'REGULAR']]) {
+        await page.goto(`${c.path}?${at}`, { waitUntil: 'networkidle' });
+        await fill(page);
+        await page.getByRole('button', { name: c.check, exact: true }).click();
+        await expect(result(page).locator('[data-option=advice]')).toContainText(c.notBooked);
+        await id(page, 'origin').fill('Đà Nẵng');
+        await page.getByRole('button', { name: c.sample }).click();
+        await page.locator('#request-ask').selectOption('quote');
+        await page.locator('#request-consent').click();
+        await page.getByRole('button', { name: c.send }).click();
+        await expect(page.locator('[data-trial] dl')).toContainText('Gift Parcel Quotation');
+        await expect(page.locator('[data-trial] dl')).toContainText(`${season} · QUOTATION · SCHEDULE_NOT_CONFIRMED · VN_SENDER · VN → US · REVIEW_REQUIRED`);
+      }
     });
   });
 }

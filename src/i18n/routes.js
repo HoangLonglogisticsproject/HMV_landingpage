@@ -26,8 +26,7 @@ export const CATEGORY_SLUG_VI = {
 };
 /**
  * Gift parcels for individuals, a service of the parent brand: its Vietnamese address is shared in posts and messages, so it
- * is in Vietnamese. A prepared page: not in PAGES (sitemap, keyword map, E2E, visual suites) until HMV publishes it, and until
- * then the public site answers 404 (src/next/pageOpen.ts).
+ * is in Vietnamese. Published on 2026-12-31.
  */
 export const GIFTS_PATH = '/send-gifts-from-vietnam';
 /** The other pages whose Vietnamese address is a slug of its own, by English key path. @type {Record<string, string>} */
@@ -48,6 +47,7 @@ export const PAGES = ['/', '/about', '/supply-chain', '/trade-solutions', '/acti
   '/regulations', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/packaging-logistics', '/privacy',
   '/ecosystem', '/ecosystem/agri-trade', '/ecosystem/commerce-network', '/about/strategic-projects',
   '/corridors', '/corridors/us-vietnam', '/corridors/vietnam-cambodia-global', '/corridors/vietnam-cambodia',
+  GIFTS_PATH, '/ecosystem/agri-trade/imports/us',
   CATALOGUE_PATH, ...Object.keys(CATEGORY_SLUG_VI).map(id => `/products/${id}`)];
 
 // Buyer-segment pages under a product (English segment → Vietnamese slug): /products/<id>/<segment>. The product's own

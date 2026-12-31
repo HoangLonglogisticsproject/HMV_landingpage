@@ -5,15 +5,21 @@ import { consentVersionOf } from '@/features/inquiries/consentText';
 import { KEY, contactErrors, errorList, sourceContext } from '@/features/trade-desk/validation';
 import { SEASON } from '@/data/logistics/giftSeason';
 import { hasOwn, own } from '@/lib/own';
-import { requestErrors, reviewParcel } from './rules';
+import { ASKS, requestErrors, reviewParcel } from './rules';
 import { needsWord, seasonAt, vietnamDay } from './season';
 
-/** Not HMV Global Commerce Network's B2B cargo and not HMV Global Logistics: a service of the parent brand, for individuals. */
+/** A service of HMV Global Logistics for individuals, never HMV Global Commerce Network's B2B cargo. */
 export const GIFT_SERVICE = { id: 'gift-parcel-review', name: 'International Gift Parcels' };
 export const GIFT_LEAD = { leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' };
+/** What the customer asks HMV for. On a lane without a confirmed schedule (offer `advice`) it is also the type of the inquiry (next/inquiry/classification.js). */
+const ASK_NAMES = { advice: 'Consultation', quote: 'Quotation' };
+/** The row of the classification, from the validated record. */
+export const giftLead = ({ service }) => ({ ...GIFT_LEAD, inquiryType: `Gift Parcel ${own(ASK_NAMES, service.request) ?? 'Review'}` });
 
 /** What a request is for (season.js offerOf), as Sales finds it at the head of the notes and in the sheet's Service column. */
 const OFFER_CODES = { tet: SEASON.code, regular: 'REGULAR', waitlist: 'WAITLIST_AFTER_TET' };
+/** Why a request for advice is no booking: what HMV had confirmed of the lane when it came in. */
+const LANE_CODES = { pending: 'SCHEDULE_NOT_CONFIRMED', full: 'FULL_BEFORE_TET', late: 'PAST_TET_HANDOVER' };
 /** What the customer agreed to, where it is not what they came for. */
 const AGREED = {
   regular: 'Ordinary service: agrees that the parcel may arrive after Tết',
@@ -40,7 +46,7 @@ function readForm(body) {
     ...Object.fromEntries(['kg', 'l', 'w', 'h'].map(field => [field, text(parcel?.[field])])),
     items: (Array.isArray(parcel?.items) ? parcel.items : []).slice(0, 20).map(item => ({ kind: text(item?.kind), name: text(item?.name) })),
   }));
-  return { ...fields, after: body.after === true, parcels };
+  return { ...fields, after: body.after === true, ask: ASKS.includes(body.ask) ? body.ask : 'advice', parcels };
 }
 
 /** One person to answer: a name, and an email address or a phone number. Never a company, never the recipient. */
@@ -81,7 +87,8 @@ export function validateGift(input, now, config) {
   const check = errorList();
   if (body.service !== GIFT_SERVICE.id) check.fail('service');
   const form = readForm(body);
-  const review = reviewParcel(form, { today: vietnamDay(now), ...seasonAt(now, config) });
+  const site = seasonAt(now, config);
+  const review = reviewParcel(form, { today: vietnamDay(now), ...site });
   checkParcel(form, review, { lane: text(body.lane), offer: text(body.offer) }, check);
   const contact = checkPerson(body, check);
   const idempotencyKey = text(body.idempotencyKey);
@@ -92,7 +99,7 @@ export function validateGift(input, now, config) {
     spam: text(body.website) !== '',
     value: {
       idempotencyKey, locale: body.locale === 'vi' ? 'vi' : 'en', service: GIFT_SERVICE.id,
-      ...form, zip: review.post, lane: review.lane, offer: review.offer, notes: review.notes,
+      ...form, zip: review.post, lane: review.lane, offer: review.offer, campaign: site.event ? SEASON.code : 'REGULAR', notes: review.notes,
       contact, consentVersion: consentVersionOf(body), context: sourceContext(body.context), entry: own(ENTRIES, body.from) ?? 'gift_page',
     },
   };
@@ -105,10 +112,13 @@ const size = ({ kg, l, w, h }) => [kg && `${kg} kg`, l && `${l} × ${w} × ${h} 
 export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTION' }) {
   const parcels = value.parcels.map((parcel, i) => `Parcel ${i + 1}: ${parcel.items.map(itemLine).join('; ')}`);
   // For Tết, ordinary or for later: told apart in the sheet and in the message, so that none is read as another.
-  const offer = OFFER_CODES[value.offer];
+  const advice = value.offer === 'advice';
+  const offer = advice ? value.campaign : OFFER_CODES[value.offer];
   const requirements = [
     { key: 'cargo', label: 'Cargo description', value: parcels.join(' | ') },
     { key: 'role', label: 'Requester', value: ROLE_CODES[value.role] },
+    { key: 'ask', label: 'Asks for', value: ASK_NAMES[value.ask] },
+    { key: 'lane', label: 'Lane', value: advice ? LANE_CODES[value.lane] : '' },
     { key: 'address', label: 'Address type', value: value.address === 'unsure' ? 'To be confirmed' : 'Home or business' },
     { key: 'ready', label: 'Ready to hand over', value: value.ready },
     { key: 'need', label: 'Preferred delivery', value: value.need },
@@ -120,7 +130,7 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     locale: value.locale,
     kind: 'logistics',
     product: { ...GIFT_SERVICE },
-    service: { ...GIFT_SERVICE, name: `${GIFT_SERVICE.name} · ${offer}` },
+    service: { ...GIFT_SERVICE, name: `${GIFT_SERVICE.name} · ${offer}`, ...(advice && { request: value.ask }) },
     origin: `${value.origin}, Vietnam`,
     destination: `${COUNTRIES[value.route]}, ${value.zip}`,
     volume: value.parcels.map(size).join(' | '),
@@ -128,7 +138,7 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     transport: 'Air',
     requirements,
     // The sheet's Notes column and the message show the brief's codes and the review without a new column.
-    notes: [offer, ROLE_CODES[value.role], `VN → ${value.route}`, 'REVIEW_REQUIRED'].join(' · '),
+    notes: [offer, ASK_NAMES[value.ask].toUpperCase(), advice && LANE_CODES[value.lane], ROLE_CODES[value.role], `VN → ${value.route}`, 'REVIEW_REQUIRED'].filter(Boolean).join(' · '),
     contact: value.contact,
     source: { ...value.context, cta: value.entry },
     consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale, service: GIFT_SERVICE.id }),

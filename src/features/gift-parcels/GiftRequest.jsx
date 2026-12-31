@@ -11,8 +11,9 @@ import { useIntake } from '@/features/inquiries/useIntake';
 import { track } from '@/lib/analytics';
 import { visitContext } from '@/features/trade-desk/visit';
 import { cn } from '@/lib/utils';
-import { GIFT_LEAD, GIFT_SERVICE, giftRecord, validateGift } from './contract';
+import { GIFT_SERVICE, giftLead, giftRecord, validateGift } from './contract';
 import { APPS } from './form';
+import { ASKS } from './rules';
 
 // Who HMV answers, and the button that sends a gift parcel request. `intake`: HMV takes requests, and it goes to POST /api/gift-parcel.
 // Otherwise a review copy only: what HMV would record, worked out on this device by the same contract, with no network call and made-up details.
@@ -20,6 +21,7 @@ const COPY = {
   en: {
     intake: { text: 'HMV reviews your items and replies with what can go and the next step. Sending is not acceptance of the parcel, a price or an arrival date. Leave out the recipient’s details.', send: 'Send request', refused: { laneNotOpen: 'HMV is not taking requests for this destination at the moment. Nothing was sent.', laneChanged: 'The schedule for this destination has just changed. Nothing was sent: please check your parcel again.', outOfScope: 'One of the items is outside this service. Nothing was sent: please check your parcel again.' } },
     title: 'Trial intake (simulation)', text: 'For HMV’s review only, with made-up details. Nothing leaves this device.',
+    ask: 'What do you need from HMV?', asks: { advice: 'Advice on sending this gift', quote: 'A quotation' },
     name: 'Contact name *', reach: 'Leave an email address or a phone number: one of the two is enough.', email: 'Email', phone: 'Phone (with country code)', app: 'Also contact me on', none: 'No messaging app',
     consent: 'HMV may process this inquiry and reply to me. *', messaging: app => `HMV may contact me on ${app} about this inquiry.`,
     sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.',
@@ -29,6 +31,7 @@ const COPY = {
   vi: {
     intake: { text: 'HMV xem món quà và phản hồi món nào gửi được, bước tiếp theo là gì. Gửi yêu cầu chưa phải là HMV nhận kiện, báo cước hay hẹn ngày đến. Chưa cần ghi thông tin người nhận.', send: 'Gửi yêu cầu', refused: { laneNotOpen: 'HMV hiện chưa nhận yêu cầu cho điểm đến này. Yêu cầu chưa được gửi.', laneChanged: 'Lịch của tuyến này vừa thay đổi. Yêu cầu chưa được gửi, vui lòng kiểm tra lại kiện quà.', outOfScope: 'Có món nằm ngoài phạm vi dịch vụ. Yêu cầu chưa được gửi, vui lòng kiểm tra lại kiện quà.' } },
     title: 'Tiếp nhận thử (mô phỏng)', text: 'Chỉ dành cho HMV duyệt, dùng thông tin giả. Không có dữ liệu nào rời khỏi thiết bị này.',
+    ask: 'Bạn cần HMV hỗ trợ gì?', asks: { advice: 'Tư vấn cách gửi', quote: 'Báo giá cước gửi' },
     name: 'Tên người liên hệ *', reach: 'Để lại email hoặc số điện thoại, một trong hai là đủ.', email: 'Email', phone: 'Điện thoại (kèm mã quốc gia)', app: 'Liên hệ thêm qua', none: 'Không dùng ứng dụng',
     consent: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu. *', messaging: app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.`,
     sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.',
@@ -72,10 +75,10 @@ function RequestForm({ lang, form, lane, offer, from, ready, now, lanes, intake,
   const send = async event => {
     event.preventDefault();
     if (real.sending) return;
-    const { app, consent, messaging, ...contact } = person;
+    const { ask, app, consent, messaging, ...contact } = person;
     const at = now();
     const draft = {
-      ...form, lane, offer, from, service: GIFT_SERVICE.id, locale: lang,
+      ...form, ask, lane, offer, from, service: GIFT_SERVICE.id, locale: lang,
       contact: { ...contact, ...(app && { preference: app, messaging: contact.phone }) },
       consent: { contact: consent, version: CONSENT_VERSION, ...(app && { messaging }) },
       context: visitContext(),
@@ -93,8 +96,9 @@ function RequestForm({ lang, form, lane, offer, from, ready, now, lanes, intake,
       return;
     }
     const record = giftRecord(answer.value, { reference: 'TEST-0001', createdAt: new Date(at).toISOString(), recordType: 'TEST' });
+    const lead = giftLead(record);
     setRows([
-      ['Lead Group', GIFT_LEAD.leadGroup], ['Brand', GIFT_LEAD.brand], ['Service Category', GIFT_LEAD.serviceCategory], ['Inquiry Type', GIFT_LEAD.inquiryType],
+      ['Lead Group', lead.leadGroup], ['Brand', lead.brand], ['Service Category', lead.serviceCategory], ['Inquiry Type', lead.inquiryType],
       ['Service', record.service.name], ['Destination', record.destination], ['Origin', record.origin], ['Notes', record.notes], ['Record Type', record.recordType],
       ['CTA Source', record.source.cta], ['Landing Page', record.source.landingPage], ['UTM', Object.values(record.source.utm).filter(Boolean).join(' / ') || '-'], ['Messaging Contact Consent', record.consent.messagingContact],
     ]);
@@ -111,6 +115,13 @@ function RequestForm({ lang, form, lane, offer, from, ready, now, lanes, intake,
     <form noValidate onSubmit={send} data-trial={intake ? undefined : true} data-intake-form={intake || undefined} className={cn('grid gap-4', !intake && 'rounded-xl border border-dashed border-amber-400 p-4')}>
       {!intake && <h4 className={H3}>{c.title}</h4>}
       <p className="text-sm text-ink-muted">{c.text}</p>
+      <FormField id={domId('ask')} label={c.ask}>
+        {() => (
+          <NativeSelect id={domId('ask')} value={person.ask} onChange={e => change({ ask: e.target.value })}>
+            {ASKS.map(id => <option key={id} value={id}>{c.asks[id]}</option>)}
+          </NativeSelect>
+        )}
+      </FormField>
       {input('name', { maxLength: 100, autoComplete: 'name' })}
       <p className="text-sm font-semibold text-ink">{c.reach}</p>
       {input('email', { type: 'email', maxLength: 254, autoComplete: 'email' }, 'contact.reach')}

@@ -160,12 +160,11 @@ test('calls to action: a quotation on HMV Global AgriTrade, a freight quotation 
   await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&from=supply_chain$/);
 });
 
-// This build is a review copy, which shows the prepared page of U.S. imports: the corridor leads to its specifications. As the public site
-// says it while that page is not published: tests/unit/views/corridors/CorridorPages.test.js.
+// The intake is off in this build: the corridor leads to the specifications. With it on: tests/unit/views/corridors/CorridorPages.test.js.
 test('C1 (U.S. – Vietnam), in development: no call to action that could not be completed, its notice and the specifications instead', async ({ page }) => {
   for (const [path, notice, imports] of [
-    ['/corridors/us-vietnam', 'it does not take U.S. buying or supply requests through this website yet.', '/ecosystem/agri-trade/imports/us'],
-    ['/vi/corridors/us-vietnam', 'chưa tiếp nhận yêu cầu mua hoặc chào hàng từ Hoa Kỳ qua website này.', '/vi/ecosystem/agri-trade/imports/us'],
+    ['/corridors/us-vietnam', 'See the specifications to agree by application', '/ecosystem/agri-trade/imports/us'],
+    ['/vi/corridors/us-vietnam', 'Bạn có thể xem quy cách cần thống nhất theo từng ứng dụng', '/vi/ecosystem/agri-trade/imports/us'],
   ]) {
     await page.goto(path);
     const main = page.locator('main');

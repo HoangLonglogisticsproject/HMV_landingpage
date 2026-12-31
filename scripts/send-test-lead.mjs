@@ -1,7 +1,7 @@
 /* global process */
 // One request of an intake, recorded as TEST, so that HMV sees it in the right sheet and channel before any customer is let in
 // (docs/inbound/TRADE_DESK_DELIVERY.md, "Intakes behind a switch"):
-//   node scripts/send-test-lead.mjs <gift | import-buyer | import-supplier> <site, e.g. https://www.hmv-global.com> [--key <key>] [--send]
+//   node scripts/send-test-lead.mjs <gift | gift-advice | import-buyer | import-supplier> <site, e.g. https://www.hmv-global.com> [--key <key>] [--send]
 // Without --send it prints the request and stops. The secret is read from INQUIRY_TEST_SECRET, never from the command line. Nothing is sent
 // without a test session: the request could be recorded as a customer's.
 import { randomUUID } from 'node:crypto';
@@ -10,16 +10,16 @@ import { CONSENT_VERSION } from '../src/features/inquiries/consentText.js';
 
 const COMPANY = { company: 'HMV TEST - release check', name: 'HMV TEST', email: 'test@example.com' };
 const IMPORT = { kind: 'agri-import', market: 'us', notes: 'TEST - ignore', contact: COMPANY };
-/** Made-up details only, no day in them: the same key can be sent again tomorrow. */
+const GIFT = {
+  service: 'gift-parcel-review', address: 'street', ready: '', need: '', origin: 'TEST - ignore',
+  parcels: [{ kg: '2', l: '', w: '', h: '', items: [{ kind: 'clothes', name: 'TEST - 1 áo dài' }] }],
+  contact: { name: COMPANY.name, email: COMPANY.email },
+};
+const GIFT_PAGE = { to: '/api/gift-parcel', page: '/send-gifts-from-vietnam' };
+/** Made-up details only, no day in them: the same key can be sent again tomorrow. In a test session Canada is the lane without a schedule. */
 const TESTS = {
-  gift: {
-    to: '/api/gift-parcel', page: '/send-gifts-from-vietnam',
-    body: {
-      service: 'gift-parcel-review', lane: 'regular', offer: 'regular', route: 'US', role: 'sender', zip: '02108', address: 'street', ready: '', need: '', origin: 'TEST - ignore',
-      parcels: [{ kg: '2', l: '', w: '', h: '', items: [{ kind: 'clothes', name: 'TEST - 1 áo dài' }] }],
-      contact: { name: COMPANY.name, email: COMPANY.email },
-    },
-  },
+  gift: { ...GIFT_PAGE, body: { ...GIFT, lane: 'regular', offer: 'regular', route: 'US', role: 'sender', zip: '02108' } },
+  'gift-advice': { ...GIFT_PAGE, body: { ...GIFT, lane: 'pending', offer: 'advice', ask: 'quote', route: 'CA', role: 'family', zip: 'V6B 1A1' } },
   'import-buyer': { to: '/api/agri-import', page: '/ecosystem/agri-trade/imports/us', body: { ...IMPORT, use: 'CORN_FEED', role: 'buyer', status: 'GM', place: 'TEST - ignore', amount: '1' } },
   'import-supplier': { to: '/api/agri-import', page: '/ecosystem/agri-trade/imports/us', body: { ...IMPORT, use: 'SOY_FOOD', role: 'supplier', status: 'NON', evidence: 'later', place: 'TEST - ignore', amount: '1' } },
 };
@@ -50,7 +50,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // The password would travel in clear text.
   const secure = url?.protocol === 'https:' || url?.hostname === 'localhost';
   if (!request || !secure) {
-    console.error('Usage: node scripts/send-test-lead.mjs <gift | import-buyer | import-supplier> <https://site> [--key <key>] [--send]');
+    console.error('Usage: node scripts/send-test-lead.mjs <gift | gift-advice | import-buyer | import-supplier> <https://site> [--key <key>] [--send]');
     process.exitCode = 2;
   } else if (flags.includes('--send')) {
     const answer = await sendTest(request, url.origin, process.env.INQUIRY_TEST_SECRET ?? '');

@@ -7,13 +7,13 @@ export function leftUntil(ends, now) {
 
 /**
  * Sets the event right before it is first painted, by the visitor's clock: the homepage is a page made earlier, up to hours ago, so it has
- * no figures and the event may be over. The browser runs this as it reads the page (HomeEvent.jsx writes it there as text), so it can use
+ * no figures and Tết may have come. The browser runs this as it reads the page (HomeEvent.jsx writes it there as text), so it can use
  * nothing from outside itself but `left`, which is `leftUntil`.
  */
-export function beforePaint(left, ends, until) {
+export function beforePaint(left, ends) {
   const event = document.querySelector('[data-home-event]');
   const now = Date.now();
-  event.hidden = now >= until;
+  event.hidden = now >= ends;
   const figures = left(ends, now);
   for (const [i, figure] of event.querySelectorAll('[data-figure]').entries()) figure.textContent = figures[i];
 }

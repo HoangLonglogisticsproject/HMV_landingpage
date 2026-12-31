@@ -19,6 +19,7 @@ Which page answers which search, so that the pages of HMV Global and its four br
 | Page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
 | `/` | international B2B trade ecosystem | hệ sinh thái thương mại B2B quốc tế | To know who HMV Global is and which brand fits |
+| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ Canada | An individual who wants to know if a gift can go, and how to ask HMV for advice or a quotation |
 | `/ecosystem` | HMV Global B2B brands | hệ sinh thái HMV Global | To see how the four brands relate |
 | `/supply-chain` | supply chain coordination Vietnam | điều phối logistics chuỗi cung ứng | To see what is coordinated between order and delivery, and to get a freight quote for one lane |
 | `/packaging-logistics` | export packaging container loading | đóng gói xuất khẩu đóng container | To check how cargo is packed and loaded |
@@ -49,6 +50,7 @@ Which page answers which search, so that the pages of HMV Global and its four br
 | `/products/dried-cassava-chips` | dried cassava chips supplier Vietnam | nhà cung cấp sắn lát khô Việt Nam | Bulk chips for feed, starch or bioethanol |
 | `/products/bananas` | Cavendish banana supplier Vietnam | nhà cung cấp chuối Cavendish Việt Nam | To import green Cavendish |
 | `/products/dragon-fruit` | dragon fruit supplier Vietnam | nhà cung cấp thanh long Việt Nam | To import dragon fruit |
+| `/ecosystem/agri-trade/imports/us` | US corn soybeans for Vietnam | ngô đậu nành nhập khẩu từ Mỹ | A plant in Vietnam that needs U.S. raw material, or a U.S. supplier looking for a buyer |
 | `/products/spices` | Vietnam pepper cinnamon star anise supplier | nhà cung cấp gia vị tiêu quế hồi | A named spice in bulk |
 | `/products/nuts` | Vietnam cashew nut supplier | nhà cung cấp hạt điều Việt Nam | Cashew kernels by grade |
 | `/products/tapioca-starch` | tapioca starch supplier Vietnam | nhà cung cấp tinh bột sắn Việt Nam | Starch for food or industrial use |
@@ -74,13 +76,7 @@ Which page answers which search, so that the pages of HMV Global and its four br
 
 The page addresses companies that serve sellers. It never targets "fulfillment for my shop", "dropshipping supplier" or any other search by an individual seller.
 
-## Prepared: gift parcels
-
-Built, not published: the page is not in `PAGES` (`src/i18n/routes.js`), so the public site answers 404. When HMV publishes it, the row moves to the table of HMV Global above in the same change.
-
-| Prepared page | Keyword (EN) | Keyword (VI) | What the visitor wants |
-|---|---|---|---|
-| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ Canada | An individual who wants to know if a gift can go, and how to prepare it |
+## Gift parcels
 
 One page for every country offered (`listed` in `src/data/logistics/giftSeason.js`: the U.S. and Canada) and for Tết: a country or a season is a section, never a second URL. The homepage's strip in season and the lines on `/supply-chain` and `/contact` lead here and take no search of their own: the homepage's title, description and share picture stay the parent brand's all year. It is a consumer search; `/logistics` (businesses, Vietnam–Cambodia) and `/supply-chain` (businesses) are not.
 
@@ -121,12 +117,6 @@ Read from ordinary result pages, to see who answers a search and what the search
 
 After release, compare this table with Search Console (queries by page) and move a keyword only when two pages show up for the same search.
 
-## Prepared: imports of HMV Global AgriTrade
-
-Built, not published: the page is not in `PAGES` (`src/i18n/routes.js`), so the public site answers 404 and no menu links to it. When HMV publishes it, the row moves to the table of HMV Global AgriTrade above in the same change.
-
-| Prepared page | Keyword (EN) | Keyword (VI) | What the visitor wants |
-|---|---|---|---|
-| `/ecosystem/agri-trade/imports/us` | US corn soybeans for Vietnam | ngô đậu nành nhập khẩu từ Mỹ | A plant in Vietnam that needs U.S. raw material, or a U.S. supplier looking for a buyer |
+## Imports of HMV Global AgriTrade
 
 One page per market of origin: a product or an application is a section, never a second URL. `/corridors/us-vietnam` stays the page about the trade corridor; `/trade-solutions` stays the page for products HMV has no category for.

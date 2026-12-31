@@ -8,6 +8,8 @@ import { TET_OVER, needsWord, offerOf } from './season';
 
 export const ROUTES = ['US', 'CA', 'AU'];
 export const ROLES = ['sender', 'family'];
+/** What the customer asks HMV for: advice, or a quotation. */
+export const ASKS = ['advice', 'quote'];
 export const ADDRESSES = ['street', 'box', 'unsure'];
 /** `animal`: contains meat, egg, dairy or bird's nest. */
 export const KINDS = ['clothes', 'paper', 'dry', 'animal', 'other', 'excluded'];
@@ -162,10 +164,10 @@ function reviewNotes(form, terms, today) {
 
 /**
  * What is left to a parcel HMV does not take as the customer meant it, the best first: `earlier`, a handover day before the last one for
- * Tết; `regular` or `waitlist`, another offer; without one only a text to keep, until a schedule is confirmed (`pending`, `later`).
+ * Tết; `regular`, `waitlist` or `advice`, another offer; without one only a text to keep, until a schedule is confirmed (`pending`, `later`).
  */
 function optionsOf({ state, lane, offer }) {
-  if (offer && !needsWord(lane, offer)) return [];
+  if (offer && offer !== 'advice' && !needsWord(lane, offer)) return [];
   const missed = state === 'season' && lane === 'late';
   return [...(missed ? ['earlier'] : []), offer ?? (TET_OVER.includes(lane) ? 'later' : 'pending')];
 }

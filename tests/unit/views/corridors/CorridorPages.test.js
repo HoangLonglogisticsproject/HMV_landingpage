@@ -67,7 +67,7 @@ test('C1 once the page of U.S. imports is open: what it is for now, in the state
     assert.equal(cta().querySelector('a').getAttribute('href'), localizePath(importPath('us'), lang));
     assert.ok(cta().textContent.includes(imports.text));
     // Said to be taken only when it is.
-    assert.equal(/does not take U\.S\.|chưa tiếp nhận/.test(cta().textContent), !intake, `${lang} ${intake}`);
+    assert.equal(/welcomes sourcing inquiries|tiếp nhận nhu cầu/.test(cta().textContent), intake, `${lang} ${intake}`);
     // Still a corridor in development, with no supply established.
     assert.ok(container.querySelector('section[aria-labelledby="page-title"] [data-status="proposed"]'));
   }

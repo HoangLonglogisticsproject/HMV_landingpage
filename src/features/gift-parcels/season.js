@@ -24,12 +24,14 @@ function tetAt({ status, cutoff }, confirmed, now, ends) {
 
 /** One lane at `now`: its state, and what its ordinary service takes, which the event never changes. `ends`: null outside the campaign. */
 function laneAt(lane, now, ends) {
-  if (!['pending', 'open', 'full'].includes(lane.status)) return { state: 'closed', regular: false, waitlist: false };
+  if (!['pending', 'open', 'full'].includes(lane.status)) return { state: 'closed', regular: false, waitlist: false, advice: false };
   const confirmed = isConfirmed(lane, now);
   const regular = lane.yearRound === true && confirmed;
   const waitlist = lane.waitlist === true && confirmed;
-  if (ends === null) return { state: regular ? 'regular' : 'pending', regular, waitlist };
-  return { state: tetAt(lane, confirmed, now, ends), regular, waitlist };
+  // To answer a question needs no schedule: only a lane the site offers, and operations' word on it when there is one to read.
+  const advice = lane.listed !== false && lane.unread !== true;
+  if (ends === null) return { state: regular ? 'regular' : 'pending', regular, waitlist, advice };
+  return { state: tetAt(lane, confirmed, now, ends), regular, waitlist, advice };
 }
 
 /** The states in which the Tết offer is over: anything later is the customer's own choice. */
@@ -37,24 +39,27 @@ export const TET_OVER = ['full', 'late'];
 
 /**
  * What HMV takes an inquiry for on a lane in this state: 'tet'; 'regular', the ordinary service; 'waitlist', a name for a departure after
- * Tết, on a list HMV approved; or null, nothing.
+ * Tết, on a list HMV approved; 'advice', a question or a quotation on a lane whose schedule is not confirmed or whose Tết offer is over: a
+ * person answers it, and no parcel is taken; or null, nothing.
  */
-export function offerOf(state, { regular, waitlist } = {}) {
+export function offerOf(state, { regular, waitlist, advice } = {}) {
   if (state === 'season') return 'tet';
   if (state !== 'closed' && regular) return 'regular';
-  return TET_OVER.includes(state) && waitlist ? 'waitlist' : null;
+  if (TET_OVER.includes(state) && waitlist) return 'waitlist';
+  return state !== 'closed' && advice ? 'advice' : null;
 }
 
 /** An offer the customer did not come for, which was Tết: it needs their own word (rules.js). */
 export const needsWord = (state, offer) => offer === 'waitlist' || (offer === 'regular' && state !== 'regular');
 
 /**
- * What the site may say at `now` (milliseconds): `season`, whether it may still invite for Tết: a listed lane takes inquiries for it, or may
+ * What the site may say at `now` (milliseconds): `event`, the lanes the campaign names while it runs, up to Tết itself, whatever may still
+ * arrive before it (null once it is over, or was ended); `season`, whether the site may still speak of a parcel before Tết: a listed lane takes inquiries for it, or may
  * yet be confirmed in time; `invites`, those lanes, each with the moment its own invitation ends by itself; `until`, the last of these (else
  * null); `lanes`, each lane's state: 'pending' (to be confirmed by
  * operations), 'season' (inquiries for Tết), 'full', 'late' (after its cut-off), 'regular' (outside the campaign) or 'closed'; `terms`, for
  * each lane its `cutoff` while it takes inquiries for Tết (else null), whether its ordinary service does (`regular`) and whether HMV takes
- * names for after Tết (`waitlist`); `taking`, whether HMV takes anything for any lane; `changesAt`, the next moment this answer changes by
+ * names for after Tết (`waitlist`) or a question (`advice`); `taking`, whether HMV takes anything for any lane; `changesAt`, the next moment this answer changes by
  * itself, or null.
  */
 export function seasonAt(now, { season = SEASON, lanes = LANES } = {}) {
@@ -64,15 +69,17 @@ export function seasonAt(now, { season = SEASON, lanes = LANES } = {}) {
   const ends = season.on === true && !stopped && now < last ? last : null;
   const confirmBy = Math.min(last, instant(season.confirmBy));
   const entries = Object.entries(lanes).map(([id, lane]) => {
-    const { state, regular, waitlist } = laneAt(lane, now, ends);
+    const { state, regular, waitlist, advice } = laneAt(lane, now, ends);
     const inviting = state === 'season' || (state === 'pending' && lane.unread !== true && now < confirmBy);
     const until = state === 'season' ? instant(lane.cutoff) : confirmBy;
-    return { id, state, until: ends !== null && lane.listed !== false && inviting ? until : null, terms: { cutoff: state === 'season' ? lane.cutoff : null, regular, waitlist } };
+    return { id, state, until: ends !== null && lane.listed !== false && inviting ? until : null, terms: { cutoff: state === 'season' ? lane.cutoff : null, regular, waitlist, advice } };
   });
+  const named = entries.filter(({ state, terms }) => state !== 'closed' && terms.advice);
   const cutoffs = list => list.filter(({ terms }) => terms.cutoff).map(({ terms }) => instant(terms.cutoff));
   const invites = Object.fromEntries(entries.filter(({ until }) => until !== null).map(({ id, until }) => [id, until]));
   const moments = Object.values(invites);
   return {
+    event: ends === null ? null : named.map(({ id }) => id),
     season: moments.length > 0,
     until: moments.length ? Math.max(...moments) : null,
     invites,

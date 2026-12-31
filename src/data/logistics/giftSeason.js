@@ -13,8 +13,9 @@
 /**
  * The Tết event as a whole. `on: false` ends it at once, everywhere; the gift service stays. `code`: its name in HMV's records; `name`: on
  * the site.
- * `confirmBy`: the site invites people to prepare for a lane whose schedule operations have not confirmed until then, never up to Tết
- * itself (two weeks before: a proposal, HMV decides).
+ * `endsAt`: the event and its clock stay on the homepage until then, whatever the lanes do (the owner, 2026-12-31).
+ * `confirmBy`: from then on a lane without a confirmed schedule is no longer spoken of as one that may reach the family before Tết: the
+ * event goes on, and says that a parcel sent now may arrive after it. Two weeks before Tết: a proposal of prudence, not a deadline of a lane.
  */
 export const SEASON = {
   on: true,
@@ -33,6 +34,8 @@ export const SEASON = {
  * What takes inquiries counts only with `updatedBy` (who confirmed) and `updatedAt` (when, not in the future). Stopping needs neither.
  * `waitlist`: whether HMV has approved taking names for a departure after Tết on a lane whose Tết offer is over and whose ordinary
  * service is not confirmed.
+ * A lane that is offered and not closed also takes questions and requests for a quotation, whatever its schedule (season.js offerOf): a
+ * person at HMV answers them, and nothing is accepted, booked or priced.
  * `listed`: whether the site offers the lane. One that is not listed is still there for a visitor whose link names it.
  * `unread` and `eventOff` are never written here: laneBoard.js sets them, while it cannot read what operations say and once they ended the event.
  * @type {Record<string, { listed: boolean, status: string, cutoff: string | null, yearRound: boolean, waitlist: boolean, updatedBy: string, updatedAt: string, unread?: boolean, eventOff?: boolean }>}

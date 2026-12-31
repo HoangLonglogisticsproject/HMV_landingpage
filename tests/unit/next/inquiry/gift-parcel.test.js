@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
-import { giftRecord, validateGift, GIFT_LEAD } from '@/features/gift-parcels/contract.js';
+import { giftLead, giftRecord, validateGift, GIFT_LEAD } from '@/features/gift-parcels/contract.js';
 import { classify, destinationOf } from '@/next/inquiry/classification.js';
 import { giftService } from '@/next/inquiry/gift-parcel.js';
 import { inquiryResponse } from '@/next/inquiry/http.js';
@@ -54,7 +54,8 @@ test('operations close a lane while the intake is on: its next request is refuse
 
 test('on, the lanes and the clock are still the server’s: one lane closes without touching the others', async () => {
   // As the site stands: no lane is confirmed, so an open page is not an open lane.
-  assert.deepEqual(await post(gift, ON), [400, { error: 'invalid', fields: ['laneNotOpen'] }]);
+  assert.deepEqual(await post(gift, ON), [400, { error: 'invalid', fields: ['laneChanged'] }]);
+  assert.equal((await post({ ...gift, idempotencyKey: 'gift-route-key-00', lane: 'pending', offer: 'advice' }, ON))[0], 201);
   const shut = { ...OPEN, status: 'closed' };
   const canada = { ...gift, idempotencyKey: 'gift-route-key-02', route: 'CA', zip: 'V6B 1A1' };
   assert.deepEqual(await post(gift, ON, { config: { lanes: { ...lanes, US: shut } } }), [400, { error: 'invalid', fields: ['laneNotOpen'] }]);
@@ -62,9 +63,9 @@ test('on, the lanes and the clock are still the server’s: one lane closes with
   // Past its cut-off by the server's clock, to the minute.
   const cutoff = { ...lanes, US: { ...OPEN, cutoff: '2027-01-04T09:00:00+07:00' } };
   const today = { ...gift, ready: '2027-01-04' };
-  assert.deepEqual((await post(today, ON, { config: { lanes: cutoff } }))[1].fields, ['laneNotOpen']);
+  assert.deepEqual((await post(today, ON, { config: { lanes: cutoff } }))[1].fields, ['laneChanged']);
   assert.equal((await post(today, ON, { config: { lanes: cutoff }, now: () => NOW - 60_000 }))[0], 201);
-  assert.equal(stored(), 2);
+  assert.equal(stored(), 3);
 });
 
 test('HMV’s own check before any customer: a signed test session gets through on lanes nobody has opened yet, everyone else 503', async () => {
@@ -77,6 +78,9 @@ test('HMV’s own check before any customer: a signed test session gets through 
   assert.equal(stored(), 0);
   assert.equal((await submit(body, { recordType: 'TEST' })).status, 'accepted');
   assert.equal(stored(), 1);
+  // And a question on a lane without a schedule.
+  assert.equal((await submit(testRequest('gift-advice', 'hmv-test-key-0002').body, { recordType: 'TEST' })).status, 'accepted');
+  assert.equal(stored(), 2);
   assert.equal(asked.mock.calls.length, 0);
 });
 
@@ -98,4 +102,9 @@ test('the site’s classification is the one the review copy shows', () => {
   const record = giftRecord(validateGift(gift, NOW, { lanes }).value, { reference: 'R', createdAt: '2027-01-04T00:00:00Z' });
   assert.deepEqual(classify(record), GIFT_LEAD);
   assert.equal(destinationOf(record), 'consol');
+  for (const ask of ['advice', 'quote']) {
+    const asked = giftRecord(validateGift({ ...gift, ask, lane: 'pending', offer: 'advice' }, NOW, { lanes: { US: { ...OPEN, status: 'pending' } } }).value, { reference: 'R', createdAt: '2027-01-04T00:00:00Z' });
+    assert.deepEqual(classify(asked), giftLead(asked));
+    assert.notEqual(giftLead(asked).inquiryType, GIFT_LEAD.inquiryType);
+  }
 });

@@ -41,7 +41,7 @@ test('a record holds each consent with its own value, reception time and words, 
     checkboxTickedAt: 'Not recorded',
     version: CONSENT_VERSION,
     privacyVersion: PRIVACY_UPDATED,
-    privacySha256: 'fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041',
+    privacySha256: '230293e7d0ba2c4c0489fb462c4b2943ec45853dda81d41f05a384e951b06612',
     processingText: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.',
     messagingText: 'Tôi đồng ý để HMV liên hệ qua Zalo về yêu cầu này.',
   });
@@ -49,6 +49,10 @@ test('a record holds each consent with its own value, reception time and words, 
     const record = consentRecord(contact, at, shown);
     assert.deepEqual([record.messagingContact, 'messagingReceivedAt' in record, 'messagingText' in record], ['Not provided', false, false]);
   }
+});
+
+test('a page opened before the notice of 31 December still names the text it showed', () => {
+  assert.deepEqual(consentWording('2026-12-25', { locale: 'vi' }), { privacyVersion: '2026-12-25', privacySha256: 'fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041', processingText: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' });
 });
 
 test('every form sends the version it shows; an unknown, missing or hostile one is recorded as such, never as a text nobody saw', () => {

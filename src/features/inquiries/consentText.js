@@ -8,7 +8,7 @@
 // evidence of the inquiries that name it and never changes. tests/unit/features/inquiries/consentText.test.js compares the current
 // version with the forms and with the notice. No import: sheets-verify.js runs this in plain Node.
 
-export const CONSENT_VERSION = '2026-12-25';
+export const CONSENT_VERSION = '2026-12-31';
 
 const VERSIONS = new Map([
   ['2026-12-25', {
@@ -17,6 +17,15 @@ const VERSIONS = new Map([
     // The notice says that the buyer's contact details are sent to HMV's private Telegram channel.
     contactInTelegram: true,
     // The consolidation page and HMV Global Commerce Network say "request", every other form "inquiry".
+    inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
+    request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
+    messaging: { en: app => `HMV may contact me on ${app} about this inquiry.`, vi: app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.` },
+  }],
+  // The notice names what individuals give for a gift parcel, and buyers and suppliers for U.S. imports. The checkboxes read as before.
+  ['2026-12-31', {
+    privacy: '2026-12-31',
+    privacySha256: '230293e7d0ba2c4c0489fb462c4b2943ec45853dda81d41f05a384e951b06612',
+    contactInTelegram: true,
     inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
     request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
     messaging: { en: app => `HMV may contact me on ${app} about this inquiry.`, vi: app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.` },

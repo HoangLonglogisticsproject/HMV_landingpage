@@ -6,7 +6,7 @@ import { companyFacts } from './companyFacts';
 
 const { legalName, taxId, operatingOffice, registeredAddress } = companyFacts;
 
-export const PRIVACY_UPDATED = '2026-12-25';
+export const PRIVACY_UPDATED = '2026-12-31';
 
 export const privacyCopy = {
   en: {
@@ -17,11 +17,13 @@ export const privacyCopy = {
       ['Who we are', [`${legalName.en} (HMV Global), tax ID ${taxId}. Operating office: ${operatingOffice.address.en}. Registered address: ${registeredAddress.address.en}.`]],
       ['What we collect', [
         'When you send an inquiry: your company name and work email; your name and phone number if you give them; your preferred contact channel if you choose one and, for a messaging app, your number or ID on it; the trade requirement you describe (product or goods, origin, destination, volume, specifications and notes); and your agreements: the text of each box you ticked, with its version and that of this notice, and the time our server received your inquiry (the moment you ticked a box is not recorded).',
+        'When you ask as an individual about a gift parcel, no company is asked for: your name, an email address or a phone number, whether you are the sender or the family abroad, whether you want advice or a quotation, the province or city the parcel leaves from, the country, postal code and type of address it goes to, its items, weight, size and dates. We do not ask for the recipient’s name, phone number or street address on that form; please leave them out.',
+        'When you ask about imports from the United States: your company and work email, your side of the trade (buyer or supplier), the product and its use, the GMO status you require or declare, and the volume, place and delivery window if you give them.',
         'With it, to understand where the inquiry came from: the page you sent it from, on some forms a code for the form or button, the first page you opened in that visit, the website that referred you (its domain only, never the full address) and campaign tags (utm_source, utm_medium, utm_campaign) if the link you followed had them.',
         'An email draft prepared from a form on this site is sent by you, from your own email application; the site does not receive it.',
       ]],
       ['Why we use it', [
-        'To process your inquiry, reply to you and prepare a commercial proposal: you agree to this with the checkbox before sending.',
+        'To process your inquiry, reply to you and prepare advice, a quotation or a commercial proposal: you agree to this with the checkbox before sending.',
         'To contact you on a messaging app, only if you chose that app and ticked its own, separate checkbox. Agreeing to the first is not agreeing to this.',
         'We do not sell your details and do not use them for unrelated marketing.',
       ]],
@@ -44,11 +46,13 @@ export const privacyCopy = {
       ['Chúng tôi là ai', [`${legalName.vi} (HMV Global), mã số thuế ${taxId}. Văn phòng giao dịch: ${operatingOffice.address.vi}. Địa chỉ đăng ký: ${registeredAddress.address.vi}.`]],
       ['Thông tin chúng tôi thu thập', [
         'Khi bạn gửi yêu cầu: tên công ty và email công việc; họ tên và số điện thoại nếu bạn cung cấp; kênh liên hệ ưu tiên nếu bạn chọn và, với ứng dụng nhắn tin, số hoặc ID của bạn trên ứng dụng đó; yêu cầu giao thương bạn mô tả (sản phẩm hoặc hàng hóa, xuất xứ, điểm đến, khối lượng, quy cách và ghi chú); và các sự đồng ý của bạn: nội dung từng ô bạn đã đánh dấu, kèm phiên bản của nội dung đó và của thông báo này, và thời điểm máy chủ của chúng tôi nhận yêu cầu (thời điểm bạn đánh dấu ô không được ghi nhận).',
+        'Khi bạn hỏi về gửi quà với tư cách cá nhân, chúng tôi không hỏi tên công ty mà chỉ hỏi: họ tên, email hoặc số điện thoại, bạn là người gửi hay người thân ở nước ngoài, bạn cần tư vấn hay báo giá, tỉnh hoặc thành phố nơi gửi, nước nhận, mã bưu chính và loại địa chỉ nơi nhận, các món quà, cân nặng, kích thước và ngày gửi, ngày nhận. Biểu mẫu này không hỏi tên, số điện thoại hay địa chỉ nhà của người nhận; vui lòng không ghi các thông tin đó.',
+        'Khi bạn hỏi về nhập khẩu từ Hoa Kỳ: tên công ty và email công việc, vai trò của bạn (bên mua hoặc nhà cung cấp), mặt hàng và mục đích sử dụng, tình trạng biến đổi gen bạn yêu cầu hoặc khai báo, cùng khối lượng, địa điểm và kỳ giao hàng nếu bạn cung cấp.',
         'Kèm theo đó, để biết yêu cầu đến từ đâu: trang bạn gửi yêu cầu, ở một số biểu mẫu có mã của biểu mẫu hoặc nút đã dùng, trang đầu tiên bạn mở trong lần truy cập đó, trang web đã dẫn bạn đến (chỉ tên miền, không bao giờ là địa chỉ đầy đủ) và thẻ chiến dịch (utm_source, utm_medium, utm_campaign) nếu đường dẫn bạn mở có các thẻ này.',
         'Bản nháp email được chuẩn bị từ biểu mẫu trên trang do chính bạn gửi từ ứng dụng email của bạn; trang web không nhận được email đó.',
       ]],
       ['Mục đích sử dụng', [
-        'Để xử lý yêu cầu, phản hồi bạn và chuẩn bị đề xuất thương mại: bạn đồng ý bằng ô xác nhận trước khi gửi.',
+        'Để xử lý yêu cầu, phản hồi bạn và chuẩn bị nội dung tư vấn, báo giá hoặc đề xuất thương mại: bạn đồng ý bằng ô xác nhận trước khi gửi.',
         'Để liên hệ với bạn qua ứng dụng nhắn tin, chỉ khi bạn đã chọn ứng dụng đó và đánh dấu ô đồng ý riêng. Đồng ý với mục đích thứ nhất không phải là đồng ý với mục đích này.',
         'Chúng tôi không bán thông tin của bạn và không dùng cho tiếp thị không liên quan.',
       ]],

@@ -85,7 +85,7 @@ test('the page the server keeps is the same however often it is made, until what
 
 test('the figures are set before they are painted, by the visitor’s clock, on a page made hours ago; over by then, nothing is shown', () => {
   const made = T('2027-01-04T09:00:00');
-  for (const [device, shown] of [[made + 5 * 3_600_000, true], [T('2027-01-23T00:00:00'), false]]) {
+  for (const [device, shown] of [[made + 5 * 3_600_000, true], [T('2027-01-23T00:00:00'), true], [TET, false]]) {
     vi.setSystemTime(device);
     container.innerHTML = renderToStaticMarkup(event('vi', made));
     // As the browser runs it: its text, with nothing from this module.
@@ -117,12 +117,17 @@ test('the page React takes over is the one the server sent, however old it is: n
   errors.mockRestore();
 });
 
-test('a tab left open: it goes by itself when the season is over, and at once when HMV ends the event or no lane is left before Tết', async () => {
+test('a tab left open: after the last handover it stays and no longer speaks of a parcel before Tết; at Tết it goes by itself', async () => {
   const cutoff = T('2027-01-20T17:00:00');
   vi.stubGlobal('fetch', server({ US: OPEN }));
   vi.setSystemTime(cutoff - 2_000);
   await mount(event('vi', cutoff - 2_000, { US: OPEN }));
+  assert.match(strip().textContent, /Gửi quà Tết quốc tế.*Hạn giao kiện: Mỹ/);
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
   assert.equal(strip().hidden, false);
+  assert.match(strip().textContent, /Gửi quà quốc tế.*Kiện gửi từ nay có thể đến sau Tết/);
+  assert.doesNotMatch(strip().textContent, /Gửi quà Tết|Hạn giao kiện/);
+  vi.setSystemTime(TET - 2_000);
   await act(() => vi.advanceTimersByTimeAsync(3_000));
   assert.equal(strip().hidden, true);
 
@@ -133,37 +138,41 @@ test('a tab left open: it goes by itself when the season is over, and at once wh
   await mount(event('vi', now, { US: OPEN }));
   assert.equal(strip().hidden, false);
   vi.stubGlobal('fetch', server({ US: { ...OPEN, status: 'full' } }));
-  await act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(10); });
+  const back = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(10); });
+  await back();
+  assert.match(strip().textContent, /Kiện gửi từ nay có thể đến sau Tết/);
+  vi.stubGlobal('fetch', server({ US: { ...OPEN, status: 'closed' } }));
+  await back();
   assert.equal(strip().hidden, true);
 });
 
-test('two cut-offs in one open tab: at the first only the other lane is still named, by the clock alone; at the last the event goes', async () => {
+test('two cut-offs in one open tab: each last handover leaves at its own moment, by the clock alone', async () => {
   const lanes = { US: { ...OPEN, cutoff: '2027-01-18T17:00:00+07:00' }, CA: OPEN };
   const first = T('2027-01-18T17:00:00');
   // The line is down all along: no answer is needed for a time already known.
   const ask = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
   vi.stubGlobal('fetch', ask);
-  for (const [lang, both, one, other] of [['vi', 'Từ Việt Nam đi Mỹ và Canada', 'Từ Việt Nam đi Canada', /Mỹ/], ['en', 'From Vietnam to the US and Canada', 'From Vietnam to Canada', /the US|United States/]]) {
+  for (const [lang, both, first1, other] of [['vi', 'Từ Việt Nam đi Mỹ và Canada', /Mỹ 17:00 18\/1/, /Canada 17:00 20\/1/], ['en', 'From Vietnam to the US and Canada', /United States 18 Jan, 17:00/, /Canada 20 Jan, 17:00/]]) {
     vi.setSystemTime(first - 2_000);
     await mount(null);
     await mount(event(lang, first - 2_000, lanes));
     assert.ok(strip().textContent.includes(both), strip().textContent);
+    assert.match(strip().textContent, first1);
     await act(() => vi.advanceTimersByTimeAsync(2_000));
-    assert.ok(strip().textContent.includes(one), strip().textContent);
-    assert.doesNotMatch(strip().textContent, other);
-    assert.match(strip().textContent, lang === 'vi' ? /Canada 17:00 20\/1/ : /Canada 20 Jan, 17:00/);
+    assert.doesNotMatch(strip().textContent, first1);
+    assert.match(strip().textContent, other);
     assert.equal(strip().hidden, false);
   }
   vi.setSystemTime(T('2027-01-20T16:59:59'));
   await act(() => vi.advanceTimersByTimeAsync(2_000));
-  assert.equal(strip().hidden, true);
+  assert.match(strip().textContent, /can arrive|may arrive after Tết/);
   // The other lane still waits for its schedule, or is full.
-  for (const [status, hidden] of [['pending', false], ['full', true]]) {
+  for (const [status, said] of [['pending', /Hạn giao kiện sớm hơn, chờ xác nhận/], ['full', /có thể đến sau Tết/]]) {
     vi.setSystemTime(first - 1_000);
     await mount(null);
     await mount(event('vi', first - 1_000, { ...lanes, CA: { ...OPEN, status } }));
     await act(() => vi.advanceTimersByTimeAsync(2_000));
-    assert.equal(strip().hidden, hidden, status);
+    assert.match(strip().textContent, said, status);
   }
 });
 
@@ -173,7 +182,7 @@ test('HMV ends the event, or stops a lane, before its time: an open tab that nob
   const lanes = { US: OPEN, CA: OPEN };
   vi.stubGlobal('fetch', server(lanes));
   await mount(event('vi', now, lanes));
-  const said = server({ ...lanes, US: { ...OPEN, status: 'full' } });
+  const said = server({ ...lanes, US: { ...OPEN, status: 'closed' } });
   vi.stubGlobal('fetch', said);
   await act(() => vi.advanceTimersByTimeAsync(60_000));
   assert.match(strip().textContent, /Từ Việt Nam đi Canada/);
@@ -199,7 +208,7 @@ test('the same moment for everyone: a device days off follows the server; in ano
 
 /** The homepage's own part of it (src/next/homeEvent.tsx): whether there is an event at all. */
 const { SeasonEvent } = await import('@/next/homeEvent.tsx');
-test('the homepage has the event only while its page is published and a listed lane may still take a parcel for Tết', async () => {
+test('the homepage has the event until Tết, only while its page is published and a lane it offers is not closed', async () => {
   const at = async (time, lanes = LANES) => {
     vi.setSystemTime(T(time));
     lanesNow.mockReset().mockResolvedValue(lanes);
@@ -211,9 +220,11 @@ test('the homepage has the event only while its page is published and a listed l
   assert.deepEqual([await at('2027-01-04T09:00:00'), lanesNow.mock.calls.length], [false, 0]);
   publish('/send-gifts-from-vietnam');
   assert.equal(await at('2027-01-04T09:00:00'), true);
-  // No schedule confirmed by the day HMV still means to: gone two weeks before Tết, and nobody is asked about lanes any more.
-  assert.deepEqual([await at('2027-01-23T00:00:00'), lanesNow.mock.calls.length], [false, 0]);
-  assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'full' }, CA: { ...OPEN, status: 'closed' } }), false);
+  assert.deepEqual([await at('2027-01-23T00:00:00'), await at('2027-02-05T23:59:59')], [true, true]);
+  // From Tết on nobody is asked about lanes any more.
+  assert.deepEqual([await at('2027-02-06T00:00:00'), lanesNow.mock.calls.length], [false, 0]);
+  assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'full' }, CA: { ...OPEN, status: 'closed' } }), true);
+  assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'closed' }, CA: { ...OPEN, status: 'closed' } }), false);
   assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'full' }, CA: OPEN }), true);
   // The lanes tab cannot be read: nobody is invited on an old word.
   assert.equal(await at('2027-01-10T09:00:00', { US: { ...LANES.US, unread: true }, CA: { ...LANES.CA, unread: true } }), false);
