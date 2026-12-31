@@ -23,7 +23,7 @@ test('one parent brand, four brands in the approved names, positioning and order
   const a = architecture('en');
   assert.deepEqual(a.brands.map(b => [b.id, b.name, b.positioning, b.path]), [
     ['agri-trade', 'HMV Global AgriTrade', 'Agricultural Products & Raw Materials', '/ecosystem/agri-trade'],
-    ['border-trade', 'HMV Global Logistics', 'International Freight, Customs, Transit & Consolidation', '/logistics'],
+    ['border-trade', 'HMV Global Logistics', 'International Freight, Customs, Transit, Consolidation & Gifts Abroad', '/logistics'],
     ['sourcing', 'HMV Global Sourcing', 'Sourcing & B2B Trade beyond the Catalogue', '/trade-solutions'],
     ['commerce-network', 'HMV Global Commerce Network', 'B2B Cargo & Fulfillment Network for Partner Companies', '/ecosystem/commerce-network'],
   ]);
@@ -80,7 +80,7 @@ test('every page of the architecture is in the route contract (sitemap, hreflang
   const paths = ['/ecosystem', ...BRAND_IDS.map(brandPath), brandPath('supply-chain'), '/about/strategic-projects', '/corridors', ...CORRIDOR_IDS.map(corridorPath)];
   for (const path of paths) assert.ok(PAGES.includes(path), path);
   assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(PAGES.filter(p => /^\/ecosystem(\/|$)/.test(p)), ['/ecosystem', '/ecosystem/agri-trade', '/ecosystem/commerce-network', CATALOGUE_PATH]);
+  assert.deepEqual(PAGES.filter(p => /^\/ecosystem(\/|$)/.test(p)), ['/ecosystem', '/ecosystem/agri-trade', '/ecosystem/commerce-network', '/ecosystem/agri-trade/imports/us', CATALOGUE_PATH]);
   // The cargo program's former URL is the brand's, in one redirect; it is no page of its own any more.
   assert.ok(!PAGES.includes('/logistics/commerce-cargo'));
   assert.equal(INDEX_ALIASES['/logistics/commerce-cargo'], brandPath('commerce-network'));

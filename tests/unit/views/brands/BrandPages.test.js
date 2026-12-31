@@ -172,7 +172,8 @@ test('HMV Global AgriTrade once the page of U.S. imports is open: its state in p
     await act(() => root.render(h(TestRouter, { key: `${lang}-${intake}`, path: localizePath(brandPath('agri-trade'), lang) }, h(AgriTradeView, { lang, imports: ['us'], usImports }))));
     const entry = $(`#scope a[href="${localizePath(importPath('us'), lang)}"]`).closest('li');
     assert.ok(entry.textContent.includes(usImports.text) && entry.querySelector('[data-status="proposed"]'));
-    assert.equal(/does not (yet )?take U\.S\.|chưa tiếp nhận/.test($('#scope').textContent), !intake, `${lang} ${intake}`);
+    assert.doesNotMatch($('#scope').textContent, /does not (yet )?take U\.S\.|chưa tiếp nhận/);
+    assert.equal(/welcomes sourcing inquiries|tiếp nhận nhu cầu/.test($('#scope').textContent), intake, `${lang} ${intake}`);
   }
 });
 

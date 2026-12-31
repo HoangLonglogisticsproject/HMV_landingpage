@@ -75,8 +75,8 @@ const MARKETS = {
     },
     crumb: t('Imports from the U.S.', 'Nhập khẩu từ Mỹ'),
     h1: t('U.S. corn and soybeans for Vietnam', 'Ngô và đậu nành nhập khẩu từ Mỹ'),
-    lead: t(`${BRAND} is developing U.S. corn and soybean sources for food processors, oil crushers and feed mills in Vietnam.`,
-      `${BRAND} đang tìm nguồn ngô hạt và đậu nành Mỹ cho các nhà máy chế biến thực phẩm, ép dầu và sản xuất thức ăn chăn nuôi tại Việt Nam.`),
+    lead: t(`${BRAND} is building its import and supply of U.S. corn and soybeans for food processors, oil crushers and feed mills in Vietnam.`,
+      `${BRAND} đang phát triển hoạt động nhập khẩu và cung ứng ngô hạt, đậu nành Mỹ cho các nhà máy chế biến thực phẩm, ép dầu và sản xuất thức ăn chăn nuôi tại Việt Nam.`),
     place: t('U.S. loading point', 'Điểm xếp hàng tại Mỹ'),
     supplier: t('U.S. supplier', 'Nhà cung cấp Mỹ'),
     // The two buttons that open the dialog for one side of the trade.
@@ -129,18 +129,19 @@ const MARKETS = {
       },
       closed: {
         title: t('U.S. corn and soybeans', 'Ngô và đậu nành từ Hoa Kỳ'),
-        text: t(`U.S. sourcing is in development. ${BRAND} publishes the specifications to agree for corn and soybeans, by application; it does not take U.S. buying or supply requests through this website yet.`,
-          `Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. ${BRAND} giới thiệu quy cách ngô và đậu nành cần thống nhất theo từng ứng dụng, và chưa tiếp nhận yêu cầu mua hoặc chào hàng từ Hoa Kỳ qua website này.`),
+        text: t(`${BRAND} is building its supply of U.S. corn and soybeans. See the specifications to agree by application, with Non-GMO and GMO reviewed for each lot.`,
+          `${BRAND} đang phát triển nguồn ngô và đậu nành Hoa Kỳ. Bạn có thể xem quy cách cần thống nhất theo từng ứng dụng, với tình trạng Non-GMO và GMO được xem xét theo từng lô.`),
         link: t('See the specifications', 'Xem quy cách'),
       },
     },
     fieldsText: t('Reference photographs of U.S. farming. They do not show HMV’s own farms, goods in stock or a signed supplier.',
       'Ảnh tư liệu về nông nghiệp Mỹ. Ảnh không thể hiện trang trại của HMV, hàng có sẵn hay nhà cung cấp đã ký hợp đồng.'),
     open: point(t('Is HMV taking U.S. import orders?', 'HMV đã nhận đơn nhập khẩu từ Mỹ chưa?'),
-      t('Not yet. U.S. sourcing is under development. You can review and print the points to specify for each application.', 'Chưa. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể xem và in các chỉ tiêu cần thống nhất cho từng ứng dụng.')),
+      t('The form of this page is not open at the moment. You can review and print the points to specify for each application.', 'Biểu mẫu trên trang này hiện chưa mở. Bạn có thể xem và in các chỉ tiêu cần thống nhất cho từng ứng dụng.')),
     // The same question once HMV takes inquiries here (next/inquiry/intake.js).
     taking: point(t('Is HMV taking U.S. import orders?', 'HMV đã nhận đơn nhập khẩu từ Mỹ chưa?'),
-      t(`Not orders yet. U.S. sourcing is under development. You can send a buying requirement or introduce your supply here, and ${BRAND} reviews it.`, `Chưa nhận đơn. Nguồn hàng Hoa Kỳ đang trong giai đoạn phát triển. Bạn có thể gửi nhu cầu thu mua hoặc giới thiệu nguồn hàng tại đây để ${BRAND} xem xét.`)),
+      t(`${BRAND} takes buying requirements and supplier offers here. An order is made only once the source, the specification, the price and the delivery terms of the lot are agreed.`,
+        `${BRAND} đang tiếp nhận nhu cầu thu mua và hồ sơ chào hàng tại đây. Đơn hàng chỉ được lập sau khi hai bên thống nhất nguồn hàng, quy cách, giá và điều kiện giao của từng lô.`)),
   },
 };
 
@@ -196,7 +197,7 @@ const PAGE = {
     must: { use: t('Choose the end use.', 'Hãy chọn mục đích sử dụng.'), role: t('Choose your side of the trade.', 'Hãy chọn vai trò của doanh nghiệp.'), status: t('Choose one of the three.', 'Hãy chọn một trong ba mục.') },
     print: t('Print checklist', 'In phiếu quy cách'),
     paper: t('Checklist for discussion. It is not an offer, an order or a certificate.', 'Phiếu tham khảo để trao đổi quy cách. Phiếu không phải chào giá, đơn hàng hay chứng nhận.'),
-    closed: t('HMV is not taking U.S. import inquiries through this page yet.', 'HMV chưa tiếp nhận yêu cầu nhập khẩu từ Mỹ qua trang này.'),
+    closed: t('The form of this page is not open at the moment. Print the checklist and contact HMV with the details of the Contact page.', 'Biểu mẫu trên trang này hiện chưa mở. Bạn in phiếu quy cách và liên hệ HMV theo thông tin tại trang Kết nối hợp tác.'),
     prepare: { open: t('Continue', 'Tiếp tục'), buyer: t('Prepare a buying request', 'Soạn yêu cầu thu mua'), supplier: t('Prepare an offer', 'Soạn hồ sơ chào hàng') },
     sent: t(`Sent to ${BRAND}`, `Đã gửi tới ${BRAND}`),
   },

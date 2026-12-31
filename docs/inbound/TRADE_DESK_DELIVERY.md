@@ -82,8 +82,9 @@ attribution is classified all the same.
 | Contact page, "advice needed" | Logistics | HMV Global Logistics | `General Logistics` | `Consultation Request` (no service is named: Sales asks) |
 | Contact page opened before the form asked what is needed, or with `FREIGHT.on = false` | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (as those requests have always been filed) |
 | Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
-| Gift parcel of an individual (off, see "Intakes behind a switch") | Logistics | HMV Global | `International Gift Parcels` | `Gift Parcel Review` |
-| Import of HMV Global AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
+| Gift parcel of an individual, on a lane HMV has confirmed (see "Intakes behind a switch") | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Review` |
+| The same, while the lane has no schedule or is past Tết's: advice, or a quotation, as the customer chose | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
+| Import of HMV Global AgriTrade, U.S. corn and soybeans (same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
 brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
@@ -705,7 +706,7 @@ A TEST record fills `Record Type` = `TEST` (add the header to both sheets), its 
 
 ## Rate limiting
 
-**Edge rate limiting on all four POST endpoints is required while delivery is on, whatever the adapter.** Without it, any
+**Edge rate limiting on every POST endpoint is required while delivery is on, whatever the adapter.** Without it, any
 caller can send valid requests with fresh idempotency keys, and each one is a write at the destination (a sheet row
 and a Telegram message today). The rule is the owner's Vercel setting: the code does not create or change it. One rule is enough (the
 Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* → *New Rule*
@@ -713,17 +714,18 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | Setting | Value |
 | --- | --- |
 | Name | `Inquiry endpoints` |
-| If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/test-session` |
+| If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/gift-parcel`, `/api/agri-import`, `/api/test-session` |
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
-An intake behind a switch (below) is not in this list: **add its path, `/api/gift-parcel` or `/api/agri-import`, before it is opened**. Never
-`/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
+`/api/gift-parcel` and `/api/agri-import` were added on 2026-12-31: **a rule made before then must be edited before either is opened** ("Intakes
+behind a switch"). Never `/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
 
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
 the answers stay and **Try again** sends the same key (`tests/next/quick-rfq.spec.js`). The request never reached the server, so
-nothing was stored. Vercel counts per region, so the rule slows abuse and does not end it. The site has no in-memory limiter by design: serverless
-instances do not share memory, so one would not limit anything.
+nothing was stored. Vercel counts per region, so the rule slows abuse and does not end it. 
+The site also refuses the eleventh request of one address in a minute on its own (`src/next/inquiry/http.js`, on Vercel only). It counts per server
+instance, and instances do not share memory: it is a second line for the day the rule is missing or misses a path, never a reason to leave the rule out.
 
 ## Before switching delivery to the CMS
 
@@ -754,7 +756,7 @@ and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.
 
 ## Intakes behind a switch
 
-Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV Global AgriTrade's imports
+Two intakes wait for their variable: gift parcels of individuals (`POST /api/gift-parcel`) and HMV Global AgriTrade's imports
 (`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser. Each has its
 own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`:
 
@@ -769,7 +771,7 @@ What a visitor meets in each state:
 | State | Page | Form | Contact, navigation, sitemap | Endpoint |
 | --- | --- | --- | --- | --- |
 | Not published | 404 | none | no link | 503 |
-| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; Contact links to the gift page, not to the imports | 503 |
+| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; Contact links to the gift page; a request goes through Contact | 503 |
 | Published, intake `on` | shown | shown | Contact links to it | takes requests |
 | Intake `test` | as it is when off | none | as when off | takes test sessions only, 503 to everyone else |
 | Paused: the variable removed | as published, without its form | none | as when off | 503, an open tab included |
@@ -787,7 +789,7 @@ leads; a message is only a notice.** A row can be without one: the log then name
 notification`), and it is a lead like any other. The TEST record:
 
 1. Set the intake's variable to `test` and `INQUIRY_TEST_SECRET` as in "Production smoke test"; deploy.
-2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `import-buyer`, `import-supplier`) prints the request,
+2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `gift-advice`, a lane without a schedule; `import-buyer`; `import-supplier`) prints the request,
    with made-up details, and sends nothing. With `--send`, and the secret in the `INQUIRY_TEST_SECRET` of that terminal, it opens a test
    session and sends one TEST record; without a test session it sends nothing. The answer is the reference.
 3. Check the row (`Record Type` = `TEST`, `Lead Group`, `Brand`, `Service Category`, `Inquiry Type`) and the Telegram message, which starts with
@@ -840,6 +842,13 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 - To check: open `/api/gift-lanes` on the site. It shows the server's time and what the site says of each lane, nothing else.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
+### A lane without a schedule: advice and quotations
+
+A lane that is offered (`listed`) and not `closed` always answers a question, whatever else it takes: while its schedule waits for operations
+(`pending`), once it is `full`, and after its last handover for Tết. The form asks whether the customer wants advice or a quotation, says that nothing
+is booked, and the record says why no parcel was accepted: `SCHEDULE_NOT_CONFIRMED`, `FULL_BEFORE_TET` or `PAST_TET_HANDOVER` in `Notes`. HMV owes that
+customer an answer, not a departure. `closed` stops this too.
+
 ### Telling gift requests apart, and following them to revenue
 
 Every value is one the sheet already has; nothing is added to it.
@@ -847,10 +856,11 @@ Every value is one the sheet already has; nothing is added to it.
 | Question | Where |
 | --- | --- |
 | For Tết, ordinary, or waiting for after Tết | the first word of `Notes`, also in the Telegram message: `TET_2027`, `REGULAR`, `WAITLIST_AFTER_TET`; the same in `Service` |
+| Advice or a quotation | `Notes`: `CONSULTATION` or `QUOTATION`; on a lane without a confirmed service also `Inquiry Type` |
 | Who asks | `Notes`: `VN_SENDER` or `OVERSEAS_FAMILY` |
 | Where on the site it began | `CTA Source`: `home_tet_event`, `logistics_gifts`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
 | Which campaign or site brought the visitor | `UTM Source`, `UTM Medium`, `UTM Campaign`, `Referrer`, `Landing Page`: never changed by the above |
-| Freight, customs and transit instead | `Inquiry Type` and `Service`: not `Gift Parcel Review` |
+| Freight, customs and transit instead | `Service Category`: not `International Gift Parcels` |
 
 A link of the homepage's event that somebody shares keeps its `?from=home`: count a request as the homepage's when `CTA Source` is
 `home_tet_event` **and** `Landing Page` is `/` or `/vi`.
@@ -922,7 +932,7 @@ The record keeps the keys of a Trade Desk record (one webhook format for both); 
   },
   "consent": {
     "inquiryProcessing": "Yes", "messagingContact": "Not provided", "processingReceivedAt": "2026-11-21T08:00:00.000Z",
-    "checkboxTickedAt": "Not recorded", "version": "2026-12-25", "privacyVersion": "2026-12-25",
+    "checkboxTickedAt": "Not recorded", "version": "2026-12-31", "privacyVersion": "2026-12-31",
     "privacySha256": "fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041",
     "processingText": "HMV may process this request and reply to me."
   }

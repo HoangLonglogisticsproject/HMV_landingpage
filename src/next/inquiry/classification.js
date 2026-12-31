@@ -42,6 +42,11 @@ const LOGISTICS_NEEDS = new Map([
   // The customer asks HMV to advise and names no service, so none is named for them: Sales asks.
   ['unsure', lead('Logistics', 'HMV Border Trade', 'General Logistics', 'Consultation Request')],
 ]);
+/** A gift parcel on a lane without a confirmed schedule: what the customer asked for, never a booking (features/gift-parcels/contract.js). */
+const GIFT_REQUESTS = new Map([
+  ['advice', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Consultation')],
+  ['quote', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Quotation')],
+]);
 /** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
 const IMPORTS = new Map([['us', 'United States']]);
 const importLead = ({ market, role }) => {
@@ -60,6 +65,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 /** @returns {{ leadGroup: 'Agricultural' | 'Logistics' | 'Unclassified', brand: string, serviceCategory: string, inquiryType: string }} */
 export function classify(record) {
   if (record.service?.id === 'general-logistics-inquiry' && LOGISTICS_NEEDS.has(record.service.need)) return LOGISTICS_NEEDS.get(record.service.need);
+  if (record.service?.id === 'gift-parcel-review' && GIFT_REQUESTS.has(record.service.request)) return GIFT_REQUESTS.get(record.service.request);
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
   if (record.kind === 'agri-import') return importLead(record);
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;

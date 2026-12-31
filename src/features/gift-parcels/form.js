@@ -1,4 +1,4 @@
-import { ADDRESSES, KINDS, LIMITS, MAX_ITEMS, MAX_PARCELS, postalCode, ROLES, ROUTES } from './rules';
+import { ADDRESSES, ASKS, KINDS, LIMITS, MAX_ITEMS, MAX_PARCELS, postalCode, ROLES, ROUTES } from './rules';
 
 // What the check's form holds, and the message it writes. `key`: a row's identity while rows are added and removed.
 let last = 0;
@@ -11,7 +11,7 @@ export const emptyParcel = () => ({ key: key(), kg: '', l: '', w: '', h: '', ite
 export const emptyForm = () => ({ route: '', role: '', zip: '', address: '', ready: '', need: '', origin: '', after: false, parcels: [emptyParcel()] });
 
 /** Who HMV answers. */
-export const emptyPerson = () => ({ name: '', email: '', phone: '', app: '', consent: false, messaging: false });
+export const emptyPerson = () => ({ ask: 'advice', name: '', email: '', phone: '', app: '', consent: false, messaging: false });
 export const APPS = { zalo: 'Zalo', whatsapp: 'WhatsApp' };
 
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
@@ -34,7 +34,7 @@ export function fromHandoff(saved) {
 
 /** Who to answer, carried over with the parcel; never the consents, which are given to the words on the screen. */
 export const personFromHandoff = saved => ({
-  ...emptyPerson(), name: text(saved?.name, 100), email: text(saved?.email, 254), phone: text(saved?.phone, 40), app: choice(saved?.app, Object.keys(APPS)),
+  ...emptyPerson(), ask: choice(saved?.ask, ASKS) || 'advice', name: text(saved?.name, 100), email: text(saved?.email, 254), phone: text(saved?.phone, 40), app: choice(saved?.app, Object.keys(APPS)),
 });
 
 const shownDay = day => day.split('-').reverse().join('/');

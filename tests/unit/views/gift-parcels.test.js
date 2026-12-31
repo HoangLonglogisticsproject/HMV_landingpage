@@ -90,7 +90,9 @@ test('before anything is typed, the page says that a reply needs an email addres
   for (const [lang, words] of [['vi', 'bạn để lại tên và email hoặc số điện thoại ở bước cuối'], ['en', 'you leave your name and an email address or a phone number at the last step']]) {
     assert.ok(html(lang, at, { lanes: ALL, intake: true }).includes(words));
     assert.ok(!html(lang, at, { lanes: ALL }).includes(words));
-    assert.ok(!html(lang, at, { intake: true }).includes(words));
+    // A question is taken without a schedule too; with every lane closed, nothing is.
+    assert.ok(html(lang, at, { intake: true }).includes(words));
+    assert.ok(!html(lang, at, { intake: true, lanes: { US: { ...OPEN, status: 'closed' } } }).includes(words));
   }
 });
 
@@ -108,10 +110,13 @@ test('one lane ends without touching the others; closing the last one ends the s
 test('what the page says of a lane follows what HMV takes: confirmed or not, the intake on or off, a list for after Tết or none', () => {
   const now = T('2027-01-15T09:00:00');
   const page = (lane, over) => html('vi', now, { lanes: { ...LANES, US: lane }, ...over });
-  // Not confirmed by a named person: no deadline, and nothing is taken.
+  // Not confirmed by a named person: no deadline and no parcel, a question only.
   const unnamed = page({ ...OPEN, updatedBy: '' }, { intake: true });
   assert.doesNotMatch(unnamed, /Hạn giao kiện|Đang nhận/);
-  assert.match(unnamed, /HMV chưa nhận kiện/);
+  assert.match(unnamed, /Chờ xác nhận lịch[\s\S]*Nhận tư vấn và báo giá/);
+  const waiting = page({ ...OPEN, updatedBy: '' });
+  assert.match(waiting, /HMV chưa nhận kiện/);
+  assert.doesNotMatch(waiting, /Nhận tư vấn và báo giá/);
   // Confirmed, but the site does not take requests yet: the date is there, and the page does not say that HMV takes any.
   const off = page(OPEN);
   assert.match(off, /Đã có lịch trước Tết\. Chưa mở nhận yêu cầu trực tuyến\.[\s\S]*Hạn giao kiện trước Tết: 17:00 20 thg 1, 2027, giờ Việt Nam/);
@@ -233,15 +238,17 @@ for (const [name, route, zip, stays] of [['its lane closed meanwhile', 'US', '02
   });
 }
 
-test('a lane that takes nothing: the text to copy, and nothing to send it with', async () => {
-  const page = await mount(T('2027-01-15T09:00:00'), { intake: true });
+test('while the site takes no request: the text to copy, nothing to send it with, and the way to HMV’s contact page', async () => {
+  const page = await mount(T('2027-01-15T09:00:00'), { intake: false });
   await page.check();
   assert.match(page.container.textContent, /Bước tiếp theo: soạn sẵn nội dung/);
   await page.set('gift-p0-i0-name', 'áo dài');
   await page.set('gift-origin', 'Đà Nẵng');
   await page.click('Soạn yêu cầu tư vấn');
   assert.match(page.find('#gift-draft').value, /02108/);
-  assert.match(page.container.textContent, /Trang này chưa tiếp nhận yêu cầu trực tuyến/);
+  assert.match(page.container.textContent, /Trang này hiện chưa tiếp nhận yêu cầu trực tuyến/);
+  assert.ok(page.find('a[href^="/vi/contact?service=logistics"]'));
+  assert.deepEqual([...page.container.querySelectorAll('[data-option]')].map(li => li.dataset.option), ['pending']);
   assert.equal(page.count('[data-intake-form], [data-trial]'), 0);
 });
 
@@ -329,6 +336,23 @@ test('sent: the reference and what happens next, no form left to send twice; ref
   assert.deepEqual([page.count('[data-sent]'), page.find('#gift-zip').value], [0, '']);
 });
 
+test('no schedule yet: the visitor sends a question or asks for a quotation, told that nothing is booked', async () => {
+  const page = await toSend({ lanes: LANES });
+  assert.match(page.find('[data-result]').textContent, /Tuyến Mỹ chưa có lịch nhận kiện[\s\S]*Đây chưa phải là đặt chỗ/);
+  await page.set('gift-p0-i0-name', '1 áo dài');
+  await page.set('gift-origin', 'Đà Nẵng');
+  await page.set('request-ask', 'quote');
+  await page.set('request-name', 'Nguyen Van Test');
+  await page.set('request-phone', '+84 912 345 678');
+  await page.click(page.find('#request-consent'));
+  const sent = vi.fn(async () => Response.json({ reference: 'HMV-2027-ABCDEF' }, { status: 201 }));
+  vi.stubGlobal('fetch', sent);
+  await page.click('Gửi yêu cầu');
+  await act(() => vi.advanceTimersByTimeAsync(10));
+  const body = JSON.parse(sent.mock.calls[0][1].body);
+  assert.deepEqual([body.lane, body.offer, body.ask, body.contact.ask], ['pending', 'advice', 'quote', undefined]);
+});
+
 test('a list for after Tết: joined only by the visitor’s own tick, asked again after another check', async () => {
   const page = await toSend({ lanes: { ...ALL, US: { ...OPEN, status: 'full', waitlist: true } } });
   await page.set('gift-p0-i0-name', '1 áo dài');
@@ -348,8 +372,7 @@ test('too late for Tết: the answer is about the parcel just entered, says what
   await page.check();
   const said = page.find('[data-result]').textContent;
   assert.match(said, /Ngày giao kiện bạn chọn đã quá hạn trước Tết[\s\S]*17:00 20 thg 1, 2027, giờ Việt Nam[\s\S]*kiện này không gửi được trước Tết/);
-  assert.deepEqual([...page.container.querySelectorAll('[data-option]')].map(li => li.dataset.option), ['earlier', 'later']);
-  assert.equal(page.count('[data-intake-form]'), 0);
+  assert.deepEqual([...page.container.querySelectorAll('[data-option]')].map(li => li.dataset.option), ['earlier', 'advice']);
   await page.click('Đổi ngày giao kiện');
   assert.equal(document.activeElement.id, 'gift-ready');
   await page.set('gift-ready', '2027-01-19');
@@ -388,7 +411,7 @@ test('a visitor who said on the homepage who they are is not asked again; an adv
 });
 
 test('the page is published only with the season’s picture and that of its shared link: a clean checkout without them fails here', () => {
-  for (const file of ['gifts/ao-dai-gift-box.webp', 'gifts/share.jpg']) assert.ok(!PAGES.includes(GIFTS_PATH) || existsSync(`public/media/${file}`), file);
+  for (const file of ['gifts/tet-parcel.webp', 'gifts/share.jpg']) assert.ok(!PAGES.includes(GIFTS_PATH) || existsSync(`public/media/${file}`), file);
 });
 
 test('one address per language, the campaign tags kept by the language menu', () => {

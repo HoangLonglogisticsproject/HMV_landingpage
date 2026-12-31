@@ -5,9 +5,10 @@ import { aboutSeo } from '@/data/company/about.js';
 import { CORRIDOR_IDS, corridorPath } from '@/data/ecosystem/architecture.js';
 import { products } from '@/data/hmv.js';
 import { CATEGORY_IDS } from '@/data/productCategories.js';
+import { importMeta } from '@/data/agriImports.js';
 import { PAGES, PRODUCT_PATHS } from '@/i18n/routes.js';
 import {
-  activitiesMeta, brandMeta, catalogueMeta, categoryMeta, consolidationMeta, contactMeta, corridorMeta, corridorsMeta, ecosystemMeta, homeMeta, insightsMeta, packagingMeta,
+  activitiesMeta, brandMeta, catalogueMeta, categoryMeta, consolidationMeta, contactMeta, corridorMeta, corridorsMeta, ecosystemMeta, giftsMeta, homeMeta, insightsMeta, packagingMeta,
   privacyMeta, productMeta, regulationsMeta, strategicProjectsMeta, supplyChainMeta,
 } from '@/views/meta.js';
 
@@ -33,6 +34,9 @@ const META = {
   '/ecosystem/agri-trade': lang => brandMeta(lang, 'agri-trade'),
   '/ecosystem/agri-trade/products': catalogueMeta,
   '/ecosystem/commerce-network': lang => brandMeta(lang, 'commerce-network'),
+  '/ecosystem/agri-trade/imports/us': lang => importMeta(lang, 'us'),
+  // The title of the year; the season's: tests/unit/views/gift-parcels.test.js.
+  '/send-gifts-from-vietnam': lang => giftsMeta(lang, false),
   '/insights': insightsMeta,
   '/logistics': lang => brandMeta(lang, 'border-trade'),
   '/logistics/vietnam-cambodia-consolidation': consolidationMeta,

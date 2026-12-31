@@ -1,6 +1,6 @@
 import { importRoute } from '@/next/ecosystemRoutes';
 
-// What HMV Global AgriTrade prepares to import, by market (src/next/ecosystemRoutes.tsx). Prepared, not published: src/next/pageOpen.ts.
+// What HMV Global AgriTrade prepares to import, by market (src/next/ecosystemRoutes.tsx).
 const route = importRoute('en');
 export const dynamicParams = false;
 export const generateStaticParams = route.generateStaticParams;

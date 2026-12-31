@@ -91,7 +91,7 @@ test('imports from the U.S. in their three states: not published, published for 
   const states = [
     // Not published: the switch alone opens nothing.
     [{ VERCEL_ENV: 'production', AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' }, { en: /does not yet take U\.S\. sourcing requests/, vi: /chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ/ }, false],
-    [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: '' }, { en: /does not take U\.S\. buying or supply requests/, vi: /chưa tiếp nhận yêu cầu mua hoặc chào hàng/ }, true],
+    [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: '' }, { en: /is building its supply of U\.S\. corn and soybeans/, vi: /đang phát triển nguồn ngô và đậu nành Hoa Kỳ/ }, true],
     [{ VERCEL_ENV: '', AGRI_IMPORT_INTAKE: 'on', INQUIRY_DELIVERY: 'log' }, { en: /welcomes sourcing inquiries from buyers in Vietnam/, vi: /tiếp nhận nhu cầu thu mua tại Việt Nam và hồ sơ chào hàng/ }, true],
   ];
   publish();

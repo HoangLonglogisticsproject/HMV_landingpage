@@ -93,7 +93,7 @@ test('the tab narrows only: it opens no lane the site has not confirmed or has c
   assert.deepEqual(await states(all, { US: { ...OPEN, cutoff: '2027-01-01T00:00:00+07:00' }, CA: { ...OPEN, status: 'closed' } }), ['late', 'season', 'closed']);
 });
 
-test('“full” on every lane ends the event and keeps the ordinary service that is confirmed; “closed” stops both', async () => {
+test('“full” on every lane ends the Tết offer and keeps the ordinary service that is confirmed; “closed” stops both', async () => {
   const now = async (word, signed = true) => {
     const rows = signed ? board({ US: word, CA: word }) : [HEAD, ['US', word], ['CA', word]];
     const at = seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => rows, lanes: { US: OPEN, CA: { ...OPEN, yearRound: false } }, now: () => NOW })() });
@@ -102,8 +102,8 @@ test('“full” on every lane ends the event and keeps the ordinary service tha
   assert.deepEqual(await now('open'), [true, true, true, false]);
   assert.deepEqual(await now('full'), [false, true, true, false]);
   assert.deepEqual(await now('closed'), [false, false, false, false]);
-  // Not signed: the Tết offer ends all the same, and nothing else is taken on nobody's word.
-  assert.deepEqual(await now('full', false), [false, false, false, false]);
+  // Not signed: the Tết offer ends all the same, and no parcel is taken on nobody's word; a question still is.
+  assert.deepEqual(await now('full', false), [false, true, false, false]);
 });
 
 test('read once for the pages of a quarter of a minute, and again for a request being sent', async () => {

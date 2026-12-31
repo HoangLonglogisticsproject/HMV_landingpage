@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { test, expect } from '../support/e2e.js';
 
 /**
- * The U.S. import page of HMV Global AgriTrade (/ecosystem/agri-trade/imports/us, /vi/…), prepared and not published: this build is a review
+ * The U.S. import page of HMV Global AgriTrade (/ecosystem/agri-trade/imports/us, /vi/…). This build is a review
  * copy (src/next/pageOpen.ts), so it is open and noindex. The classification itself is in the unit tests; here, the way in, the two
  * sides of the trade and what survives a language switch, on desktop and on a phone. No request may leave for an endpoint.
  */

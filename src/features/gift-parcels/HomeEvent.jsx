@@ -35,9 +35,9 @@ const Blossom = () => (
   </svg>
 );
 
-/** The last handover of each lane that takes inquiries for Tết; none yet: that it comes before Tết. */
-function deadlines(c, lang, open, { lanes, terms }) {
-  const dated = open.filter(({ id }) => lanes[id] === 'season');
+/** The last handover of each lane that still takes inquiries for Tết; none yet: that it comes before Tết. */
+function deadlines(c, lang, open, { lanes, terms, invites }, now) {
+  const dated = open.filter(({ id }) => lanes[id] === 'season' && invites[id] > now);
   if (!dated.length) return c.waiting;
   return `${c.deadline} ${dated.map(({ id, name }) => `${name} ${vietnamTime(terms[id].cutoff, lang, true)}`).join(' · ')}`;
 }
@@ -47,9 +47,9 @@ function deadlines(c, lang, open, { lanes, terms }) {
  * down to and in whose time, that a parcel is handed over earlier than that, and one step to the check for either side of the family.
  * `ends`: the moment counted to; `state`: what the site says of the lanes (season.js seasonAt), made with the page, up to hours ago. The
  * page holds no figure, so it is the same page until that changes (src/next/homeEvent.tsx): the figures are set by the visitor's clock
- * before they are painted. Only the lanes that still invite are named: each leaves at its own moment by the clock, in a tab left open too. The
- * state is asked for again once the page works, every minute while it is looked at and whenever they come back to the tab: the event goes
- * when no lane is left, by the clock or by HMV's word, and leaves no gap.
+ * before they are painted. It stays until Tết itself, for every lane HMV has not closed. Once no lane may still reach the family before it, by the
+ * clock or by HMV's word, it says so and no longer speaks of Tết gifts, in a tab left open too. The state is asked for again once the page
+ * works, every minute while it is looked at and whenever they come back to the tab: ended by HMV, the event goes and leaves no gap.
  * `children`: the homepage's hero. The script comes after it, because the browser stops at a script while it reads the page: in front of the
  * hero it made the ship, the largest thing of the first screen, wait. The event's own photograph waits for the ship as well.
  */
@@ -63,7 +63,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       if (document.hidden) return;
       void askGiftLanes().then(said => {
         // Nothing, or not an answer this page knows: it goes on with what it has.
-        if (!said?.invites) return;
+        if (!said?.invites || said.event === undefined) return;
         const off = said.now - Date.now();
         setState({ ...said, ahead: Math.abs(off) > TOLERANCE_MS ? off : 0 });
       });
@@ -78,8 +78,9 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       window.removeEventListener('pageshow', ask);
     };
   }, []);
-  // The server's page names every lane it was made with: what the clock has ended since goes as the page works.
-  const open = c.places.filter(({ id }) => state.invites[id] > (now ?? 0));
+  // The server's page is the one it was made with: what the clock has ended since goes as the page works.
+  const open = (now ?? 0) < ends ? c.places.filter(({ id }) => state.event?.includes(id)) : [];
+  const late = state.until === null || (now ?? 0) >= state.until;
 
   const [days, hours, minutes, secs] = (now ? leftUntil(ends, now) : ['–', '–', '–', '–']).map((text, i) => <span key={i} data-figure suppressHydrationWarning>{text}</span>);
   return (
@@ -94,7 +95,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
           )}
           <div className="grid gap-0.5 [grid-area:title]">
             <p className="text-[13px] leading-snug font-semibold text-[#b3192e] max-xl:hidden">{c.for}</p>
-            <p id="home-event-title" className="font-display text-[17px] leading-tight font-extrabold text-navy min-[380px]:text-[19px] xl:text-[23px]">{c.title} <Blossom /></p>
+            <p id="home-event-title" className="font-display text-[17px] leading-tight font-extrabold text-navy min-[380px]:text-[19px] xl:text-[23px]">{late ? c.titleAfter : c.title} <Blossom /></p>
             <p className="text-[13px] leading-snug text-ink max-[359px]:hidden">{c.route} {new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(open.map(({ place }) => place))}</p>
           </div>
           <p role="timer" aria-live="off" className="text-[13px] leading-snug text-ink [grid-area:timer] xl:self-end noscript:hidden">
@@ -104,7 +105,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
             {` ${c.until}`}
           </p>
           {/* The display face has every Vietnamese letter; the text face takes some from the device, and on some devices the line broke. */}
-          <p className="font-display text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} {deadlines(c, lang, open, state)}</p>
+          <p className="font-display text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} {late ? c.after : deadlines(c, lang, open, state, now ?? 0)}</p>
           <p className="flex gap-1.5 pt-0.5 [grid-area:go] sm:grid sm:pt-0">
             {c.roles.map(({ id, label }, i) => (
               <Link
@@ -122,7 +123,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       </aside>
       {children}
       {/* Runs in the server's page only; opened from another page, React has the right figures from the start (Next.js, "Preventing flash before hydration"). */}
-      <script type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(${beforePaint})(${leftUntil},${ends},${made.until})` }} />
+      <script type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(${beforePaint})(${leftUntil},${ends})` }} />
     </>
   );
 }

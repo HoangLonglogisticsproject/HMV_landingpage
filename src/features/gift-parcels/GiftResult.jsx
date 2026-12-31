@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, ClipboardCheck, Copy } from 'lucide-react';
 import { ConsentField, FormField } from '@/components/common/FormField';
-import { CARD, H3, TEXT } from '@/components/common/pageClasses';
+import { CARD, H3, TEXT, TEXT_LINK } from '@/components/common/pageClasses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { quotePath } from '@/data/logistics/freight';
+import { Link } from '@/lib/navigation';
 import { IntakeAnswer } from '@/features/inquiries/IntakeAnswer';
 import { cn } from '@/lib/utils';
 import { LIMITS } from './rules';
@@ -47,7 +49,7 @@ function Draft({ c, draft, sends, domId, onCopied }) {
         </Button>
         <output className="text-sm font-semibold text-navy">{said}</output>
       </div>
-      <p className="text-sm leading-relaxed text-ink-muted">{sends ? c.result.notSent : c.result.channel}</p>
+      <p className="text-sm leading-relaxed text-ink-muted">{sends ? c.result.notSent : c.result.channel}{!sends && <>{' '}<Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{c.result.contact}</Link></>}</p>
     </div>
   );
 }
@@ -86,7 +88,9 @@ const List = ({ children }) => <ul className="grid list-disc gap-2 pl-5 text-[15
  */
 export function GiftResult({ c, lang, form, result, status, sends, draft, heading, domId, message, onRequest, onCopied, onPrepare, onChangeDay, children }) {
   const stopped = result.status === 'OUT_OF_SCOPE';
-  const options = result.options ?? [];
+  // Where the site takes no request at the moment, a question cannot be sent either: the text to keep.
+  const kept = result.lane === 'pending' ? 'pending' : 'later';
+  const options = (result.options ?? []).map(code => (code === 'advice' && !sends ? kept : code));
   const { title, text } = stopped ? { title: c.result.stop, text: '' } : verdict(result, c, lang, c.draft.places[form.route]);
   const held = stopped || options.length > 0;
   const Icon = held ? CircleAlert : ClipboardCheck;

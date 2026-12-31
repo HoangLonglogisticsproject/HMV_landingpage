@@ -74,6 +74,11 @@ test('a lane that is closed or unknown takes nothing; one whose Tết offer is o
   assert.deepEqual(on('pending'), ['pending', null, ['pending']]);
   assert.deepEqual(on('pending', { waitlist: true }), ['pending', null, ['pending']]);
   assert.deepEqual(on('pending', { regular: true }), ['pending', 'regular', ['regular']]);
+  // A question is taken wherever nothing better is: never an acceptance, and never on a closed lane.
+  for (const state of ['pending', 'full', 'late']) assert.deepEqual(on(state, { advice: true }), [state, 'advice', ['advice']]);
+  assert.deepEqual(on('full', { advice: true, waitlist: true }), ['full', 'waitlist', ['waitlist']]);
+  assert.deepEqual(on('season', { advice: true }), ['season', 'tet', []]);
+  assert.deepEqual(codes(review({}, { ...at, lanes: { US: 'closed' }, terms: { US: { advice: true } } })), ['laneClosed']);
   // Taken as the customer meant it: nothing else to choose.
   assert.deepEqual(on('season', { regular: true }), ['season', 'tet', []]);
   assert.deepEqual(on('regular', { regular: true }), ['regular', 'regular', []]);
@@ -92,6 +97,7 @@ test('handed over after the last day for Tết: never a request for Tết, while
   for (const day of ['2027-01-21', '2027-01-22']) assert.deepEqual(on(day), ['late', null, ['earlier', 'later'], []], day);
   assert.deepEqual(on('2027-01-22', {}, { waitlist: true }), ['late', 'waitlist', ['earlier', 'waitlist'], []]);
   assert.deepEqual(on('2027-01-22', {}, { regular: true }), ['late', 'regular', ['earlier', 'regular'], []]);
+  assert.deepEqual(on('2027-01-22', {}, { advice: true }), ['late', 'advice', ['earlier', 'advice'], []]);
   // Wished for before Tết as well: still not a request for Tết.
   assert.deepEqual(on('2027-01-22', { need: '2027-01-30' }), ['late', null, ['earlier', 'later'], []]);
   // No day yet: nothing to compare. The last handover is on the lane itself.
@@ -111,7 +117,7 @@ test('anything else than the Tết they came for needs the customer’s own word
     assert.deepEqual(requestErrors({ ...named, after: true, need: '2027-01-30' }, { lane, offer: 'regular' }), {}, lane);
   }
   // What they came for, and a text to keep where HMV takes nothing: no word needed.
-  for (const answer of [{ lane: 'season', offer: 'tet' }, { lane: 'regular', offer: 'regular' }, { lane: 'full', offer: null }]) assert.deepEqual(requestErrors({ ...named, need: '2027-01-30' }, answer), {}, answer.lane);
+  for (const answer of [{ lane: 'season', offer: 'tet' }, { lane: 'regular', offer: 'regular' }, { lane: 'full', offer: null }, { lane: 'pending', offer: 'advice' }, { lane: 'full', offer: 'advice' }]) assert.deepEqual(requestErrors({ ...named, need: '2027-01-30' }, answer), {}, answer.lane);
 });
 
 test('anything else than a form is a correction to make, never an exception', () => {
@@ -127,14 +133,14 @@ const CUTOFF = '2027-01-31T17:00:00+07:00';
 const open = { listed: true, status: 'open', cutoff: CUTOFF, yearRound: false, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
 const ordinary = { ...open, yearRound: true };
 const three = lane => ({ US: lane, AU: lane, CA: lane });
-const none = { cutoff: null, regular: false, waitlist: false };
+const none = { cutoff: null, regular: false, waitlist: false, advice: true };
 const seen = (time, lanes, season = SEASON) => seasonAt(T(time), { lanes, season });
 
 test('the season ends at midnight of 6 February in Vietnam, on any device; what is confirmed besides goes on', () => {
   const late = { ...open, cutoff: '2027-02-05T23:59:59+07:00' };
   assert.equal(seen('2027-02-05T23:59:58', three(late)).season, true);
-  assert.deepEqual(seen('2027-02-06T00:00:00', three(late)), { season: false, until: null, invites: {}, taking: false, lanes: three('pending'), terms: three(none), changesAt: null });
-  assert.deepEqual(seen('2027-02-06T00:00:00', three(ordinary)), { season: false, until: null, invites: {}, taking: true, lanes: three('regular'), terms: three({ ...none, regular: true }), changesAt: null });
+  assert.deepEqual(seen('2027-02-06T00:00:00', three(late)), { event: null, season: false, until: null, invites: {}, taking: true, lanes: three('pending'), terms: three(none), changesAt: null });
+  assert.deepEqual(seen('2027-02-06T00:00:00', three(ordinary)), { event: null, season: false, until: null, invites: {}, taking: true, lanes: three('regular'), terms: three({ ...none, regular: true }), changesAt: null });
   assert.equal(vietnamDay(Date.parse('2027-02-05T16:59:59Z')), '2027-02-05');
   assert.equal(vietnamDay(Date.parse('2027-02-05T17:00:00Z')), '2027-02-06');
 });
@@ -142,14 +148,25 @@ test('the season ends at midnight of 6 February in Vietnam, on any device; what 
 test('each lane has its own state: a cut-off, a full lane, one not confirmed, a closed one; the invitation ends with the last of them', () => {
   const cutoff = '2027-01-20T17:00:00+07:00';
   const lanes = { US: { ...open, cutoff }, AU: { ...open, status: 'full' }, CA: { ...open, status: 'pending' } };
-  assert.deepEqual(seen('2027-01-20T16:59:59', lanes), { season: true, until: T('2027-01-23T00:00:00'), invites: { US: T('2027-01-20T17:00:00'), CA: T('2027-01-23T00:00:00') }, taking: true, lanes: { US: 'season', AU: 'full', CA: 'pending' }, terms: { US: { ...none, cutoff }, AU: none, CA: none }, changesAt: T('2027-01-20T17:00:00') });
-  assert.deepEqual(seen('2027-01-20T17:00:00', lanes), { season: true, until: T('2027-01-23T00:00:00'), invites: { CA: T('2027-01-23T00:00:00') }, taking: false, lanes: { US: 'late', AU: 'full', CA: 'pending' }, terms: three(none), changesAt: T('2027-01-23T00:00:00') });
+  assert.deepEqual(seen('2027-01-20T16:59:59', lanes), { event: ['US', 'AU', 'CA'], season: true, until: T('2027-01-23T00:00:00'), invites: { US: T('2027-01-20T17:00:00'), CA: T('2027-01-23T00:00:00') }, taking: true, lanes: { US: 'season', AU: 'full', CA: 'pending' }, terms: { US: { ...none, cutoff }, AU: none, CA: none }, changesAt: T('2027-01-20T17:00:00') });
+  assert.deepEqual(seen('2027-01-20T17:00:00', lanes), { event: ['US', 'AU', 'CA'], season: true, until: T('2027-01-23T00:00:00'), invites: { CA: T('2027-01-23T00:00:00') }, taking: true, lanes: { US: 'late', AU: 'full', CA: 'pending' }, terms: three(none), changesAt: T('2027-01-23T00:00:00') });
   // Nothing left before Tết: the clock to Tết invites nobody any more.
   const over = { ...lanes, CA: { ...open, status: 'closed' } };
   assert.deepEqual([seen('2027-01-20T16:59:59', over).until, seen('2027-01-20T17:00:00', over).season], [T(cutoff.slice(0, 19)), false]);
   assert.equal(seen('2027-01-01T00:00:00', lanes, { ...SEASON, on: false }).season, false);
-  // A list for after Tết, on one lane only.
-  assert.equal(seen('2027-01-20T17:00:00', { ...lanes, AU: { ...lanes.AU, waitlist: true } }).taking, true);
+});
+
+test('the event itself runs until Tết for every lane that is offered and not closed, whatever may still arrive before it', () => {
+  const lanes = { US: { ...open, cutoff: '2027-01-20T17:00:00+07:00' }, AU: { ...open, listed: false }, CA: { ...open, status: 'pending' } };
+  const at = (time, over = {}, season = SEASON) => { const { event, season: before } = seen(time, { ...lanes, ...over }, season); return [event, before]; };
+  assert.deepEqual(at('2027-01-20T09:00:00'), [['US', 'CA'], true]);
+  // Past the last handover and the day to confirm by: the event stays, and speaks of no parcel before Tết.
+  for (const time of ['2027-01-23T00:00:00', '2027-02-05T23:59:59']) assert.deepEqual(at(time), [['US', 'CA'], false], time);
+  assert.deepEqual(at('2027-02-06T00:00:00'), [null, false]);
+  assert.deepEqual(at('2027-02-01T00:00:00', { US: { ...open, status: 'closed' } })[0], ['CA']);
+  assert.deepEqual(at('2027-02-01T00:00:00', { US: { ...open, unread: true }, CA: { ...open, unread: true } })[0], []);
+  assert.equal(at('2027-02-01T00:00:00', {}, { ...SEASON, on: false })[0], null);
+  assert.equal(at('2027-02-01T00:00:00', { US: { ...open, eventOff: true } })[0], null);
 });
 
 test('two cut-offs: each lane leaves the invitation at its own, and the next change is always the nearest one, a day to confirm by too', () => {
@@ -190,11 +207,12 @@ test('the ordinary service, once confirmed, takes requests before, during and af
     for (const [name, over] of Object.entries(states)) {
       const tet = name === 'open' && when === 'during';
       assert.equal(takes({ ...ordinary, ...over }, time, season), tet ? 'tet' : 'regular', `${name}, ${when}`);
-      assert.equal(takes({ ...open, ...over }, time, season), tet ? 'tet' : null, `${name}, ${when}, ordinary service not confirmed`);
+      assert.equal(takes({ ...open, ...over }, time, season), tet ? 'tet' : 'advice', `${name}, ${when}, ordinary service not confirmed`);
     }
     for (const status of ['closed', 'stop', '', undefined]) assert.deepEqual(codes(review({ ready: '', need: '' }, { today: time.slice(0, 10), ...seen(time, { US: { ...ordinary, status } }, season) })), ['laneClosed'], `${status}, ${when}`);
-    // Nobody confirmed it: not taken either.
-    assert.equal(takes({ ...ordinary, ...states.full, updatedBy: '' }, time, season), null, when);
+    // Nobody confirmed it: a question only. Not offered, or operations' word cannot be read: nothing.
+    assert.equal(takes({ ...ordinary, ...states.full, updatedBy: '' }, time, season), 'advice', when);
+    for (const over of [{ listed: false }, { unread: true }]) assert.equal(takes({ ...open, ...states.full, ...over }, time, season), null, when);
   }
 });
 
@@ -215,9 +233,10 @@ test('what is not certain never opens a lane: who, when, until when, an unknown 
   for (const status of ['open', 'full', 'pending']) assert.equal(state({ status }, '2027-02-06T00:00:00'), 'pending');
 });
 
-test('as the site stands: no lane is confirmed, HMV takes nothing, and Australia is known but not offered', () => {
+test('as the site stands: no lane is confirmed, HMV answers questions for the two it offers, and Australia is known but not offered', () => {
   const now = seasonAt(T('2027-01-01T00:00:00'));
-  assert.deepEqual([now.season, now.taking, now.lanes, now.terms], [true, false, three('pending'), three(none)]);
+  assert.deepEqual([now.season, now.taking, now.lanes, now.terms], [true, true, three('pending'), { US: none, CA: none, AU: { ...none, advice: false } }]);
+  assert.deepEqual(now.event, ['US', 'CA']);
   assert.deepEqual(seasonAt(T('2027-02-06T00:00:00')).season, false);
   assert.deepEqual(offered(LANES), ['US', 'CA']);
   assert.deepEqual(offered(LANES, '', 'AU'), ['US', 'CA', 'AU']);

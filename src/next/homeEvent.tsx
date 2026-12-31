@@ -19,8 +19,8 @@ const recentLanes = unstable_cache(() => giftLanes(), ['gift-lanes', JSON.string
  * it was made: Vercel counts a write for every page that comes out different, and none for the same one.
  */
 export async function SeasonEvent({ lang, children }: Readonly<{ lang: Lang; children: ReactNode }>) {
-  if (!isPageOpen(GIFTS_PATH) || !seasonAt(Date.now()).season) return children;
+  if (!isPageOpen(GIFTS_PATH) || !seasonAt(Date.now()).event?.length) return children;
   const lanes = await recentLanes();
   const state = seasonAt(Date.now(), { lanes });
-  return state.season ? <HomeEvent lang={lang} c={giftEvent(lang)} ends={instant(SEASON.endsAt)} state={state} photo={giftPhoto(true)}>{children}</HomeEvent> : children;
+  return state.event?.length ? <HomeEvent lang={lang} c={giftEvent(lang)} ends={instant(SEASON.endsAt)} state={state} photo={giftPhoto(true)}>{children}</HomeEvent> : children;
 }

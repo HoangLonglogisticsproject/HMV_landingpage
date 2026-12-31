@@ -32,7 +32,7 @@ const seasonal = {
   eyebrow: either(t(`${SEASON.name.en} · By air`, `${SEASON.name.vi} · Đường hàng không`), t('Gift parcels · By air', 'Quà tặng quốc tế · Đường hàng không')),
   h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà quốc\u00a0tế từ Việt\u00a0Nam')),
   tagline: either(t('A little Tết for family far from home.', 'Gửi một chút Tết cho người xa nhà.'), t('Something from home, wherever they are.', 'Gửi chút quà quê nhà cho người ở xa.')),
-  photoAlt: either(t('A red áo dài embroidered with apricot blossom in a gift box', 'Hộp quà áo dài đỏ thêu hoa mai'), t('A parcel ready to be sent', 'Kiện quà đã gói, sẵn sàng gửi đi')),
+  photoAlt: either(t('A Tết gift parcel with a red ribbon, lucky envelopes and apricot blossom', 'Kiện quà Tết thắt nơ đỏ, bao lì xì và cành mai vàng'), t('A parcel ready to be sent', 'Kiện quà đã gói, sẵn sàng gửi đi')),
 };
 
 const content = {
@@ -59,6 +59,7 @@ const content = {
       regular: t('Schedule confirmed. Online requests are not open yet.', 'Đã có lịch. Chưa mở nhận yêu cầu trực tuyến.'),
     },
     waitlist: t('Taking names for a departure after Tết', 'Nhận đăng ký chờ lịch sau Tết'),
+    advice: t('Taking questions and quotation requests', 'Nhận tư vấn và báo giá'),
     regular: t('Ordinary parcels are still taken', 'Vẫn nhận gửi theo dịch vụ thường'),
     notTaking: t('HMV is still confirming the schedule. Use this page to check your items and prepare your inquiry. No parcel is taken yet.', 'HMV đang xác nhận lịch từng tuyến. Bạn có thể kiểm tra món quà và soạn sẵn nội dung. HMV chưa nhận kiện ở bước này.'),
     notOpen: t('HMV is not taking online requests at the moment. You can still check your items and prepare your message.', 'Hiện HMV chưa nhận yêu cầu trực tuyến. Bạn vẫn có thể kiểm tra món quà và soạn sẵn nội dung.'),
@@ -200,8 +201,9 @@ const content = {
       earlier: t('Hand the parcel over earlier, if you can: change the day and check again.', 'Giao kiện sớm hơn, nếu sắp xếp được: đổi ngày rồi kiểm tra lại.'),
       regular: t('Send it with the ordinary service. HMV gives the schedule after checking the parcel, and it may arrive after Tết.', 'Gửi theo dịch vụ thường. HMV báo lịch sau khi xem kiện, và quà có thể đến sau Tết.'),
       waitlist: t('Join the list for a departure after Tết. Its date is not confirmed.', 'Đăng ký chờ chuyến sau Tết. Lịch chuyến này chưa được xác nhận.'),
-      later: t('Prepare the text and keep it. HMV has not confirmed a schedule after Tết, so no request can be sent yet.', 'Soạn sẵn nội dung và giữ lại. HMV chưa xác nhận lịch sau Tết nên chưa nhận yêu cầu.'),
-      pending: t('Prepare the text now, and send it once HMV announces that it takes inquiries.', 'Soạn sẵn nội dung và gửi khi HMV thông báo nhận tư vấn.'),
+      advice: t('Send your request now for advice or a quotation. A person at HMV replies about the schedule. Nothing is booked yet.', 'Gửi yêu cầu ngay để được tư vấn hoặc báo giá. Nhân viên HMV sẽ trả lời về lịch gửi. Đây chưa phải là đặt chỗ.'),
+      later: t('Prepare the text and send it to HMV from the contact page. The schedule after Tết is not confirmed yet.', 'Soạn sẵn nội dung và gửi cho HMV tại trang liên hệ. Lịch sau Tết chưa được xác nhận.'),
+      pending: t('Prepare the text and send it to HMV from the contact page. The schedule is not confirmed yet.', 'Soạn sẵn nội dung và gửi cho HMV tại trang liên hệ. Lịch gửi chưa được xác nhận.'),
     },
     changeDay: t('Change the handover day', 'Đổi ngày giao kiện'),
     alsoNote: t('About this parcel', 'Lưu ý cho kiện này'),
@@ -226,8 +228,9 @@ const content = {
     sentNext: t('Keep this reference. HMV replies to the email address or phone number you left. Please do not hand the parcel over before HMV confirms it.', 'Bạn giữ lại mã này. HMV sẽ phản hồi qua email hoặc số điện thoại bạn để lại. Vui lòng chưa giao kiện cho đến khi HMV xác nhận.'),
     another: t('Check another parcel', 'Kiểm tra kiện khác'),
     notSent: t('Copying sends nothing. To reach HMV, use the “Send request” button above.', 'Sao chép không phải là gửi. Để HMV nhận được, bạn bấm nút “Gửi yêu cầu” ở trên.'),
-    channel: t('HMV does not take gift parcels through this page yet. Keep the text and send it through HMV Global’s official channel once it is announced. Leave out the recipient’s name, phone number and home address for now.',
-      'Trang này chưa tiếp nhận yêu cầu trực tuyến. Bạn giữ nội dung này và gửi qua kênh chính thức của HMV Global khi được công bố. Chưa cần ghi tên, số điện thoại hoặc địa chỉ nhà của người nhận.'),
+    channel: t('This page does not take requests at the moment. Copy the text and send it to HMV from the contact page. Leave out the recipient’s name, phone number and home address for now.',
+      'Trang này hiện chưa tiếp nhận yêu cầu trực tuyến. Bạn sao chép nội dung rồi gửi cho HMV tại trang liên hệ. Chưa cần ghi tên, số điện thoại hoặc địa chỉ nhà của người nhận.'),
+    contact: t('Send it from the contact page', 'Gửi tại trang liên hệ'),
   },
   draft: {
     hello: t('Dear HMV Global team,', 'Kính gửi HMV Global,'),
@@ -312,6 +315,9 @@ const event = {
   until: t('until Tết, 6 Feb', 'đến mùng Một Tết'),
   clock: t('Vietnam time.', 'Giờ Việt Nam.'),
   waiting: t('Handover closes earlier, date TBC.', 'Hạn giao kiện sớm hơn, chờ xác nhận.'),
+  /** Once no lane may still reach the family before Tết: the event goes on, and invites nobody to that. */
+  titleAfter: t('Send gifts abroad', 'Gửi quà quốc tế'),
+  after: t('A parcel sent now may arrive after Tết.', 'Kiện gửi từ nay có thể đến sau Tết.'),
   deadline: t('Last handover:', 'Hạn giao kiện:'),
   photoAlt: seasonal.photoAlt(true),
   photoNote: content.photoNote,
