@@ -32,9 +32,14 @@ export function validateStatus(input) {
   };
 }
 
+/** The code as the logistics team reads it: which of the two kinds it looks like. */
+function codeLine(code) {
+  if (!code) return 'No code given';
+  return `${isInquiryReference(code) ? 'Inquiry reference (not a tracking number)' : 'Tracking number or receipt code'}: ${code}`;
+}
+
 /** The record a delivery adapter receives, in the shape of the site's shipment records (next/inquiry/route-assessment.js). */
 export function statusRecord(value, { reference, createdAt, recordType = 'PRODUCTION' }) {
-  const about = value.code ? `${isInquiryReference(value.code) ? 'Inquiry reference (not a tracking number)' : 'Tracking number or receipt code'}: ${value.code}` : 'No code given';
   return {
     reference, createdAt, recordType,
     locale: value.locale,
@@ -42,7 +47,7 @@ export function statusRecord(value, { reference, createdAt, recordType = 'PRODUC
     product: { ...STATUS_SERVICE },
     service: { ...STATUS_SERVICE },
     origin: '', destination: '', volume: '', application: '', transport: '',
-    requirements: [{ key: 'cargo', label: 'Parcel', value: about }],
+    requirements: [{ key: 'cargo', label: 'Parcel', value: codeLine(value.code) }],
     notes: ['STATUS REQUEST, NOT A SALES LEAD', value.detail].filter(Boolean).join(' · '),
     contact: value.contact,
     source: { ...value.context, cta: 'parcel_status' },

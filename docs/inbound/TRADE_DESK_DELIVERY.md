@@ -84,7 +84,7 @@ attribution is classified all the same.
 | Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 | Gift parcel of an individual, on a lane HMV has confirmed (see "Intakes behind a switch") | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Review` |
 | The same, while the lane has no schedule or is past Tết's: advice, or a quotation, as the customer chose | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
-| Short gift request (same page), to a country HMV offers | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
+| Short gift request (same page), to one of the nine featured destinations | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
 | Short gift request to any other country or territory, `Somewhere else` included | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Route Inquiry` |
 | Where is my parcel (`/parcel-status`): support, not a sales lead | Logistics | HMV Global Logistics | `Customer Support` | `Parcel Status Request` |
 | Import of HMV Global AgriTrade, U.S. corn and soybeans (same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
@@ -162,8 +162,8 @@ Known headers: `Received At`, `Reference`, `Language`, `Service`, `Product`, `Or
 `Inquiry Kind` (`Catalog` / `Non-catalog` / `Logistics`), `Sourcing Category` and `Record Type` (`PRODUCTION` / `TEST`),
 filled when the sheet has them (see "Sourcing requests and Record Type" below).
 
-For the reports of a campaign, five more **optional** headers (2027-01, R5.2): `UTM Content` (the advert or the post), `Traffic Type` (`Paid`,
-`Social`, `Email`, `Campaign`, `Organic search`, `Referral`, `Direct or unknown`; `src/next/inquiry/traffic.js`), and of a gift request `Destination Code`
+For the reports of a campaign, five more **optional** headers (2027-01, R5.2): `UTM Content` (the advert or the post), `Traffic Type` (`Paid social`,
+`Paid`, `Organic social`, `Email`, `Campaign`, `Organic search`, `Referral`, `Direct or unknown`; `src/next/inquiry/traffic.js`), and of a gift request `Destination Code`
 (`US`, `JP`, `OTHER`), `Requester Role` (`VN_SENDER`, `OVERSEAS_FAMILY`) and `Campaign` (`TET_2027`, `REGULAR`). HMV adds them at the right end of row 1, in
 any order; until then a request is stored exactly as before, and the same facts are in `Notes` and `Raw Payload`.
 
@@ -798,7 +798,7 @@ leads; a message is only a notice.** A row can be without one: the log then name
 notification`), and it is a lead like any other. The TEST record:
 
 1. Set the intake's variable to `test` and `INQUIRY_TEST_SECRET` as in "Production smoke test"; deploy.
-2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `gift-advice`, a lane without a schedule; `gift-request` and `gift-route`, the short form to the U.S. and to Japan; `parcel-status`; `import-buyer`; `import-supplier`) prints the request,
+2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `gift-advice`, a lane without a schedule; `gift-request` and `gift-route`, the short form to the U.S. and to New Zealand, a country without a lane; `parcel-status`; `import-buyer`; `import-supplier`) prints the request,
    with made-up details, and sends nothing. With `--send`, and the secret in the `INQUIRY_TEST_SECRET` of that terminal, it opens a test
    session and sends one TEST record; without a test session it sends nothing. The answer is the reference.
 3. Check the row (`Record Type` = `TEST`, `Lead Group`, `Brand`, `Service Category`, `Inquiry Type`) and the Telegram message, which starts with
@@ -826,7 +826,7 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 | **End the event early; every lane stays as it is** | a row `TET` with `off` (any word but `open`), no name needed; delete the row or write `open` to have it back | `SEASON.on: false` |
 | Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
 | Stop requests to one other country | a row with its name or code, `closed` | not possible |
-| **Stop requests to every country without a lane** | a row `Others` (`Nước khác`), `closed` | `ELSEWHERE.on: false` |
+| **Stop requests to every country without a lane** (the nine featured ones have a lane: each is stopped by its own row) | a row `Others` (`Nước khác`), `closed` | `ELSEWHERE.on: false` |
 | Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
 
 - **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
@@ -864,11 +864,13 @@ customer an answer, not a departure. `closed` stops this too.
 
 ### Every other country: a look into the route
 
-The short request (`src/features/gift-parcels/request.js`, the same `POST /api/gift-parcel` with `form: 'request'`) takes any country or territory. Only
-the listed lanes (the U.S. and Canada) get advice and quotations; every other one, Australia included, is a `Gift Parcel Route Inquiry` with
-`ROUTE_NOT_CONFIRMED` in `Notes`: HMV looks into the route, then answers. No condition of the U.S. or Canada is applied to it, nothing is booked, and
-the site says so. "Somewhere else" refuses the name of a country that is in the list, so a stopped one cannot be reached that way. To
-offer a country as a lane: its rules in `rules.js`, its texts, then `listed: true`; never the last alone.
+The short request (`src/features/gift-parcels/request.js`, the same `POST /api/gift-parcel` with `form: 'request'`) takes any country or territory. The
+nine featured destinations (the owner, 2027-01-01: US, GB, AU, CA, KR, JP, SG, DE, FR; `FEATURED` in `src/data/logistics/destinations.js`, a lane each in
+`giftSeason.js`) get advice and quotations; every other one is a `Gift Parcel Route Inquiry` with `ROUTE_NOT_CONFIRMED` in `Notes`: HMV looks into the
+route, then answers. Nothing is booked, and the site says so. The check of each item knows the published conditions of the U.S. and Canada alone (`CHECKED`
+in `rules.js`): none of them is applied to another country, whose own customs page is linked (`src/data/logistics/expressDestinations.js`). "Somewhere
+else" refuses the name of a country that is in the list, so a stopped one cannot be reached that way. These nine are parcel destinations and say nothing of
+freight, whose markets are in `src/data/logistics/freight.js`.
 
 ### Where is my parcel
 
@@ -895,8 +897,10 @@ A link of the homepage's event that somebody shares keeps its `?from=home`: coun
 `home_tet_` **and** `Landing Page` is `/` or `/vi`.
 
 To follow a lane from requests to money: leave out `Record Type` = `TEST` and the rows marked `DUPLICATE of …`, group by `Destination` and
-`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the quotation issued, the parcel received or the money
-collected; until HMV decides on one, they are matched by `Reference` in the accounts.
+`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the later steps. **Proposed**, for HMV to add at the right end of
+row 1 when Sales is ready to fill them by hand (the site never writes them, and an empty cell means "not known", never zero): `Qualified At`,
+`Contacted At`, `Quotation Sent At`, `Converted At`, `Revenue (VND)`, `Gross Profit (VND)`. A date once, on the day it happened; money only from the
+accounts, matched by `Reference`.
 
 ## Partnership assessments of HMV Global Commerce Network (fulfillment companies)
 

@@ -245,9 +245,13 @@ ZW|Zimbabwe
 /** A place outside the list, which the customer names: never a country of the list (contract.js). */
 export const OTHER = 'OTHER';
 
-/** First on the site, in the owner's order (2026-12-31); then the other communities of Vietnamese people HMV wants to try. An order of a list, no proof of demand. */
-export const SUGGESTED = ['US', 'CA', 'AU', 'JP', 'KR', 'TW', 'DE', 'FR', 'GB', 'SG'];
-const NEXT = ['NZ', 'NL', 'PL', 'CZ', 'MY', 'ID', 'TH', 'KH', 'LA', 'CN', 'HK', 'NO', 'SE', 'DK', 'FI', 'BE', 'CH', 'AT', 'IT', 'ES', 'SK', 'HU', 'RU'];
+/**
+ * The nine destinations HMV puts first for parcels, in the owner's order (2027-01-01): what the site shows and advertises. Never the markets
+ * HMV carries commercial freight to (freight.js FREIGHT_MARKETS), and no word on a lane: what HMV takes there is giftSeason.js's.
+ */
+export const FEATURED = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
+/** Next in the list: the other communities of Vietnamese people HMV wants to try. An order of a list, no proof of demand. */
+const NEXT = ['TW', 'NZ', 'NL', 'PL', 'CZ', 'MY', 'ID', 'TH', 'KH', 'LA', 'CN', 'HK', 'NO', 'SE', 'DK', 'FI', 'BE', 'CH', 'AT', 'IT', 'ES', 'SK', 'HU', 'RU'];
 
 /** Letters and digits without accents or case, words one space apart: "Hàn Quốc" is `han quoc`, "U.S." is `us`. */
 const plain = text => String(text ?? '').normalize('NFD').replaceAll(/\p{M}/gu, '').replaceAll(/đ/gi, 'd').toLowerCase().replaceAll('.', '').replaceAll(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -266,7 +270,7 @@ export const DESTINATION_IDS = [...BY_ID.keys()];
 /** A place's name in the language of the page. */
 export const destinationName = (id, lang) => BY_ID.get(id)?.[lang === 'vi' ? 'vi' : 'en'] ?? '';
 
-const rank = new Map([...SUGGESTED, ...NEXT].map((id, i) => [id, i]));
+const rank = new Map([...FEATURED, ...NEXT].map((id, i) => [id, i]));
 const placeOf = id => rank.get(id) ?? rank.size;
 const LISTS = Object.fromEntries(['en', 'vi'].map(lang => {
   const byName = new Intl.Collator(lang).compare;

@@ -108,8 +108,8 @@ export function requestOf({ lanes, terms, elsewhere }, id) {
 /** Whether the campaign is on: until Tết, for any destination HMV still takes a request for. */
 export const isCampaign = ({ event, elsewhere }) => Array.isArray(event) && (event.length > 0 || elsewhere === 'check');
 
-/** The lanes the site offers, in their order; `named`: one more that the visitor's own link or form names. */
-export const offered = (lanes, ...named) => Object.keys(lanes).filter(id => lanes[id].listed !== false || named.includes(id));
+/** The lanes HMV advises and quotes on, in their order. */
+const offered = lanes => Object.keys(lanes).filter(id => lanes[id].listed !== false);
 
 /** The destinations the page's own sentences name: those that still invite for Tết, or for the rest of the year those not closed; else all it offers. */
 export function namedOf(state, lanes) {

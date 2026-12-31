@@ -19,6 +19,20 @@ These 22 sources (and the passion fruit derivatives below) are the photographs H
 
 Send the file as the camera or the phone stored it, not a copy passed on by a chat application. Most files here measure 960×1280 or 1280×960, a usual size of such copies, so the originals may still be on the phones that took them. With each photograph HMV confirms that it may be published: whose it is, and that nobody can be recognised who has not agreed. The hero of HMV Global Commerce Network (`pack1`, 2560×1920) is large enough.
 
+**The nine destinations** (`public/media/destinations/`, 1024 px wide, on the gift page). Each is recorded as CC0 1.0 by Openverse and exported as WebP, nothing drawn or added. They show the country, not an office, a branch or a customer of HMV, and the page says so.
+
+| File | Place | Source |
+|---|---|---|
+| `us` | Golden Gate Bridge | rawpixel, image 3286195 |
+| `gb` | Tower Bridge | rawpixel, image 5904247 |
+| `au` | Sydney Harbour Bridge | rawpixel, image 4023399 |
+| `ca` | Moraine Lake | rawpixel, image 3339337 |
+| `kr` | Gyeonghoeru, Gyeongbokgung | rawpixel, image 5903763 |
+| `jp` | Chureito Pagoda and Mount Fuji | Wikimedia Commons, page 73659632 (Dang Son) |
+| `sg` | Marina Bay | rawpixel, image 5915024 |
+| `de` | Brandenburg Gate | rawpixel, image 5918724 |
+| `fr` | Eiffel Tower | rawpixel, image 5921210 |
+
 **The homepage's hero** (`hmv-macro-ocean`) led this list with 800 px. Its original, 2400×1729, was in the Git history (`git show 3648c7f:src/assets/hmv-macro-ocean.png`); commit `cfd4803` had reduced it when it was a small inset beside the text. The site now serves that original as a WebP of the same size: the same photograph, nothing enlarged. Only a screen 1920 px wide at DPR 2 asks for slightly more than it has.
 
 **The official logo.** The site shows `src/assets/logohmv.webp` (360×240), never stretched, recoloured or redrawn, at 118 px in the header and footer (94 px on a phone) and up to 180 px at the centre of Our Ecosystems; only that last place, on a 3x phone, needs more pixels than the file has (467). The file was reduced from a 1536×1024 PNG with a transparent ground that is still in the Git history (`git show 3648c7f:src/assets/logohmv.png`): enough pixels for every place. Both files end in the middle of the tagline: the "g" of "Connecting the world" is cut at the lower edge. No whole version exists in the repository: of every image in every commit (searched on 2026-12-24), the other logos are earlier, different designs (`hmv-global-logo*.png`) or belong to a template (`public/img/logo.png`), and no vector file was ever committed. Still needed from HMV: the master artwork (SVG, AI or PDF; otherwise a transparent PNG at least 1500 px wide) with the whole tagline and clear space around it. Until then nobody completes the missing part by hand.

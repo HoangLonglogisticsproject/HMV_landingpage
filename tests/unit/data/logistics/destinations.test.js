@@ -1,13 +1,13 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { DESTINATION_IDS, SUGGESTED, destinationName, destinationsIn, isDestination, searchDestinations } from '@/data/logistics/destinations.js';
+import { DESTINATION_IDS, FEATURED, destinationName, destinationsIn, isDestination, searchDestinations } from '@/data/logistics/destinations.js';
 
-test('every country and territory once, named in both languages; the first ten in the owner’s order', () => {
+test('every country and territory once, named in both languages; the nine featured ones first, in the owner’s order', () => {
   assert.ok(DESTINATION_IDS.length > 230);
   assert.equal(new Set(DESTINATION_IDS).size, DESTINATION_IDS.length);
   for (const id of DESTINATION_IDS) for (const lang of ['en', 'vi']) assert.ok(destinationName(id, lang), `${id} ${lang}`);
-  assert.deepEqual(SUGGESTED, ['US', 'CA', 'AU', 'JP', 'KR', 'TW', 'DE', 'FR', 'GB', 'SG']);
-  assert.deepEqual(searchDestinations('', 'vi').slice(0, 10), SUGGESTED);
+  assert.deepEqual(FEATURED, ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR']);
+  assert.deepEqual(searchDestinations('', 'vi').slice(0, 9), FEATURED);
   // Vietnam is where the gift leaves from.
   assert.equal(isDestination('VN'), false);
   for (const wrong of ['constructor', '__proto__', '', 'us', 'XX', null, 1]) assert.equal(isDestination(wrong), false, String(wrong));

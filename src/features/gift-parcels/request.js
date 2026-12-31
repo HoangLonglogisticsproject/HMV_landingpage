@@ -13,7 +13,7 @@ import { requestOf, seasonAt } from './season';
 
 export const SHORT = 'request';
 /** What a gift can be here; medicine, dangerous goods and the like are no choice of the form, and are said to be outside the service. */
-export const GIFT_KINDS = ['clothes', 'paper', 'dry', 'animal', 'other'];
+export const GIFT_KINDS = ['clothes', 'paper', 'dry', 'animal', 'personal', 'documents', 'other'];
 export const REQUEST_LIMITS = { place: 80, items: 300, origin: 80, zip: 12, kg: 8 };
 
 /** HMV's U.S. service takes nothing with meat, egg, dairy or bird's nest (rules.js). A condition of that lane, never of another country. */
@@ -29,6 +29,13 @@ function checkDestination(to, place, site, check) {
     if (destinationsIn(place).length) check.fail('placeListed');
   }
   return kind;
+}
+/** The groups chosen, of those the form has: at least one, and none the destination does not take. */
+function checkKinds(chosen, to, check) {
+  const kinds = GIFT_KINDS.filter(id => Array.isArray(chosen) && chosen.includes(id));
+  if (!kinds.length) check.fail('kinds');
+  if (kinds.some(id => isRefusedKind(id, to))) check.fail('outOfScope');
+  return kinds;
 }
 /** What is asked of HMV: of a route it has not confirmed, only whether it can be served. */
 function askOf(kind, ask) {
@@ -52,9 +59,7 @@ export function validateRequest(input, now, config) {
   const site = seasonAt(now, config);
   const kind = checkDestination(to, typed.place, site, check);
   if (!ROLES.includes(body.role)) check.fail('role');
-  const kinds = GIFT_KINDS.filter(id => Array.isArray(body.kinds) && body.kinds.includes(id));
-  if (!kinds.length) check.fail('kinds');
-  if (kinds.some(id => isRefusedKind(id, to))) check.fail('outOfScope');
+  const kinds = checkKinds(body.kinds, to, check);
   if (typed.kg && Number.isNaN(measure(typed.kg))) check.fail('kg');
   const contact = checkPerson(body, check);
   const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey : '';

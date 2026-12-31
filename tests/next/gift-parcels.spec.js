@@ -342,9 +342,9 @@ for (const c of LANGS) {
       const to = page.locator('#inquiry-to');
       await form.locator('button[type=submit]').click();
       await expect(to).toBeFocused();
-      await to.pressSequentially('nhat');
+      await to.pressSequentially(c.lang === 'vi' ? 'ha lan' : 'netherl');
       await page.keyboard.press('Enter');
-      await expect(to).toHaveValue(c.lang === 'vi' ? 'Nhật Bản' : 'Japan');
+      await expect(to).toHaveValue(c.lang === 'vi' ? 'Hà Lan' : 'Netherlands');
       await expect(form.locator('[data-request]')).toHaveAttribute('data-request', 'check');
       await form.locator('[role=radio][value=sender]').click();
       await form.locator('#inquiry-kinds').click();
@@ -355,10 +355,41 @@ for (const c of LANGS) {
       await page.locator('#inquiry-messaging').click();
       await form.locator('button[type=submit]').click();
       const record = form.locator('[data-simulated]');
-      for (const said of ['Gift Parcel Route Inquiry', 'Japan (JP)', 'VN_SENDER', 'TET_2027', 'home_tet_event', 'zalo / message / tet_2027 / me_va_con', 'ROUTE_NOT_CONFIRMED']) await expect(record).toContainText(said);
+      for (const said of ['Gift Parcel Route Inquiry', 'Netherlands (NL)', 'VN_SENDER', 'TET_2027', 'home_tet_event', 'zalo / message / tet_2027 / me_va_con', 'ROUTE_NOT_CONFIRMED']) await expect(record).toContainText(said);
       const heard = await page.evaluate(() => /** @type {any} */ (window).dataLayer);
       expect(heard.map(({ event }) => event)).toEqual(['form_start', 'destination_select']);
       expect(JSON.stringify(heard)).not.toMatch(/Nguyen|849/);
+    });
+
+    test('the nine featured destinations: a photograph each, one press fills the form, which takes advice or a quotation; at every width the page fits', async ({ page }) => {
+      await page.goto(`${c.path}?${IN_SEASON}`, { waitUntil: 'networkidle' });
+      const cards = page.locator('#countries li a[href*="to="]');
+      expect(await cards.evaluateAll(links => links.map(a => new URL(a.href).searchParams.get('to')))).toEqual(['us', 'gb', 'au', 'ca', 'kr', 'jp', 'sg', 'de', 'fr']);
+      await page.locator('#inquiry-name').fill('Nguyen Van Test');
+      for (const [i, name] of (c.lang === 'vi' ? ['Mỹ', 'Anh', 'Úc', 'Canada', 'Hàn Quốc', 'Nhật Bản', 'Singapore', 'Đức', 'Pháp'] : ['United States', 'United Kingdom', 'Australia', 'Canada', 'South Korea', 'Japan', 'Singapore', 'Germany', 'France']).entries()) {
+        await cards.nth(i).click();
+        await expect(page.locator('#inquiry-to')).toHaveValue(name);
+        await expect(page.locator('#request [data-request]')).toHaveAttribute('data-request', 'lane');
+      }
+      // What was typed stays: the page was not loaded again.
+      await expect(page.locator('#inquiry-name')).toHaveValue('Nguyen Van Test');
+      for (const width of [320, 360, 390, 414, 768, 1024, 1366, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}`).toBe(0);
+      }
+    });
+
+    test('a marketing link opens the form with its country, for each of the nine; a stopped one stays stopped', async ({ page }) => {
+      for (const to of ['us', 'gb', 'au', 'ca', 'kr', 'jp', 'sg', 'de', 'fr']) {
+        await page.goto(`${c.path}?${IN_SEASON}&to=${to}&as=family&utm_source=facebook&utm_medium=cpc&utm_campaign=tet_2027&utm_content=me_va_con#request`);
+        await expect(page.locator('#request [data-request]'), to).toHaveAttribute('data-request', 'lane');
+        await expect(page.locator('#inquiry-to'), to).not.toHaveValue('');
+        await expect(page.locator('#request [role=radio][value=family]'), to).toHaveAttribute('aria-checked', 'true');
+      }
+      await page.goto(`${c.path}?${IN_SEASON}&closed=KR&to=kr#request`);
+      await expect(page.locator('#request [data-request]')).toHaveAttribute('data-request', 'closed');
+      await expect(page.locator('#countries li')).toHaveCount(9);
+      await expect(page.locator('#countries a[href*="to=kr"]')).toHaveCount(0);
     });
 
     test('a country HMV stopped is not taken, by its name written under “somewhere else” either; the others go on', async ({ page }) => {

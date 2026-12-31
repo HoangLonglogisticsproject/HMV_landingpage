@@ -34,7 +34,7 @@ export const ENTRIES = { home: 'home_tet_event', home_destination: 'home_tet_des
 /** The brief's codes: who asks, and where the parcel goes. The parcel always leaves from Vietnam. */
 export const ROLE_CODES = { sender: 'VN_SENDER', family: 'OVERSEAS_FAMILY' };
 const COUNTRIES = { US: 'United States', AU: 'Australia', CA: 'Canada' };
-export const KIND_NAMES = { clothes: 'Clothing', paper: 'Cards and paper', dry: 'Packaged dry food', animal: 'Contains meat, egg, dairy or bird’s nest', other: 'Other, to be checked', excluded: 'Excluded' };
+export const KIND_NAMES = { clothes: 'Clothing', paper: 'Cards and paper', dry: 'Packaged dry food', personal: 'Personal effects', documents: 'Documents', animal: 'Contains meat, egg, dairy or bird’s nest', other: 'Other, to be checked', excluded: 'Excluded' };
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
 const FORM_FIELDS = ['route', 'role', 'zip', 'address', 'ready', 'need', 'origin'];

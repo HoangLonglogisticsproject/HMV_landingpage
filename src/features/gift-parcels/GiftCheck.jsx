@@ -13,6 +13,7 @@ import { FormNotOpened, FormOpening } from '@/features/inquiries/LateForm';
 import { track } from '@/lib/analytics';
 import { askGiftLanes } from '@/lib/inquiry';
 import { useRefresh } from '@/lib/navigation';
+import { own } from '@/lib/own';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
 import { GiftResult, GiftSent } from './GiftResult';
@@ -21,8 +22,8 @@ import { LaneState, LaneStatus } from './LaneStatus';
 import { ParcelFields } from './ParcelFields';
 import { heard, serverNow } from './clock';
 import { draftText, emptyForm, emptyItem, emptyParcel, emptyPerson, fromHandoff, personFromHandoff } from './form';
-import { ADDRESSES, MAX_ITEMS, MAX_PARCELS, ROLES, requestErrors, reviewParcel } from './rules';
-import { offered, seasonAt, vietnamDay } from './season';
+import { ADDRESSES, CHECKED, MAX_ITEMS, MAX_PARCELS, ROLES, ROUTES, requestErrors, reviewParcel } from './rules';
+import { seasonAt, vietnamDay } from './season';
 
 // Loaded where HMV takes requests (`intake`), and on a review copy (`trial`), where it is simulated.
 const GiftRequest = lazy(() => import('./GiftRequest').then(m => ({ default: m.GiftRequest })).catch(() => ({ default: FormNotOpened })));
@@ -91,7 +92,7 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   const changed = result !== null && result.standing !== standing;
   const answer = changed ? null : result;
   const sends = opens && Boolean(answer?.offer);
-  const routes = offered(lanes, hint.route, form.route);
+  const routes = [...CHECKED, ...ROUTES.filter(id => !CHECKED.includes(id) && id === form.route)].filter(id => own(lanes, id));
 
   const clock = () => (live ? serverNow() : now);
 

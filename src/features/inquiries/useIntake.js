@@ -19,6 +19,12 @@ const setUnknown = (url, unknown) => {
   } catch { /* No storage: known until the page is left. */ }
 };
 
+/** The state of a form for the page and its tests: 'on', HMV takes requests; 'trial', a review copy; 'off'. */
+export function formMode(intake, trial) {
+  if (intake) return 'on';
+  return trial ? 'trial' : 'off';
+}
+
 /**
  * Sends a form's request to `url`, inside a QueryProvider: the same content keeps its idempotency key, so trying again after a
  * lost answer finds the stored request. `result`: `{ reference, test }` once accepted, or `{ failure, fields }`, where `failure` is

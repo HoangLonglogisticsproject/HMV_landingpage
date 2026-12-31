@@ -11,7 +11,7 @@ import { quotePath } from '@/data/logistics/freight';
 import { statusCopy } from '@/data/logistics/parcelStatus';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText';
 import { IntakeAnswer, PrivacyLink } from '@/features/inquiries/IntakeAnswer';
-import { useIntake } from '@/features/inquiries/useIntake';
+import { formMode, useIntake } from '@/features/inquiries/useIntake';
 import { visitContext } from '@/features/trade-desk/visit';
 import { track } from '@/lib/analytics';
 import { Link } from '@/lib/navigation';
@@ -45,8 +45,8 @@ function StatusForm({ lang, intake, trial }) {
     setTried(false);
     real.clear();
   };
-  const wrong = [...errors, ...(real.result?.fields ?? [])];
-  const message = field => c.errors[ORDER.find(code => CONTROL[code] === field && wrong.includes(code))];
+  const wrong = new Set([...errors, ...(real.result?.fields ?? [])]);
+  const message = field => c.errors[ORDER.find(code => CONTROL[code] === field && wrong.has(code))];
   const send = async event => {
     event.preventDefault();
     if (real.sending) return;
@@ -79,13 +79,14 @@ function StatusForm({ lang, intake, trial }) {
       </section>
     );
   }
+  const label = intake ? c.send : c.simulate;
   const input = (field, props) => (
     <FormField id={domId(field)} label={c[field]} error={message(field)}>
       {aria => <Input id={domId(field)} value={form[field]} maxLength={LIMITS[field]} onChange={event => change(field, event.target.value)} {...props} {...aria} />}
     </FormField>
   );
   return (
-    <form noValidate onSubmit={send} data-status-form={intake ? 'on' : trial ? 'trial' : 'off'} className={cn(CARD, 'grid gap-5 p-5 shadow-[0_24px_60px_-40px_rgb(0_29_89/0.55)] sm:p-7')}>
+    <form noValidate onSubmit={send} data-status-form={formMode(intake, trial)} className={cn(CARD, 'grid gap-5 p-5 shadow-[0_24px_60px_-40px_rgb(0_29_89/0.55)] sm:p-7')}>
       <h2 className={cn(H2, 'text-[21px] sm:text-[24px]')}>{c.title}</h2>
       {input('code', { placeholder: c.codeHint, spellCheck: false, autoComplete: 'off', autoCapitalize: 'characters' })}
       <p aria-live="polite" className="-mt-2 text-sm leading-relaxed text-navy empty:hidden">{isInquiryReference(form.code) && c.reference}</p>
@@ -100,7 +101,7 @@ function StatusForm({ lang, intake, trial }) {
       </div>
       <ConsentField id={domId('consent')} checked={form.consent} onChange={consent => change('consent', consent)} error={message('consent')}>{c.consent} <PrivacyLink lang={lang} /></ConsentField>
       {(intake || trial)
-        ? <Button type="submit" size="pill" disabled={real.sending} className="justify-self-start max-sm:w-full">{real.sending ? c.sending : intake ? c.send : c.simulate}</Button>
+        ? <Button type="submit" size="pill" disabled={real.sending} className="justify-self-start max-sm:w-full">{real.sending ? c.sending : label}</Button>
         : <p className="text-[15px] font-semibold text-navy">{c.off} <Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{c.offLink}</Link></p>}
       <p className="text-[13px] leading-relaxed text-ink-muted">{c.privacy}</p>
       <IntakeAnswer lang={lang} result={real.result} maybeStored={real.maybeStored} />

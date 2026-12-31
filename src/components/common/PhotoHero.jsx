@@ -21,9 +21,9 @@ const HeroText = ({ half, row, className, children }) => (
  * `photo`: without one (next/media.ts) the hero is its text alone. `overlay`: what is drawn over the photograph, a control
  * included; `wave`: the brand's tone along its lower edge. `rest`: the text that follows the photograph on a narrow screen, so that a
  * phone shows the photograph right under the title; on a wide screen it continues the column. `below`: another hero stands above this one
- * (features/gift-parcels/HomeEvent.jsx), whose photograph loads first; `labelledBy`: the id of the title, where it is not the page's own.
+ * (features/gift-parcels/HomeEvent.jsx), whose photograph loads first; `quality`: 75 where faces are the subject; `labelledBy`: the id of the title, where it is not the page's own.
  */
-export function PhotoHero({ photo, alt, overlay, wave = false, className, rest, below = false, labelledBy = 'page-title', sizes = SIZES, children }) {
+export function PhotoHero({ photo, alt, overlay, wave = false, className, rest, below = false, labelledBy = 'page-title', sizes = SIZES, quality = 50, children }) {
   const half = Boolean(photo);
   return (
     <section aria-labelledby={labelledBy} className={cn('relative isolate -mt-(--site-content-clearance) overflow-hidden', HERO_SKY)}>
@@ -36,7 +36,7 @@ export function PhotoHero({ photo, alt, overlay, wave = false, className, rest, 
             width={photo.width}
             height={photo.height}
             sizes={sizes}
-            quality={50}
+            quality={quality}
             loading={below ? 'lazy' : 'eager'}
             fetchPriority={below ? 'low' : 'high'}
             decoding="async"

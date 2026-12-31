@@ -5,40 +5,43 @@
 // Nothing here promises acceptance, a price, customs clearance or a date: HMV checks each parcel first.
 import { familyPhoto } from './giftCampaign';
 import { LANES, SEASON } from './giftSeason';
+import { destinationName } from './destinations';
 import { resolve } from '@/data/localized.js';
+import { own } from '@/lib/own';
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 /** A text for the season and one for the rest of the year. */
 const either = (tet, regular) => season => (season ? tet : regular);
 
-const PLACES = { US: t('the US', 'Mỹ'), CA: t('Canada', 'Canada'), AU: t('Australia', 'Úc') };
-/** Destinations in a sentence: "the US and Canada", "Mỹ và Canada". */
-const inWords = (ids, lang) => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(ids.map(id => PLACES[id](lang)));
+const THE = { US: 'the US', GB: 'the UK' };
+const placeIn = (id, lang) => (lang === 'en' && own(THE, id)) || destinationName(id, lang);
+/** A destination, then several, in a sentence: "the US and Canada", "Mỹ và Canada". */
+const inWords = (ids, lang) => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(ids.map(id => placeIn(id, lang)));
 const LISTED = Object.keys(LANES).filter(id => LANES[id].listed !== false);
 
 const seasonal = {
   seo: {
     title: either(
-      t(places => `Send Tết Gifts from Vietnam to ${places}`, places => `Gửi quà Tết từ Việt Nam đi ${places}`),
-      t(places => `Send Gifts from Vietnam to ${places}`, places => `Gửi quà quốc tế từ Việt Nam đi ${places}`),
+      t(first => `Send Tết Gifts from Vietnam to ${first} and Worldwide`, first => `Gửi quà Tết từ Việt Nam đi ${first} và các nước`),
+      t(first => `Send Gifts from Vietnam to ${first} and Worldwide`, first => `Gửi quà từ Việt Nam đi ${first} và các nước`),
     ),
     description: either(
-      t(places => `Send Tết gifts from Vietnam to family in ${places}, or ask about another country. HMV checks the route and the items, then advises and quotes.`,
-        places => `Gửi quà Tết từ Việt Nam cho người thân ở ${places}, hoặc hỏi tuyến đi nước khác. HMV kiểm tra tuyến và món quà, rồi tư vấn, báo giá.`),
-      t(places => `Send gifts from Vietnam to family in ${places}, or ask about another country. HMV checks the route and the items, then advises and quotes.`,
-        places => `Gửi quà từ Việt Nam cho người thân ở ${places}, hoặc hỏi tuyến đi nước khác. HMV kiểm tra tuyến và món quà, rồi tư vấn, báo giá.`),
+      t(places => `Send Tết gifts from Vietnam to family in ${places}, or another country. HMV advises and quotes before you pack.`,
+        places => `Gửi quà Tết từ Việt Nam cho người thân ở ${places} hoặc nước khác. HMV tư vấn và báo giá trước khi bạn đóng gói.`),
+      t(places => `Send gifts from Vietnam to family in ${places}, or another country. HMV advises and quotes before you pack.`,
+        places => `Gửi quà từ Việt Nam cho người thân ở ${places} hoặc nước khác. HMV tư vấn và báo giá trước khi bạn đóng gói.`),
     ),
   },
   crumb: either(t('Send Tết gifts', 'Gửi quà Tết'), t('Send gifts from Vietnam', 'Gửi quà từ Việt Nam')),
-  eyebrow: either(t(`HMV Global Logistics · ${SEASON.name.en}`, `HMV Global Logistics · ${SEASON.name.vi}`), t('HMV Global Logistics · For families', 'HMV Global Logistics · Dành cho gia đình')),
-  h1: either(t('Send Tết gifts from Vietnam', 'Gửi quà Tết từ Việt Nam'), t('Send gifts from Vietnam', 'Gửi quà quốc\u00a0tế từ Việt\u00a0Nam')),
+  eyebrow: either(t(`HMV Global Logistics · ${SEASON.name.en}`, `HMV Global Logistics · ${SEASON.name.vi}`), t('HMV Global Logistics · International Express', 'HMV Global Logistics · Chuyển phát nhanh quốc tế')),
+  h1: either(t('Send Tết gifts from Vietnam to loved ones worldwide', 'Gửi quà Tết từ Việt Nam đến khắp thế giới'), t('Send gifts from Vietnam to loved ones worldwide', 'Gửi quà từ Việt\u00a0Nam đến khắp thế\u00a0giới')),
   tagline: t('Something from home, wherever they are.', 'Gửi chút quà quê nhà cho người ở xa.'),
   photoAlt: either(lang => familyPhoto(lang).alt, t('A parcel ready to be sent', 'Kiện quà đã gói, sẵn sàng gửi đi')),
 };
 
 const content = {
-  lead: t(places => `Tell HMV where your family lives and what you would like to send. We advise and quote for ${places}, and look into the route for any other country.`,
-    places => `Cho HMV biết người thân ở đâu và bạn muốn gửi gì. HMV tư vấn, báo giá tuyến ${places}, và kiểm tra tuyến nếu bạn gửi đi nước khác.`),
+  lead: t('Tell HMV where your family lives and what you would like to send. A person advises and quotes for nine main destinations, and looks into the route for any other country.',
+    'Cho HMV biết người thân ở đâu và bạn muốn gửi gì. Nhân viên HMV tư vấn, báo giá cho chín điểm đến chính và kiểm tra tuyến nếu bạn gửi nước khác.'),
   cta: t('Send a request', 'Gửi yêu cầu'),
   what: t('What can I send?', 'Món nào gửi được?'),
   photoNote: lang => familyPhoto(lang).note,
@@ -54,6 +57,8 @@ const content = {
       { title: t('Cards and paper decorations', 'Thiệp và đồ trang trí giấy'), text: t('Pack them between stiff cards so the corners hold.', 'Kẹp giữa hai tấm bìa cứng để không gãy góc.') },
       { title: t('Candied fruit, tea, nuts and other packaged dry food', 'Mứt, trà, hạt và thực phẩm khô đóng gói'), text: t('Keep the original label with ingredients, origin and expiry date. HMV checks each product.', 'Giữ nhãn gốc có thành phần, xuất xứ, hạn dùng. HMV xem từng sản phẩm.') },
       { title: t('Handicrafts and souvenirs', 'Đồ thủ công, quà lưu niệm'), text: t('Say what they are made of. Wood, bamboo or feathers may need another look.', 'Ghi rõ chất liệu. Gỗ, tre hoặc lông vũ có thể cần kiểm tra thêm.') },
+      { title: t('Personal and student belongings', 'Đồ cá nhân, đồ cho du học sinh'), text: t('Say what is new and what is used. Ask first about anything with a battery.', 'Ghi rõ đồ mới hay đã dùng. Đồ có pin, bạn hỏi HMV trước.') },
+      { title: t('Documents', 'Tài liệu, chứng từ'), text: t('Say what kind and how many pages. HMV confirms how they travel.', 'Cho biết loại giấy tờ và số trang. HMV xác nhận cách gửi.') },
       { title: t('With meat, egg, dairy or bird’s nest', 'Món có thịt, trứng, sữa hoặc yến sào'), text: t('Not taken to the U.S. For other countries, ask before you buy.', 'Tuyến đi Mỹ không nhận. Với nước khác, bạn hỏi HMV trước khi mua.') },
       { title: t('Outside this service', 'Không nhận'), text: t('Medicine, nicotine, flammable, dangerous or counterfeit goods.', 'Thuốc, nicotine, hàng dễ cháy, nguy hiểm hoặc hàng giả.') },
     ],
@@ -283,8 +288,8 @@ const content = {
     text: t('HMV’s own scope for this service. It is not legal advice, and customs in each country decides on its own.', 'Đây là phạm vi nhận của dịch vụ, không phải tư vấn pháp lý. Hải quan mỗi nước có quyết định riêng.'),
     US: t('5-digit ZIP code. No delivery to Alaska, Hawaii or PO boxes. Nothing containing meat, egg, dairy or bird’s nest.', 'Mã ZIP 5 số. Không giao đến Alaska, Hawaii và PO Box. Không nhận món có thịt, trứng, sữa hoặc yến sào.'),
     AU: t('4-digit postcode, leading 0 included. Keep the original label on food and anything made from plants. No PO boxes.', 'Mã bưu chính 4 số, giữ cả số 0 ở đầu. Giữ nhãn gốc với thực phẩm và món có nguồn gốc thực vật. Không giao đến PO Box.'),
-    other: t('HMV looks into the route, the rules of the destination and the cost for your request, then says whether it can be served. The conditions of the U.S. and Canada do not apply there.', 'HMV kiểm tra tuyến, quy định của nơi nhận và chi phí theo từng yêu cầu, rồi trả lời có phục vụ được không. Điều kiện của Mỹ và Canada không áp dụng cho nước khác.'),
-    otherTitle: t('Every other country', 'Các nước khác'),
+    other: t('HMV checks each item against the rules of the destination before quoting. The conditions of the U.S. and Canada do not apply there.', 'HMV đối chiếu từng món với quy định của nơi nhận trước khi báo giá. Điều kiện của Mỹ và Canada không áp dụng cho nước khác.'),
+    otherTitle: t('Every other destination', 'Các điểm đến khác'),
     CA: t('All 6 characters of the postal code. HMV checks the delivery area and any remote-area charge. No PO boxes.', 'Đủ 6 ký tự mã bưu chính. HMV kiểm tra vùng giao và phụ phí vùng xa nếu có. Không giao đến PO Box.'),
   },
   closing: {
@@ -297,21 +302,21 @@ const q = (question, answer) => ({ question, answer });
 const faqTitle = t('Frequently asked questions', 'Câu hỏi thường gặp');
 const FAQ = [
   q(t('I live abroad. Can I ask for my family?', 'Tôi ở nước ngoài, có thể hỏi thay gia đình không?'),
-    t('Yes. Choose “My family is sending to me” and enter your postal code. Your family can give you the weight, the measurements and photos of the labels. Agree on one person to talk to HMV about each parcel, so it is not counted twice.',
-      'Được. Bạn chọn “Tôi nhờ người thân gửi” và nhập mã bưu chính nơi bạn ở. Người nhà gửi lại cho bạn cân nặng, kích thước và ảnh nhãn. Mỗi kiện nên có một người trao đổi với HMV để không bị hỏi trùng.')),
+    t('Yes. Choose “I’m abroad, my family is sending” in the form. Your family can give you the weight, the measurements and photos of the labels. Agree on one person to talk to HMV about each parcel, so it is not counted twice.',
+      'Được. Trong biểu mẫu, bạn chọn “Tôi ở nước ngoài, nhờ người thân gửi”. Người nhà gửi lại cho bạn cân nặng, kích thước và ảnh nhãn. Mỗi kiện nên có một người trao đổi với HMV để không bị hỏi trùng.')),
   q(t('Can I send cakes, candied fruit or other packaged food?', 'Có gửi được bánh, mứt và thực phẩm đóng gói không?'),
     t('Each product is checked by its ingredients, origin, packaging and expiry date. The US service does not take anything containing meat, egg, dairy or bird’s nest. Wait for HMV’s answer before packing food with other gifts.',
       'HMV xem từng món theo thành phần, xuất xứ, bao bì và hạn dùng. Tuyến đi Mỹ không nhận món có thịt, trứng, sữa hoặc yến sào. Hãy chờ HMV trả lời trước khi đóng chung với quà khác.')),
   q(t('What if the parcel holds several kinds of items?', 'Kiện có nhiều loại hàng thì sao?'),
-    t('Add each item with its own category. If one cannot go, take it out and check the rest again. Two boxes are two parcels.',
-      'Bạn thêm từng món với đúng nhóm hàng. Nếu một món không gửi được, tách món đó ra và kiểm tra lại phần còn lại. Hai thùng là hai kiện.')),
+    t('Tick every group that applies and list the items. If one cannot go, HMV tells you to take it out before you pack. Two boxes are two parcels.',
+      'Bạn chọn mọi nhóm hàng có trong kiện và ghi tên từng món. Nếu một món không gửi được, HMV báo bạn tách ra trước khi đóng gói. Hai thùng là hai kiện.')),
   q(t('How is the cost worked out?', 'Cước được tính như thế nào?'),
     t('By the chargeable weight, the delivery area and the service. HMV quotes after checking the parcel, and says what is included, what is not, and who pays any tax.',
       'Theo khối lượng tính cước, vùng giao và loại dịch vụ. HMV báo giá sau khi kiểm tra kiện, ghi rõ phần đã gồm, phần chưa gồm và bên nào trả thuế nếu có.')),
 ];
-FAQ.push(q(t('Which countries can I send to?', 'Gửi được đến những nước nào?'),
-  t('HMV advises and quotes for the U.S. and Canada. For any other country, send a request: HMV checks whether the route can be served and contacts you. That is not a promise that it can.',
-    'HMV tư vấn và báo giá tuyến Mỹ, Canada. Với nước khác, bạn gửi yêu cầu để HMV kiểm tra tuyến rồi liên hệ lại. Đây chưa phải là cam kết phục vụ được.')));
+const whereTo = places => q(t('Which countries can I send to?', 'Gửi được đến những nước nào?'),
+  t(`HMV advises and quotes for ${places}. For any other country, send a request: HMV checks whether the route can be served and contacts you. That is not a promise that it can.`,
+    `HMV tư vấn và báo giá cho ${places}. Với nước khác, bạn gửi yêu cầu để HMV kiểm tra tuyến rồi liên hệ lại. Đây chưa phải là cam kết phục vụ được.`));
 const TET_FAQ = q(t('Will it arrive before Tết?', 'Có kịp trước Tết không?'),
   t('Give the date you would like it to arrive. HMV compares it with the flights, the space left and local delivery, then answers for your parcel. Customs checks can change any date.',
     'Bạn ghi ngày mong nhận. HMV đối chiếu với lịch bay, tải còn lại và chặng giao cuối rồi trả lời cho từng kiện. Việc kiểm tra hải quan có thể làm thay đổi lịch.'));
@@ -323,14 +328,14 @@ const REGULAR_FAQ = q(t('How long does it take?', 'Bao lâu thì nhận được
 export function giftCopy(lang, season, ids = LISTED) {
   const places = inWords(ids, lang);
   const chosen = {
-    seo: { title: seasonal.seo.title(season)(lang)(places), description: seasonal.seo.description(season)(lang)(places) }, lead: content.lead(lang)(places),
+    seo: { title: seasonal.seo.title(season)(lang)(placeIn(ids[0], lang)), description: seasonal.seo.description(season)(lang)(inWords(ids.slice(0, 4), lang)) },
     crumb: seasonal.crumb(season), eyebrow: seasonal.eyebrow(season), h1: seasonal.h1(season), tagline: seasonal.tagline, photoAlt: seasonal.photoAlt(season),
   };
-  return resolve({ ...content, ...chosen, faq: { title: faqTitle, items: [...FAQ, season ? TET_FAQ : REGULAR_FAQ] } }, lang);
+  return resolve({ ...content, ...chosen, faq: { title: faqTitle, items: [whereTo(places), ...FAQ, season ? TET_FAQ : REGULAR_FAQ] } }, lang);
 }
 
 /** The line that leads here from the two logistics pages: static pages, so its words hold all year, name no country and never mention Tết. */
 export const giftEntry = lang => ({
-  title: resolve(seasonal.h1(false), lang),
-  text: t('For individuals and families: gifts from Vietnam to family abroad, each destination with its own conditions.', 'Dành cho cá nhân và gia đình: gửi quà từ Việt Nam cho người thân ở nước ngoài, mỗi nước nhận có điều kiện riêng.')(lang),
+  title: t('International Express & Personal Parcels', 'Chuyển phát nhanh quốc tế')(lang),
+  text: t('For individuals and families: gifts, personal belongings and documents from Vietnam to family abroad.', 'Dành cho cá nhân và gia đình: gửi quà, đồ cá nhân, tài liệu từ Việt Nam cho người thân ở nước ngoài.')(lang),
 });

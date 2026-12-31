@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useContext, useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronDown, CircleCheck } from 'lucide-react';
 import { ConsentField, FormField } from '@/components/common/FormField';
@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { OTHER, isDestination } from '@/data/logistics/destinations';
@@ -18,12 +17,13 @@ import { requestWords } from '@/data/logistics/giftCampaign';
 import { SEASON } from '@/data/logistics/giftSeason';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText';
 import { IntakeAnswer, PrivacyLink } from '@/features/inquiries/IntakeAnswer';
-import { useIntake } from '@/features/inquiries/useIntake';
+import { formMode, useIntake } from '@/features/inquiries/useIntake';
 import { visitContext } from '@/features/trade-desk/visit';
 import { track, trackLead } from '@/lib/analytics';
 import { Link, useRefresh } from '@/lib/navigation';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
+import { ChosenDestination } from './chosenDestination';
 import { DestinationPicker } from './DestinationPicker';
 import { DestinationState } from './DestinationState';
 import { serverNow } from './clock';
@@ -121,7 +121,7 @@ export const GiftInquiry = props => <QueryProvider><InquiryForm {...props} /></Q
 function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
   const c = requestWords(lang);
   const state = seasonAt(now, { lanes });
-  const [form, setForm] = useState({ ...EMPTY, to: hint.route, role: hint.role });
+  const [form, setForm] = useState({ ...EMPTY, to: hint.route, role: hint.role, ask: hint.ask || EMPTY.ask });
   const [errors, setErrors] = useState([]);
   const [sent, setSent] = useState(null);
   const [rows, setRows] = useState(null);
@@ -158,9 +158,9 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
   };
   const app = APPS[form.channel];
   const kind = form.to && requestOf(state, form.to);
-  const wrong = [...errors, ...(real.result?.fields ?? [])];
+  const wrong = new Set([...errors, ...(real.result?.fields ?? [])]);
   const message = control => {
-    const code = ORDER.find(id => CONTROL[id] === control && wrong.includes(id));
+    const code = ORDER.find(id => CONTROL[id] === control && wrong.has(id));
     if (!code) return undefined;
     if (control === 'reach') return c.errors[form.channel === 'email' ? 'contact.email' : 'contact.phone'];
     return c.errors[code] ?? c.errors.kinds;
@@ -190,7 +190,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
     }
     const accepted = await real.send(draft);
     if (!accepted) return;
-    trackLead(accepted, { product: GIFT_SERVICE.id, locale: lang, route: kind === 'check' ? 'gift_route' : 'gift_request', destination: form.to.toLowerCase(), role: form.role, campaign: state.event ? SEASON.code.toLowerCase() : 'regular' });
+    trackLead(accepted, { product: GIFT_SERVICE.id, locale: lang, route: kind === 'check' ? 'gift_route' : 'gift_request', category: kind === 'check' ? 'route' : form.ask, destination: form.to.toLowerCase(), role: form.role, campaign: state.event ? SEASON.code.toLowerCase() : 'regular' });
     flushSync(() => setSent(accepted));
     heading.current?.focus();
   };
@@ -202,14 +202,25 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
     setForm(held => ({ ...held, kinds: [], items: '', kg: '', consent: false, messaging: false }));
   };
 
+  // A country chosen on a card of the page (ExpressDestinations.jsx): the same as here, and the next question takes the focus.
+  useImperativeHandle(useContext(ChosenDestination), () => to => {
+    if (sent) again();
+    if (to) change({ to });
+    requestAnimationFrame(() => {
+      document.getElementById('request')?.scrollIntoView();
+      document.getElementById(domId(to ? 'role' : 'to'))?.focus({ preventScroll: true });
+    });
+  });
+
   if (sent) return <Sent c={c} lang={lang} sent={sent} heading={heading} onAgain={again} />;
+  const label = intake ? c.send[kind === 'check' ? 'check' : form.ask] : c.simulate;
   const input = (field, label, props) => (
     <FormField id={domId(field)} label={label} error={message(field)}>
       {aria => <Input id={domId(field)} value={form[field]} maxLength={REQUEST_LIMITS[field]} onChange={event => change({ [field]: event.target.value })} {...props} {...aria} />}
     </FormField>
   );
   return (
-    <form noValidate onSubmit={send} data-request-form={intake ? 'on' : trial ? 'trial' : 'off'} className={cn(CARD, 'grid gap-6 p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-7')}>
+    <form noValidate onSubmit={send} data-request-form={formMode(intake, trial)} className={cn(CARD, 'grid gap-6 p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-7')}>
       <div className="grid gap-4">
         <FormField id={domId('to')} label={c.to} error={message('to')}>
           {aria => <DestinationPicker id={domId('to')} lang={lang} value={form.to} onChange={to => { change({ to }); track('destination_select', { destination: to.toLowerCase(), source: 'gift_page', locale: lang }); }} {...aria} />}
@@ -217,6 +228,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
         {form.to && <DestinationState state={state} id={form.to} lang={lang} className={cn('-mt-1 rounded-lg px-3.5 py-2.5 text-[14.5px] leading-snug', kind ? 'bg-sky text-navy' : 'bg-amber-50 font-semibold text-amber-900')} />}
         {form.to === OTHER && input('place', c.place)}
       </div>
+      {kind === 'lane' && <OneOf field="ask" legend={c.ask} options={['quote', 'advice'].map(id => [id, c.asks[id]])} value={form.ask} onChange={ask => change({ ask })} className="grid-cols-2" />}
       <OneOf field="role" legend={c.role} options={ROLES.map(id => [id, c.roles[id]])} value={form.role} error={message('role')} onChange={role => change({ role })} className="sm:grid-cols-2" />
       <Kinds c={c} value={form.kinds} to={form.to} error={message('kinds')} onChange={kinds => change({ kinds })} />
       <details className="group rounded-xl border border-border px-4 open:pb-4">
@@ -228,15 +240,6 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
           {input('kg', c.kg, { inputMode: 'decimal' })}
           {input('zip', c.zip, { spellCheck: false, autoComplete: 'off' })}
           {input('origin', c.origin)}
-          {kind === 'lane' && (
-            <FormField id={domId('ask')} label={c.ask}>
-              {() => (
-                <NativeSelect id={domId('ask')} value={form.ask} onChange={event => change({ ask: event.target.value })}>
-                  {Object.entries(c.asks).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </NativeSelect>
-              )}
-            </FormField>
-          )}
           <p className="text-[13px] text-ink-muted sm:col-span-2">{c.recipient}</p>
         </div>
       </details>
@@ -251,7 +254,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
       </div>
       <div className="grid gap-3">
         {(intake || trial)
-          ? <Button type="submit" size="pill" disabled={real.sending} className="justify-self-start max-sm:w-full">{real.sending ? c.sending : intake ? c.send[kind || 'lane'] : c.simulate}</Button>
+          ? <Button type="submit" size="pill" disabled={real.sending} className="justify-self-start max-sm:w-full">{real.sending ? c.sending : label}</Button>
           : <p className="text-[15px] font-semibold text-navy">{c.off} <Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{c.offLink}</Link></p>}
         <p className="text-[13px] leading-relaxed text-ink-muted">{c.notBooking}</p>
         <IntakeAnswer lang={lang} result={real.result} maybeStored={real.maybeStored} />

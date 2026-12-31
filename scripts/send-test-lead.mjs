@@ -23,7 +23,7 @@ const TESTS = {
   gift: { ...GIFT_PAGE, body: { ...GIFT, lane: 'regular', offer: 'regular', route: 'US', role: 'sender', zip: '02108' } },
   'gift-advice': { ...GIFT_PAGE, body: { ...GIFT, lane: 'pending', offer: 'advice', ask: 'quote', route: 'CA', role: 'family', zip: 'V6B 1A1' } },
   'gift-request': { ...GIFT_PAGE, body: { ...SHORT, to: 'US' } },
-  'gift-route': { ...GIFT_PAGE, body: { ...SHORT, to: 'JP', role: 'family' } },
+  'gift-route': { ...GIFT_PAGE, body: { ...SHORT, to: 'NZ', role: 'family' } },
   'parcel-status': { to: '/api/parcel-status', page: '/parcel-status', body: { service: 'parcel-status-request', code: 'TEST-0001', detail: 'TEST - ignore', contact: GIFT.contact } },
   'import-buyer': { to: '/api/agri-import', page: '/ecosystem/agri-trade/imports/us', body: { ...IMPORT, use: 'CORN_FEED', role: 'buyer', status: 'GM', place: 'TEST - ignore', amount: '1' } },
   'import-supplier': { to: '/api/agri-import', page: '/ecosystem/agri-trade/imports/us', body: { ...IMPORT, use: 'SOY_FOOD', role: 'supplier', status: 'NON', evidence: 'later', place: 'TEST - ignore', amount: '1' } },

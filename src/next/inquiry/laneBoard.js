@@ -7,7 +7,7 @@ import { isPreview } from './intake';
 import { privateKeyFrom, sheetTarget, tableReader } from './sheets';
 
 // The lanes as operations stop them by hand, without a deployment: a small tab of the logistics sheet (GIFT_LANES_TAB), one row per
-// lane: `Lane` (US, CA, or any country by its name or code), `Status` (open, full, closed), `Updated By` and `Updated At` (Vietnam time). It only ever narrows what
+// lane: `Lane` (one of the nine lanes, or any country, by its name or code), `Status` (open, full, closed), `Updated By` and `Updated At` (Vietnam time). It only ever narrows what
 // giftSeason.js allows, one lane at a time: no cell opens a lane the site has not confirmed. The row `Others`
 // stops every country without a lane of its own. One more row, `TET`, ends the event on the site and touches no lane. Without the variable nothing is read and
 // giftSeason.js decides alone.

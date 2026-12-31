@@ -113,11 +113,11 @@ test('the row “Others” stops every country without a lane of its own, and no
   const seen = async rows => seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => [...board({ US: 'open', AU: 'open', CA: 'open' }), ...rows], lanes, now: () => NOW })() });
   for (const name of ['Others', 'Nước khác', 'nơi khác']) {
     const now = await seen([[name, 'closed']]);
-    assert.deepEqual([requestOf(now, 'JP'), requestOf(now, 'OTHER'), requestOf(now, 'US'), now.elsewhere], [null, null, 'lane', 'closed'], name);
+    assert.deepEqual([requestOf(now, 'TW'), requestOf(now, 'OTHER'), requestOf(now, 'US'), now.elsewhere], [null, null, 'lane', 'closed'], name);
   }
-  const one = await seen([['Nhật Bản', 'closed'], ['Others', 'open']]);
-  assert.deepEqual([requestOf(one, 'JP'), requestOf(one, 'KR')], [null, 'check']);
-  assert.equal(requestOf(await seen([['tuyến X', 'closed']]), 'KR'), null);
+  const one = await seen([['Đài Loan', 'closed'], ['Others', 'open']]);
+  assert.deepEqual([requestOf(one, 'TW'), requestOf(one, 'NZ')], [null, 'check']);
+  assert.equal(requestOf(await seen([['tuyến X', 'closed']]), 'NZ'), null);
 });
 
 test('read once for the pages of a quarter of a minute, and again for a request being sent', async () => {

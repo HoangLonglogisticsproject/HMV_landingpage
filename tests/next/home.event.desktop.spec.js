@@ -13,10 +13,13 @@ const LANGS = [
 const TET = Date.parse('2027-02-06T00:00:00+07:00');
 const strip = page => page.locator('[data-home-event]');
 const h1 = page => page.locator('h1');
+const NINE = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
+const NO_TERMS = { cutoff: null, regular: false, waitlist: false, advice: true };
+const each = value => Object.fromEntries(NINE.map(id => [id, value]));
 /** What the site answers of the lanes: by default a lane that takes parcels for Tết until its eve. */
 const say = (page, over = {}) => page.route('**/api/gift-lanes', async route => {
   const now = await page.evaluate(() => Date.now());
-  await route.fulfill({ json: { now, event: ['US', 'CA'], season: true, until: TET, invites: { US: TET }, taking: true, elsewhere: 'check', lanes: { US: 'season', CA: 'pending' }, terms: { US: { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false }, CA: { cutoff: null, regular: false, waitlist: false } }, changesAt: TET, ...over } });
+  await route.fulfill({ json: { now, event: NINE, season: true, until: TET, invites: { US: TET }, taking: true, elsewhere: 'check', changesAt: TET, ...over, lanes: { ...each('pending'), US: 'season', ...over.lanes }, terms: { ...each(NO_TERMS), US: { ...NO_TERMS, cutoff: '2027-01-20T17:00:00+07:00' }, ...over.terms } } });
 });
 
 test.beforeEach(async ({ page }) => {
@@ -35,7 +38,7 @@ for (const l of LANGS) {
       await expect(strip(page).locator('#home-event-title'), at).toBeInViewport({ ratio: 1 });
       await expect(strip(page).getByRole('timer'), at).toBeInViewport({ ratio: 1 });
       for (const name of [l.send, l.status, l.quote]) await expect(strip(page).getByRole('link', { name }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
-      await expect(strip(page).locator('img'), at).toBeInViewport();
+      await expect(strip(page).locator('img[fetchpriority=high]'), at).toBeInViewport();
       const [box, title] = await Promise.all([strip(page), h1(page)].map(part => part.boundingBox()));
       expect((title?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0)), `${at}: nothing between the two`).toBeLessThan(260);
       // One heading of the first level, the parent brand's: the campaign takes none.
@@ -89,10 +92,10 @@ test('by keyboard: the skip link and the header first, then the campaign, then t
       return outlined ? place : `${place}, not seen`;
     }));
   }
-  // Three links, the field, its way on, ten suggestions and the family's link.
-  expect(order.filter(place => place === 'event')).toHaveLength(16);
+  // Three links, the field, its way on, nine destinations and the family's link.
+  expect(order.filter(place => place === 'event')).toHaveLength(15);
   expect(order.at(-1)).toBe('hero');
-  expect(order.indexOf('event')).toBe(order.length - 17);
+  expect(order.indexOf('event')).toBe(order.length - 16);
 });
 
 test('the same moment for a visitor anywhere: the figures count to midnight in Vietnam', async ({ browser, baseURL }) => {
@@ -145,7 +148,7 @@ test('two lanes, two last handovers: at the first, an open tab names only the ot
 
 test('past the last handover: the event stays until Tết, says that a parcel may arrive after it, and names no deadline', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-29T09:00:00+07:00'));
-  await say(page, { season: false, until: null, invites: {}, lanes: { US: 'late', CA: 'late' } });
+  await say(page, { season: false, until: null, invites: {}, lanes: each('late') });
   await page.goto('/vi', { waitUntil: 'networkidle' });
   await expect(strip(page)).toContainText('Gửi quà quốc tế');
   await expect(strip(page)).toContainText('Kiện gửi từ nay có thể đến sau Tết.');
@@ -158,7 +161,7 @@ test('HMV ends the event early, or operations stop every country: gone for the n
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(strip(page)).toBeVisible();
   await page.unroute('**/api/gift-lanes');
-  await say(page, { event: null, season: false, until: null, invites: {}, lanes: { US: 'closed', CA: 'closed' } });
+  await say(page, { event: null, season: false, until: null, invites: {}, lanes: each('closed') });
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(strip(page)).toBeHidden();
   await page.reload({ waitUntil: 'networkidle' });

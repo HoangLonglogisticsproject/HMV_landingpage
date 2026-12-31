@@ -4,7 +4,7 @@ import { ArrowRight, Clock3, LocateFixed, MapPin } from 'lucide-react';
 import { PhotoHero } from '@/components/common/PhotoHero';
 import { FOCUS, WIDTH } from '@/components/common/pageClasses';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { SUGGESTED, destinationName } from '@/data/logistics/destinations';
+import { FEATURED, destinationName } from '@/data/logistics/destinations';
 import { familyPhoto } from '@/data/logistics/giftCampaign';
 import { SEASON } from '@/data/logistics/giftSeason';
 import { quotePath } from '@/data/logistics/freight';
@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { DestinationPicker } from './DestinationPicker';
 import { DestinationState } from './DestinationState';
 import { Headline } from './Headline';
+import { LaneFlag } from './LaneFlag';
 import { beforePaint, leftUntil } from './countdown';
 import { isCampaign, requestOf, vietnamTime } from './season';
 
@@ -32,14 +33,15 @@ const everySecond = changed => {
 const CAMPAIGN = SEASON.code.toLowerCase();
 const QUIET = cn('inline-flex min-h-11 items-center rounded-sm font-semibold text-navy underline decoration-navy/35 underline-offset-[6px] hover:text-brand hover:decoration-brand', FOCUS);
 
-/** The last handover of each lane that still takes parcels for Tết; without one: that it depends on the route. */
+/** The last handover of a lane or two that still take parcels for Tết; without one, or with more: that it depends on the route, whose own is
+ * said with the country (DestinationState.jsx). */
 function deadlines(c, lang, { lanes, terms, invites }, now) {
   const dated = c.lanes.filter(({ id }) => lanes[id] === 'season' && invites[id] > now);
-  if (!dated.length) return c.waiting;
+  if (!dated.length || dated.length > 2) return c.waiting;
   return `${c.deadline} ${dated.map(({ id, name }) => `${name} ${vietnamTime(terms[id].cutoff, lang, true)}`).join(' · ')}`;
 }
 
-/** From Vietnam to where: one field, the first ten destinations one press away, and what HMV does with a request there. */
+/** From Vietnam to where: one field, the nine featured destinations one press away, and what HMV does with a request there. */
 function Destination({ lang, c, state, now, onGo }) {
   const [to, setTo] = useState('US');
   useLanguageHandoff('hmv_home_destination', to, saved => destinationName(saved, lang) && setTo(saved));
@@ -66,15 +68,19 @@ function Destination({ lang, c, state, now, onGo }) {
           <ArrowRight aria-hidden="true" />
         </Link>
         <div className="flex flex-wrap items-center gap-1.5 lg:col-span-3">
-          <span className="mr-1 text-[13px] text-ink-muted max-lg:sr-only">{c.suggested}</span>
-          {SUGGESTED.map(code => (
-            <button key={code} type="button" aria-pressed={code === to} onClick={() => choose(code)} className={cn('min-h-9 cursor-pointer rounded-full px-3 text-[13px] font-semibold transition-colors max-lg:min-h-10', code === to ? 'bg-sky-deep text-brand-dark' : 'bg-sky text-navy hover:bg-sky-deep', FOCUS)}>
+          <span className="mr-1 text-[13px] text-ink-muted max-lg:sr-only">{c.featured}</span>
+          {FEATURED.map(code => (
+            <button key={code} type="button" aria-pressed={code === to} onClick={() => choose(code)} className={cn('flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors max-lg:min-h-10', code === to ? 'bg-sky-deep text-brand-dark' : 'bg-sky text-navy hover:bg-sky-deep', FOCUS)}>
+              <LaneFlag id={code} className="w-4" />
               {destinationName(code, lang)}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-border pt-2 text-[13px] lg:col-span-3">
-          <DestinationState state={state} id={to} lang={lang} now={now} className="min-h-5 text-ink-muted" />
+          <div className="text-ink-muted">
+            <DestinationState state={state} id={to} lang={lang} now={now} className="min-h-5" />
+            <p>{c.need}</p>
+          </div>
           <Link to={`${GIFTS_PATH}?from=home_family&as=family#request`} prefetch={false} onClick={() => onGo('family')} className={cn(QUIET, 'text-[13px]')}>{c.family}</Link>
         </div>
       </div>
@@ -144,7 +150,8 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
           photo={photo}
           alt={alt}
           labelledBy="home-event-title"
-          sizes="(max-width: 480px) and (min-resolution: 2.5dppx) 250px, (max-width: 1023px) 100vw, 66vw"
+          sizes="(max-width: 480px) and (min-resolution: 2.5dppx) 360px, (max-width: 1023px) 100vw, 66vw"
+          quality={75}
           overlay={<span className="absolute right-3 bottom-12 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-navy lg:right-5 lg:bottom-17">{note}</span>}
           className="gap-3 pt-5 pb-3 lg:w-[50%] lg:gap-4 lg:pt-10 lg:pb-24 xl:pt-12"
         >

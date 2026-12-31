@@ -1,11 +1,12 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { Freight } from '@/components/common/Freight';
-import { GiftEntry } from '@/components/common/GiftEntry';
 import { CtaBand, ScopeColumns, Section, SectionHeading, Steps } from '@/components/common/PageParts';
-import { TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
+import { H3, TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { FREIGHT, FREIGHT_MARKETS, MARKETS } from '@/data/logistics/freight';
+import { EXPRESS, logisticsServices } from '@/data/logistics/services';
 import { PageCta } from '@/features/trade-desk/PageCta';
+import { GIFTS_PATH } from '@/i18n/routes';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { Audience, BrandHero, Problems, Reasons, ServiceJsonLd } from './BrandParts';
@@ -45,10 +46,32 @@ function CorridorLine({ lang }) {
   );
 }
 
-// /logistics: HMV Global Logistics. A freight quotation by market or handover place comes first (data/logistics/freight.js has its switch), then
+/** The four services, the parcels of individuals told apart from the cargo of businesses. */
+function Services({ lang, gifts }) {
+  const { title, items } = logisticsServices(lang);
+  return (
+    <Section id="services" title={title} className="gap-6 pb-0 lg:gap-8 lg:pb-0">
+      <ul className="grid gap-x-8 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+        {items.filter(({ id }) => gifts || id !== EXPRESS).map(({ id, to, title: name, who, text, link }) => (
+          <li key={id} data-service={id} className="flex flex-col items-start gap-1.5 border-t-2 border-brand/40 pt-4">
+            <p className="text-[13px] font-semibold text-(--tone-ink)">{who}</p>
+            <h3 className={H3}>{name}</h3>
+            <p className={TEXT}>{text}</p>
+            <Link to={to || `${GIFTS_PATH}?from=logistics`} className={cn(TEXT_LINK, 'mt-auto pt-1')}>
+              {link}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+// /logistics: HMV Global Logistics, its four services first. A freight quotation by market or handover place comes first (data/logistics/freight.js has its switch), then
 // its speciality, the Vietnam–Cambodia border: the crossing, where shipments get stuck and what HMV coordinates; the consolidation service
 // keeps its own page and intake. How logistics serves the other brands is the shared capability (/supply-chain).
-/** @param {{ lang: 'en' | 'vi', gifts?: { title: string, text: string } }} props `gifts`: the way to the gift page while it is open */
+/** @param {{ lang: 'en' | 'vi', gifts?: boolean }} props `gifts`: the parcels' page is open (src/next/pageOpen.ts) */
 export function BorderTradeView({ lang, gifts }) {
   const { brand, labels } = brandCopy(lang, 'border-trade');
   const { corridor, documents } = brand;
@@ -62,6 +85,8 @@ export function BorderTradeView({ lang, gifts }) {
           <PageCta cta={brand.secondaryCta} source="border_trade_hero" secondary />
         </div>
       </BrandHero>
+
+      <Services lang={lang} gifts={gifts} />
 
       {FREIGHT.on && <Freight lang={lang} c={freight} from="logistics" />}
 
@@ -117,7 +142,6 @@ export function BorderTradeView({ lang, gifts }) {
         <PageCta cta={brand.secondaryCta} source="border_trade_final" secondary />
       </CtaBand>
 
-      {gifts && <GiftEntry c={gifts} from="logistics" />}
     </div>
   );
 }

@@ -3,9 +3,9 @@
 // promises a route, an arrival before Tết, a price or a flight: HMV answers each request.
 import { LANES, SEASON } from './giftSeason';
 import { resolve } from '@/data/localized.js';
+import { destinationName } from './destinations';
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
-export const NAMES = { US: t('United States', 'Mỹ'), CA: t('Canada', 'Canada') };
 
 /** The two lines of the headline, the second in the accent face; `season`: a parcel may still arrive before Tết. */
 export const campaignTitle = (lang, season) => (season
@@ -33,11 +33,12 @@ const event = {
   deadline: t('Last handover:', 'Hạn giao kiện:'),
   business: t('Business cargo?', 'Hàng của doanh nghiệp?'),
   quote: t('Get a freight quotation', 'Nhận báo giá vận chuyển'),
-  lanes: Object.keys(LANES).filter(id => LANES[id].listed).map(id => ({ id, name: NAMES[id] })),
+  lanes: Object.keys(LANES).filter(id => LANES[id].listed).map(id => ({ id, name: lang => destinationName(id, lang) })),
   from: t('Sending from', 'Gửi từ'),
   vietnam: t('Vietnam', 'Việt Nam'),
   to: t('Where does your family live?', 'Người thân của bạn ở đâu?'),
-  suggested: t('Suggestions', 'Gợi ý'),
+  featured: t('Nine main destinations', 'Chín điểm đến chính'),
+  need: t('To ask for a price, HMV only needs the country and the kind of gift.', 'Để hỏi giá, bạn chỉ cần nơi nhận và loại quà.'),
   go: { lane: t('Advice and quotation', 'Tư vấn & báo giá'), check: t('Check this route', 'Kiểm tra tuyến'), closed: t('See details', 'Xem chi tiết') },
   family: t('Living abroad? Ask your family to send', 'Bạn ở nước ngoài? Nhờ người thân gửi'),
 };
@@ -75,6 +76,8 @@ const form = {
     paper: t('Cards, paper decorations', 'Thiệp, đồ trang trí giấy'),
     dry: t('Packaged dry food', 'Thực phẩm khô đóng gói'),
     animal: t('With meat, egg, dairy or bird’s nest', 'Có thịt, trứng, sữa, yến'),
+    personal: t('Personal or student belongings', 'Đồ cá nhân, đồ du học'),
+    documents: t('Documents', 'Tài liệu, chứng từ'),
     other: t('Something else, or not sure', 'Món khác hoặc chưa rõ'),
   },
   excluded: t('Not taken: medicine, nicotine, flammable, dangerous or counterfeit goods.', 'Không nhận: thuốc, nicotine, hàng dễ cháy, nguy hiểm hoặc hàng giả.'),
@@ -86,7 +89,7 @@ const form = {
   origin: t('Leaving from (province or city)', 'Gửi từ tỉnh, thành phố'),
   zip: t('Postal code at the destination', 'Mã bưu chính nơi nhận'),
   ask: t('What do you need?', 'Bạn cần gì?'),
-  asks: { quote: t('Advice and a quotation', 'Tư vấn và báo giá'), advice: t('Only to know what can go', 'Chỉ hỏi món nào gửi được') },
+  asks: { quote: t('A quotation', 'Nhận báo giá'), advice: t('Advice first', 'Hỏi tư vấn trước') },
   name: t('Your name', 'Tên của bạn'),
   channel: t('How should HMV reach you?', 'HMV liên hệ bạn qua đâu?'),
   channels: { phone: t('Phone call', 'Điện thoại'), zalo: 'Zalo', whatsapp: 'WhatsApp', email: 'Email' },
@@ -94,7 +97,7 @@ const form = {
   consent: t('HMV may process this inquiry and reply to me.', 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.'),
   messaging: t(app => `HMV may contact me on ${app} about this inquiry.`, app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.`),
   recipient: t('Please leave out the recipient’s name, phone number and home address.', 'Vui lòng chưa ghi tên, số điện thoại hoặc địa chỉ nhà của người nhận.'),
-  send: { lane: t('Request advice and a quotation', 'Gửi yêu cầu tư vấn, báo giá'), check: t('Ask HMV to check this route', 'Nhờ HMV kiểm tra tuyến') },
+  send: { quote: t('Request a quotation', 'Gửi yêu cầu báo giá'), advice: t('Ask HMV for advice', 'Gửi yêu cầu tư vấn'), check: t('Ask HMV to check this route', 'Nhờ HMV kiểm tra tuyến') },
   sending: t('Sending…', 'Đang gửi…'),
   simulate: t('Try sending (review copy)', 'Gửi thử (bản xem trước)'),
   simulated: t('Simulated. Nothing was sent to HMV. This is how HMV would record it:', 'Đã mô phỏng. Chưa có gì gửi tới HMV. HMV sẽ ghi nhận như sau:'),

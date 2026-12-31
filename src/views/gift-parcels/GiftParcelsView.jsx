@@ -2,15 +2,19 @@ import { ArrowDown } from 'lucide-react';
 import { Breadcrumbs } from '@/components/common/Breadcrumbs';
 import { CtaBand, Section, Steps } from '@/components/common/PageParts';
 import { PhotoHero } from '@/components/common/PhotoHero';
-import { BUTTON, BUTTON_SECONDARY, H1, H3, LEAD, TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
+import { BUTTON, BUTTON_SECONDARY, FOCUS, H1, H3, LEAD, TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
 import { architecture } from '@/data/ecosystem/architecture';
+import { expressDestinations, expressWords } from '@/data/logistics/expressDestinations';
 import { campaignTitle, requestWords } from '@/data/logistics/giftCampaign';
 import { giftCopy } from '@/data/logistics/giftParcels';
+import { DestinationChoice } from '@/features/gift-parcels/DestinationChoice';
+import { ExpressDestinations } from '@/features/gift-parcels/ExpressDestinations';
 import { GiftCheck } from '@/features/gift-parcels/GiftCheck';
 import { GiftInquiry } from '@/features/gift-parcels/GiftInquiry';
 import { Headline } from '@/features/gift-parcels/Headline';
 import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
-import { namedOf, offered, requestOf, seasonAt } from '@/features/gift-parcels/season';
+import { CHECKED } from '@/features/gift-parcels/rules';
+import { namedOf, requestOf, seasonAt } from '@/features/gift-parcels/season';
 import { GIFTS_PATH, STATUS_PATH } from '@/i18n/routes';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
@@ -37,13 +41,13 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
   const brand = architecture(lang).brands.find(({ id }) => id === 'border-trade');
   const opens = intake || trial;
   const sends = opens && state.taking;
-  // The check of each item is for the lanes the site offers: a link to another country is answered by the short request.
-  const checked = { ...hint, route: offered(lanes).includes(hint.route) ? hint.route : '' };
-  const routes = offered(lanes);
-  // Operations have not confirmed a lane yet; otherwise it is the site that takes nothing.
+  const express = expressWords(lang);
+  // The check of each item is for the countries HMV has conditions for: a link to another is answered by the short request.
+  const checked = { ...hint, route: CHECKED.includes(hint.route) ? hint.route : '' };
   // The check of each item is of use to send while one of those lanes takes a request.
-  const checks = opens && routes.some(id => requestOf(state, id) === 'lane');
-  const waiting = routes.some(id => state.lanes[id] === 'pending');
+  const checks = opens && CHECKED.some(id => requestOf(state, id) === 'lane');
+  // Operations have not confirmed a lane yet; otherwise it is the site that takes nothing.
+  const waiting = CHECKED.some(id => state.lanes[id] === 'pending');
   return (
     // The wave under the photograph is Tết red in season, HMV blue for the rest of the year.
     <div data-season={state.season ? 'tet' : 'regular'} style={state.season ? { '--tone': '#b3192e' } : undefined}>
@@ -76,6 +80,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
           : <p className="font-display text-[19px] font-semibold text-navy sm:text-[21px]">{c.tagline}</p>}
       </PhotoHero>
 
+      <DestinationChoice>
       <Section id="request" title={c.request.title} text={c.request.text}>
         <div className="grid items-start gap-x-12 gap-y-8 min-[1100px]:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
           <GiftInquiry lang={lang} now={now} live={live} lanes={lanes} hint={hint} trial={trial} intake={intake} />
@@ -92,6 +97,11 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
           </aside>
         </div>
       </Section>
+
+      <Section id="countries" title={express.title} text={express.text} className="pt-0 lg:pt-0">
+        <ExpressDestinations lang={lang} state={state} />
+      </Section>
+      </DestinationChoice>
 
       <Section id="gifts" title={c.gifts.title} text={c.gifts.text} band>
         <dl className="grid gap-x-12 min-[800px]:grid-cols-2">
@@ -127,19 +137,30 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
 
       <Section id="destinations" title={c.routes.title} text={c.routes.text} className="pt-0 lg:pt-0">
         <ul className="grid gap-x-8 gap-y-8 min-[800px]:grid-cols-3">
-          {routes.map(id => (
+          {CHECKED.map(id => (
             <li key={id} className="flex flex-col gap-2 border-t-2 border-border pt-4">
               <h3 className={cn(H3, 'flex items-center gap-2.5')}><LaneFlag id={id} className="w-6" />{c.lanes.names[id]}</h3>
               <p className={TEXT}>{c.routes[id]}</p>
             </li>
           ))}
-          {state.elsewhere === 'check' && (
-            <li className="flex flex-col gap-2 border-t-2 border-border pt-4">
-              <h3 className={H3}>{c.routes.otherTitle}</h3>
-              <p className={TEXT}>{c.routes.other}</p>
-            </li>
-          )}
+          <li className="flex flex-col gap-2 border-t-2 border-border pt-4">
+            <h3 className={H3}>{c.routes.otherTitle}</h3>
+            <p className={TEXT}>{c.routes.other}</p>
+          </li>
         </ul>
+        <div className="grid gap-3">
+          <h3 className={H3}>{express.rules}</h3>
+          <ul className="grid gap-x-8 sm:grid-cols-2 min-[1000px]:grid-cols-3">
+            {expressDestinations(lang).map(({ id, name, rules }) => (
+              <li key={id} className="border-b border-border">
+                <a href={rules.url} target="_blank" rel="noopener noreferrer" className={cn('flex min-h-12 items-center gap-2.5 rounded-sm text-[14.5px] text-navy hover:text-brand', FOCUS)}>
+                  <LaneFlag id={id} className="w-5" />
+                  <span><strong className="font-semibold">{name}</strong>: {rules.authority}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Section>
 
       <Section id="parcel-status" title={c.status.title} text={c.status.text} band className="gap-5 lg:gap-6 lg:py-12">

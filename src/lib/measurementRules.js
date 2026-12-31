@@ -15,5 +15,6 @@ const KEPT = /^(utm_(source|medium|campaign|content|term)|gclid)$/;
 export function cleanAddress(href) {
   const url = new URL(href);
   const kept = new URLSearchParams([...url.searchParams].filter(([name]) => KEPT.test(name)));
-  return `${url.origin}${url.pathname}${kept.size ? `?${kept}` : ''}`;
+  const page = `${url.origin}${url.pathname}`;
+  return kept.size ? `${page}?${kept}` : page;
 }

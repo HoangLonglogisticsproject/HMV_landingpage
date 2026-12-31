@@ -95,9 +95,9 @@ The site sends no Content-Security-Policy today. If one is added, it has to allo
 | Paid Facebook, once approved | the same, with `utm_medium=cpc` |
 | HMV's own staff | `utm_source=internal&utm_medium=test`, left out of every report |
 
-Add `&to=us` (or `ca`, `jp`…) when the post is about one country: the form opens with it. For English, `/send-gifts-from-vietnam`.
+**One country.** Add `to=` when the post is about one country: the form opens with it. The nine: `us`, `gb`, `au`, `ca`, `kr`, `jp`, `sg`, `de`, `fr`. The shortest link is `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?to=jp`; a post for families in Japan is `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?to=jp&as=family&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027&utm_content=nguoi_than_o_xa#request`. `ask=advice` chooses advice instead of a quotation. For English, `/send-gifts-from-vietnam`. A country HMV has stopped stays stopped, whatever the link says.
 
-**Paid, organic, internal.** `Traffic Type` says it (§ optional columns, `docs/inbound/TRADE_DESK_DELIVERY.md`): `Paid` comes from `utm_medium` alone, so a paid link without `cpc` counts as `Social`.
+**Paid, organic, internal.** `Traffic Type` says it (§ optional columns, `docs/inbound/TRADE_DESK_DELIVERY.md`): `Paid social` is a paid `utm_medium` (`cpc`, `paid_social`…) on a social network, `Paid` the same anywhere else; a paid link without such a medium counts as `Organic social`. Out of every count: `Record Type` = `TEST`, `DUPLICATE`, a `Parcel Status Request`, and a request that failed, which has no row and no `generate_lead`.
 
 **Two formulas.**
 

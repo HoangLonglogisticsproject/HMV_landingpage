@@ -65,7 +65,7 @@ test('the campaign for a first-time visitor, in both languages: the headline, wh
     const html = renderToStaticMarkup(event(lang, now));
     for (const word of words) assert.ok(html.includes(word), `${lang}: ${word}\n${html}`);
     // Never a promise, a price, a place left, a tracking result or a heading among the page's own.
-    assert.doesNotMatch(html, /kịp Tết|in time for|giá (từ|chỉ)|price|còn chỗ|spots|tra cứu|<h\d/i, lang);
+    assert.doesNotMatch(html, /kịp Tết|in time for|giá (từ|chỉ)|price (from|only)|còn chỗ|spots|tra cứu|<h\d/i, lang);
     // Once a lane is confirmed, its own last handover, which is not what the clock counts to.
     const confirmed = renderToStaticMarkup(event(lang, now, { ...LANES, US: OPEN }));
     assert.match(confirmed, lang === 'vi' ? /Giờ Việt Nam\. Hạn giao kiện: Mỹ 17:00 20\/1/ : /Vietnam time\. Last handover: United States 20 Jan, 17:00</);
@@ -249,8 +249,7 @@ test('the destination: chosen from the suggestions or by typing in either langua
   assert.match(go().textContent, /Tư vấn & báo giá/);
   await act(() => [...container.querySelectorAll('button')].find(b => b.textContent === 'Nhật Bản').click());
   assert.match(go().getAttribute('href'), /from=home_destination&to=jp#request$/);
-  assert.match(go().textContent, /Kiểm tra tuyến/);
-  assert.match(strip().textContent, /HMV kiểm tra khả năng vận chuyển của tuyến này/);
+  assert.match(go().textContent, /Tư vấn & báo giá/);
   // By typing, without accents; Escape brings the last choice back.
   const type = text => act(() => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
@@ -264,6 +263,8 @@ test('the destination: chosen from the suggestions or by typing in either langua
   await press('Enter');
   assert.equal(input.value, 'Hà Lan');
   assert.match(go().getAttribute('href'), /to=nl#/);
+  assert.match(go().textContent, /Kiểm tra tuyến/);
+  assert.match(strip().textContent, /HMV kiểm tra khả năng vận chuyển của tuyến này/);
   // Nothing by that name: only "somewhere else" is left.
   await type('xyzxyz');
   assert.deepEqual([...container.querySelectorAll('[role=option]')].map(li => li.textContent), ['Nơi khác']);

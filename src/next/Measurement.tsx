@@ -23,7 +23,9 @@ type Providers = Window & { gaLayer?: unknown[]; fbq?: Queue; _fbq?: Queue };
 const load = (src: string) => document.head.append(Object.assign(document.createElement('script'), { async: true, src }));
 /* eslint-disable prefer-rest-params -- gtag.js reads the `arguments` object itself, never an array. */
 function gtag(..._args: unknown[]) {
-  ((window as Providers).gaLayer ??= []).push(arguments);
+  const w = window as Providers;
+  if (!w.gaLayer) w.gaLayer = [];
+  w.gaLayer.push(arguments);
 }
 /* eslint-enable prefer-rest-params */
 
@@ -38,7 +40,10 @@ function startGoogle(id: string) {
 function startMeta(id: string) {
   const w = window as Providers;
   const queue: unknown[] = [];
-  const fbq = Object.assign((...args: unknown[]) => void (typeof fbq.callMethod === 'function' ? fbq.callMethod(...args) : queue.push(args)), { queue, loaded: true, version: '2.0', disablePushState: true }) as unknown as Queue;
+  const fbq = Object.assign((...args: unknown[]) => {
+    if (typeof fbq.callMethod === 'function') fbq.callMethod(...args);
+    else queue.push(args);
+  }, { queue, loaded: true, version: '2.0', disablePushState: true }) as unknown as Queue;
   fbq.push = fbq;
   w.fbq = w._fbq = fbq;
   fbq('set', 'autoConfig', false, id);

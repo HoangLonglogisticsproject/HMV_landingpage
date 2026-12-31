@@ -6,7 +6,9 @@ import { SEASON } from '@/data/logistics/giftSeason';
 import { hasOwn } from '@/lib/own';
 import { TET_OVER, needsWord, offerOf } from './season';
 
+/** The countries whose postal codes and items this check knows; `CHECKED`: those the page offers it for, their conditions approved by HMV. */
 export const ROUTES = ['US', 'CA', 'AU'];
+export const CHECKED = ['US', 'CA'];
 export const ROLES = ['sender', 'family'];
 /** What the customer asks HMV for: advice, or a quotation. */
 export const ASKS = ['advice', 'quote'];

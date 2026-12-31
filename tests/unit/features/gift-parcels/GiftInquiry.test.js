@@ -44,8 +44,8 @@ const events = name => window.dataLayer.filter(({ event }) => event === name);
 const accepts = body => vi.fn(async () => Response.json(body, { status: 201 }));
 
 test('a link from the homepage: the country and the role are there already; four answers and it is sent, with its reference and no form left', async () => {
-  await gift({ route: 'JP', role: 'family', from: 'home_destination' });
-  assert.equal($('#inquiry-to').value, 'Nhật Bản');
+  await gift({ route: 'NZ', role: 'family', from: 'home_destination' });
+  assert.equal($('#inquiry-to').value, 'New Zealand');
   assert.equal($('[role=radio][value=family]').getAttribute('aria-checked'), 'true');
   assert.match($('[data-request]').textContent, /HMV kiểm tra khả năng vận chuyển của tuyến này/);
   assert.match($('button[type=submit]').textContent, /Nhờ HMV kiểm tra tuyến/);
@@ -65,10 +65,10 @@ test('a link from the homepage: the country and the role are there already; four
   await send();
   const [url, { body }] = post.mock.calls[0];
   const sent = JSON.parse(body);
-  assert.deepEqual([url, sent.form, sent.to, sent.role, sent.kinds, sent.from, sent.contact.preference, sent.contact.company], ['/api/gift-parcel', 'request', 'JP', 'family', ['clothes'], 'home_destination', 'zalo', undefined]);
+  assert.deepEqual([url, sent.form, sent.to, sent.role, sent.kinds, sent.from, sent.contact.preference, sent.contact.company], ['/api/gift-parcel', 'request', 'NZ', 'family', ['clothes'], 'home_destination', 'zalo', undefined]);
   assert.match($('[data-sent]').textContent, /Yêu cầu đã được gửi[\s\S]*HMV-2027-QWERTY[\s\S]*Đây là mã tư vấn, chưa phải mã vận đơn/);
   assert.equal(container.querySelectorAll('form').length, 0);
-  assert.deepEqual(events('generate_lead'), [{ event: 'generate_lead', product: 'gift-parcel-review', locale: 'vi', route: 'gift_route', destination: 'jp', role: 'family', campaign: 'tet_2027' }]);
+  assert.deepEqual(events('generate_lead'), [{ event: 'generate_lead', product: 'gift-parcel-review', locale: 'vi', route: 'gift_route', category: 'route', destination: 'nz', role: 'family', campaign: 'tet_2027' }]);
   assert.equal(events('form_start').length, 1);
   assert.doesNotMatch(JSON.stringify(window.dataLayer), /Nguyen|1234|QWERTY/);
 });
@@ -126,7 +126,7 @@ test('a review copy simulates and shows how HMV would record it; with the intake
   await type('inquiry-reach', '+84912345678');
   await press($('#inquiry-consent'));
   await send();
-  assert.match($('[data-simulated]').textContent, /Chưa có gì gửi tới HMV[\s\S]*Gift Parcel Route Inquiry[\s\S]*South Korea \(KR\)[\s\S]*TET_2027/);
+  assert.match($('[data-simulated]').textContent, /Chưa có gì gửi tới HMV[\s\S]*Gift Parcel Quotation[\s\S]*South Korea \(KR\)[\s\S]*TET_2027/);
   await gift({}, { intake: false });
   assert.equal($('button[type=submit]'), null);
   assert.ok($('form a[href^="/vi/contact"]'));

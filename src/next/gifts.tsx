@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { ENTRIES } from '@/features/gift-parcels/contract';
 import { namedOf, seasonAt } from '@/features/gift-parcels/season';
-import { ROLES, ROUTES } from '@/features/gift-parcels/rules';
+import { ASKS, ROLES } from '@/features/gift-parcels/rules';
 import { DESTINATION_IDS, OTHER } from '@/data/logistics/destinations';
 import { GIFTS_PATH } from '@/i18n/routes';
 import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
@@ -53,7 +53,7 @@ async function situation(query: Query) {
     if (!state && !also.yearRound) return [id, lane];
     return [id, { ...lane, ...said, ...TRIED[state ?? ''], ...also }];
   }));
-  return { now: live ? Date.now() : at, live, lanes, tried: ROUTES.some(id => asked(id) || names(query.regular).includes(id)) };
+  return { now: live ? Date.now() : at, live, lanes, tried: Object.keys(confirmed).some(id => asked(id) || names(query.regular).includes(id)) };
 }
 
 export function giftsRoute(lang: Lang) {
@@ -71,7 +71,7 @@ export function giftsRoute(lang: Lang) {
       const query = await searchParams;
       if (!isPageOpen(GIFTS_PATH)) notFound();
       // What the visitor's link was about: chosen for them in the short form, where they see it first; beside the choice in the check of each item.
-      const hint = { route: listed(query.to, [...DESTINATION_IDS, OTHER]), role: listed(query.as, ROLES), from: listed(query.from, Object.keys(ENTRIES)) };
+      const hint = { route: listed(query.to, [...DESTINATION_IDS, OTHER]), role: listed(query.as, ROLES), ask: listed(query.ask, ASKS), from: listed(query.from, Object.keys(ENTRIES)) };
       const at = await situation(query);
       return (
         <SiteShell lang={lang} desk={false} imports={openImports()}>

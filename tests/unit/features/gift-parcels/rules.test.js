@@ -1,7 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { postalCode, requestErrors, reviewParcel } from '@/features/gift-parcels/rules.js';
-import { namedOf, offered, seasonAt, vietnamDay } from '@/features/gift-parcels/season.js';
+import { namedOf, requestOf, seasonAt, vietnamDay } from '@/features/gift-parcels/season.js';
+import { FEATURED } from '@/data/logistics/destinations.js';
 import { LANES } from '@/data/logistics/giftSeason.js';
 
 const at = { today: '2026-12-28', lanes: { US: 'season', AU: 'season', CA: 'season' } };
@@ -233,11 +234,11 @@ test('what is not certain never opens a lane: who, when, until when, an unknown 
   for (const status of ['open', 'full', 'pending']) assert.equal(state({ status }, '2027-02-06T00:00:00'), 'pending');
 });
 
-test('as the site stands: no lane is confirmed, HMV answers questions for the two it offers, and Australia is known but not offered', () => {
+test('as the site stands: HMV answers questions for the nine featured destinations, and no schedule is confirmed', () => {
   const now = seasonAt(T('2027-01-01T00:00:00'));
-  assert.deepEqual([now.season, now.taking, now.lanes, now.terms], [true, true, three('pending'), { US: none, CA: none, AU: { ...none, advice: false } }]);
-  assert.deepEqual(now.event, ['US', 'CA']);
+  assert.deepEqual(Object.keys(LANES), FEATURED);
+  assert.deepEqual([now.season, now.taking, now.event], [true, true, FEATURED]);
+  for (const id of FEATURED) assert.deepEqual([now.lanes[id], now.terms[id], requestOf(now, id)], ['pending', none, 'lane'], id);
+  assert.deepEqual([requestOf(now, 'TW'), requestOf(now, 'OTHER')], ['check', 'check']);
   assert.deepEqual(seasonAt(T('2027-02-06T00:00:00')).season, false);
-  assert.deepEqual(offered(LANES), ['US', 'CA']);
-  assert.deepEqual(offered(LANES, '', 'AU'), ['US', 'CA', 'AU']);
 });
