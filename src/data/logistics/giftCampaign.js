@@ -63,7 +63,7 @@ const states = {
 export const laneWords = lang => resolve(states, lang);
 
 const picker = {
-  placeholder: t('Type a country or territory', 'Nhập tên nước hoặc vùng lãnh thổ'),
+  placeholder: t('Type a country', 'Nhập tên nước'),
   other: t('Somewhere else', 'Nơi khác'),
   none: t('Nothing by that name. Choose “Somewhere else” and write it.', 'Không có tên này. Bạn chọn “Nơi khác” rồi ghi rõ.'),
 };

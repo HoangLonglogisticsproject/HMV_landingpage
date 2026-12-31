@@ -42,7 +42,7 @@ function deadlines(c, lang, { lanes, terms, invites }, now) {
 }
 
 /** The way to the gift page from the link `from`, with the country the visitor chose, if they did. */
-const giftsPath = (from, chosen) => `${GIFTS_PATH}?from=${from}${chosen && `&to=${chosen.toLowerCase()}`}`;
+const giftsPath = (from, chosen) => `${GIFTS_PATH}?from=${from}${chosen && '&to='}${chosen.toLowerCase()}`;
 
 /**
  * From Vietnam to where: one field, the nine featured destinations one press away, and what HMV does with a request there. Until the visitor
