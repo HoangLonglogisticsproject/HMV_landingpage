@@ -336,6 +336,6 @@ export function giftCopy(lang, season, ids = LISTED) {
 
 /** The line that leads here from the two logistics pages: static pages, so its words hold all year, name no country and never mention Tết. */
 export const giftEntry = lang => ({
-  title: t('International Express & Personal Parcels', 'Chuyển phát nhanh quốc tế')(lang),
+  title: t('International Express', 'Chuyển phát nhanh quốc tế')(lang),
   text: t('For individuals and families: gifts, personal belongings and documents from Vietnam to family abroad.', 'Dành cho cá nhân và gia đình: gửi quà, đồ cá nhân, tài liệu từ Việt Nam cho người thân ở nước ngoài.')(lang),
 });
