@@ -21,14 +21,14 @@ const mode = (term, text) => ({ term, text });
 // The capability the brands share, on its own page. Not a brand and not a service sold alone: each step of a transaction
 // names who performs it and the brands it serves; `services` is what logistics covers, `modes` the scopes of a shipment.
 const SUPPLY_CHAIN = {
-  title: t('Logistics and supply chain coordination behind every HMV brand', 'Điều phối logistics và chuỗi cung ứng phía sau mọi thương hiệu HMV'),
+  title: t('Freight and supply chain coordination for your shipment', 'Điều phối vận tải và chuỗi cung ứng cho lô hàng của bạn'),
   summary: t(
     'Sourcing, quality, documents and transport planned together, with one commercial point of contact.',
     'Nguồn hàng, chất lượng, chứng từ và vận tải được hoạch định cùng nhau, với một đầu mối thương mại.',
   ),
   lead: t(
-    'This is a shared capability, not a separate brand. It connects the work of HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing and HMV Global Commerce Network, so that the product, the papers and the shipment follow one plan.',
-    'Đây là năng lực dùng chung, không phải một thương hiệu riêng. Năng lực này kết nối công việc của HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing và HMV Global Commerce Network, để sản phẩm, chứng từ và lô hàng đi theo cùng một kế hoạch.',
+    'Get an ocean or air freight quote, with the U.S. as our main lane. Send us the pickup and delivery points, the commodity, the weight and volume, and the cargo ready date. Road freight between Vietnam and Cambodia is quoted separately.',
+    'Nhận báo giá đường biển hoặc hàng không, trọng tâm là tuyến Mỹ. Bạn gửi điểm nhận, điểm giao, mặt hàng, trọng lượng, thể tích và thời điểm hàng sẵn sàng. Hàng đường bộ Việt Nam – Campuchia được báo giá riêng.',
   ),
   // A quotation for one shipment (views/supply-chain/Freight.jsx): the owner's lanes and handover points, confirmed on 2026-12-30. Each choice
   // opens the request with it (data/logistics/freight.js); /logistics shows the same chooser. A photograph's caption says what it shows, never that it is that port or airport.
@@ -152,7 +152,7 @@ const SUPPLY_CHAIN = {
     ],
     // Three requests customers take for one another, each with the way to ask for it.
     alike: {
-      title: t('Transit, shared truck or shared container?', 'Quá cảnh, ghép xe hay ghép container?'),
+      title: t('Transit, LTL or LCL?', 'Quá cảnh, ghép xe hay ghép container?'),
       items: [
         {
           ...mode(t('Transit', 'Hàng quá cảnh'), t(
@@ -162,14 +162,14 @@ const SUPPLY_CHAIN = {
           link: link(quotePath({ need: 'transit', from: 'supply_chain' }), t('Quote transit cargo', 'Báo giá quá cảnh')),
         },
         {
-          ...mode(t('Shared truck (LTL)', 'Ghép xe đường bộ (LTL)'), t(
+          ...mode(t('Road consolidation (LTL)', 'Ghép xe đường bộ (LTL)'), t(
             'Goods traded between Vietnam and Cambodia that do not fill a truck travel by road with other shippers’ goods.',
             'Hàng mua bán giữa Việt Nam và Campuchia, chưa đủ một xe, đi đường bộ cùng hàng của chủ khác.',
           )),
           link: link('/logistics/vietnam-cambodia-consolidation#route-assessment', t('Request a route assessment', 'Yêu cầu đánh giá tuyến')),
         },
         {
-          ...mode(t('Shared container (LCL, CFS–CFS)', 'Ghép container đường biển (LCL, CFS–CFS)'), t(
+          ...mode(t('Ocean consolidation (LCL, CFS–CFS)', 'Ghép container đường biển (LCL, CFS–CFS)'), t(
             'Ocean cargo that does not fill a container is consolidated at the origin CFS and split at the destination CFS.',
             'Hàng đường biển chưa đủ một container, gom tại kho CFS đầu xuất và tách tại kho CFS đầu nhập.',
           )),
@@ -319,7 +319,7 @@ const ECOSYSTEM_PAGE = {
         'Một đơn hàng quốc tế đi qua nhiều khâu: vùng trồng hoặc nhà máy, cơ sở chế biến, bên bán, hồ sơ hải quan, xe tải và tàu biển. Việc của HMV Global là tổ chức các mắt xích đó, để người mua hoặc đối tác làm việc theo một kế hoạch và một đầu mối.',
       ),
       t(
-        'That is why HMV is neither only a trading company nor only a forwarder. It is based in Vietnam and works from the product and its terms through to the papers and the delivery.',
+        'That is why HMV is neither only a trading company nor only a forwarder. It is based in Vietnam and works from the product and its terms through to the documents and the delivery.',
         'Vì vậy HMV không chỉ là công ty thương mại, cũng không chỉ là đơn vị giao nhận. Đặt tại Việt Nam, HMV làm việc từ sản phẩm và điều kiện mua bán cho đến chứng từ và giao hàng.',
       ),
     ],

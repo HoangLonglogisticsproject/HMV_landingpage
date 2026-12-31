@@ -44,7 +44,9 @@ test('no fifth brand: Logistics & Supply Chain Coordination is the capability th
     assert.equal(brands.length, 4, lang);
     assert.deepEqual([supplyChain.id, supplyChain.path], ['supply-chain', '/supply-chain']);
     assert.doesNotMatch(supplyChain.name, /HMV/, lang);
-    assert.match(supplyChain.lead, lang === 'en' ? /^This is a shared capability, not a separate brand\./ : /^Đây là năng lực dùng chung, không phải một thương hiệu riêng\./);
+    // Its opening is for a customer who wants a quotation (the owner, 2026-12-31): what to send, and no word about how HMV is organised.
+    assert.doesNotMatch(supplyChain.title + supplyChain.lead, /HMV Global|brand|thương hiệu/i, lang);
+    assert.match(supplyChain.lead, lang === 'en' ? /pickup and delivery points.*weight and volume/ : /điểm nhận, điểm giao.*trọng lượng, thể tích/);
     // Every brand is served by at least one of its steps, and each step names only real brands.
     const served = new Set(supplyChain.steps.flatMap(step => step.brands));
     assert.deepEqual([...served].sort(), [...BRAND_IDS].sort(), lang);
@@ -385,8 +387,8 @@ test('U.S. sourcing is in development everywhere: never taken, reviewed or quote
     assert.equal(c1.goodsTitle, lang === 'en' ? 'Product groups under study' : 'Nhóm hàng đang nghiên cứu');
     // No sentence about the U.S. says a request is taken, reviewed, assessed or quoted. Freight is another matter: the U.S. is the lane HMV
     // quotes first (the owner, 2026-12-30), and those parts speak of a shipment, never of goods HMV sources.
-    assert.doesNotMatch(JSON.stringify([c.supplyChain.freight, brandOf(lang, 'border-trade').lead]), /sourc|supplier|nguồn hàng|nhà cung cấp/i, lang);
-    for (const [at, text] of strings(c).filter(([at]) => !/^\.(supplyChain\.freight|brands\.1)\./.test(at))) {
+    assert.doesNotMatch(JSON.stringify([c.supplyChain.freight, c.supplyChain.lead, brandOf(lang, 'border-trade').lead]), /sourc|supplier|nguồn hàng|nhà cung cấp/i, lang);
+    for (const [at, text] of strings(c).filter(([at]) => !/^\.(supplyChain\.(freight\.|lead$)|brands\.1\.)/.test(at))) {
       for (const sentence of text.split(/(?<=[.:;])\s+/).filter(x => /U\.S\.|Hoa Kỳ|Non-GMO/.test(x))) {
         assert.doesNotMatch(sentence, /request by request|case by case|reviewed|assessed|quot(e|ed|ation)|xem xét|đánh giá|báo giá|theo từng yêu cầu/i, `${lang}${at}: ${sentence}`);
       }

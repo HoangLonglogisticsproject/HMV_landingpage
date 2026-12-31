@@ -249,11 +249,11 @@ const BRAND = {
   'border-trade': {
     en: {
       title: 'International Freight & Customs, U.S. Focus | HMV Global Logistics',
-      description: 'Ocean and air freight quotes with a focus on the U.S. market, and customs, transit and shared trucks between Vietnam and Cambodia, reviewed for each shipment.',
+      description: 'Ocean and air freight quotes with a focus on the U.S. market. Customs, transit and LTL consolidation by road between Vietnam and Cambodia.',
     },
     vi: {
       title: 'Vận tải quốc tế chuyên tuyến Mỹ & hải quan | HMV Global Logistics',
-      description: 'Báo giá đường biển, hàng không chuyên tuyến Mỹ, cùng hải quan, quá cảnh và ghép xe giữa Việt Nam và Campuchia, xem xét theo từng lô hàng.',
+      description: 'Báo giá đường biển, hàng không chuyên tuyến Mỹ, cùng hải quan, quá cảnh và gom hàng lẻ đường bộ Việt Nam – Campuchia.',
     },
   },
   sourcing: {
