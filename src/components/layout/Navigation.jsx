@@ -11,11 +11,12 @@ import { PARENT, architecture } from '@/data/ecosystem/architecture';
 import { Link, useRoutePath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
-// The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights |
-// Contact | language | the partnership call to action. HMV Global AgriTrade opens a list of its own pages there (exports, its
-// catalogue), so no page of the brand carries a second menu. The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
-// Dropdown Menu in the full row, Collapsible in the drawer (40-header-navigation.css). The shared supply-chain capability, the corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to
-// the tablet width. The HMV Trade Desk has its own launcher (TradeDeskLauncher).
+// The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights | Contact |
+// language | the partnership call to action. HMV Global AgriTrade opens a list of its own pages there (exports, its catalogue),
+// so no page of the brand carries a second menu. The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
+// Dropdown Menu in the full row, Collapsible in the drawer (40-header-navigation.css). The shared supply-chain capability, the
+// corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to the tablet width. The HMV Trade
+// Desk has its own launcher (TradeDeskLauncher).
 const LABELS = {
   en: { nav: 'Main navigation', logo: 'HMV Global home', open: 'Open navigation', shut: 'Close navigation', home: 'Home', ecosystem: 'Our Ecosystems', services: 'Our Services', about: 'About Us', insights: 'Insights', contact: 'Contact', cta: 'Partner with us', proposed: 'In development' },
   vi: { nav: 'Điều hướng chính', logo: 'Trang chủ HMV Global', open: 'Mở menu', shut: 'Đóng menu', home: 'Trang chủ', ecosystem: 'Hệ sinh thái', services: 'Dịch vụ', about: 'Về HMV', insights: 'Góc nhìn', contact: 'Liên hệ', cta: 'Hợp tác với HMV', proposed: 'Đang phát triển' },
