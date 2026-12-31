@@ -73,6 +73,12 @@ const SCOPED_PAGES = [
   ...Object.values(PAGE_LOCALES).flatMap(Object.entries),
   ...SCOPED_CONTENT_PAGES.map(page => [page.locale, page.path]),
 ];
+/** One part of a page, without what stays on the screen while it scrolls and would lie across it. */
+async function expectPart(page, part, name) {
+  await page.addStyleTag({ content: '.site-nav, .skip-link, [class*="launcher"] { visibility: hidden !important }' });
+  await expect(part).toHaveScreenshot(name);
+}
+
 for (const [lang, path] of SCOPED_PAGES) {
   test(`${lang} ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -156,7 +162,7 @@ for (const lang of LOCALES) {
       } else {
         await expect(event).toHaveAttribute('data-phase', state === 'late' ? 'after' : 'season');
         await settle(page, true);
-        await expect(event).toHaveScreenshot(`${lang}-campaign-${state}.png`);
+        await expectPart(page, event, `${lang}-campaign-${state}.png`);
       }
     });
   }
@@ -165,6 +171,6 @@ for (const lang of LOCALES) {
   test(`${lang} express destinations`, async ({ page }) => {
     await page.goto(`${localizePath('/send-gifts-from-vietnam', lang)}${ON_A_DAY['/send-gifts-from-vietnam']}`);
     await settle(page);
-    await expect(page.locator('#countries')).toHaveScreenshot(`${lang}-express-destinations.png`);
+    await expectPart(page, page.locator('#countries'), `${lang}-express-destinations.png`);
   });
 }
