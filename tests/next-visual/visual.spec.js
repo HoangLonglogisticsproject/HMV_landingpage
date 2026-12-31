@@ -17,12 +17,14 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
  * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
  * Left out: the season's event of the homepage, another picture every second. The homepage is taken as it is for the rest of the year; the
  * event has its own suite (tests/next/home.event.desktop.spec.js).
+ * The gift parcel page follows the calendar, so it is taken as on one day of the season (`?at=`, which a review copy accepts).
  * Google Fonts serves different builds of the same font by user agent, region and day (CI got a different Poppins build
  * than the image that rendered the baselines), so the pages get the CSS and font files in fonts/, captured in that
  * image. Plus Jakarta Sans and Poppins are under the SIL Open Font License. Once the site self-hosts its fonts (D-20),
  * these routes match nothing and fonts/ can go.
  */
 const KEYS = [...PAGES, '/products/bananas', '/products/passion-fruit', '/products/passion-fruit/foodservice', '/products/passion-fruit/retail', '/products/dried-cassava-chips', ...articles.slice(0, 2).map(a => `/blog/${a.slug.en}`), '/blog/fob-vs-cif-buyer-guide', '/blog/comparing-agricultural-supplier-quotations'];
+const ON_A_DAY = { '/send-gifts-from-vietnam': '?at=2027-01-10T09:00' };
 const FONTS = path.join(import.meta.dirname, 'fonts');
 
 test.beforeEach(async ({ page }) => {
@@ -57,7 +59,7 @@ async function expectFullPage(page, name) {
 for (const lang of LOCALES) {
   for (const key of KEYS) {
     test(`${lang} ${key}`, async ({ page }) => {
-      await page.goto(localizePath(key, lang));
+      await page.goto(`${localizePath(key, lang)}${ON_A_DAY[key] ?? ''}`);
       await settle(page);
       const name = `${lang}-${key.slice(1).replaceAll('/', '-') || 'home'}`;
       if (lang === 'en') await expect(page, 'first viewport').toHaveScreenshot(`${name}-viewport.png`);
