@@ -124,9 +124,9 @@ function Credits({ c, lang, ids }) {
 
 // /ecosystem/agri-trade/imports/<market>: what HMV AgriTrade prepares to import, for processors in Vietnam and for suppliers of that
 // market. Products first, readable without giving any detail; the exports stay in the catalogue. No Trade Desk: a product
-// outside the catalogue would be taken as a sourcing request there. `menu`: the brand's trade menu; `trial`: a review copy;
+// outside the catalogue would be taken as a sourcing request there. `trial`: a review copy;
 // `photos`: the ids of the photographs this build has (next/media.ts): each is shown on its own, and one that is missing hides no other.
-export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
+export function AgriImportView({ lang, id, trial, intake, photos }) {
   const c = importCopy(lang, id);
   const opens = Boolean(trial || intake);
   const hero = importPhotos[c.market.hero];
@@ -158,11 +158,7 @@ export function AgriImportView({ lang, id, menu, trial, intake, photos }) {
             )}
           >
             <Breadcrumbs lang={lang} trail={[{ name: brandName('agri-trade'), path: brandPath('agri-trade') }, { name: c.market.crumb, path: importPath(id) }]} />
-            {/* One row from 412 px, where the full name of the brand and the menu both fit, and two below: set by the width of the screen, never by that of the words, which the web fonts change as they arrive. The menu's list opens over the row's whole width. */}
-            <div className="relative z-30 flex w-full items-center justify-between gap-2 max-[411px]:flex-col max-[411px]:items-start lg:flex-col-reverse lg:items-start lg:gap-5">
-              <p className="flex items-center gap-1.5 font-display text-[15px] font-bold whitespace-nowrap sm:text-[17px] lg:gap-3 lg:text-[19px]"><BrandIcon id="agri-trade" className="size-7 lg:size-10" /><span><BrandName name={brandName('agri-trade')} /></span></p>
-              {menu}
-            </div>
+            <p className="flex items-center gap-1.5 font-display text-[15px] font-bold whitespace-nowrap sm:text-[17px] lg:gap-3 lg:text-[19px]"><BrandIcon id="agri-trade" className="size-7 lg:size-10" /><span><BrandName name={brandName('agri-trade')} /></span></p>
             <h1 id="page-title" className={H1}>{c.market.h1}</h1>
           </PhotoHero>
           <Section id="products" title={c.products.title}>

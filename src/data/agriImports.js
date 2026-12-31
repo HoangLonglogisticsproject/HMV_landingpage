@@ -3,7 +3,7 @@ import { resolve } from './localized.js';
 
 // What HMV AgriTrade is preparing to bring into Vietnam, by market of origin. Direction, origin, product, application and role are
 // kept apart: a market is an entry of MARKETS (its page is /ecosystem/agri-trade/imports/<id>), a product an entry of PRODUCTS, an
-// application an entry of USES with what is agreed for it. The menu, the page, the search and the intake
+// application an entry of USES with what is agreed for it. The page, the search and the intake
 // (features/agri-imports/contract.js) read these lists; a new entry needs no new component. No stock, price, minimum
 // order, duty or certificate is stated: none is confirmed. A product's `words`: what else it is called, for the search.
 // Photographs: data/agriImportPhotos.js.
@@ -66,7 +66,6 @@ const MARKETS = {
     country: t('United States', 'Hoa Kỳ'),
     // The country as the records of the commercial team write it.
     origin: 'United States',
-    summary: t('Corn and soybeans', 'Ngô và đậu nành'),
     hero: 'virginia',
     fields: ['dakota', 'indiana', 'silo'],
     seo: {
@@ -203,13 +202,6 @@ const PAGE = {
   },
 };
 
-const MENU = {
-  label: t('Import/Export', 'Xuất nhập khẩu'),
-  exports: t('Exports', 'Xuất khẩu'),
-  exportsText: t('Vietnamese agricultural products', 'Danh mục nông sản Việt Nam'),
-  imports: t('Imports', 'Nhập khẩu'),
-};
-
 export const MARKET_IDS = Object.keys(MARKETS);
 export const importPath = id => `/ecosystem/agri-trade/imports/${id}`;
 /** Market → product → applications, for the rules: ids only. */
@@ -235,12 +227,6 @@ export const importNotice = (lang, market, intake) => {
   const { link, ...notice } = resolve(MARKETS[market].notice[intake ? 'open' : 'closed'], lang);
   return { ...notice, link: { to: importPath(market), label: link } };
 };
-
-/** The two directions of HMV AgriTrade's trade; `open`: the markets whose page may be shown. */
-export const tradeMenu = (lang, open) => ({
-  ...resolve(MENU, lang),
-  markets: open.map(id => ({ to: importPath(id), name: resolve(MARKETS[id].country, lang), text: resolve(MARKETS[id].summary, lang) })),
-});
 
 /** English names for the commercial team's records. */
 export const namesOfUse = id => resolve({ name: USES[id].name, app: USES[id].app }, 'en');

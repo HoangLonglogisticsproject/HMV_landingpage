@@ -10,8 +10,12 @@
 // answers for (P01 Agriculture & Agro Trade, P02 Global Sourcing & International Trade, P03 Supply Chain & Logistics,
 // P04 Commerce Logistics). They organise CRM, permissions, reporting and lead routing and are never rendered.
 import { resolve } from '@/data/localized.js';
+import { CATALOGUE_PATH } from '../../i18n/routes.js';
 
 const t = (en, vi) => lang => ({ en, vi })[lang];
+
+/** What begins each brand's name. */
+export const PARENT = 'HMV';
 
 const BRANDS = [
   {
@@ -25,6 +29,20 @@ const BRANDS = [
       'Fruit, spices, cashew and cassava from Vietnam, sourced to your specification.',
       'Trái cây, gia vị, hạt điều và sắn Việt Nam, tổ chức nguồn hàng theo quy cách của bạn.',
     ),
+    // Its pages in the header's menu (components/layout/Navigation.jsx). The groups are named as in data/productCategories.js, which is
+    // too large for the header; a test compares them.
+    menu: [
+      { path: '/ecosystem/agri-trade', name: t('About AgriTrade', 'Giới thiệu AgriTrade') },
+      {
+        title: t('Export from Vietnam', 'Xuất khẩu từ Việt Nam'),
+        pages: [
+          { path: CATALOGUE_PATH, name: t('Product catalogue', 'Danh mục sản phẩm') },
+          { path: '/products/fresh-fruit', name: t('Fresh fruit', 'Trái cây tươi') },
+          { path: '/products/spices-cashew-nuts', name: t('Spices & cashew nuts', 'Gia vị & hạt điều') },
+          { path: '/products/cassava-starch', name: t('Cassava & starch', 'Sắn & tinh bột sắn') },
+        ],
+      },
+    ],
   },
   {
     id: 'border-trade',
@@ -90,6 +108,11 @@ const PATHS = Object.fromEntries([...BRANDS, SUPPLY_CHAIN].map(entry => [entry.i
 /** The brands whose landing page is under /ecosystem (the others keep the URL they were indexed under). */
 export const ECOSYSTEM_BRAND_IDS = BRANDS.filter(brand => brand.path.startsWith('/ecosystem/')).map(brand => brand.id);
 export const CORRIDOR_IDS = CORRIDORS.map(corridor => corridor.id);
+
+/** What HMV AgriTrade's list in the header adds for its imports, by market: a page that is prepared, not published, so it is no link of the copy above. */
+const IMPORTS = { us: { path: '/ecosystem/agri-trade/imports/us', name: t('U.S. corn & soybeans', 'Ngô & đậu nành Mỹ') } };
+/** `markets`: those whose import page may be shown (src/next/openImports.ts); none, no group. */
+export const importMenu = (lang, markets) => (markets.length ? [resolve({ title: t('Import into Vietnam', 'Nhập khẩu về Việt Nam'), pages: markets.map(id => IMPORTS[id]) }, lang)] : []);
 
 /** A brand's full name, the same in every language. */
 export const brandName = id => BRANDS.find(brand => brand.id === id).name;

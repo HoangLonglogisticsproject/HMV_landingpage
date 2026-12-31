@@ -8,10 +8,8 @@ import { productPhotos } from '@/data/productPhotos';
 import { QuickRfqStrip } from '@/features/inquiries/QuickRfqStrip';
 import { RfqButton } from '@/features/inquiries/RfqButton';
 import Image from '@/lib/image';
-import { CATALOGUE_PATH } from '@/i18n/routes';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { TradeMenu } from '@/features/agri-imports/TradeMenu';
 import { catalogueTrail } from './trails';
 
 const productOf = id => products.find(product => product.id === id);
@@ -90,18 +88,13 @@ function Specifications({ categories, lang, specifications: s }) {
 
 // /ecosystem/agri-trade/products: the catalogue of HMV AgriTrade. Every product in its group, what to specify for each, then the Quick RFQ; other
 // goods are HMV Sourcing's. The product pages keep the buying intent of each product, the group pages that of the group.
-// `imports`: the markets whose import page is open: the brand's menu then leads to them.
-/** @param {{ lang: 'en' | 'vi', imports?: string[] }} props */
-export function CatalogView({ lang, imports = [] }) {
+export function CatalogView({ lang }) {
   const c = catalogueCopy(lang);
   const categories = productCategories(lang);
   return (
     <div data-brand="agri-trade">
       <PageHero lang={lang} trail={catalogueTrail(lang)} title={c.title} lead={c.lead}>
-        <div className="flex flex-wrap items-center gap-3">
-          <RfqButton lang={lang} source="catalogue_hero">{c.quote}</RfqButton>
-          <TradeMenu lang={lang} imports={imports} current={CATALOGUE_PATH} className="max-sm:w-full" />
-        </div>
+        <RfqButton lang={lang} source="catalogue_hero">{c.quote}</RfqButton>
       </PageHero>
       {categories.map((category, i) => <ProductGroup key={category.id} category={category} lang={lang} copy={c} first={i === 0} />)}
       <Specifications categories={categories} lang={lang} specifications={c.specifications} />

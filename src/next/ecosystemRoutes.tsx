@@ -2,14 +2,13 @@ import type { ComponentType } from 'react';
 import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { importPhotos } from '@/data/agriImportPhotos';
-import { MARKET_IDS, importMeta, importNotice, importPath } from '@/data/agriImports';
+import { importMeta, importNotice, importPath } from '@/data/agriImports';
 import { CORRIDOR_IDS, ECOSYSTEM_BRAND_IDS, brandPath, corridorPath } from '@/data/ecosystem/architecture';
 import { products } from '@/data/hmv';
 import { CATALOGUE_SLUG_VI } from '@/i18n/routes';
 import { AgriImportView } from '@/views/agri-imports/AgriImportView';
 import { AgriTradeView } from '@/views/brands/AgriTradeView';
 import { CommerceNetworkView } from '@/views/brands/CommerceNetworkView';
-import { TradeMenu } from '@/features/agri-imports/TradeMenu';
 import { CorridorView } from '@/views/corridors/CorridorView';
 import { brandMeta, categoryMeta, corridorMeta, productMeta } from '@/views/meta';
 import { CategoryView } from '@/views/products/CategoryView';
@@ -17,7 +16,8 @@ import { ProductView } from '@/views/products/ProductView';
 import { publishedArticleSlugs } from './content';
 import { isIntakeOpen } from './inquiry/intake';
 import { hasMedia, shareImage } from './media';
-import { isPageOpen, isTrial } from './pageOpen';
+import { openImports } from './openImports';
+import { isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
 type Props = Readonly<{ params: Promise<Record<string, string>> }>;
@@ -51,22 +51,19 @@ function idRoute({ lang, param, ids, slugOf = id => id, path, meta, View }: Read
   };
 }
 
-/** The markets whose import page may be shown on this deployment (pageOpen.ts): their page, and the menu that leads to it. */
-export const openImports = () => MARKET_IDS.filter(id => isPageOpen(importPath(id)));
-
 /** What HMV AgriTrade's page and the U.S. corridor say of imports from there now; nothing new while its page is not open. */
 const usImports = (lang: Lang) => (openImports().includes('us') ? importNotice(lang, 'us', isIntakeOpen('import', process.env)) : undefined);
 
 // The two brands with their page under /ecosystem; HMV Border Trade is /logistics and HMV Sourcing /trade-solutions.
-const BrandPage = ({ lang, id }: PageProps) => (id === 'agri-trade' ? <AgriTradeView lang={lang} imports={openImports()} usImports={usImports(lang)} /> : <CommerceNetworkView lang={lang} />);
+const BrandPage = ({ lang, id }: PageProps) => (id === 'agri-trade' ? <AgriTradeView lang={lang} usImports={usImports(lang)} /> : <CommerceNetworkView lang={lang} />);
 export const brandRoute = (lang: Lang) =>
   idRoute({ lang, param: 'brand', ids: ECOSYSTEM_BRAND_IDS, path: brandPath, meta: brandMeta, View: BrandPage });
 
 // What HMV AgriTrade prepares to import, one page per market of origin. Its own chrome, without the HMV Trade Desk.
 const heldPhotos = () => Object.entries(importPhotos).filter(([, { src }]) => hasMedia([src.replace('/media/', '')])).map(([id]) => id);
 const ImportPage = ({ lang, id }: PageProps) => (
-  <SiteShell lang={lang} desk={false}>
-    <AgriImportView lang={lang} id={id} trial={isTrial()} intake={isIntakeOpen('import', process.env)} photos={heldPhotos()} menu={<TradeMenu lang={lang} imports={openImports()} current={importPath(id)} className="static lg:relative" />} />
+  <SiteShell lang={lang} desk={false} imports={openImports()}>
+    <AgriImportView lang={lang} id={id} trial={isTrial()} intake={isIntakeOpen('import', process.env)} photos={heldPhotos()} />
   </SiteShell>
 );
 export const importRoute = (lang: Lang) =>

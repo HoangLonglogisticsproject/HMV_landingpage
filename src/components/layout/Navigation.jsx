@@ -1,21 +1,18 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, Menu, X } from 'lucide-react';
-import { BrandIcon, BrandName } from '@/components/common/BrandMark';
+import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { BUTTON } from '@/components/common/pageClasses';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { architecture } from '@/data/ecosystem/architecture';
-import { brandMedia } from '@/data/ecosystem/brandMedia';
-import Image from '@/lib/image';
+import { PARENT, architecture, importMenu } from '@/data/ecosystem/architecture';
 import { Link, useRoutePath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 // The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights |
-// Contact | language | the partnership call to action. Products are under HMV AgriTrade, not in the header; the shared
+// Contact | language | the partnership call to action. HMV AgriTrade opens a list of its own pages there (its catalogue,
+// and its imports once their page is open: `imports`), so no page of the brand carries a second menu. The menus look like shadcn's Navigation Menu (40-header-navigation.css). The shared
 // supply-chain capability, the corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to
 // the tablet width. The HMV Trade Desk has its own launcher (TradeDeskLauncher).
 const LABELS = {
@@ -37,8 +34,43 @@ const sectionOf = path => (path === '/' ? 'home' : SECTIONS.find(([, starts]) =>
 const isFullRow = () => window.matchMedia('(min-width: 1240px)').matches;
 const CLOSE_DELAY = 180;
 
+/** One page of a brand, in the brand's own list. */
+function MenuPage({ to, name, close }) {
+  const current = useRoutePath() === to;
+  return (
+    <li>
+      <Link to={to} className="nav-item nav-item-name" aria-current={current ? 'page' : undefined} onClick={close}>{name}</Link>
+    </li>
+  );
+}
+
+/** A brand with pages of its own to choose from: a button that opens them, beside the brands in the full row, below its name in the drawer. */
+function BrandPages({ brand, name, imports, open, setOpen, close }) {
+  return (
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="nav-item nav-brand-toggle" aria-controls="brand-menu">
+        <span>
+          <span className="nav-item-name">{name}</span>
+          <span className="nav-item-text">{brand.positioning}</span>
+        </span>
+        <ChevronRight className={cn('size-4 shrink-0 text-ink-muted', open && 'max-[1239px]:rotate-90')} aria-hidden="true" />
+      </CollapsibleTrigger>
+      <CollapsibleContent id="brand-menu" forceMount hidden={!open} className="nav-brand-panel">
+        <ul>
+          {[...brand.menu, ...imports].map(({ title, pages, path, name: label }) => (pages ? (
+            <li key={title} className="nav-group">
+              <p className="nav-group-title">{title}</p>
+              <ul>{pages.map(page => <MenuPage key={page.path} to={page.path} name={page.name} close={close} />)}</ul>
+            </li>
+          ) : <MenuPage key={path} to={path} name={label} close={close} />))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
 /** "Our Services": a button that opens the four brands. The links are in the HTML at all times, hidden while it is closed. */
-function ServicesMenu({ label, lang, active, open, setOpen, close }) {
+function ServicesMenu({ label, lang, imports, active, open, setOpen, brandOpen, setBrandOpen, close }) {
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
   const hovered = useRef(false);
   const byMouse = event => event.pointerType === 'mouse' && isFullRow();
@@ -72,26 +104,24 @@ function ServicesMenu({ label, lang, active, open, setOpen, close }) {
         }}
       >
         {label.services}
-        <ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown className={cn('size-3.5 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden="true" />
       </CollapsibleTrigger>
       <CollapsibleContent id="services-menu" forceMount hidden={!open} className="nav-services-panel">
-        <ul className="grid gap-1 min-[1240px]:grid-cols-4 min-[1240px]:gap-3">
+        <ul>
           {architecture(lang).brands.map(brand => {
-            const photo = brandMedia[brand.id];
+            // Beside the parent's logo, the brand's own name is enough.
+            const name = brand.name.slice(PARENT.length + 1);
             return (
-              <li key={brand.id} data-brand={brand.id}>
-                <Link to={brand.path} onClick={close} className="group flex h-full gap-3.5 rounded-xl p-2.5 transition-colors hover:bg-(--tone-wash) focus-visible:outline-2 focus-visible:outline-brand min-[1240px]:flex-col min-[1240px]:gap-3">
-                  {/* Hidden by its wrapper: the legacy `img { display: block }` is unlayered and outranks the utility on the image. */}
-                  <span className="hidden min-[1240px]:block">
-                    <Image src={photo.src} alt="" width={photo.width} height={photo.height} sizes="260px" loading="lazy" className="aspect-[16/9] w-full rounded-lg object-cover" style={{ objectPosition: photo.position }} />
-                  </span>
-                  <BrandIcon id={brand.id} className="size-10 min-[1240px]:hidden" />
-                  <span className="flex flex-col gap-1">
-                    <span className="font-display text-[16px] leading-snug font-bold"><BrandName name={brand.name} /></span>
-                    <span className="text-[13px] leading-relaxed text-ink-muted">{brand.summary}</span>
-                    {brand.status && <span className="mt-1"><StatusBadge>{label.proposed}</StatusBadge></span>}
-                  </span>
-                </Link>
+              <li key={brand.id}>
+                {brand.menu ? <BrandPages brand={brand} name={name} imports={importMenu(lang, imports)} open={brandOpen} setOpen={setBrandOpen} close={close} /> : (
+                  <Link to={brand.path} onClick={close} className="nav-item">
+                    <span className="nav-item-name">
+                      {name}
+                      {brand.status && <span data-status={brand.status} className="nav-item-status">{label.proposed}</span>}
+                    </span>
+                    <span className="nav-item-text">{brand.positioning}</span>
+                  </Link>
+                )}
               </li>
             );
           })}
@@ -101,19 +131,26 @@ function ServicesMenu({ label, lang, active, open, setOpen, close }) {
   );
 }
 
-export function Navigation({ lang = 'en' }) {
+/** @param {{ lang?: 'en' | 'vi', imports?: string[] }} props `imports`: the markets whose import page may be shown (src/next/openImports.ts) */
+export function Navigation({ lang = 'en', imports = [] }) {
   const label = LABELS[lang];
   const [menu, setMenu] = useState(false);
-  const [services, setServices] = useState(false);
+  const [services, showServices] = useState(false);
+  const [brand, setBrand] = useState(false);
   const header = useRef(/** @type {HTMLElement | null} */ (null));
   const section = sectionOf(useRoutePath());
 
+  // The brand's list belongs to the services': it is closed with them, and closed when they open again.
+  const setServices = useCallback(open => {
+    showServices(open);
+    if (!open) setBrand(false);
+  }, []);
   const close = useCallback(() => {
     setMenu(false);
     setServices(false);
-  }, []);
+  }, [setServices]);
 
-  // Escape closes what is open, the brands before the drawer around them, and gives its button the focus back. A press
+  // Escape closes what is open, the innermost first (a brand's pages, the brands, the drawer), and gives its button the focus back. A press
   // outside closes it too: outside the brands in the full row, outside the header in the drawer (the language menu is drawn
   // outside it, but belongs to it). A finger has no hover to leave, and Safari sends no click for a tap on plain text:
   // `pointerdown`. The press still does what it was for, a link below included.
@@ -122,7 +159,7 @@ export function Navigation({ lang = 'en' }) {
     const onKey = event => {
       // Prevented: the language menu was open and took it.
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const [shut, button] = services ? [setServices, '.nav-toggle'] : [setMenu, '.mobile-toggle'];
+      const [shut, button] = [[brand, setBrand, '.nav-brand-toggle'], [services, setServices, '.nav-toggle'], [menu, setMenu, '.mobile-toggle']].find(([open]) => open).slice(1);
       shut(false);
       header.current?.querySelector(button)?.focus();
     };
@@ -135,7 +172,7 @@ export function Navigation({ lang = 'en' }) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPress);
     };
-  }, [menu, services, close]);
+  }, [menu, services, brand, setServices, close]);
 
   const entry = (id, to) => (
     <Link className={section === id ? 'nav-active' : ''} aria-current={section === id ? 'true' : undefined} to={to} onClick={close}>
@@ -162,7 +199,7 @@ export function Navigation({ lang = 'en' }) {
           <div className="nav-center">
             {entry('home', '/')}
             {entry('ecosystem', '/ecosystem')}
-            <ServicesMenu label={label} lang={lang} active={section === 'services'} open={services} setOpen={setServices} close={close} />
+            <ServicesMenu label={label} lang={lang} imports={imports} active={section === 'services'} open={services} setOpen={setServices} brandOpen={brand} setBrandOpen={setBrand} close={close} />
             {entry('about', '/about')}
             {entry('insights', '/insights')}
             {entry('contact', '/contact')}
@@ -172,7 +209,6 @@ export function Navigation({ lang = 'en' }) {
             <LanguageSwitcher currentLang={lang} onSelect={close} />
             <Link to="/contact" onClick={close} className={cn(BUTTON, 'nav-cta min-h-11 px-5 text-sm whitespace-nowrap')}>
               {label.cta}
-              <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         </div>

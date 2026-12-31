@@ -40,8 +40,7 @@
   grid-column: 2;
 }
 
-.nav-center>a,
-.nav-toggle {
+.nav-center>a {
   position: relative;
   padding: 8px 2px;
   color: var(--ink);
@@ -53,13 +52,11 @@
   white-space: nowrap;
 }
 
-.nav-center>a:hover,
-.nav-toggle:hover {
+.nav-center>a:hover {
   color: var(--brand);
 }
 
-.nav-center>a::after,
-.nav-toggle::after {
+.nav-center>a::after {
   content: "";
   position: absolute;
   left: 0;
@@ -73,63 +70,154 @@
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.nav-center>a:hover::after,
-.nav-toggle:hover::after,
-.nav-center>a.nav-active::after,
-.nav-toggle.nav-active::after {
+.nav-center>a:hover::after {
   transform: scaleX(1);
   transform-origin: left;
 }
 
-.nav-center>a.nav-active,
+/* The site header's entries and menus, after shadcn's Navigation Menu: quiet entries with a rounded ground on hover, and small bordered
+   lists below them. The page-scoped header (features/scoped-chrome) has section links only and keeps the rules above. */
+.nav-links-wrap .nav-center {
+  gap: 4px;
+}
+
+.nav-links-wrap .nav-center>a,
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-links-wrap .nav-center>a::after {
+  content: none;
+}
+
+.nav-links-wrap .nav-center>a:hover,
+.nav-toggle:hover,
+.nav-toggle[aria-expanded="true"] {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.nav-links-wrap .nav-center>a.nav-active,
 .nav-toggle.nav-active {
   color: var(--brand);
   font-weight: 600;
 }
 
-.nav-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.nav-toggle:focus-visible {
+.nav-links-wrap .nav-center>a:focus-visible,
+.nav-toggle:focus-visible,
+.nav-item:focus-visible {
   outline: 2px solid var(--brand);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline-offset: -2px;
 }
 
-/* The menu's wrapper is as tall as the header, so the mouse never crosses a gap on its way to the panel, which hangs below
-   the whole row (.nav-inner). */
+/* The menu's wrapper is as tall as the header, so the mouse never crosses a gap on its way to the list below its button. */
 .nav-services {
+  position: relative;
   display: flex;
   align-items: center;
   height: var(--site-header-height);
 }
 
-.nav-services-panel {
+.nav-services-panel,
+.nav-brand-panel {
   position: absolute;
-  top: 100%;
-  left: 50%;
   z-index: 60;
-  width: min(1120px, 100%);
-  padding: 14px;
+  padding: 6px;
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 0 0 20px 20px;
-  box-shadow: 0 32px 60px -28px rgb(0 41 123 / .35);
-  transform: translateX(-50%);
-  animation: servicesIn .2s cubic-bezier(.16, 1, .3, 1);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px -6px rgb(0 29 89 / .16);
 }
 
-@keyframes servicesIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -8px);
-  }
+.nav-services-panel {
+  top: calc(50% + 26px);
+  left: 0;
+  width: 380px;
+}
+
+/* A brand's own pages: beside the brands, from the top of their list. */
+.nav-brand-panel {
+  top: -1px;
+  left: calc(100% + 6px);
+  width: 264px;
+}
+
+.nav-item {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.nav-item:hover,
+.nav-item[aria-expanded="true"] {
+  background: var(--surface);
+}
+
+.nav-brand-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nav-item-name {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.nav-item-name[aria-current="page"] {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.nav-item-text {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.nav-item-status {
+  margin-left: 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.nav-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.nav-group-title {
+  padding: 6px 12px 4px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .nav-right {
@@ -290,6 +378,22 @@
   flex-shrink: 0;
 }
 
+/* In the site header it is one more quiet entry; its list opens at its own width. */
+.nav-links-wrap .hmv-lang-trigger {
+  width: auto;
+  gap: 8px;
+  border-color: transparent;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.nav-links-wrap .hmv-lang-trigger:hover,
+.nav-links-wrap .hmv-lang-trigger[data-state="open"] {
+  border-color: transparent;
+  background-color: var(--surface);
+  box-shadow: none;
+}
+
 /* In the site header's drawer (below), full width. */
 @media (max-width: 1239px) {
   .nav-links-wrap .hmv-lang-switcher {
@@ -299,10 +403,8 @@
   .nav-links-wrap .hmv-lang-trigger {
     width: 100%;
     justify-content: space-between;
-    height: 42px;
-    padding: 0 14px;
-    font-size: 14px;
-    border-radius: 10px;
+    height: 44px;
+    padding: 0 12px;
   }
 
   .nav-links-wrap .hmv-lang-menu-content {
@@ -321,8 +423,7 @@
     gap: 20px;
   }
 
-  .nav-center>a,
-  .nav-toggle {
+  .nav-center>a {
     font-size: 12.5px;
   }
 
@@ -331,24 +432,16 @@
   }
 }
 
-/* The site header's full row (six entries) from 1240 to 1399 px: the compact sizes and a narrower language menu. The
-   page-scoped header keeps its own sizes. */
+/* The site header's full row (six entries) from 1240 to 1399 px: tighter entries. */
 @media (min-width: 1240px) and (max-width: 1399px) {
-  .nav-links-wrap .nav-center {
-    gap: 20px;
-  }
-
   .nav-links-wrap .nav-center>a,
-  .nav-links-wrap .nav-toggle {
-    font-size: 13px;
+  .nav-toggle {
+    padding: 0 10px;
+    font-size: 14px;
   }
 
   .nav-links-wrap .nav-right {
-    gap: 16px;
-  }
-
-  .nav-links-wrap .hmv-lang-trigger {
-    width: 160px;
+    gap: 12px;
   }
 }
 
@@ -356,6 +449,11 @@
    needs about 1100 px in its compact sizes in Vietnamese. Only the site header has the drawer (.nav-links-wrap): the
    page-scoped header keeps its own row. */
 @media(max-width: 1239px) {
+  /* The drawer spans the window: its frame is the header, not the row in it. */
+  .site-nav:not(.scoped-nav) .nav-inner {
+    position: static;
+  }
+
   .mobile-toggle {
     display: inline-flex;
     grid-column: 3;
@@ -388,35 +486,39 @@
   .nav-links-wrap .nav-center {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 0;
     grid-column: auto;
   }
 
   .nav-links-wrap .nav-center>a,
   .nav-toggle {
-    padding: 12px 0;
-    font-size: 15px;
+    justify-content: space-between;
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    font-size: 16px;
   }
 
+  /* The brands, and the pages of one of them, open in the drawer itself, each list below its entry. */
   .nav-services {
     display: block;
     height: auto;
   }
 
-  .nav-toggle {
-    justify-content: space-between;
-    width: 100%;
+  .nav-services-panel,
+  .nav-brand-panel {
+    position: static;
+    width: auto;
+    margin: 2px 0 8px 12px;
+    padding: 0 0 0 8px;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
   }
 
-  /* The brands open in the drawer itself, below their entry. */
-  .nav-services-panel {
-    position: static;
-    width: 100%;
-    padding: 4px 0 8px;
-    border: 0;
-    box-shadow: none;
-    transform: none;
-    animation: none;
+  .nav-item {
+    padding: 11px 12px;
   }
 
   .nav-links-wrap .nav-right {
@@ -476,16 +578,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-center>a::after,
-  .nav-toggle::after,
   .nav-support-btn {
     transition: none
   }
 
-  .nav-services-panel {
-    animation: none
-  }
-
-  .nav-center>a, .nav-toggle, .hmv-lang-trigger, .hmv-lang-chevron, .hmv-lang-menu-item {
+  .nav-center>a, .hmv-lang-trigger, .hmv-lang-chevron, .hmv-lang-menu-item {
     transition: none;
   }
 }

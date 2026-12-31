@@ -1,6 +1,5 @@
 // @ts-check
 import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { test, expect } from '../support/e2e.js';
 
 /**
@@ -13,7 +12,6 @@ const LANGS = [
   { lang: 'vi', path: `/vi${EN}`, brand: '/vi/ecosystem/agri-trade', other: EN, h1: 'Ngô và đậu nành nhập khẩu từ Mỹ', supply: 'Chào hàng từ Mỹ', status: 'đậu nành không biến đổi gen', view: /^Xem quy cách/, search: 'dau nanh', next: 'Tiếp tục', prepare: { buyer: 'Soạn yêu cầu thu mua', supplier: 'Soạn hồ sơ chào hàng' }, back: 'Quay lại', close: 'Đóng', switch: 'English', sample: 'Điền thông tin giả', send: 'Gửi thử (mô phỏng)', done: 'Đã mô phỏng. Chưa gửi tới HMV.', enlarge: 'Xem ảnh lớn' },
   { lang: 'en', path: EN, brand: '/ecosystem/agri-trade', other: `/vi${EN}`, h1: 'U.S. corn and soybeans for Vietnam', supply: 'Submit a supplier offer', status: 'non gmo soybeans', view: /^View specifications/, search: 'tofu', next: 'Continue', prepare: { buyer: 'Prepare a buying request', supplier: 'Prepare an offer' }, back: 'Back', close: 'Close', switch: 'Tiếng Việt', sample: 'Use made-up details', send: 'Simulate sending', done: 'Simulated. Not sent to HMV.', enlarge: 'Enlarge photograph' },
 ];
-const FONTS = path.join(import.meta.dirname, '../next-visual/fonts');
 const panel = page => page.locator('[data-import-dialog]');
 const pick = (page, group, value) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[value="${value}"]`);
 const chosen = (page, group) => panel(page).locator(`#import-${group}-legend + [role=radiogroup] button[aria-checked=true]`);
@@ -33,19 +31,22 @@ for (const c of LANGS) {
     });
     test.afterEach(() => expect(sent, 'nothing is sent from this page').toEqual([]));
 
-    test('from HMV AgriTrade to the page by its menu; the exports stay where they were', async ({ page }) => {
+    test('from the header, Our Services, AgriTrade: the exports and this page; no page of the brand has a second menu', async ({ page }) => {
       await page.goto(c.brand, { waitUntil: 'networkidle' });
-      const menu = page.locator('[data-trade-menu]');
-      await menu.locator('summary').focus();
-      await page.keyboard.press('Enter');
-      await expect(menu.locator(`a[href="${c.brand}/products"]`)).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(menu.locator('a').first()).toBeHidden();
-      await expect(menu.locator('summary')).toBeFocused();
-      await menu.locator('summary').click();
-      await menu.locator(`a[href="${c.path}"]`).click();
+      for (const path of [c.path, `${c.brand}/products`, c.brand]) {
+        await page.goto(path, { waitUntil: 'networkidle' });
+        await expect(page.locator('main nav:not(:has(ol))'), path).toHaveCount(0);
+      }
+      const nav = page.locator('.site-nav');
+      if (await nav.locator('.mobile-toggle').isVisible()) await nav.locator('.mobile-toggle').click();
+      await nav.locator('.nav-toggle').click();
+      await nav.locator('.nav-brand-toggle').click();
+      const pages = nav.locator('#brand-menu');
+      await expect(pages.locator(`a[href="${c.brand}/products"]`)).toBeVisible();
+      await pages.locator(`a[href="${c.path}"]`).click();
       await expect(page).toHaveURL(new RegExp(`${c.path}$`));
       await expect(page.locator('h1')).toHaveText(c.h1);
+      await expect(pages.locator('[aria-current=page]')).toHaveAttribute('href', c.path);
     });
 
     test('a review copy: open, never indexed, readable without a script, no Trade Desk', async ({ page, request }) => {
@@ -59,31 +60,6 @@ for (const c of LANGS) {
       for (const width of [320, 390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 800 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
-      }
-    });
-
-    // The words change their width as the web fonts arrive, the headings' last (Poppins stands in for them): a row that breaks only then
-    // pushes the photograph, or the catalogue, down and up again.
-    test('on a phone the menu keeps its row, whichever font has arrived', async ({ page }) => {
-      let late = true;
-      await page.route(/^https:\/\/fonts\.googleapis\.com\/css2\?/, route => route.fulfill({ path: path.join(FONTS, 'css2.css'), contentType: 'text/css; charset=utf-8' }));
-      await page.route(/^https:\/\/fonts\.gstatic\.com\//, route => {
-        const file = new URL(route.request().url()).pathname;
-        return late && file.includes('jakarta') ? route.abort() : route.fulfill({ path: path.join(FONTS, file), contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' } });
-      });
-      for (late of [true, false]) {
-        for (const [address, from] of /** @type {const} */ ([[c.path, 412], [c.brand, Infinity], [`${c.brand}/products`, Infinity]])) {
-          await page.goto(address);
-          await page.evaluate(() => document.fonts.ready);
-          for (const width of [320, 344, 360, 375, 390, 412, 430]) {
-            await page.setViewportSize({ width, height: 800 });
-            const { beside, inside } = await page.locator('nav:has(> [data-trade-menu])').evaluate(menu => {
-              const { top, right } = menu.getBoundingClientRect();
-              return { beside: top < (menu.previousElementSibling?.getBoundingClientRect().bottom ?? 0), inside: right <= innerWidth };
-            });
-            expect({ beside, inside }, `${address} ${width}px, ${late ? 'before' : 'after'} the headings' font`).toEqual({ beside: width >= from, inside: true });
-          }
-        }
       }
     });
 

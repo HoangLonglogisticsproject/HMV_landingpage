@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { APPLICATIONS_OF, importCopy, importMeta, tradeMenu } from '@/data/agriImports.js';
+import { APPLICATIONS_OF, importCopy, importMeta } from '@/data/agriImports.js';
 import { importPhotos } from '@/data/agriImportPhotos.js';
 import { ROLES, STATUSES, classifyImport } from '@/features/agri-imports/contract.js';
 import { asksStatus, matches } from '@/features/agri-imports/search.js';
@@ -99,6 +99,5 @@ test('every photograph on the page has its author, source and licence; the copy 
     assert.doesNotMatch(said, /\bMOQ\b|USD|\$|guarantee|best price|in stock now|giá tốt|cam kết|thuế suất|certified/i);
     const { title, description } = importMeta(lang, 'us');
     assert.ok(title.length <= 60 && description.length >= 70 && description.length <= 160, `${title.length} ${description.length}`);
-    assert.deepEqual(tradeMenu(lang, ['us']).markets.map(entry => entry.to), ['/ecosystem/agri-trade/imports/us']);
   }
 });

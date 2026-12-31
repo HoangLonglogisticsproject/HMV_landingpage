@@ -5,6 +5,7 @@ import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter.jsx';
 import { localizePath } from '@/i18n/routes.js';
+import { productCategories } from '@/data/productCategories.js';
 import { Navigation } from '@/components/layout/Navigation.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -34,6 +35,7 @@ const render = (lang, path = '/') =>
 const $ = selector => container.querySelector(selector);
 const click = el => act(() => el.click());
 const services = () => $('#services-menu');
+const agri = () => $('#brand-menu');
 const toggle = () => $('button.nav-toggle');
 const escape = () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
 // A mouse or a finger as the browser reports it. The click of a tap says "mouse", as Safari's does: the menu must not believe it.
@@ -69,18 +71,52 @@ test('the entries follow the approved architecture, in both languages; no Produc
   }
 });
 
-test('Our Services lists exactly the four brands, each with its name, what it does, its image and its own page', async () => {
+test('Our Services lists exactly the four brands, each with its name (beside the logo, without that of the parent) and what it does; AgriTrade opens its own pages, the others are links', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);
-    const items = [...services().querySelectorAll('li')];
-    assert.deepEqual(items.map(li => [li.querySelector('.font-display').textContent, li.querySelector('a').getAttribute('href')]), BRANDS.map(([name, path]) => [name, localizePath(path, lang)]), lang);
-    for (const li of items) {
-      assert.ok(li.querySelector('img') && li.querySelector('svg'), 'its photograph and its sign');
-      assert.ok(li.querySelector('.text-ink-muted').textContent.length > 20, 'its short description');
-    }
+    const items = [...services().querySelector('ul').children];
+    assert.deepEqual(items.map(li => li.querySelector('.nav-item-name').firstChild.textContent), BRANDS.map(([name]) => name.replace('HMV ', '')), lang);
+    for (const li of items) assert.ok(li.querySelector('.nav-item-text').textContent.length > 20, 'its short description');
+    assert.deepEqual(items.slice(1).map(li => li.querySelector('a').getAttribute('href')), BRANDS.slice(1).map(([, path]) => localizePath(path, lang)), lang);
     // What is in development says so in the menu already.
     assert.deepEqual(items.map(li => li.querySelector('[data-status]')?.textContent), [undefined, undefined, undefined, lang === 'vi' ? 'Đang phát triển' : 'In development']);
-    assert.equal(services().querySelectorAll('a').length, 4);
+    // The brand's page, its catalogue and the groups by the catalogue's own names.
+    const pages = [...agri().querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')]);
+    assert.deepEqual(pages.map(([, href]) => href), ['/ecosystem/agri-trade', '/ecosystem/agri-trade/products', ...productCategories(lang).map(({ id }) => `/products/${id}`)].map(path => localizePath(path, lang)), lang);
+    assert.deepEqual(pages.slice(2).map(([name]) => name), productCategories(lang).map(({ name }) => name), lang);
+  }
+});
+
+test('the imports are named only where their page may be shown', async () => {
+  for (const [imports, titles] of [[undefined, ['Export from Vietnam']], [['us'], ['Export from Vietnam', 'Import into Vietnam']]]) {
+    await act(() => root.render(h(TestRouter, { key: String(imports), path: '/' }, h(Navigation, { lang: 'en', imports }))));
+    assert.deepEqual([...agri().querySelectorAll('.nav-group-title')].map(p => p.textContent), titles);
+    assert.equal(agri().querySelectorAll('a[href="/ecosystem/agri-trade/imports/us"]').length, imports ? 1 : 0);
+  }
+});
+
+test('AgriTrade opens its pages on a press and closes them on another; Escape closes them first; they are closed when the menu opens again; the page being read is marked', async () => {
+  for (wide of [true, false]) {
+    await render('en', '/ecosystem/agri-trade/products');
+    const button = $('.nav-brand-toggle');
+    await click(toggle());
+    assert.equal(agri().hidden, true);
+    await click(button);
+    assert.deepEqual([agri().hidden, button.getAttribute('aria-expanded'), button.getAttribute('aria-controls')], [false, 'true', agri().id]);
+    assert.deepEqual([...agri().querySelectorAll('[aria-current=page]')].map(a => a.textContent), ['Product catalogue']);
+    await click(button);
+    assert.equal(agri().hidden, true);
+    await click(button);
+    await escape();
+    assert.deepEqual([agri().hidden, services().hidden], [true, false]);
+    assert.ok(document.activeElement === button);
+    await click(button);
+    await click(toggle());
+    await click(toggle());
+    assert.deepEqual([services().hidden, agri().hidden], [false, true]);
+    await click(button);
+    await click(agri().querySelector('a[href="/products/fresh-fruit"]'));
+    assert.deepEqual([services().hidden, agri().hidden], [true, true], 'choosing a page closes both');
   }
 });
 
