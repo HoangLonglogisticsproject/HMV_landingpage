@@ -145,7 +145,7 @@
 .nav-services-panel {
   top: calc(50% + 26px);
   left: 0;
-  width: 380px;
+  width: 420px;
 }
 
 /* A brand's own pages: beside the brands, from the top of their list. */
@@ -173,11 +173,11 @@
   background: var(--surface);
 }
 
-.nav-brand-toggle {
+/* A brand: its icon in its tone, as on the brand's pages, then its name and line. */
+.nav-brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
 .nav-item-name {
@@ -198,9 +198,11 @@
   color: var(--ink-muted);
   font-size: 13px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .nav-item-status {
+  display: inline-block;
   margin-left: 8px;
   color: var(--ink-muted);
   font-size: 12px;

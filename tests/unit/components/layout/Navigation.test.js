@@ -76,7 +76,10 @@ test('Our Services lists exactly the four brands, each with its name (beside the
     await render(lang);
     const items = [...services().querySelector('ul').children];
     assert.deepEqual(items.map(li => li.querySelector('.nav-item-name').firstChild.textContent), BRANDS.map(([name]) => name.replace('HMV Global ', '')), lang);
-    for (const li of items) assert.ok(li.querySelector('.nav-item-text').textContent.length > 20, 'its short description');
+    for (const li of items) {
+      assert.ok(li.querySelector('.nav-item-text').textContent.length > 20, 'its short description');
+      assert.ok(li.dataset.brand && li.querySelector('.nav-brand [aria-hidden] svg'), 'its icon, in its tone');
+    }
     assert.deepEqual(items.slice(1).map(li => li.querySelector('a').getAttribute('href')), BRANDS.slice(1).map(([, path]) => localizePath(path, lang)), lang);
     // What is in development says so in the menu already.
     assert.deepEqual(items.map(li => li.querySelector('[data-status]')?.textContent), [undefined, undefined, undefined, lang === 'vi' ? 'Đang phát triển' : 'In development']);
