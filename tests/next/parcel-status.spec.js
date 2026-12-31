@@ -35,10 +35,10 @@ for (const c of [
 
 for (const path of ['/vi/tinh-trang-kien-hang', '/parcel-status', '/vi/gui-qua-tu-viet-nam', '/send-gifts-from-vietnam']) {
   test(`${path}: on a phone nothing is cut: the trail, the labels, the hint and what is written in the fields`, async ({ page }) => {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready.then(() => null));
     for (const width of [320, 360, 375, 390, 430]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto(path);
-      await page.evaluate(() => document.fonts.ready.then(() => null));
       const cut = await page.locator('main').evaluate(main => {
         const ink = document.createElement('canvas').getContext('2d');
         const long = [...main.querySelectorAll('input[placeholder]')].filter(el => {

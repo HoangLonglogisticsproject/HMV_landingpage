@@ -49,7 +49,7 @@ function keepInAddress({ to, role }) {
   if (role) url.searchParams.set('as', role);
   if (url.href !== location.href) history.replaceState(history.state, '', url);
 }
-const PILL = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 max-[359px]:gap-1.5 max-[359px]:px-2.5 text-[15px] leading-snug text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
+const PILL = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 text-[15px] leading-snug text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
 
 /** What the form holds, as the request the server takes (request.js). */
 const requestFrom = ({ name, channel, reach, consent, messaging, ...form }, { lang, from }) => {
@@ -263,7 +263,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
       </details>
       <div className="grid gap-5 border-t border-border pt-5">
         {input('name', c.name, { autoComplete: 'name', maxLength: 100 })}
-        <OneOf field="channel" legend={c.channel} options={CHANNELS.map(id => [id, c.channels[id]])} value={form.channel} error={message('channel')} onChange={channel => change({ channel, messaging: false, ...((channel === 'email') !== (form.channel === 'email') && { reach: '' }) })} className="grid-cols-2 sm:grid-cols-4" />
+        <OneOf field="channel" legend={c.channel} options={CHANNELS.map(id => [id, c.channels[id]])} value={form.channel} error={message('channel')} onChange={channel => change({ channel, messaging: false, ...((channel === 'email') !== (form.channel === 'email') && { reach: '' }) })} className="grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4" />
         {form.channel && input('reach', c.reach[form.channel === 'email' ? 'email' : 'phone'], form.channel === 'email' ? { type: 'email', autoComplete: 'email', maxLength: 254 } : { type: 'tel', autoComplete: 'tel', maxLength: 40, placeholder: '+84…' })}
         <div>
           <ConsentField id={domId('consent')} checked={form.consent} onChange={consent => change({ consent })} error={message('consent')}>{c.consent} <PrivacyLink lang={lang} /></ConsentField>
