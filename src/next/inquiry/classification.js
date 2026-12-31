@@ -27,7 +27,7 @@ const lead = (leadGroup, brand, serviceCategory, inquiryType) => ({ leadGroup, b
 /** The shipment forms, by the service id the server gives each (features/route-assessment/validation.js). */
 const SERVICES = new Map([
   ['vietnam-cambodia-consolidation', lead('Logistics', 'HMV Border Trade', 'Vietnam–Cambodia Consolidation', 'Route Assessment')],
-  // Without an answer to what is needed ("advice needed", or a page opened before the form asked) the type says both rather than guess.
+  // A page opened before the form asked what is needed (or FREIGHT.on = false): the words that form's requests have always had.
   ['general-logistics-inquiry', lead('Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry')],
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
 ]);
@@ -37,6 +37,8 @@ const LOGISTICS_NEEDS = new Map([
   ['air', lead('Logistics', 'HMV Border Trade', 'Air Freight', 'Freight Quotation')],
   ['transit', lead('Logistics', 'HMV Border Trade', 'Transit Cargo', 'Transit Quotation')],
   ['customs', lead('Logistics', 'HMV Border Trade', 'Customs & Documents', 'Customs Advice')],
+  // The customer asks HMV to advise and names no service, so none is named for them: Sales asks.
+  ['unsure', lead('Logistics', 'HMV Border Trade', 'General Logistics', 'Consultation Request')],
 ]);
 /** Any product outside the catalogue, agricultural or not, is HMV Sourcing's (what the Contact and catalogue pages tell the buyer). */
 const SOURCING = lead('Logistics', 'HMV Sourcing', 'Supplier Discovery', 'Sourcing Request');

@@ -79,7 +79,8 @@ attribution is classified all the same.
 | Contact page, air freight | Logistics | HMV Global Logistics | `Air Freight` | `Freight Quotation` |
 | Contact page, transit cargo | Logistics | HMV Global Logistics | `Transit Cargo` | `Transit Quotation` |
 | Contact page, customs and documents | Logistics | HMV Global Logistics | `Customs & Documents` | `Customs Advice` |
-| Contact page, shipments and customs, "advice needed" or a page opened before the form asked | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (which of them is not known) |
+| Contact page, "advice needed" | Logistics | HMV Global Logistics | `General Logistics` | `Consultation Request` (no service is named: Sales asks) |
+| Contact page opened before the form asked what is needed, or with `FREIGHT.on = false` | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (as those requests have always been filed) |
 | Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a

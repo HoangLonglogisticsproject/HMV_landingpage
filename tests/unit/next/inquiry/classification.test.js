@@ -35,7 +35,7 @@ const FORMS = [
   ['an air freight quotation', createGeneralLogisticsService, { ...general, need: 'air', market: 'korea' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Air Freight', 'Freight Quotation']],
   ['cargo in transit', createGeneralLogisticsService, { ...general, need: 'transit', market: 'cambodia' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Transit Cargo', 'Transit Quotation']],
   ['customs and documents', createGeneralLogisticsService, { ...general, need: 'customs' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Customs & Documents', 'Customs Advice']],
-  ['advice needed', createGeneralLogisticsService, { ...general, need: 'unsure', market: 'us' }, 'consol', ['Logistics', 'HMV Global Logistics', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry']],
+  ['advice needed', createGeneralLogisticsService, { ...general, need: 'unsure', market: 'us' }, 'consol', ['Logistics', 'HMV Global Logistics', 'General Logistics', 'Consultation Request']],
   ['shipments and customs, from a page opened before the form asked', createGeneralLogisticsService, general, 'consol', ['Logistics', 'HMV Global Logistics', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry']],
   ['a partnership assessment', createCommerceCargoService, cargoRequest, 'consol', ['Logistics', 'HMV Global Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership']],
 ];
