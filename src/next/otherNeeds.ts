@@ -2,6 +2,7 @@ import { isIntakeOpen } from './inquiry/intake';
 import { isPageOpen } from './pageOpen';
 
 const GIFTS = '/send-gifts-from-vietnam';
+const STATUS = '/parcel-status';
 const IMPORTS = '/ecosystem/agri-trade/imports/us';
 const importsOpen = () => isIntakeOpen('import', process.env);
 
@@ -15,6 +16,7 @@ const importsOpen = () => isIntakeOpen('import', process.env);
  */
 const NEEDS = [
   { id: 'gift', to: `${GIFTS}?from=contact`, isOpen: () => isPageOpen(GIFTS) },
+  { id: 'status', to: STATUS, isOpen: () => isPageOpen(STATUS) },
   { id: 'importBuyer', to: IMPORTS, isOpen: importsOpen },
   { id: 'importSupplier', to: `${IMPORTS}#supplier`, isOpen: importsOpen },
 ];

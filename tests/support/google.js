@@ -15,8 +15,10 @@ export const CHATS = { leads: '-1000000000001', consol: '-1000000000002' };
 const column = letters => [...letters].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
 
-export function standIns() {
-  const books = { [TARGETS.leads.id]: [COMMON], [TARGETS.consol.id]: [COMMON] };
+/** `extra`: optional columns that somebody added at the end of the sheets. */
+export function standIns(extra = []) {
+  const HEAD = [...COMMON, ...extra];
+  const books = { [TARGETS.leads.id]: [HEAD], [TARGETS.consol.id]: [HEAD] };
   const messages = [];
   const state = { failure: '' };
   let cut = false;
@@ -50,6 +52,6 @@ export function standIns() {
   };
   const adapter = sheetsAdapter({ email: 'stand-in@example.iam.gserviceaccount.com', privateKey, targets: TARGETS, fetchImpl: google, notify: telegramNotifier({ token: `12345:${'x'.repeat(35)}`, chats: CHATS, fetchImpl: telegram }) });
   /** The stored rows of a sheet, by header. */
-  const rowsOf = name => books[TARGETS[name].id].slice(1).map(row => Object.fromEntries(COMMON.map((header, i) => [header, row[i]])));
+  const rowsOf = name => books[TARGETS[name].id].slice(1).map(row => Object.fromEntries(HEAD.map((header, i) => [header, row[i]])));
   return { adapter, messages, rowsOf, state };
 }

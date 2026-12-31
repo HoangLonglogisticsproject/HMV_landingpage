@@ -8,7 +8,7 @@ import { QueryProvider } from '@/components/common/QueryProvider';
 import { IntakeAnswer, PrivacyLink } from '@/features/inquiries/IntakeAnswer';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText';
 import { useIntake } from '@/features/inquiries/useIntake';
-import { track } from '@/lib/analytics';
+import { trackLead } from '@/lib/analytics';
 import { visitContext } from '@/features/trade-desk/visit';
 import { cn } from '@/lib/utils';
 import { GIFT_SERVICE, giftLead, giftRecord, validateGift } from './contract';
@@ -64,7 +64,7 @@ function RequestForm({ lang, form, lane, offer, from, ready, now, lanes, intake,
   };
   const submit = async draft => {
     const accepted = await real.send(draft);
-    if (accepted && !accepted.test) track('generate_lead', { product: GIFT_SERVICE.id, locale: lang, route: 'gift_parcel' });
+    trackLead(accepted, { product: GIFT_SERVICE.id, locale: lang, route: 'gift_parcel', destination: form.route.toLowerCase(), role: form.role });
     if (accepted) onSent(accepted);
   };
   const { failure, fields = [] } = real.result ?? {};

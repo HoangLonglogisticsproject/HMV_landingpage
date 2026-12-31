@@ -1,5 +1,5 @@
-// Analytics port: events are appended to window.dataLayer and stay in the page. No Google tag or Tag Manager is installed, so
-// nothing reads them and nothing reaches GA4 yet (docs/architecture/ANALYTICS.md: what is ready and what HMV must provide).
+// Analytics port: events are appended to window.dataLayer and stay in the page. They reach GA4 or Meta only once HMV has set an ID and the
+// visitor has agreed (next/Measurement.tsx); today no ID is set, so nothing leaves the page (docs/architecture/ANALYTICS.md).
 // No personal data can pass: only the events and parameter names listed here, and only categorical values (lowercase slugs that
 // start with a letter). Emails, phone numbers, names and free text are dropped here; the callers pass ids and constants, never
 // what a visitor typed.
@@ -26,13 +26,20 @@ const EVENTS = {
   gift_check: ['destination', 'role', 'outcome', 'locale'],
   gift_draft: ['destination', 'role', 'locale'],
   gift_copy: ['destination', 'role', 'locale'],
-  // The season's event on the homepage (features/gift-parcels/HomeEvent.jsx), `role`: which of its two ways into the check. Not a lead.
-  home_event_click: ['role', 'locale'],
+  // The gift campaign, in the order of its funnel. `campaign_view`: at least half of it was on the screen, once per page; `campaign_click`:
+  // `source` is the place of the link; `destination_select`: a country's code, or 'other', never what was typed; `form_start`: the first
+  // answer in a form. None is a lead: only the server's acceptance is (trackLead).
+  campaign_view: ['campaign', 'locale'],
+  campaign_click: ['campaign', 'source', 'destination', 'locale'],
+  destination_select: ['destination', 'source', 'locale'],
+  form_start: ['product', 'locale'],
   // A call to action that takes the buyer to the page's Quick RFQ (not a lead); `source`: its place (features/inquiries/RfqButton).
   // The calls to action that open the Trade Desk are counted by trade_desk_open.
   home_supply_plan_click: ['source', 'locale'],
   // An accepted inquiry of either lane; `source` is set by the Quick RFQ.
-  generate_lead: ['product', 'locale', 'route', 'source', 'category'],
+  generate_lead: ['product', 'locale', 'route', 'source', 'category', 'destination', 'role', 'campaign'],
+  // A customer asks where a parcel is (features/parcel-status): HMV has the question. Service to a customer, never a lead.
+  parcel_status_request: ['locale'],
   // HMV Global AgriTrade's imports (features/agri-imports): interest shown on the page, never a lead. `product` is the application's id
   // once one is open, `status` the choice made: 'non' | 'gm' | 'unknown'.
   import_open: ['market', 'product', 'role', 'locale'],
@@ -52,4 +59,27 @@ export function track(event, params = {}) {
   }
   if (!window.dataLayer) window.dataLayer = [];
   window.dataLayer.push({ event, ...safe });
+  listener?.(event, safe);
+}
+
+/** @type {((event: string, params: Record<string, string>) => void) | null} */
+let listener = null;
+/** Hands every later event, already filtered, to the measurement the visitor agreed to (next/Measurement.tsx); returns how to stop. */
+export function onTrack(listen) {
+  listener = listen;
+  return () => { listener = null; };
+}
+
+const REFERENCE = /^HMV-\d{4}-[A-Z0-9]{6}$/;
+/** References already counted in this tab: a request sent again after a lost answer is one lead. */
+const counted = new Set();
+
+/**
+ * Counts a lead: only what the server accepted with a reference, never a TEST record, once per reference. The reference itself goes nowhere.
+ * @param {{ reference?: string, test?: boolean } | null} accepted the server's answer @param {Record<string, unknown>} params
+ */
+export function trackLead(accepted, params) {
+  if (!accepted || accepted.test || !REFERENCE.test(accepted.reference ?? '') || counted.has(accepted.reference)) return;
+  counted.add(accepted.reference);
+  track('generate_lead', params);
 }

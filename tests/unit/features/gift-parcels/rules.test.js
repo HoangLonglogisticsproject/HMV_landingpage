@@ -139,8 +139,8 @@ const seen = (time, lanes, season = SEASON) => seasonAt(T(time), { lanes, season
 test('the season ends at midnight of 6 February in Vietnam, on any device; what is confirmed besides goes on', () => {
   const late = { ...open, cutoff: '2027-02-05T23:59:59+07:00' };
   assert.equal(seen('2027-02-05T23:59:58', three(late)).season, true);
-  assert.deepEqual(seen('2027-02-06T00:00:00', three(late)), { event: null, season: false, until: null, invites: {}, taking: true, lanes: three('pending'), terms: three(none), changesAt: null });
-  assert.deepEqual(seen('2027-02-06T00:00:00', three(ordinary)), { event: null, season: false, until: null, invites: {}, taking: true, lanes: three('regular'), terms: three({ ...none, regular: true }), changesAt: null });
+  assert.deepEqual(seen('2027-02-06T00:00:00', three(late)), { event: null, season: false, until: null, invites: {}, taking: true, elsewhere: 'check', lanes: three('pending'), terms: three(none), changesAt: null });
+  assert.deepEqual(seen('2027-02-06T00:00:00', three(ordinary)), { event: null, season: false, until: null, invites: {}, taking: true, elsewhere: 'check', lanes: three('regular'), terms: three({ ...none, regular: true }), changesAt: null });
   assert.equal(vietnamDay(Date.parse('2027-02-05T16:59:59Z')), '2027-02-05');
   assert.equal(vietnamDay(Date.parse('2027-02-05T17:00:00Z')), '2027-02-06');
 });
@@ -148,8 +148,8 @@ test('the season ends at midnight of 6 February in Vietnam, on any device; what 
 test('each lane has its own state: a cut-off, a full lane, one not confirmed, a closed one; the invitation ends with the last of them', () => {
   const cutoff = '2027-01-20T17:00:00+07:00';
   const lanes = { US: { ...open, cutoff }, AU: { ...open, status: 'full' }, CA: { ...open, status: 'pending' } };
-  assert.deepEqual(seen('2027-01-20T16:59:59', lanes), { event: ['US', 'AU', 'CA'], season: true, until: T('2027-01-23T00:00:00'), invites: { US: T('2027-01-20T17:00:00'), CA: T('2027-01-23T00:00:00') }, taking: true, lanes: { US: 'season', AU: 'full', CA: 'pending' }, terms: { US: { ...none, cutoff }, AU: none, CA: none }, changesAt: T('2027-01-20T17:00:00') });
-  assert.deepEqual(seen('2027-01-20T17:00:00', lanes), { event: ['US', 'AU', 'CA'], season: true, until: T('2027-01-23T00:00:00'), invites: { CA: T('2027-01-23T00:00:00') }, taking: true, lanes: { US: 'late', AU: 'full', CA: 'pending' }, terms: three(none), changesAt: T('2027-01-23T00:00:00') });
+  assert.deepEqual(seen('2027-01-20T16:59:59', lanes), { event: ['US', 'AU', 'CA'], season: true, until: T('2027-01-23T00:00:00'), invites: { US: T('2027-01-20T17:00:00'), CA: T('2027-01-23T00:00:00') }, taking: true, elsewhere: 'check', lanes: { US: 'season', AU: 'full', CA: 'pending' }, terms: { US: { ...none, cutoff }, AU: none, CA: none }, changesAt: T('2027-01-20T17:00:00') });
+  assert.deepEqual(seen('2027-01-20T17:00:00', lanes), { event: ['US', 'AU', 'CA'], season: true, until: T('2027-01-23T00:00:00'), invites: { CA: T('2027-01-23T00:00:00') }, taking: true, elsewhere: 'check', lanes: { US: 'late', AU: 'full', CA: 'pending' }, terms: three(none), changesAt: T('2027-01-23T00:00:00') });
   // Nothing left before Tết: the clock to Tết invites nobody any more.
   const over = { ...lanes, CA: { ...open, status: 'closed' } };
   assert.deepEqual([seen('2027-01-20T16:59:59', over).until, seen('2027-01-20T17:00:00', over).season], [T(cutoff.slice(0, 19)), false]);

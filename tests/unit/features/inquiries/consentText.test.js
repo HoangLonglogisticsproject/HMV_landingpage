@@ -41,7 +41,7 @@ test('a record holds each consent with its own value, reception time and words, 
     checkboxTickedAt: 'Not recorded',
     version: CONSENT_VERSION,
     privacyVersion: PRIVACY_UPDATED,
-    privacySha256: '230293e7d0ba2c4c0489fb462c4b2943ec45853dda81d41f05a384e951b06612',
+    privacySha256: 'f4a69ad81310e6d7d415efae2c557b7f9233fa8be87cdb5ff44a8aeaaf2a1e42',
     processingText: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.',
     messagingText: 'Tôi đồng ý để HMV liên hệ qua Zalo về yêu cầu này.',
   });
@@ -51,7 +51,8 @@ test('a record holds each consent with its own value, reception time and words, 
   }
 });
 
-test('a page opened before the notice of 31 December still names the text it showed', () => {
+test('a page opened before the latest notice still names the text it showed', () => {
+  assert.deepEqual(consentWording('2026-12-31', { locale: 'vi' }), { privacyVersion: '2026-12-31', privacySha256: '230293e7d0ba2c4c0489fb462c4b2943ec45853dda81d41f05a384e951b06612', processingText: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' });
   assert.deepEqual(consentWording('2026-12-25', { locale: 'vi' }), { privacyVersion: '2026-12-25', privacySha256: 'fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041', processingText: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' });
 });
 

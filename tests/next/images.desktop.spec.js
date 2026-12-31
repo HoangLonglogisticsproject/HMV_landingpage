@@ -27,7 +27,7 @@ const ORIGINAL_LIMITED = new Set(['car.webp', 'cassava-bulk-stock.webp', 'cassav
   'dried-cassava-chips.webp', 'dried-cassava-chips-detail.webp', 'factory-visit.webp', 'farm-team.webp',
   'forest-team.webp', 'fruitFarm.webp', 'fruitWeighing.webp', 'grower-visit.webp', 'material-discussion.webp',
   'passion-fruit-cut.webp', 'tapioca-starch-reference.webp',
-  'team-gathering.webp', 'visitfactory.webp',
+  'team-gathering.webp', 'tet-family.webp', 'visitfactory.webp',
   // The heroes of the homepage and of HMV Global Logistics, two activity photographs opened full size, and the official logo at the
   // centre of Our Ecosystems.
   'hmv-macro-ocean.webp', 'logis3.webp', 'logis2.webp', 'visit.webp', 'logohmv.webp',

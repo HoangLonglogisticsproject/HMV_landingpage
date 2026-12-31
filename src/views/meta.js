@@ -15,6 +15,7 @@ import { productPages } from '@/data/productPages';
 import { privacyCopy } from '@/data/company/privacy';
 import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation';
 import { giftCopy } from '@/data/logistics/giftParcels';
+import { statusCopy } from '@/data/logistics/parcelStatus';
 import { articleCopy } from './article/copy';
 
 const HOME = {
@@ -103,6 +104,7 @@ export const consolidationMeta = lang => vnCambodiaConsolidation[lang].seo;
 
 // Gift parcels: `season`, whether the page may still speak of Tết; `ids`, the destinations it names (features/gift-parcels/season.js).
 export const giftsMeta = (lang, season, ids) => giftCopy(lang, season, ids).seo;
+export const statusMeta = lang => statusCopy(lang).seo;
 
 const PACKAGING = {
   en: {

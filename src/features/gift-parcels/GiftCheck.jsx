@@ -68,7 +68,7 @@ function Choices({ field, legend, options, value, error, hint, hinted, onChange,
  * `role`, and `from`, where on the site it is): a role they chose themselves on the homepage is chosen here, an advert's is only marked.
  */
 export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }) {
-  const [form, setForm] = useState(() => ({ ...emptyForm(), role: hint.from === 'home' ? hint.role : '' }));
+  const [form, setForm] = useState(() => ({ ...emptyForm(), role: hint.from.startsWith('home') ? hint.role : '' }));
   const [person, setPerson] = useState(emptyPerson);
   const [errors, setErrors] = useState({});
   const [result, setResult] = useState(null);
@@ -124,6 +124,8 @@ export function GiftCheck({ lang, now, live, lanes, hint, trial, intake, watch }
   // with the parcel, for the moment between the two documents of this one tab, and the consents are asked for again.
   useLanguageHandoff(HANDOFF, { form, separated, standing, person }, saved => {
     const held = fromHandoff(saved.form);
+    // The page folds this check away (GiftParcelsView): whoever had begun it finds it open again.
+    if (held.route) document.getElementById('check')?.closest('details')?.setAttribute('open', '');
     setForm(held);
     setPerson(personFromHandoff(saved.person));
     setSeparated(Array.isArray(saved.separated) ? saved.separated.filter(name => typeof name === 'string').slice(0, 20) : []);

@@ -232,6 +232,9 @@ function campaignTag(value) {
 /** Where the visit came from: same-site paths, the referrer's origin and the campaign tags, nothing more. */
 export function sourceContext(context) {
   const utm = Object.fromEntries(['source', 'medium', 'campaign'].map(k => [k, campaignTag(context?.utm?.[k])]));
+  // The advert of the campaign (utm_content), only when the link names one: a record without it is the one it always was.
+  const content = campaignTag(context?.utm?.content);
+  if (content) utm.content = content;
   return { page: path(context?.page), landingPage: path(context?.landingPage), referrer: origin(context?.referrer), utm };
 }
 

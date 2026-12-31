@@ -2,13 +2,13 @@
 import { test, expect } from '../support/e2e.js';
 
 /**
- * The season's event on the homepage (src/features/gift-parcels/HomeEvent.jsx), on viewports of its own: seen at once by a first-time
- * visitor, one step from the check, beside HMV's own statement and never in place of it; and gone when the season is over, without a gap.
+ * The season's campaign on the homepage (src/features/gift-parcels/HomeEvent.jsx), on viewports of its own: understood at once by a
+ * first-time visitor, one step from the request, with HMV's own hero right after it; and gone when the season is over, without a gap.
  * The homepage is made ahead with the real clock, so once the season is over there is no event to test: home.spec.js has the page then.
  */
 const LANGS = [
-  { path: '/', title: /Send Tết gifts abroad/, gifts: '/send-gifts-from-vietnam', sender: 'I’m sending from Vietnam', family: 'My family is sending to me', hero: ['Explore our brands', 'About HMV Global'], other: '/vi/gui-qua-tu-viet-nam', menu: 'Tiếng Việt' },
-  { path: '/vi', title: /Gửi quà Tết quốc tế/, gifts: '/vi/gui-qua-tu-viet-nam', sender: 'Tôi gửi từ Việt Nam', family: 'Tôi nhờ người thân gửi', hero: ['Khám phá các thương hiệu', 'Về HMV Global'], other: '/send-gifts-from-vietnam', menu: 'English' },
+  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', lane: 'Advice and quotation', check: 'Check this route', poland: 'Poland', otherPoland: 'Ba Lan', other: '/vi/gui-qua-tu-viet-nam', menu: 'Tiếng Việt' },
+  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', lane: 'Tư vấn & báo giá', check: 'Kiểm tra tuyến', poland: 'Ba Lan', otherPoland: 'Poland', other: '/send-gifts-from-vietnam', menu: 'English' },
 ];
 const TET = Date.parse('2027-02-06T00:00:00+07:00');
 const strip = page => page.locator('[data-home-event]');
@@ -16,7 +16,7 @@ const h1 = page => page.locator('h1');
 /** What the site answers of the lanes: by default a lane that takes parcels for Tết until its eve. */
 const say = (page, over = {}) => page.route('**/api/gift-lanes', async route => {
   const now = await page.evaluate(() => Date.now());
-  await route.fulfill({ json: { now, event: ['US', 'CA'], season: true, until: TET, invites: { US: TET }, taking: true, lanes: { US: 'season', CA: 'pending' }, terms: { US: { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false }, CA: { cutoff: null, regular: false, waitlist: false } }, changesAt: TET, ...over } });
+  await route.fulfill({ json: { now, event: ['US', 'CA'], season: true, until: TET, invites: { US: TET }, taking: true, elsewhere: 'check', lanes: { US: 'season', CA: 'pending' }, terms: { US: { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false }, CA: { cutoff: null, regular: false, waitlist: false } }, changesAt: TET, ...over } });
 });
 
 test.beforeEach(async ({ page }) => {
@@ -25,60 +25,62 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const l of LANGS) {
-  test(`${l.path}: the event, whose clock it is and both ways in are on the first screen, and so are HMV's statement and its two links`, async ({ page }) => {
-    for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1366, 768], [1440, 900]]) {
+  test(`${l.path}: the headline, the clock, a way in for the sender and a freight quotation are on the first screen; HMV's own hero follows at once`, async ({ page }) => {
+    for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({ width, height });
       await page.goto(l.path);
       await page.evaluate(() => document.fonts.ready.then(() => null));
       const at = `${width}×${height}`;
-      await expect(strip(page).getByText(l.title), at).toBeInViewport({ ratio: 1 });
+      await expect(strip(page).locator('#home-event-title'), at).toContainText(l.title);
+      await expect(strip(page).locator('#home-event-title'), at).toBeInViewport({ ratio: 1 });
       await expect(strip(page).getByRole('timer'), at).toBeInViewport({ ratio: 1 });
-      for (const name of [l.sender, l.family]) await expect(strip(page).getByRole('link', { name }), at).toBeInViewport({ ratio: 1 });
-      await expect(h1(page), at).toBeInViewport({ ratio: 1 });
-      for (const name of l.hero) await expect(page.locator('main').getByRole('link', { name, exact: true }).first(), `${at} ${name}`).toBeInViewport({ ratio: 1 });
-      // A strip, not a page of its own: below the header, above the hero, a quarter of the screen at most on the smallest phone.
-      const [box, title, header] = await Promise.all([strip(page), h1(page), page.locator('.site-nav')].map(part => part.boundingBox()));
-      expect(box && title && box.y + box.height, at).toBeLessThanOrEqual(title?.y ?? 0);
-      expect(Math.abs((box?.y ?? 0) - ((header?.y ?? 0) + (header?.height ?? 0))), `${at}: right under the header`).toBeLessThanOrEqual(2);
-      expect((box?.height ?? 0) / height, at).toBeLessThanOrEqual(0.25);
+      for (const name of [l.send, l.status, l.quote]) await expect(strip(page).getByRole('link', { name }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
+      await expect(strip(page).locator('img'), at).toBeInViewport();
+      const [box, title] = await Promise.all([strip(page), h1(page)].map(part => part.boundingBox()));
+      expect((title?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0)), `${at}: nothing between the two`).toBeLessThan(260);
+      // One heading of the first level, the parent brand's: the campaign takes none.
+      await expect(h1(page), at).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
     }
   });
 
-  test(`${l.path}: a deadline for every lane still leaves the event a strip, and the hero its place`, async ({ page }) => {
-    const term = { cutoff: '2027-01-20T17:00:00+07:00', regular: false, waitlist: false };
-    await say(page, { invites: { US: TET, AU: TET, CA: TET }, lanes: { US: 'season', AU: 'season', CA: 'season' }, terms: { US: term, AU: term, CA: term } });
-    for (const [width, height] of [[360, 640], [390, 844], [768, 1024], [1280, 720], [1366, 768], [1440, 900]]) {
-      await page.setViewportSize({ width, height });
-      await page.goto(l.path);
-      await page.evaluate(() => document.fonts.ready.then(() => null));
-      await expect(strip(page).getByText(/(17:00.*){2}/), `${width}px`).toBeInViewport({ ratio: 1 });
-      expect((await strip(page).boundingBox())?.height ?? 999, `${width}px`).toBeLessThanOrEqual(width < 640 ? 185 : 135);
-      await expect(page.locator('main').getByRole('link', { name: l.hero[0], exact: true }).first(), `${width}px`).toBeInViewport({ ratio: 1 });
-    }
-  });
-
-  test(`${l.path}: one press leads to the check, with who they are already chosen and nothing else assumed; the other language keeps it`, async ({ page }) => {
+  test(`${l.path}: the country chosen there is chosen in the form, what HMV does with it is said, and the other language keeps it`, async ({ page }) => {
     await page.goto(l.path, { waitUntil: 'networkidle' });
-    await strip(page).getByRole('link', { name: l.family }).click();
+    const go = strip(page).locator('a[href*="home_destination"]');
+    await expect(go).toHaveText(l.lane);
+    const to = page.locator('#home-destination');
+    await to.click();
+    await expect(strip(page).getByRole('listbox')).toBeVisible();
+    await to.pressSequentially('ba lan');
+    await page.keyboard.press('Enter');
+    await expect(to).toHaveValue(l.poland);
+    await expect(go).toHaveText(l.check);
+    await go.click();
     await page.waitForURL(url => url.pathname === l.gifts);
-    expect(new URL(page.url()).search).toBe('?from=home&as=family');
-    await expect(page.locator('#check h2')).toBeInViewport();
-    await expect(page.locator('#gift-role-legend + [role=radiogroup] [aria-checked=true]')).toHaveAttribute('value', 'family');
-    await expect(page.locator('#gift-route-legend + [role=radiogroup] [aria-checked=true]')).toHaveCount(0);
-    await page.locator('#gift-zip').fill('02108');
+    expect(new URL(page.url()).search).toBe('?from=home_destination&to=pl');
+    await expect(page.locator('#request h2').first()).toBeInViewport();
+    await expect(page.locator('#inquiry-to')).toHaveValue(l.poland);
+    await page.locator('#inquiry-name').fill('Nguyen Van Test');
     await page.locator('button.hmv-lang-trigger:visible').first().click();
     await page.getByRole('menuitem', { name: l.menu }).click();
     await page.waitForURL(url => url.pathname === l.other);
-    await expect(page.locator('#gift-zip')).toHaveValue('02108');
-    await expect(page.locator('#gift-role-legend + [role=radiogroup] [aria-checked=true]')).toHaveAttribute('value', 'family');
+    await expect(page.locator('#inquiry-name')).toHaveValue('Nguyen Van Test');
+    await expect(page.locator('#inquiry-to')).toHaveValue(l.otherPoland);
+  });
+
+  test(`${l.path}: someone abroad asks their family: the role is chosen, the country is theirs to say`, async ({ page }) => {
+    await page.goto(l.path, { waitUntil: 'networkidle' });
+    await strip(page).getByRole('link', { name: l.family }).click();
+    await page.waitForURL(url => url.pathname === l.gifts);
+    await expect(page.locator('#request [role=radio][value=family]')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('#inquiry-to')).toHaveValue('');
   });
 }
 
-test('by keyboard: the skip link and the header first, then the event’s two links, then the hero’s; each one is seen when it is focused', async ({ page }) => {
+test('by keyboard: the skip link and the header first, then the campaign, then the hero; each one is seen when it is focused', async ({ page }) => {
   await page.goto('/vi', { waitUntil: 'networkidle' });
   const order = [];
-  for (let i = 0; i < 40 && !order.includes('hero'); i += 1) {
+  for (let i = 0; i < 60 && !order.includes('hero'); i += 1) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => {
       const at = document.activeElement;
@@ -87,9 +89,10 @@ test('by keyboard: the skip link and the header first, then the event’s two li
       return outlined ? place : `${place}, not seen`;
     }));
   }
-  expect(order.filter(place => place === 'event')).toHaveLength(2);
+  // Three links, the field, its way on, ten suggestions and the family's link.
+  expect(order.filter(place => place === 'event')).toHaveLength(16);
   expect(order.at(-1)).toBe('hero');
-  expect(order.indexOf('event')).toBe(order.length - 3);
+  expect(order.indexOf('event')).toBe(order.length - 17);
 });
 
 test('the same moment for a visitor anywhere: the figures count to midnight in Vietnam', async ({ browser, baseURL }) => {
@@ -130,7 +133,7 @@ test('two lanes, two last handovers: at the first, an open tab names only the ot
   const terms = { US: { cutoff: first, regular: false, waitlist: false }, CA: { cutoff: last, regular: false, waitlist: false } };
   await say(page, { until: Date.parse(last), invites: { US: Date.parse(first), CA: Date.parse(last) }, lanes: { US: 'season', CA: 'season' }, terms });
   await page.goto('/vi', { waitUntil: 'networkidle' });
-  await expect(strip(page)).toContainText('Từ Việt Nam đi Mỹ và Canada');
+  await expect(strip(page)).toContainText('Mỹ 17:00 18/1 · Canada 17:00 20/1');
   await expect(strip(page).getByRole('timer')).toHaveAttribute('aria-live', 'off');
   let asked = 0;
   page.on('request', request => { if (request.url().includes('/api/gift-lanes')) asked += 1; });
@@ -146,12 +149,11 @@ test('past the last handover: the event stays until Tết, says that a parcel ma
   await page.goto('/vi', { waitUntil: 'networkidle' });
   await expect(strip(page)).toContainText('Gửi quà quốc tế');
   await expect(strip(page)).toContainText('Kiện gửi từ nay có thể đến sau Tết.');
-  await expect(strip(page)).toContainText(/Canada7 ngày 15:00:00/);
-  await expect(strip(page)).not.toContainText(/Hạn giao kiện|Gửi quà Tết/);
-  await expect(strip(page).getByRole('link')).toHaveCount(2);
+  await expect(strip(page)).toContainText(/7 ngày 15:00:00/);
+  await expect(strip(page)).not.toContainText(/Hạn giao kiện:|Gửi quà Tết|Gửi Tết Việt/);
 });
 
-test('HMV ends the event early, or operations stop the last lane: gone for the next visitor, and for an open tab when they come back to it', async ({ page }) => {
+test('HMV ends the event early, or operations stop every country: gone for the next visitor, and for an open tab when they come back to it', async ({ page }) => {
   await say(page);
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(strip(page)).toBeVisible();

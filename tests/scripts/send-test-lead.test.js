@@ -21,3 +21,13 @@ test('sent from a test session only: without one nothing leaves', async () => {
 test('three made-up requests, each to its own endpoint, and no other name', () => {
   assert.deepEqual(['gift', 'import-buyer', 'import-supplier', 'constructor'].map(name => testRequest(name, 'k')?.to), ['/api/gift-parcel', '/api/agri-import', '/api/agri-import', undefined]);
 });
+
+test('the short requests and the question about a parcel are what their endpoints accept', async () => {
+  const { validateRequest } = await import('@/features/gift-parcels/request.js');
+  const { validateStatus } = await import('@/features/parcel-status/contract.js');
+  const body = name => testRequest(name, 'hmv-test-key-01').body;
+  const at = Date.parse('2027-01-04T09:00:00+07:00');
+  assert.deepEqual([validateRequest(body('gift-request'), at).value.ask, validateRequest(body('gift-route'), at).value.ask], ['quote', 'route']);
+  assert.equal(testRequest('parcel-status', 'k').to, '/api/parcel-status');
+  assert.equal(validateStatus(body('parcel-status')).ok, true);
+});

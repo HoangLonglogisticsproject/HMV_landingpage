@@ -1,4 +1,5 @@
-import { LANES, SEASON } from '@/data/logistics/giftSeason';
+import { ELSEWHERE, LANES, SEASON } from '@/data/logistics/giftSeason';
+import { own } from '@/lib/own';
 
 /** The calendar day in Vietnam (UTC+7, no summer time) at `now`, as YYYY-MM-DD: never the device's own day. */
 export const vietnamDay = now => new Date(now + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -60,9 +61,9 @@ export const needsWord = (state, offer) => offer === 'waitlist' || (offer === 'r
  * operations), 'season' (inquiries for Tết), 'full', 'late' (after its cut-off), 'regular' (outside the campaign) or 'closed'; `terms`, for
  * each lane its `cutoff` while it takes inquiries for Tết (else null), whether its ordinary service does (`regular`) and whether HMV takes
  * names for after Tết (`waitlist`) or a question (`advice`); `taking`, whether HMV takes anything for any lane; `changesAt`, the next moment this answer changes by
- * itself, or null.
+ * itself, or null. `elsewhere`: 'check' while HMV looks into the route to any other country, else 'closed'.
  */
-export function seasonAt(now, { season = SEASON, lanes = LANES } = {}) {
+export function seasonAt(now, { season = SEASON, lanes = LANES, others = ELSEWHERE } = {}) {
   const last = instant(season.endsAt);
   // Operations may end the event by hand too, whatever each lane takes (`eventOff`: next/inquiry/laneBoard.js).
   const stopped = Object.values(lanes).some(lane => lane.eventOff === true);
@@ -78,17 +79,34 @@ export function seasonAt(now, { season = SEASON, lanes = LANES } = {}) {
   const cutoffs = list => list.filter(({ terms }) => terms.cutoff).map(({ terms }) => instant(terms.cutoff));
   const invites = Object.fromEntries(entries.filter(({ until }) => until !== null).map(({ id, until }) => [id, until]));
   const moments = Object.values(invites);
+  // While operations' word cannot be read, it may be that they stopped one of these: none is taken, like the lanes.
+  const elsewhere = others.on === true && !Object.values(lanes).some(lane => lane.othersOff === true || lane.unread === true) ? 'check' : 'closed';
   return {
     event: ends === null ? null : named.map(({ id }) => id),
     season: moments.length > 0,
     until: moments.length ? Math.max(...moments) : null,
     invites,
-    taking: entries.some(({ state, terms }) => offerOf(state, terms) !== null),
+    taking: elsewhere === 'check' || entries.some(({ state, terms }) => offerOf(state, terms) !== null),
+    elsewhere,
     lanes: Object.fromEntries(entries.map(({ id, state }) => [id, state])),
     terms: Object.fromEntries(entries.map(({ id, terms }) => [id, terms])),
     changesAt: ends === null ? null : Math.min(ends, ...moments, ...cutoffs(entries)),
   };
 }
+
+/**
+ * What a request about destination `id` is, by what `seasonAt` says now: 'lane', on one HMV offers, for advice or a quotation; 'check', to
+ * look into the route first, anywhere else; null, nothing: the lane or everything elsewhere is stopped. Never a booking.
+ */
+export function requestOf({ lanes, terms, elsewhere }, id) {
+  const state = own(lanes, id);
+  if (state === 'closed') return null;
+  if (own(LANES, id)?.listed) return offerOf(state, terms[id]) ? 'lane' : null;
+  return elsewhere === 'check' ? 'check' : null;
+}
+
+/** Whether the campaign is on: until Tết, for any destination HMV still takes a request for. */
+export const isCampaign = ({ event, elsewhere }) => Array.isArray(event) && (event.length > 0 || elsewhere === 'check');
 
 /** The lanes the site offers, in their order; `named`: one more that the visitor's own link or form names. */
 export const offered = (lanes, ...named) => Object.keys(lanes).filter(id => lanes[id].listed !== false || named.includes(id));

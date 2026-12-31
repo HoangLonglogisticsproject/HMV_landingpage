@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { seasonAt } from '@/features/gift-parcels/season.js';
+import { requestOf, seasonAt } from '@/features/gift-parcels/season.js';
 import { FRESH_MS, SENDING_MS, STALE_MS, hasLaneBoard, laneSource } from '@/next/inquiry/laneBoard.js';
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
@@ -81,8 +81,11 @@ test('people write a lane as they say it; a row that stops a lane nobody knows b
   for (const name of ['US', 'us', 'USA', 'U.S.', 'United States', 'Mỹ', 'mỹ ', 'Hoa Kỳ']) assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), [name, 'closed']]), ['closed', 'season', 'season'], name);
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['Úc', 'full'], ['Ca-na-đa', 'closed']].filter(([lane]) => lane !== 'Ca-na-đa')), ['season', 'full', 'season']);
   // "Closed", for a lane that could be any of them: what is open waits, what is stopped stays stopped.
-  for (const name of ['UK', 'tuyến Mỹ', '', 'constructor']) assert.deepEqual(await states([...board({ US: 'open', AU: 'full', CA: 'open' }), [name, 'closed']]), ['pending', 'full', 'pending'], name);
-  // A note, or a lane that is not one of ours, stops nothing.
+  for (const name of ['tuyến X', '', 'constructor']) assert.deepEqual(await states([...board({ US: 'open', AU: 'full', CA: 'open' }), [name, 'closed']]), ['pending', 'full', 'pending'], name);
+  // A country without a lane of its own stops alone; one name that can be two countries ("MY": the US as people write it, Malaysia's code) stops both.
+  assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['UK', 'closed']]), ['season', 'season', 'season', 'closed']);
+  assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['MY', 'closed']]), ['closed', 'season', 'season', 'closed']);
+  // A note, or a word that stops nothing.
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['UK', 'open'], ['Tuyến do Ms A phụ trách'], []]), ['season', 'season', 'season']);
 });
 
@@ -97,13 +100,24 @@ test('“full” on every lane ends the Tết offer and keeps the ordinary servi
   const now = async (word, signed = true) => {
     const rows = signed ? board({ US: word, CA: word }) : [HEAD, ['US', word], ['CA', word]];
     const at = seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => rows, lanes: { US: OPEN, CA: { ...OPEN, yearRound: false } }, now: () => NOW })() });
-    return [at.season, at.taking, at.terms.US.regular, at.terms.CA.regular];
+    return [at.season, ['US', 'CA'].some(id => requestOf(at, id)), at.terms.US.regular, at.terms.CA.regular];
   };
   assert.deepEqual(await now('open'), [true, true, true, false]);
   assert.deepEqual(await now('full'), [false, true, true, false]);
   assert.deepEqual(await now('closed'), [false, false, false, false]);
   // Not signed: the Tết offer ends all the same, and no parcel is taken on nobody's word; a question still is.
   assert.deepEqual(await now('full', false), [false, true, false, false]);
+});
+
+test('the row “Others” stops every country without a lane of its own, and no lane; an unreadable row that stops something stops them too', async () => {
+  const seen = async rows => seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => [...board({ US: 'open', AU: 'open', CA: 'open' }), ...rows], lanes, now: () => NOW })() });
+  for (const name of ['Others', 'Nước khác', 'nơi khác']) {
+    const now = await seen([[name, 'closed']]);
+    assert.deepEqual([requestOf(now, 'JP'), requestOf(now, 'OTHER'), requestOf(now, 'US'), now.elsewhere], [null, null, 'lane', 'closed'], name);
+  }
+  const one = await seen([['Nhật Bản', 'closed'], ['Others', 'open']]);
+  assert.deepEqual([requestOf(one, 'JP'), requestOf(one, 'KR')], [null, 'check']);
+  assert.equal(requestOf(await seen([['tuyến X', 'closed']]), 'KR'), null);
 });
 
 test('read once for the pages of a quarter of a minute, and again for a request being sent', async () => {

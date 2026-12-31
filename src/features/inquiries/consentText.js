@@ -8,7 +8,7 @@
 // evidence of the inquiries that name it and never changes. tests/unit/features/inquiries/consentText.test.js compares the current
 // version with the forms and with the notice. No import: sheets-verify.js runs this in plain Node.
 
-export const CONSENT_VERSION = '2026-12-31';
+export const CONSENT_VERSION = '2027-01-01';
 
 const VERSIONS = new Map([
   ['2026-12-25', {
@@ -25,6 +25,15 @@ const VERSIONS = new Map([
   ['2026-12-31', {
     privacy: '2026-12-31',
     privacySha256: '230293e7d0ba2c4c0489fb462c4b2943ec45853dda81d41f05a384e951b06612',
+    contactInTelegram: true,
+    inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
+    request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
+    messaging: { en: app => `HMV may contact me on ${app} about this inquiry.`, vi: app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.` },
+  }],
+  // The notice names requests for any country, questions about a parcel, utm_content, and what measurement would need before it starts.
+  ['2027-01-01', {
+    privacy: '2027-01-01',
+    privacySha256: 'f4a69ad81310e6d7d415efae2c557b7f9233fa8be87cdb5ff44a8aeaaf2a1e42',
     contactInTelegram: true,
     inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
     request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },

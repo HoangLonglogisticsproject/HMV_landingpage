@@ -9,7 +9,7 @@ import { importMeta } from '@/data/agriImports.js';
 import { PAGES, PRODUCT_PATHS } from '@/i18n/routes.js';
 import {
   activitiesMeta, brandMeta, catalogueMeta, categoryMeta, consolidationMeta, contactMeta, corridorMeta, corridorsMeta, ecosystemMeta, giftsMeta, homeMeta, insightsMeta, packagingMeta,
-  privacyMeta, productMeta, regulationsMeta, strategicProjectsMeta, supplyChainMeta,
+  privacyMeta, productMeta, regulationsMeta, statusMeta, strategicProjectsMeta, supplyChainMeta,
 } from '@/views/meta.js';
 
 // The keyword map (docs/architecture/SEO_KEYWORD_MAP.md) against the titles and descriptions the pages are published with:
@@ -37,6 +37,7 @@ const META = {
   '/ecosystem/agri-trade/imports/us': lang => importMeta(lang, 'us'),
   // The title of the year; the season's: tests/unit/views/gift-parcels.test.js.
   '/send-gifts-from-vietnam': lang => giftsMeta(lang, false),
+  '/parcel-status': statusMeta,
   '/insights': insightsMeta,
   '/logistics': lang => brandMeta(lang, 'border-trade'),
   '/logistics/vietnam-cambodia-consolidation': consolidationMeta,

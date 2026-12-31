@@ -6,7 +6,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { publish } from '../../../support/publish.js';
 import { TestRouter } from '../../../support/TestRouter.jsx';
-import { giftEvent } from '@/data/logistics/giftParcels.js';
+import { giftEvent } from '@/data/logistics/giftCampaign.js';
 import { LANES, SEASON } from '@/data/logistics/giftSeason.js';
 import { HomeEvent } from '@/features/gift-parcels/HomeEvent.jsx';
 import { leftUntil } from '@/features/gift-parcels/countdown.js';
@@ -56,19 +56,19 @@ test('the time left: whole days, then the clock; nothing below zero', () => {
   for (const now of [TET, TET + DAY]) assert.deepEqual(leftUntil(TET, now), ['0', '00', '00', '00']);
 });
 
-test('the event for a first-time visitor, in both languages: what it is, whose clock, that handover ends earlier, one step for either side of the family', () => {
+test('the campaign for a first-time visitor, in both languages: the headline, whose clock, a way in for either side of the family and for a business, the parcel already sent', () => {
   const now = T('2027-01-04T09:00:00');
   for (const [lang, words] of [
-    ['vi', ['Gửi quà Tết quốc tế', 'Tết Đinh Mùi 2027', 'Từ Việt Nam đi Mỹ và Canada', 'đến mùng Một Tết', 'Giờ Việt Nam. Hạn giao kiện sớm hơn, chờ xác nhận.', '/vi/gui-qua-tu-viet-nam?from=home&amp;as=sender#check', '/vi/gui-qua-tu-viet-nam?from=home&amp;as=family#check']],
-    ['en', ['Send Tết gifts abroad', 'Lunar New Year 2027', 'From Vietnam to the US and Canada', 'until Tết, 6 Feb', 'Vietnam time. Handover closes earlier, date TBC.', '/send-gifts-from-vietnam?from=home&amp;as=sender#check', '/send-gifts-from-vietnam?from=home&amp;as=family#check']],
+    ['vi', ['Gửi Tết Việt,', 'gần nhau hơn.', 'Tết Đinh Mùi 2027', 'đến mùng Một Tết', 'Giờ Việt Nam. Hạn giao kiện tùy từng tuyến.', '/vi/gui-qua-tu-viet-nam?from=home#request', '/vi/gui-qua-tu-viet-nam?from=home_destination&amp;to=us#request', '/vi/gui-qua-tu-viet-nam?from=home_family&amp;as=family#request', '/vi/tinh-trang-kien-hang', 'Nhận báo giá vận chuyển']],
+    ['en', ['A gift of Tết,', 'a little closer.', 'Tết 2027', 'until Tết', 'Vietnam time. The last handover depends on the route.', '/send-gifts-from-vietnam?from=home#request', '/send-gifts-from-vietnam?from=home_destination&amp;to=us#request', '/send-gifts-from-vietnam?from=home_family&amp;as=family#request', '/parcel-status', 'Get a freight quotation']],
   ]) {
     const html = renderToStaticMarkup(event(lang, now));
     for (const word of words) assert.ok(html.includes(word), `${lang}: ${word}\n${html}`);
-    // Never a promise, a price, a place left or a heading among the page's own.
-    assert.doesNotMatch(html, /kịp Tết|in time for|giá|price|còn chỗ|spots|<h\d/i, lang);
+    // Never a promise, a price, a place left, a tracking result or a heading among the page's own.
+    assert.doesNotMatch(html, /kịp Tết|in time for|giá (từ|chỉ)|price|còn chỗ|spots|tra cứu|<h\d/i, lang);
     // Once a lane is confirmed, its own last handover, which is not what the clock counts to.
     const confirmed = renderToStaticMarkup(event(lang, now, { ...LANES, US: OPEN }));
-    assert.match(confirmed, lang === 'vi' ? /Giờ Việt Nam\. Hạn giao kiện: Mỹ 17:00 20\/1</ : /Vietnam time\. Last handover: United States 20 Jan, 17:00</);
+    assert.match(confirmed, lang === 'vi' ? /Giờ Việt Nam\. Hạn giao kiện: Mỹ 17:00 20\/1/ : /Vietnam time\. Last handover: United States 20 Jan, 17:00</);
   }
 });
 
@@ -96,9 +96,9 @@ test('the figures are set before they are painted, by the visitor’s clock, on 
   container.innerHTML = '';
 });
 
-test('the homepage’s hero follows the strip, and comes before the script, for which a browser stops reading the page', () => {
+test('the homepage’s hero follows the campaign, and comes before the script, for which a browser stops reading the page', () => {
   const html = renderToStaticMarkup(event('vi', T('2027-01-04T09:00:00'), LANES, { children: h('section', null, 'HERO') }));
-  assert.match(html, /<\/aside><section>HERO<\/section><script/);
+  assert.match(html, /<\/div><section>HERO<\/section><script/);
 });
 
 test('the page React takes over is the one the server sent, however old it is: no error, and the figures go on by the second', async () => {
@@ -122,11 +122,11 @@ test('a tab left open: after the last handover it stays and no longer speaks of 
   vi.stubGlobal('fetch', server({ US: OPEN }));
   vi.setSystemTime(cutoff - 2_000);
   await mount(event('vi', cutoff - 2_000, { US: OPEN }));
-  assert.match(strip().textContent, /Gửi quà Tết quốc tế.*Hạn giao kiện: Mỹ/);
+  assert.match(strip().textContent, /Gửi Tết Việt.*Gửi quà Tết.*Hạn giao kiện: Mỹ/);
   await act(() => vi.advanceTimersByTimeAsync(3_000));
   assert.equal(strip().hidden, false);
-  assert.match(strip().textContent, /Gửi quà quốc tế.*Kiện gửi từ nay có thể đến sau Tết/);
-  assert.doesNotMatch(strip().textContent, /Gửi quà Tết|Hạn giao kiện/);
+  assert.match(strip().textContent, /Gửi quà Việt.*Gửi quà quốc tế.*Kiện gửi từ nay có thể đến sau Tết/);
+  assert.doesNotMatch(strip().textContent, /Gửi quà Tết|Gửi Tết Việt|Hạn giao kiện/);
   vi.setSystemTime(TET - 2_000);
   await act(() => vi.advanceTimersByTimeAsync(3_000));
   assert.equal(strip().hidden, true);
@@ -141,7 +141,12 @@ test('a tab left open: after the last handover it stays and no longer speaks of 
   const back = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')); await vi.advanceTimersByTimeAsync(10); });
   await back();
   assert.match(strip().textContent, /Kiện gửi từ nay có thể đến sau Tết/);
+  // The lane stopped: the campaign stays for every other country, and says so of this one.
   vi.stubGlobal('fetch', server({ US: { ...OPEN, status: 'closed' } }));
+  await back();
+  assert.equal(strip().hidden, false);
+  assert.match(strip().textContent, /tạm ngưng nhận yêu cầu cho điểm đến này/);
+  vi.stubGlobal('fetch', server({ US: { ...OPEN, status: 'closed', othersOff: true } }));
   await back();
   assert.equal(strip().hidden, true);
 });
@@ -152,7 +157,7 @@ test('two cut-offs in one open tab: each last handover leaves at its own moment,
   // The line is down all along: no answer is needed for a time already known.
   const ask = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
   vi.stubGlobal('fetch', ask);
-  for (const [lang, both, first1, other] of [['vi', 'Từ Việt Nam đi Mỹ và Canada', /Mỹ 17:00 18\/1/, /Canada 17:00 20\/1/], ['en', 'From Vietnam to the US and Canada', /United States 18 Jan, 17:00/, /Canada 20 Jan, 17:00/]]) {
+  for (const [lang, both, first1, other] of [['vi', 'Mỹ 17:00 18/1 · Canada 17:00 20/1', /Mỹ 17:00 18\/1/, /Canada 17:00 20\/1/], ['en', 'United States 18 Jan, 17:00 · Canada 20 Jan, 17:00', /United States 18 Jan, 17:00/, /Canada 20 Jan, 17:00/]]) {
     vi.setSystemTime(first - 2_000);
     await mount(null);
     await mount(event(lang, first - 2_000, lanes));
@@ -165,9 +170,9 @@ test('two cut-offs in one open tab: each last handover leaves at its own moment,
   }
   vi.setSystemTime(T('2027-01-20T16:59:59'));
   await act(() => vi.advanceTimersByTimeAsync(2_000));
-  assert.match(strip().textContent, /can arrive|may arrive after Tết/);
+  assert.match(strip().textContent, /may arrive after Tết/);
   // The other lane still waits for its schedule, or is full.
-  for (const [status, said] of [['pending', /Hạn giao kiện sớm hơn, chờ xác nhận/], ['full', /có thể đến sau Tết/]]) {
+  for (const [status, said] of [['pending', /Hạn giao kiện tùy từng tuyến/], ['full', /có thể đến sau Tết/]]) {
     vi.setSystemTime(first - 1_000);
     await mount(null);
     await mount(event('vi', first - 1_000, { ...lanes, CA: { ...OPEN, status } }));
@@ -185,7 +190,8 @@ test('HMV ends the event, or stops a lane, before its time: an open tab that nob
   const said = server({ ...lanes, US: { ...OPEN, status: 'closed' } });
   vi.stubGlobal('fetch', said);
   await act(() => vi.advanceTimersByTimeAsync(60_000));
-  assert.match(strip().textContent, /Từ Việt Nam đi Canada/);
+  assert.match(strip().textContent, /tạm ngưng nhận yêu cầu cho điểm đến này.*/);
+  assert.doesNotMatch(strip().textContent, /Hạn giao kiện: Mỹ/);
   assert.equal(said.mock.calls.length, 1);
   vi.stubGlobal('fetch', server({ US: { ...OPEN, eventOff: true }, CA: OPEN }));
   await act(() => vi.advanceTimersByTimeAsync(60_000));
@@ -208,11 +214,11 @@ test('the same moment for everyone: a device days off follows the server; in ano
 
 /** The homepage's own part of it (src/next/homeEvent.tsx): whether there is an event at all. */
 const { SeasonEvent } = await import('@/next/homeEvent.tsx');
-test('the homepage has the event until Tết, only while its page is published and a lane it offers is not closed', async () => {
+test('the homepage has the event until Tết, only while its page is published and HMV takes a request for any country', async () => {
   const at = async (time, lanes = LANES) => {
     vi.setSystemTime(T(time));
     lanesNow.mockReset().mockResolvedValue(lanes);
-    return await SeasonEvent({ lang: 'vi', children: 'HERO' }) !== 'HERO';
+    return await SeasonEvent({ lang: 'vi', children: below => (below ? 'BELOW' : 'HERO') }) !== 'HERO';
   };
   // A clean public build, before the gift page is published.
   vi.stubEnv('SITE_INDEXABLE', 'true');
@@ -224,8 +230,65 @@ test('the homepage has the event until Tết, only while its page is published a
   // From Tết on nobody is asked about lanes any more.
   assert.deepEqual([await at('2027-02-06T00:00:00'), lanesNow.mock.calls.length], [false, 0]);
   assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'full' }, CA: { ...OPEN, status: 'closed' } }), true);
-  assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'closed' }, CA: { ...OPEN, status: 'closed' } }), false);
+  assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'closed' }, CA: { ...OPEN, status: 'closed' } }), true);
+  assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'closed', othersOff: true }, CA: { ...OPEN, status: 'closed' } }), false);
   assert.equal(await at('2027-01-10T09:00:00', { US: { ...OPEN, status: 'full' }, CA: OPEN }), true);
   // The lanes tab cannot be read: nobody is invited on an old word.
   assert.equal(await at('2027-01-10T09:00:00', { US: { ...LANES.US, unread: true }, CA: { ...LANES.CA, unread: true } }), false);
+});
+
+test('the destination: chosen from the suggestions or by typing in either language, with what HMV does there, and carried to the form', async () => {
+  const now = T('2027-01-04T09:00:00');
+  vi.setSystemTime(now);
+  vi.stubGlobal('fetch', server(LANES));
+  window.dataLayer = [];
+  await mount(event('vi', now));
+  const go = () => container.querySelector('a[href*="home_destination"]');
+  const input = container.querySelector('[role=combobox]');
+  const press = key => act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })));
+  assert.match(go().textContent, /Tư vấn & báo giá/);
+  await act(() => [...container.querySelectorAll('button')].find(b => b.textContent === 'Nhật Bản').click());
+  assert.match(go().getAttribute('href'), /from=home_destination&to=jp#request$/);
+  assert.match(go().textContent, /Kiểm tra tuyến/);
+  assert.match(strip().textContent, /HMV kiểm tra khả năng vận chuyển của tuyến này/);
+  // By typing, without accents; Escape brings the last choice back.
+  const type = text => act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await type('ha lan');
+  assert.equal(input.getAttribute('aria-expanded'), 'true');
+  await press('Escape');
+  assert.equal(input.value, 'Nhật Bản');
+  await type('ha lan');
+  await press('Enter');
+  assert.equal(input.value, 'Hà Lan');
+  assert.match(go().getAttribute('href'), /to=nl#/);
+  // Nothing by that name: only "somewhere else" is left.
+  await type('xyzxyz');
+  assert.deepEqual([...container.querySelectorAll('[role=option]')].map(li => li.textContent), ['Nơi khác']);
+  await press('Enter');
+  assert.match(go().getAttribute('href'), /to=other#/);
+  const heard = window.dataLayer.filter(e => e.event === 'destination_select').map(e => e.destination);
+  assert.deepEqual(heard, ['jp', 'nl', 'other']);
+  assert.ok(!JSON.stringify(window.dataLayer).includes('xyz'));
+  delete window.dataLayer;
+});
+
+test('campaign_view: once, when half of it is on the screen, not when the page is made', async () => {
+  const seen = [];
+  vi.stubGlobal('IntersectionObserver', class { constructor(on) { this.on = on; seen.push(this); } observe() {} disconnect() { this.gone = true; } });
+  vi.stubGlobal('fetch', server(LANES));
+  vi.setSystemTime(T('2027-01-04T09:00:00'));
+  window.dataLayer = [];
+  await mount(event('vi', Date.now()));
+  const views = () => window.dataLayer.filter(e => e.event === 'campaign_view');
+  const show = ratio => seen[0].on([{ intersectionRatio: ratio, intersectionRect: { height: 10 } }]);
+  show(0.2);
+  assert.equal(views().length, 0);
+  show(0.6);
+  assert.deepEqual([views(), seen[0].gone], [[{ event: 'campaign_view', campaign: 'tet_2027', locale: 'vi' }], true]);
+  await act(() => container.querySelector('a[href$="from=home#request"]').click());
+  assert.deepEqual(window.dataLayer.at(-1), { event: 'campaign_click', campaign: 'tet_2027', source: 'hero', locale: 'vi' });
+  delete window.dataLayer;
 });

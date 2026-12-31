@@ -14,7 +14,8 @@ These 22 sources (and the passion fruit derivatives below) are the photographs H
 | 1 | The official logo | Header, footer, centre of Our Ecosystems | 360×240, the tagline cut at the lower edge | The master artwork with the whole tagline (below) |
 | 2 | `factory-visit` | Hero of HMV Global Sourcing, two thirds of a wide screen | 960×1280, upright | The original photograph, 2560 px wide or more; one taken in landscape format would suit the place better |
 | 3 | `fruitFarm` | Hero of HMV Global AgriTrade, the same place | 1280×960 | The original photograph, 2560 px wide or more |
-| 4 | `logis3` | Hero of HMV Global Logistics, the same place | 1280×1280 | The original photograph, 2560 px wide or more |
+| 4 | `gifts/tet-family` | The Tết campaign on the homepage and the gift page, two thirds of a wide screen | 1536×1024 | The same picture 2560 px wide or more, in time for the campaign; the site's file keeps every pixel of the one supplied |
+| 5 | `logis3` | Hero of HMV Global Logistics, the same place | 1280×1280 | The original photograph, 2560 px wide or more |
 
 Send the file as the camera or the phone stored it, not a copy passed on by a chat application. Most files here measure 960×1280 or 1280×960, a usual size of such copies, so the originals may still be on the phones that took them. With each photograph HMV confirms that it may be published: whose it is, and that nobody can be recognised who has not agreed. The hero of HMV Global Commerce Network (`pack1`, 2560×1920) is large enough.
 

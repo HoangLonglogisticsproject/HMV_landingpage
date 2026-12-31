@@ -35,7 +35,9 @@ async function mount(now, over) {
   const root = createRoot(container);
   const show = (at, props) => act(() => root.render(view('vi', at, { ...over, ...props })));
   await show(now);
-  const button = text => [...container.querySelectorAll('button')].find(b => b.textContent.trim() === text || b.value === text);
+  // The check of each item has its own block; the short request above it has tests of its own (tests/unit/features/gift-parcels/GiftInquiry.test.js).
+  const check = () => container.querySelector('#check');
+  const button = text => [...check().querySelectorAll('button')].find(b => b.textContent.trim() === text || b.value === text);
   const set = (id, value) => act(() => {
     const element = container.querySelector(`#${id}`);
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value').set.call(element, value);
@@ -44,8 +46,8 @@ async function mount(now, over) {
   const click = text => act(() => (typeof text === 'string' ? button(text) : text).click());
   const page = {
     container, show, set, click, button,
-    find: selector => container.querySelector(selector),
-    count: selector => container.querySelectorAll(selector).length,
+    find: selector => check().querySelector(selector),
+    count: selector => check().querySelectorAll(selector).length,
     check: async (route = 'US', zip = '02108') => {
       await click(route);
       await click('sender');
@@ -100,9 +102,8 @@ test('one lane ends without touching the others; closing the last one ends the s
   const now = T('2027-01-15T09:00:00');
   const states = markup => [...markup.matchAll(/data-lane="(\w+)" data-state="(\w+)"/g)].map(m => m[2]);
   assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, CA: { ...OPEN, status: 'full' }, US: OPEN } })), ['season', 'full']);
-  // Australia is not offered; a link that names it still finds it.
-  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, US: OPEN }, hint: { route: 'AU', role: '', from: '' } })), ['season', 'pending', 'pending']);
-  assert.doesNotMatch(html('vi', now), /Úc/);
+  // Australia is not offered: a link that names it is answered by the short request, with no rules of a lane.
+  assert.deepEqual(states(html('vi', now, { lanes: { ...LANES, US: OPEN }, hint: { route: 'AU', role: '', from: '' } })), ['season', 'pending']);
   const all = Object.fromEntries(Object.entries(LANES).map(([id, lane]) => [id, { ...lane, status: 'closed' }]));
   assert.doesNotMatch(html('vi', now, { lanes: all }), TET);
 });
@@ -411,7 +412,7 @@ test('a visitor who said on the homepage who they are is not asked again; an adv
 });
 
 test('the page is published only with the season’s picture and that of its shared link: a clean checkout without them fails here', () => {
-  for (const file of ['gifts/tet-parcel.webp', 'gifts/share.jpg']) assert.ok(!PAGES.includes(GIFTS_PATH) || existsSync(`public/media/${file}`), file);
+  for (const file of ['gifts/tet-family.webp', 'gifts/share-tet.jpg']) assert.ok(!PAGES.includes(GIFTS_PATH) || existsSync(`public/media/${file}`), file);
 });
 
 test('one address per language, the campaign tags kept by the language menu', () => {

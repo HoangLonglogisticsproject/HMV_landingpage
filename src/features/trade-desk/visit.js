@@ -7,7 +7,7 @@ let held = null;
 
 export function rememberVisit() {
   const params = new URLSearchParams(location.search);
-  const utm = { source: params.get('utm_source'), medium: params.get('utm_medium'), campaign: params.get('utm_campaign') };
+  const utm = { source: params.get('utm_source'), medium: params.get('utm_medium'), campaign: params.get('utm_campaign'), ...(params.get('utm_content') && { content: params.get('utm_content') }) };
   try {
     const store = sessionStorage;
     if (store.getItem('hmv_landing')) return;

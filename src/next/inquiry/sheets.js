@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
 import { CHANNELS } from '../../features/inquiries/messaging.js';
 import { classify, destinationOf, isClassified } from './classification.js';
+import { trafficOf } from './traffic.js';
 
 // Google Sheets delivery adapter: an accepted inquiry becomes one row of the lead sheet, written server to server with
 // a service account (no automation platform in between). The sheet's own header row is the column mapping: each header
@@ -73,6 +74,13 @@ export const COLUMNS = new Map(Object.entries({
   'UTM Source': r => r.source.utm?.source ?? '',
   'UTM Medium': r => r.source.utm?.medium ?? '',
   'UTM Campaign': r => r.source.utm?.campaign ?? '',
+  // Optional, for the reports of a campaign (docs/architecture/ANALYTICS.md §5): the advert, how the visit came, and of a gift parcel its
+  // country's code, who asks and the campaign the site was in. Blank for what a form does not know.
+  'UTM Content': r => r.source.utm?.content ?? '',
+  'Traffic Type': r => trafficOf(r.source),
+  'Destination Code': r => r.facts?.destination ?? '',
+  'Requester Role': r => r.facts?.role ?? '',
+  'Campaign': r => r.facts?.campaign ?? '',
   'Notes': r => r.notes,
   // When the server received the consent, not when the box was ticked (messaging.js consentRecord).
   'Consent At': r => r.consent.processingReceivedAt,

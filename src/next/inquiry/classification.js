@@ -32,6 +32,8 @@ const SERVICES = new Map([
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
   // For individuals: a service of the brand of customs and freight (the owner, 2026-12-31), never HMV Commerce Network's B2B cargo.
   ['gift-parcel-review', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Review')],
+  // A customer who asks where a parcel is (features/parcel-status): for the logistics team, never a sales lead.
+  ['parcel-status-request', lead('Logistics', 'HMV Global Logistics', 'Customer Support', 'Parcel Status Request')],
 ]);
 /** A general logistics inquiry by what the customer chose, checked against the list by the server (data/logistics/freight.js NEEDS). */
 const LOGISTICS_NEEDS = new Map([
@@ -42,10 +44,14 @@ const LOGISTICS_NEEDS = new Map([
   // The customer asks HMV to advise and names no service, so none is named for them: Sales asks.
   ['unsure', lead('Logistics', 'HMV Border Trade', 'General Logistics', 'Consultation Request')],
 ]);
-/** A gift parcel on a lane without a confirmed schedule: what the customer asked for, never a booking (features/gift-parcels/contract.js). */
+/**
+ * A gift parcel on a lane without a confirmed schedule, or asked about with the short form: what the customer asked for, never a booking
+ * (features/gift-parcels/contract.js, request.js). `route`: to a country without a lane, where HMV looks into the route first.
+ */
 const GIFT_REQUESTS = new Map([
   ['advice', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Consultation')],
   ['quote', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Quotation')],
+  ['route', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Route Inquiry')],
 ]);
 /** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
 const IMPORTS = new Map([['us', 'United States']]);
