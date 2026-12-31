@@ -43,6 +43,8 @@ const hrefs = els => [...els].map(a => a.getAttribute('href'));
 const toggle = () => $('button.nav-toggle');
 const key = name => act(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); });
 const escape = () => key('Escape');
+/** Radix hands the focus back in a task of its own, after a list has closed. */
+const settled = () => act(() => new Promise(done => { setTimeout(done, 0); }));
 // A mouse or a finger as the browser reports it. The click of a tap says "mouse", as Safari's does: the menu must not believe it.
 const send = (el, type, pointerType, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType, ...more }));
 const enter = (el, pointerType) => act(() => { send(el, 'pointerover', pointerType); });
@@ -113,9 +115,11 @@ test('the full row: Escape closes the pages of AgriTrade, then the brands, and g
   assert.deepEqual([agriTrade.getAttribute('aria-expanded'), agriTrade.getAttribute('aria-controls')], ['true', pages().id]);
   assert.deepEqual(texts(pages().querySelectorAll('[aria-current=page]')), ['Product catalogue']);
   await escape();
+  await settled();
   assert.equal(pages(), undefined);
   assert.ok(menu() && document.activeElement === agriTrade);
   await escape();
+  await settled();
   assert.equal(menu(), undefined);
   assert.ok(document.activeElement === toggle(), 'the focus is back on the button');
 
