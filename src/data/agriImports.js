@@ -1,7 +1,7 @@
 import { brandName } from '@/data/ecosystem/architecture.js';
 import { resolve } from './localized.js';
 
-// What HMV AgriTrade is preparing to bring into Vietnam, by market of origin. Direction, origin, product, application and role are
+// What HMV Global AgriTrade is preparing to bring into Vietnam, by market of origin. Direction, origin, product, application and role are
 // kept apart: a market is an entry of MARKETS (its page is /ecosystem/agri-trade/imports/<id>), a product an entry of PRODUCTS, an
 // application an entry of USES with what is agreed for it. The page, the search and the intake
 // (features/agri-imports/contract.js) read these lists; a new entry needs no new component. No stock, price, minimum
@@ -118,7 +118,7 @@ const MARKETS = {
       ],
       note: t('A requirement or an offer is not an order: neither side is committed by it.', 'Nhu cầu hoặc hồ sơ chào hàng chưa phải là đơn hàng và chưa ràng buộc bên nào.'),
     },
-    // What HMV AgriTrade's own page and the corridor of this market say of it while its page is open; before that, their own words
+    // What HMV Global AgriTrade's own page and the corridor of this market say of it while its page is open; before that, their own words
     // (data/ecosystem). The open one is the owner's wording, and the lead of this page too.
     notice: {
       open: {
@@ -222,7 +222,7 @@ export function importCopy(lang, market) {
 
 export const importMeta = (lang, market) => resolve(MARKETS[market].seo, lang);
 
-/** What HMV AgriTrade's own page and the market's corridor say of the market while its page is open (`notice` above). */
+/** What HMV Global AgriTrade's own page and the market's corridor say of the market while its page is open (`notice` above). */
 export const importNotice = (lang, market, intake) => {
   const { link, ...notice } = resolve(MARKETS[market].notice[intake ? 'open' : 'closed'], lang);
   return { ...notice, link: { to: importPath(market), label: link } };

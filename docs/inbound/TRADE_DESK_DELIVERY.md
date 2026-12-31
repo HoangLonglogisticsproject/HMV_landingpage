@@ -72,13 +72,18 @@ attribution is classified all the same.
 
 | Form | Lead Group (sheet and channel) | Brand | Service Category | Inquiry Type |
 | --- | --- | --- | --- | --- |
-| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
-| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Sourcing | `Supplier Discovery` | `Sourcing Request` |
-| Vietnam–Cambodia route assessment | Logistics | HMV Border Trade | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
-| Contact page, shipments and customs | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (the form does not ask which) |
-| Partnership assessment | Logistics | HMV Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
+| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV Global AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
+| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Global Sourcing | `Supplier Discovery` | `Sourcing Request` |
+| Vietnam–Cambodia route assessment | Logistics | HMV Global Logistics | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
+| Contact page, ocean freight | Logistics | HMV Global Logistics | `Ocean Freight` | `Freight Quotation` |
+| Contact page, air freight | Logistics | HMV Global Logistics | `Air Freight` | `Freight Quotation` |
+| Contact page, transit cargo | Logistics | HMV Global Logistics | `Transit Cargo` | `Transit Quotation` |
+| Contact page, customs and documents | Logistics | HMV Global Logistics | `Customs & Documents` | `Customs Advice` |
+| Contact page, "advice needed" | Logistics | HMV Global Logistics | `General Logistics` | `Consultation Request` (no service is named: Sales asks) |
+| Contact page opened before the form asked what is needed, or with `FREIGHT.on = false` | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (as those requests have always been filed) |
+| Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 | Gift parcel of an individual (off, see "Intakes behind a switch") | Logistics | HMV Global | `International Gift Parcels` | `Gift Parcel Review` |
-| Import of HMV AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
+| Import of HMV Global AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
 brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
@@ -88,6 +93,19 @@ today. The four values fill the
 existing columns of both sheets. Without them the values are in
 `Raw Payload` only (`classification`): the log and the setup check name the missing columns.
 Before this classification was deployed, sourcing requests went to `HMV Inbound Leads`: the rows already there stay there.
+
+#### Brand names
+
+Since 2026-12-31 the site and new records name the brands in full. The codes inside `classification.js` are the former names, and
+`BRAND_LABELS` there turns each into the name `Brand` and the message show. Rows written before keep the value they have: nothing rewrites
+them, and no column, tab, channel, service id or key changed. A report or a filter over both periods counts the two values of a line as one:
+
+| `Brand` before | `Brand` since | Lead group |
+|---|---|---|
+| `HMV Global AgriTrade` | `HMV Global AgriTrade` | Agricultural |
+| `HMV Global Logistics` | `HMV Global Logistics` | Logistics |
+| `HMV Global Sourcing` | `HMV Global Sourcing` | Logistics |
+| `HMV Global Commerce Network` | `HMV Global Commerce Network` | Logistics |
 
 ### Preferred contact channel
 
@@ -263,7 +281,7 @@ A message, plain text (no parse mode, so nothing in it is read as markup), built
 NEW HMV INQUIRY
 
 Lead Group: LOGISTICS
-Brand: HMV Sourcing
+Brand: HMV Global Sourcing
 Service Category: Supplier Discovery
 Inquiry Type: Sourcing Request
 
@@ -319,12 +337,12 @@ tag with an email address anywhere in it is dropped whole, from the sheet, `Raw 
 failed. A retry of a stored key sends nothing either, with one exception: the same server instance knows that it wrote the row and
 could not go on to announce it (the answers were lost), and announces it then, once. Any other instance cannot know, so it does not
 send: it logs `already stored as <reference>, no second notification` and the message is checked by hand (below). It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
-at most, so 13 s together), makes **one attempt and never retries** (an ambiguous answer, such as a timeout after Telegram
-accepted the message, would otherwise send it twice). **A Telegram failure never changes the inquiry**: the lead stays
-stored, the buyer sees success, nothing is written again; it is logged as
-`Telegram notification for <reference> not sent (<status>)` when Telegram refused it (a 4xx: it is certain), or
-`… not confirmed (<status or error name>)` when nobody knows (a timeout, a cut connection, a 5xx: the message may be in the
-channel), never with the token or lead data.
+at most, so 13 s together). Within those 3 s it tries **once more only when the message certainly was not posted** and waiting may help: Telegram
+answered `429` and names a wait that still fits, or was never reached (its name not found, no connection). It **never repeats after an
+ambiguous answer** (a timeout, a cut connection, a 5xx: the message may be in the channel, and would be there twice). **A Telegram failure
+never changes the inquiry**: the lead stays stored, the buyer sees success, nothing is written again; it is logged as
+`Telegram notification for <reference> not sent (<status or cause>)` when it certainly was not posted (a 4xx, Telegram not reached), or
+`… not confirmed (<status or cause>)` when nobody knows, never with the token or lead data.
 
 **Not exactly-once, not durable.** There is no queue or outbox, so:
 
@@ -353,8 +371,8 @@ without a message was not announced: assign it from the sheet. Nothing is sent a
 
 **In Vercel Logs** (someone with access to the project): the project → *Logs* → *Environment* `production`, *Timeline* the period,
 then search the message text for `Telegram notification`, and for `no second notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
-`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `TimeoutError` no answer in 3 s (the
-message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
+`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `ENOTFOUND`/`ECONNREFUSED` Telegram not reached,
+`TimeoutError` no answer in 3 s (the message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
 these logs for 1 hour on Hobby and 1 day on Pro (October 2026), so the comparison with the sheet above is the check that always works.
 A lead that was **not** stored has no Reference: search for `not delivered`, which names the Idempotency Key and the cause.
 
@@ -699,7 +717,7 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
 An intake behind a switch (below) is not in this list: **add its path, `/api/gift-parcel` or `/api/agri-import`, before it is opened**. Never
-`/api/gift-lanes`: every open gift page asks it twice a minute, and a family or an office shares one address.
+`/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
 
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
@@ -728,13 +746,15 @@ same HTTP handling, validation primitives, idempotency, delivery adapter and Tel
 the server's own service `{ id: "general-logistics-inquiry", name: "General Logistics Inquiry" }` (a request naming another
 service, including the consolidation's, is refused with a 400 on `service`; `/api/route-assessment` refuses this one). No origin or
 destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets` (production) and, outside production, the local `log` mode carry this endpoint (`logisticsAdapterFromEnv`, `src/next/inquiry/route-assessment.js`). `webhook`, `sheets+webhook` and `cms` — or any other or missing value — answer 503 and nothing is sent anywhere (fail closed): the retired n8n workflow routes by `service.id === "vietnam-cambodia-consolidation"` and would put a `general-logistics-inquiry` record into the agricultural pipeline, and the CMS contract takes commodity inquiries only. The decision reads the configured mode, not the adapter's name, because the `sheets+webhook` failover adapter is also named `sheets`. `/api/inquiry` and `/api/route-assessment` keep every mode. n8n is neither reconnected nor modified.** In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
-column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
+column or Telegram channel — with `Service` = `General Logistics Inquiry`, followed by the service needed and the market the customer chose
+(`General Logistics Inquiry · Ocean freight · United States`; the lists are in `src/data/logistics/freight.js`, both optional at the endpoint;
+the service needed is also `Transport`, which Telegram shows). They are the customer's answers and route nothing; the service needed, checked against the list by the server, also decides `Service Category` and `Inquiry Type` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 
 ## Intakes behind a switch
 
-Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV AgriTrade's imports
+Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV Global AgriTrade's imports
 (`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser. Each has its
 own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`:
 
@@ -749,10 +769,10 @@ What a visitor meets in each state:
 | State | Page | Form | Contact, navigation, sitemap | Endpoint |
 | --- | --- | --- | --- | --- |
 | Not published | 404 | none | no link | 503 |
-| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; no "send" link from Contact | 503 |
+| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; Contact links to the gift page, not to the imports | 503 |
 | Published, intake `on` | shown | shown | Contact links to it | takes requests |
 | Intake `test` | as it is when off | none | as when off | takes test sessions only, 503 to everyone else |
-| Paused: the variable removed | as published, without its form | none | the Contact link goes | 503, an open tab included |
+| Paused: the variable removed | as published, without its form | none | as when off | 503, an open tab included |
 
 An intake also needs `INQUIRY_DELIVERY=sheets` (or `log` outside production) with the sheet of its lead group; otherwise it stays off.
 Off, nothing is stored or announced. A changed variable needs a new deployment (the Contact and import pages are rendered at build time).
@@ -774,35 +794,72 @@ notification`), and it is a lead like any other. The TEST record:
    `TEST — not a lead —`. Send it again with the same key (`--key`): the same reference, no second row, no second message.
 4. Then `on`, or remove the variable.
 
-### Closing one gift lane at once
+### What a gift lane takes, and how to stop it
 
-`src/data/logistics/giftSeason.js` says which lanes HMV has confirmed, by whom, when and until when; changing it needs a deployment. With
-`GIFT_LANES_TAB` set to the name of a tab of the logistics sheet, operations can also **close** a lane from that tab
-(`src/next/inquiry/laneBoard.js`):
+`src/data/logistics/giftSeason.js` says what HMV has confirmed for each lane, by whom and when; changing it needs a deployment. A lane has
+two offers, and neither waits for the other: **for Tết** (`status: 'open'` with its `cutoff`, the last handover) and its **ordinary service**
+(`yearRound: true`), which takes requests before, during and after the event. With `GIFT_LANES_TAB` set to the name of a tab of the logistics
+sheet, operations can also **stop** a lane from that tab, without a deployment (`src/next/inquiry/laneBoard.js`):
 
 | Lane | Status | Updated By | Updated At |
 | --- | --- | --- | --- |
-| US | open | (who) | 10/01/2027 08:00 |
-| AU | full | (who) | 10/01/2027 08:00 |
-| CA | closed | | |
+| US | full | (who) | 10/01/2027 08:00 |
+| CA | open | (who) | 10/01/2027 08:00 |
+| AU | closed | | |
+| TET | off | | |
 
-- It only narrows. `open` leaves what the site says. `full` means no more room **before Tết**: a customer may still join the list for after Tết
-  if HMV has approved one (`waitlist` in `giftSeason.js`). `closed` stops **every** request of that lane, the list included.
-- To close, the word is enough. `open` and `full` count only with a name and a time (Vietnam time, `10/01/2027 08:00` or `2027-01-10 08:00`,
-  not in the future); without them the lane is not confirmed, and takes nothing. Any other word closes the lane; a lane without a row is not
-  confirmed. No cell opens a lane the site has not confirmed.
-- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open page asks every 30 seconds
+| To do | In the tab, at once | In `giftSeason.js`, with a deployment |
+| --- | --- | --- |
+| No more room before Tết on one lane; its ordinary service goes on | `full`, with name and time | `status: 'full'` |
+| **End the event early; every lane stays as it is** | a row `TET` with `off` (any word but `open`), no name needed; delete the row or write `open` to have it back | `SEASON.on: false` |
+| Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
+| Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
+
+- **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
+  Tết off the site and changes no lane: one that is `closed` stays closed, an ordinary service that is confirmed goes on. Never write `full` over
+  `closed` to hide the event. Without the row, `giftSeason.js` decides; the row cannot start an event that is over.
+- **It only narrows.** `open` leaves what the site says. `full` ends the Tết offer; the customer is told that this parcel cannot leave before
+  Tết and, only where HMV confirmed it, may choose the ordinary service or a list for after Tết (`waitlist`), with their own tick. `closed` stops
+  **every** request of that lane. Once no lane is left for Tết, the invitations go too (homepage, gift page), whatever the clock says.
+- **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
+  without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
+  still to come counts when it comes. An unsigned `full` ends the Tết offer and takes nothing else either.
+- A lane is written as people say it: `US`, `USA`, `United States`, `Mỹ`, `Hoa Kỳ`; `CA`, `Canada`; `AU`, `Australia`, `Úc`. A row that stops
+  a lane under any other name could mean any of them: until it is corrected no lane takes anything. Any other word closes its lane; of two rows
+  for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
+- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page follows a last handover at its moment, and asks every 30 seconds
   (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
-  lanes keep their work.
-- While the tab cannot be read, its last answer stands for one minute, then no lane takes anything until it can be read again. That is the
-  longest a closing can take.
+  lanes keep their work. An open homepage asks as soon as it works, every minute and whenever its visitor comes back to it, and names only
+  the lanes that still invite; a lane's own cut-off needs no asking, it leaves by the clock. The copy kept for new visitors is made again when
+  somebody opens it a minute or more after the last: until then its strip corrects itself as soon as the page works.
+- While the tab cannot be read, its last answer stands for one minute. Then no lane takes anything and nobody is invited until it can be read
+  again; a lane that was stopped is still shown as stopped. That minute is the longest a closing can take.
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
   and at most one more for each request that is sent.
-- The log says `gift lanes:` with each lane's word when it changes, and when the tab could not be read; never a name.
-- To check a closing: open `/api/gift-lanes` on the site. It shows each lane's state and nothing else.
+- The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time and what the site says of each lane, nothing else.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
-## Partnership assessments of HMV Commerce Network (fulfillment companies)
+### Telling gift requests apart, and following them to revenue
+
+Every value is one the sheet already has; nothing is added to it.
+
+| Question | Where |
+| --- | --- |
+| For Tết, ordinary, or waiting for after Tết | the first word of `Notes`, also in the Telegram message: `TET_2027`, `REGULAR`, `WAITLIST_AFTER_TET`; the same in `Service` |
+| Who asks | `Notes`: `VN_SENDER` or `OVERSEAS_FAMILY` |
+| Where on the site it began | `CTA Source`: `home_tet_event`, `logistics_gifts`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
+| Which campaign or site brought the visitor | `UTM Source`, `UTM Medium`, `UTM Campaign`, `Referrer`, `Landing Page`: never changed by the above |
+| Freight, customs and transit instead | `Inquiry Type` and `Service`: not `Gift Parcel Review` |
+
+A link of the homepage's event that somebody shares keeps its `?from=home`: count a request as the homepage's when `CTA Source` is
+`home_tet_event` **and** `Landing Page` is `/` or `/vi`.
+
+To follow a lane from requests to money: leave out `Record Type` = `TEST` and the rows marked `DUPLICATE of …`, group by `Destination` and
+`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the quotation issued, the parcel received or the money
+collected; until HMV decides on one, they are matched by `Reference` in the accounts.
+
+## Partnership assessments of HMV Global Commerce Network (fulfillment companies)
 
 The form of `/ecosystem/commerce-network` (until 2026-12 `/logistics/commerce-cargo`, which redirects there) posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
 `{ id: "commerce-cargo-assessment", name: "Commerce Cargo Assessment" }`. The program's customers are fulfillment companies;

@@ -62,12 +62,14 @@ export function toRecord(value, { reference, createdAt, recordType = 'PRODUCTION
   };
 }
 
+/** @typedef {{ ok: true, value: any, spam: boolean }} Valid @typedef {{ ok: false, errors: string[] }} Invalid */
+
 /**
  * `validate` and `record`: the request's validation and the record it is delivered as; by default a Trade Desk inquiry
  * (the route assessment passes its own: src/next/inquiry/route-assessment.js).
  * @param {{ adapter: { deliver(record: object, inquiry: object): Promise<{ reference: string } | void> } | null, now?: () => Date,
  *   newReference?: (date: Date) => string, cache?: Map<string, any>, ttlMs?: number,
- *   validate?: (input: any) => { ok: true, value: any, spam: boolean } | { ok: false, errors: string[] },
+ *   validate?: (input: any) => Valid | Invalid | Promise<Valid | Invalid>,
  *   record?: (value: any, meta: { reference: string, createdAt: string }) => object }} options
  */
 export function createInquiryService({ adapter, now = () => new Date(), newReference = createReference, cache = new Map(), ttlMs = 15 * 60_000,
@@ -96,7 +98,7 @@ export function createInquiryService({ adapter, now = () => new Date(), newRefer
    * @param {{ recordType?: 'TEST' | 'PRODUCTION' }} [context] what the server decided about the request (record-type.js)
    */
   return async function submit(input, { recordType = 'PRODUCTION' } = {}) {
-    const result = validate(input);
+    const result = await validate(input);
     if (!result.ok) return { status: 'invalid', errors: result.errors };
     if (!adapter) return { status: 'unavailable' };
     // A kind of inquiry the destination cannot carry (a sourcing request with the CMS, whose contract names a catalogue

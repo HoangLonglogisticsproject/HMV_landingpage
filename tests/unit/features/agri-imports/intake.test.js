@@ -26,11 +26,11 @@ test('a Vietnamese plant: the agricultural sheet and channel, a requirement and 
   assert.equal(answer.status, 'accepted');
   assert.equal(rowsOf('consol').length, 0);
   const [row] = rowsOf('leads');
-  expect(row).toMatchObject({ 'Lead Group': 'Agricultural', 'Brand': 'HMV AgriTrade', 'Service Category': 'United States Imports', 'Inquiry Type': 'Buyer Interest', 'Product': 'Food-grade soybeans', 'Origin': 'United States', 'Destination': 'Đồng Nai, Vietnam', 'Volume': '25 MT' });
+  expect(row).toMatchObject({ 'Lead Group': 'Agricultural', 'Brand': 'HMV Global AgriTrade', 'Service Category': 'United States Imports', 'Inquiry Type': 'Buyer Interest', 'Product': 'Food-grade soybeans', 'Origin': 'United States', 'Destination': 'Đồng Nai, Vietnam', 'Volume': '25 MT' });
   assert.equal(row.Notes, 'BUYER_INTEREST · SOY_FOOD · REQUIREMENT NON_GMO_REQUIRED · PENDING_REVIEW');
   assert.match(row.Requirements, /GMO requirement \(buyer\): NON_GMO_REQUIRED; Documents requested: Test results and IP records/);
   assert.deepEqual(messages.map(m => m.chat_id), [CHATS.leads]);
-  assert.match(messages[0].text, /Brand: HMV AgriTrade/);
+  assert.match(messages[0].text, /Brand: HMV Global AgriTrade/);
 });
 
 test('a U.S. supplier with an unknown status: a declaration, marked for a person', async () => {
@@ -44,9 +44,9 @@ test('a U.S. supplier with an unknown status: a declaration, marked for a person
 
 test('what the browser says about itself never routes: brand, group, type, page and campaign are ignored', async () => {
   const { adapter, rowsOf } = standIns();
-  await service(adapter)(request({ brand: 'HMV Sourcing', leadGroup: 'Logistics', inquiryType: 'Partnership', service: 'gift-parcel-review', review: 'APPROVED', context: { page: '/vi/gui-qua-tu-viet-nam', landingPage: '/', referrer: '', utm: { source: 'x', medium: '', campaign: 'tet_2027_03_us' } } }));
+  await service(adapter)(request({ brand: 'HMV Global Sourcing', leadGroup: 'Logistics', inquiryType: 'Partnership', service: 'gift-parcel-review', review: 'APPROVED', context: { page: '/vi/gui-qua-tu-viet-nam', landingPage: '/', referrer: '', utm: { source: 'x', medium: '', campaign: 'tet_2027_03_us' } } }));
   assert.equal(rowsOf('consol').length, 0);
-  expect(rowsOf('leads')[0]).toMatchObject({ 'Brand': 'HMV AgriTrade', 'Inquiry Type': 'Buyer Interest' });
+  expect(rowsOf('leads')[0]).toMatchObject({ 'Brand': 'HMV Global AgriTrade', 'Inquiry Type': 'Buyer Interest' });
 });
 
 test('what is refused, and by which field', () => {
@@ -100,6 +100,6 @@ test('the 24 combinations in both languages, through the delivery: one row each 
   }
   assert.equal(new Set(expected.map(([notes]) => notes)).size, 24);
   assert.deepEqual(rowsOf('leads').map(row => [row.Notes, row['Inquiry Type']]), expected);
-  assert.ok(rowsOf('leads').every(row => row.Brand === 'HMV AgriTrade' && row['Lead Group'] === 'Agricultural'));
+  assert.ok(rowsOf('leads').every(row => row.Brand === 'HMV Global AgriTrade' && row['Lead Group'] === 'Agricultural'));
   assert.deepEqual([rowsOf('consol').length, messages.length, new Set(messages.map(m => m.chat_id)).size], [0, 48, 1]);
 });

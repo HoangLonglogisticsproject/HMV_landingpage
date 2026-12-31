@@ -7,6 +7,8 @@ import { TestRouter } from '../../../support/TestRouter.jsx';
 import { SiteShell } from '@/components/layout/SiteShell.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+// The header asks which of its two menus to show; jsdom has no matchMedia.
+globalThis.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
 /** The module as a page load finds it: what it holds in memory does not survive one. */
 const load = async () => {
   vi.resetModules();

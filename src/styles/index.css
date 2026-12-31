@@ -5,6 +5,8 @@
 @source not "../../docs";
 
 @custom-variant dark (&:is(.dark *));
+/* On the homepage while the season's event is above the hero (features/gift-parcels/HomeEvent.jsx): the hero gives back part of its room. */
+@custom-variant below-event (main:has([data-home-event]:not([hidden])) &);
 
 /* ---------------------------------------------------------------
    Design tokens — HMV Global brand palette

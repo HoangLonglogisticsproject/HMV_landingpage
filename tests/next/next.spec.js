@@ -34,7 +34,7 @@ for (const { key, lang, path } of URLS) {
     expect(h.lang).toBe(lang);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(h.h1).toBeTruthy();
-    expect(h.title).toMatch(/. \| HMV Global$/);
+    expect(h.title).toMatch(/. \| HMV Global( AgriTrade| Logistics| Sourcing| Commerce Network)?$/);
     expect(h.title.split(' | '), 'one brand suffix (D-06)').toHaveLength(2);
     expect(h.description).toBeTruthy();
     expect(h.canonical).toBe(abs(path));
@@ -50,18 +50,18 @@ const COPY = [
   { path: '/', h1: 'HMV Global An international B2B trade ecosystem', title: 'International B2B Trade & Supply Chain Ecosystem | HMV Global' },
   { path: '/vi', h1: 'HMV Global Hệ sinh thái thương\u00a0mại B2B quốc\u00a0tế', title: 'Hệ sinh thái thương mại B2B & chuỗi cung ứng quốc tế | HMV Global' },
   { path: '/ecosystem', h1: 'One parent brand, four specialised brands', title: 'Our Ecosystems: One Parent Brand, Four B2B Brands | HMV Global' },
-  { path: '/ecosystem/agri-trade', title: 'HMV AgriTrade: Vietnam Agricultural Products Supplier | HMV Global' },
-  { path: '/vi/ecosystem/agri-trade', title: 'HMV AgriTrade: Nhà cung ứng nông sản Việt Nam cho B2B | HMV Global' },
-  { path: '/logistics', title: 'HMV Border Trade: Vietnam–Cambodia Customs & Freight | HMV Global' },
-  { path: '/vi/logistics', title: 'HMV Border Trade: Hải quan & vận tải Việt Nam – Campuchia | HMV Global' },
-  { path: '/ecosystem/commerce-network', title: 'HMV Commerce Network: B2B Cargo & Fulfillment Network | HMV Global' },
-  { path: '/vi/ecosystem/commerce-network', title: 'HMV Commerce Network: Mạng lưới cargo & fulfillment B2B | HMV Global' },
+  { path: '/ecosystem/agri-trade', title: 'Vietnam Agricultural Products Supplier | HMV Global AgriTrade' },
+  { path: '/vi/ecosystem/agri-trade', title: 'Nhà cung ứng nông sản Việt Nam cho B2B | HMV Global AgriTrade' },
+  { path: '/logistics', title: 'International Freight & Customs, U.S. Focus | HMV Global Logistics' },
+  { path: '/vi/logistics', title: 'Vận tải quốc tế chuyên tuyến Mỹ & hải quan | HMV Global Logistics' },
+  { path: '/ecosystem/commerce-network', title: 'B2B Cargo & Fulfillment Network | HMV Global Commerce Network' },
+  { path: '/vi/ecosystem/commerce-network', title: 'Mạng lưới cargo & fulfillment B2B | HMV Global Commerce Network' },
   { path: '/about', h1: 'About HMV Global', title: 'About Us: Vision, Values & Founding Team | HMV Global' },
   { path: '/vi/about', h1: 'Về HMV Global', title: 'Giới thiệu: tầm nhìn, giá trị và đội ngũ sáng lập | HMV Global' },
   { path: '/contact', h1: 'Your next trade starts here.', title: 'Contact Us: Products, Shipments, Sourcing & Partnerships | HMV Global' },
   { path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', title: 'Liên hệ: mua nông sản, vận chuyển, tìm nguồn & hợp tác | HMV Global' },
-  { path: '/vi/supply-chain', h1: 'Điều phối logistics và chuỗi cung ứng phía sau mọi thương hiệu HMV', title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam | HMV Global' },
-  { path: '/ecosystem/agri-trade/products', h1: 'The HMV AgriTrade product catalogue', title: 'Product Catalogue: Vietnamese Fruit, Spices & Cassava | HMV Global' },
+  { path: '/vi/supply-chain', h1: 'Điều phối vận tải và chuỗi cung ứng cho lô hàng của bạn', title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam | HMV Global' },
+  { path: '/ecosystem/agri-trade/products', h1: 'The HMV Global AgriTrade product catalogue', title: 'Product Catalogue: Vietnamese Fruit, Spices & Cassava | HMV Global' },
   { path: '/products/fresh-fruit', h1: 'Fresh fruit from Vietnam for importers and distributors', title: 'Vietnam Fresh Fruit Supplier for Importers | HMV Global' },
   { path: '/vi/san-pham/hat-dieu', h1: 'Hạt điều', title: 'Nhà cung cấp hạt điều Việt Nam cho người mua B2B | HMV Global' },
   { path: '/products/nuts', h1: 'Cashew nuts', title: 'Vietnam Cashew Nut Supplier for Wholesale Buyers | HMV Global' },
@@ -183,12 +183,12 @@ const CHAINS = [
   ['/en/about/?lang=vi', ['/en/about?lang=vi', '/vi/about']],
   ['/en/about/', ['/en/about', '/about']],
   ['/about/?lang=vi', ['/about?lang=vi', '/vi/about']],
-  // The catalogue's first URL keeps production's permanent redirect to HMV AgriTrade, in one hop from every form.
+  // The catalogue's first URL keeps production's permanent redirect to HMV Global AgriTrade, in one hop from every form.
   ['/products', ['/ecosystem/agri-trade']],
   ['/vi/san-pham', ['/vi/ecosystem/agri-trade']],
   ['/products?utm_source=li', ['/ecosystem/agri-trade?utm_source=li']],
   ['/products/?lang=vi', ['/products?lang=vi', '/vi/ecosystem/agri-trade']],
-  // The cargo program became HMV Commerce Network: one hop, in both languages, with the query kept.
+  // The cargo program became HMV Global Commerce Network: one hop, in both languages, with the query kept.
   ['/logistics/commerce-cargo', ['/ecosystem/commerce-network']],
   ['/vi/logistics/commerce-cargo', ['/vi/ecosystem/commerce-network']],
   ['/logistics/commerce-cargo?lang=vi', ['/vi/ecosystem/commerce-network']],
@@ -295,7 +295,7 @@ test('money pages: unique title and description, self canonical, OG and Twitter 
   for (const key of ['title', 'description']) expect(new Set(heads.map(h => h[key])).size, key).toBe(paths.length);
 });
 
-test('money pages: plain links from HMV AgriTrade, the catalogue and their product group in the server HTML', async ({ request }) => {
+test('money pages: plain links from HMV Global AgriTrade, the catalogue and their product group in the server HTML', async ({ request }) => {
   const from = { '/products/dried-cassava-chips': '/products/cassava-starch', '/products/passion-fruit': '/products/fresh-fruit' };
   for (const lang of LOCALES) {
     for (const key of MONEY) {
@@ -328,7 +328,7 @@ test('home pages carry Organization and WebSite structured data with confirmed f
     expect(Object.keys(org).sort(), path).toEqual(['@id', '@type', 'address', 'alternateName', 'brand', 'legalName', 'location', 'logo', 'name', 'taxID', 'url']);
     // The four brands the page itself names, each at its landing page.
     expect(org.brand.map(b => [b['@type'], b.name, b.url]), path).toEqual([
-      ['HMV AgriTrade', '/ecosystem/agri-trade'], ['HMV Border Trade', '/logistics'], ['HMV Sourcing', '/trade-solutions'], ['HMV Commerce Network', '/ecosystem/commerce-network'],
+      ['HMV Global AgriTrade', '/ecosystem/agri-trade'], ['HMV Global Logistics', '/logistics'], ['HMV Global Sourcing', '/trade-solutions'], ['HMV Global Commerce Network', '/ecosystem/commerce-network'],
     ].map(([name, key]) => ['Brand', name, abs(localizePath(key, path === '/vi' ? 'vi' : 'en'))]));
     expect(site, path).toMatchObject({ '@type': 'WebSite', url: 'https://www.hmv-global.com', publisher: { '@id': org['@id'] } });
   }

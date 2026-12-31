@@ -1,15 +1,22 @@
 import { isIntakeOpen } from './inquiry/intake';
+import { isPageOpen } from './pageOpen';
+
+const GIFTS = '/send-gifts-from-vietnam';
+const IMPORTS = '/ecosystem/agri-trade/imports/us';
+const importsOpen = () => isIntakeOpen('import', process.env);
 
 /**
  * The needs the Contact form does not take, each with the page that does (their words: data/contactPage.js `others`): a gift parcel of an
- * individual, and for HMV AgriTrade's imports a buyer and a supplier, who do not send the same request. `#supplier` opens the supplier's
- * own first step (features/agri-imports/ImportDesk.jsx).
+ * individual, and for HMV Global AgriTrade's imports a buyer and a supplier, who do not send the same request. `#supplier` opens the supplier's
+ * own first step (features/agri-imports/ImportDesk.jsx). `?from=contact` is recorded with a gift request (features/gift-parcels/contract.js).
+ *
+ * Shown only while its page is open: never a link to a 404. An import also needs its intake, for its page is about sending a request; the
+ * gift page has a use of its own without one (what can go, how to pack, a text to keep), and in or out of season it is found from here.
  */
 const NEEDS = [
-  { id: 'gift', to: '/send-gifts-from-vietnam', intake: 'gift' },
-  { id: 'importBuyer', to: '/ecosystem/agri-trade/imports/us', intake: 'import' },
-  { id: 'importSupplier', to: '/ecosystem/agri-trade/imports/us#supplier', intake: 'import' },
-] as const;
+  { id: 'gift', to: `${GIFTS}?from=contact`, isOpen: () => isPageOpen(GIFTS) },
+  { id: 'importBuyer', to: IMPORTS, isOpen: importsOpen },
+  { id: 'importSupplier', to: `${IMPORTS}#supplier`, isOpen: importsOpen },
+];
 
-/** Shown only while that page is open and takes requests: never a link to a 404, nor to a page where nothing can be sent. */
-export const otherNeeds = () => NEEDS.filter(({ intake }) => isIntakeOpen(intake, process.env));
+export const otherNeeds = () => NEEDS.filter(({ isOpen }) => isOpen()).map(({ id, to }) => ({ id, to }));

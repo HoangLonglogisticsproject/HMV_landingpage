@@ -9,7 +9,8 @@
     { "from": "company", "to": "root", "reason": "companyFacts.js takes baseUrl from hmv.js" },
     { "from": "logistics", "to": "root", "reason": "operationalLogistics.js and vnCambodiaConsolidation.js resolve their copy with localized.js" },
     { "from": "passion-fruit", "to": "root", "reason": "passionFruitPages.js resolves its copy with localized.js" },
-    { "from": "ecosystem", "to": "root", "reason": "ecosystem.js resolves its copy with localized.js" }
+    { "from": "ecosystem", "to": "root", "reason": "ecosystem.js resolves its copy with localized.js" },
+    { "from": "ecosystem", "to": "logistics", "reason": "ecosystem.js and brandBorderTrade.js link to a freight quotation with quotePath (freight.js)" }
   ],
   "nodeRelativeImports": [
     { "file": "src/data/articles/articleSlugs.js", "specifier": "../cassava/cassavaChinaMarket.js" },

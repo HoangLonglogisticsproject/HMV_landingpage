@@ -44,7 +44,7 @@ test('the parent brand first, then the ecosystem, the four brands, how trade run
   }
 });
 
-test('our services: exactly the four brands, each card to its landing page, only HMV Commerce Network in development', async () => {
+test('our services: exactly the four brands, each card to its landing page, only HMV Global Commerce Network in development', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);
     const { brands, labels } = ecosystem(lang);
@@ -56,13 +56,20 @@ test('our services: exactly the four brands, each card to its landing page, only
   }
 });
 
+test('a visitor with a shipment finds the freight quotation on the first screen and from the four brands, which stay four', async () => {
+  for (const lang of ['en', 'vi']) {
+    await render(lang);
+    assert.deepEqual(hrefs('#services').slice(4), [`${localizePath('/logistics', lang)}#freight`], lang);
+  }
+});
+
 test('the parent brand sells no product and carries no form: no catalogue link, Trade Desk or inquiry field', async () => {
   for (const lang of ['en', 'vi']) {
     await render(lang);
     assert.equal($$('form, input, select, textarea, button').length, 0, lang);
     assert.ok(!hrefs('section').some(href => /\/products|\/san-pham/.test(href)), lang);
-    // The hero leads to the brands on this page and to the company; the closing band to Contact and the partnership model.
-    assert.deepEqual(hrefs('section[aria-labelledby="page-title"]'), ['#services', localizePath('/about', lang)]);
+    // The hero leads to the brands on this page, to the company and to a freight quotation; the closing band to Contact and the partnership model.
+    assert.deepEqual(hrefs('section[aria-labelledby="page-title"]'), ['#services', localizePath('/about', lang), `${localizePath('/contact', lang)}?service=logistics&from=home`]);
     assert.deepEqual(hrefs('[data-final-cta]'), [localizePath('/contact', lang), `${localizePath('/ecosystem', lang)}#network`]);
   }
 });

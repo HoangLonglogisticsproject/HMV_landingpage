@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { test, expect } from '../support/e2e.js';
 
 /**
- * The U.S. import page of HMV AgriTrade (/ecosystem/agri-trade/imports/us, /vi/…), prepared and not published: this build is a review
+ * The U.S. import page of HMV Global AgriTrade (/ecosystem/agri-trade/imports/us, /vi/…), prepared and not published: this build is a review
  * copy (src/next/pageOpen.ts), so it is open and noindex. The classification itself is in the unit tests; here, the way in, the two
  * sides of the trade and what survives a language switch, on desktop and on a phone. No request may leave for an endpoint.
  */
@@ -38,14 +38,19 @@ for (const c of LANGS) {
         await expect(page.locator('main nav:not(:has(ol))'), path).toHaveCount(0);
       }
       const nav = page.locator('.site-nav');
-      if (await nav.locator('.mobile-toggle').isVisible()) await nav.locator('.mobile-toggle').click();
-      await nav.locator('.nav-toggle').click();
-      await nav.locator('.nav-brand-toggle').click();
-      const pages = nav.locator('#brand-menu');
+      const phone = await nav.locator('.mobile-toggle').isVisible();
+      const open = async () => {
+        if (phone) await nav.locator('.mobile-toggle').click();
+        await nav.locator('.nav-toggle').click();
+        await page.locator('.nav-item[aria-expanded]:visible').click();
+      };
+      await open();
+      const pages = phone ? nav.locator('#brand-menu') : page.getByRole('menu', { name: 'AgriTrade' });
       await expect(pages.locator(`a[href="${c.brand}/products"]`)).toBeVisible();
       await pages.locator(`a[href="${c.path}"]`).click();
       await expect(page).toHaveURL(new RegExp(`${c.path}$`));
       await expect(page.locator('h1')).toHaveText(c.h1);
+      await open();
       await expect(pages.locator('[aria-current=page]')).toHaveAttribute('href', c.path);
     });
 

@@ -89,6 +89,15 @@ test('general logistics: the record names the server-controlled service and keep
   assert.equal(routeAssessmentRecord(validateRouteAssessment(assessment).value, meta).service.name, 'Vietnam–Cambodia Consolidation');
 });
 
+test('general logistics: what the customer needs and the market are read in Service, for Sales; the id, by which it is routed, stays', async () => {
+  const adapter = memoryAdapter();
+  await createGeneralLogisticsService(adapter, fixed)({ ...generalRequest, need: 'transit', market: 'cambodia' });
+  const [record] = adapter.records;
+  assert.deepEqual(record.service, { id: 'general-logistics-inquiry', name: 'General Logistics Inquiry · Transit cargo · Cambodia', need: 'transit' });
+  assert.equal(record.transport, 'Transit cargo');
+  assert.deepEqual(record.requirements.at(-1), { key: 'market', label: 'Market', value: 'Cambodia' });
+});
+
 test('general logistics: a route assessment request is refused by this service and the reverse; nothing is delivered', async () => {
   const adapter = memoryAdapter();
   assert.deepEqual(await createGeneralLogisticsService(adapter, fixed)(assessment), { status: 'invalid', errors: ['service'] });

@@ -10,7 +10,7 @@ import { H3 } from './pageClasses';
 
 /**
  * One of the four business brands: its photograph, name, positioning and one line on what it does, then its status while it is
- * in development, or its tagline where it has a confirmed one. The whole card leads to its landing page.
+ * in development. The whole card leads to its landing page.
  */
 export function BrandCard({ brand, lang, proposed }) {
   const photo = brandMedia[brand.id];
@@ -42,7 +42,6 @@ export function BrandCard({ brand, lang, proposed }) {
         <p className="text-sm leading-relaxed text-ink-muted">{brand.summary}</p>
         <div className="mt-auto flex items-end gap-3 pt-2">
           {brand.status && <StatusBadge>{proposed}</StatusBadge>}
-          {brand.tagline && <span className="text-[13px] leading-snug font-semibold text-(--tone-ink)">{brand.tagline}</span>}
           <span aria-hidden="true" className="ml-auto grid size-9 shrink-0 place-items-center rounded-full border border-brand/40 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
             <ArrowRight className="size-4" />
           </span>

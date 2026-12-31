@@ -58,11 +58,11 @@ test('the four brand pages: one h1 that begins with the brand, their metadata; a
   for (const [lang, r] of Object.entries(ROUTES)) {
     assert.equal(r.brand.dynamicParams, false);
     assert.deepEqual(r.brand.generateStaticParams(), [{ brand: 'agri-trade' }, { brand: 'commerce-network' }]);
-    for (const [brand, name] of [['agri-trade', 'HMV AgriTrade'], ['commerce-network', 'HMV Commerce Network']]) {
+    for (const [brand, name] of [['agri-trade', 'HMV Global AgriTrade'], ['commerce-network', 'HMV Global Commerce Network']]) {
       seo(await r.brand.generateMetadata(props({ brand })), lang, `/ecosystem/${brand}`);
       assert.ok(h1(render(lang, `/ecosystem/${brand}`, await r.brand.default(props({ brand })))).startsWith(name), `${lang} ${brand}`);
     }
-    for (const [route, path, name] of [[r.borderTrade, '/logistics', 'HMV Border Trade'], [r.sourcing, '/trade-solutions', 'HMV Sourcing']]) {
+    for (const [route, path, name] of [[r.borderTrade, '/logistics', 'HMV Global Logistics'], [r.sourcing, '/trade-solutions', 'HMV Global Sourcing']]) {
       seo(route.metadata, lang, path);
       assert.ok(h1(render(lang, path, await route.default())).startsWith(name), `${lang} ${path}`);
     }
@@ -86,7 +86,7 @@ test('the corridors: static params of the known ids only, their metadata and pag
   }
 });
 
-// HMV AgriTrade's page and the U.S. corridor say what the site takes at that moment (data/agriImports.js importNotice).
+// HMV Global AgriTrade's page and the U.S. corridor say what the site takes at that moment (data/agriImports.js importNotice).
 test('imports from the U.S. in their three states: not published, published for its specifications, taking requests', async () => {
   const states = [
     // Not published: the switch alone opens nothing.
@@ -112,7 +112,7 @@ test('imports from the U.S. in their three states: not published, published for 
   }
 });
 
-// /products/<id> and /vi/san-pham/<slug>: every product and every product group of the HMV AgriTrade catalogue, no other name.
+// /products/<id> and /vi/san-pham/<slug>: every product and every product group of the HMV Global AgriTrade catalogue, no other name.
 test('the catalogue: a page per product and per product group, at its slug in each language; any other name is the 404', async () => {
   const ids = [...products.map(p => p.id), ...CATEGORY_IDS];
   assert.equal(ids.length, 10);

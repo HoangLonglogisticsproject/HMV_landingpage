@@ -73,10 +73,10 @@ test('the rows of both intakes, from the validated contract only', () => {
   assert.equal(destinationOf({ service: { id: 'gift-parcel-review' } }), 'consol');
   for (const [role, inquiryType] of [['buyer', 'Buyer Interest'], ['supplier', 'Supplier Introduction']]) {
     const record = { kind: 'agri-import', market: 'us', role };
-    expect(classify(record)).toEqual({ leadGroup: 'Agricultural', brand: 'HMV AgriTrade', serviceCategory: 'United States Imports', inquiryType });
+    expect(classify(record)).toEqual({ leadGroup: 'Agricultural', brand: 'HMV Global AgriTrade', serviceCategory: 'United States Imports', inquiryType });
     assert.equal(destinationOf(record), 'leads');
   }
   // A market nobody added is for a person, never guessed; and no word of a note classifies anything.
   assert.equal(isClassified({ kind: 'agri-import', market: 'br', role: 'buyer' }), false);
-  assert.equal(classify({ kind: 'non-catalog', sourcing: { group: 'other' }, notes: 'ngô Mỹ, gửi quà Tết' }).brand, 'HMV Sourcing');
+  assert.equal(classify({ kind: 'non-catalog', sourcing: { group: 'other' }, notes: 'ngô Mỹ, gửi quà Tết' }).brand, 'HMV Global Sourcing');
 });

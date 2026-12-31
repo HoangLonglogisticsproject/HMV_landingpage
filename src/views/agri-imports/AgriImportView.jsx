@@ -122,7 +122,7 @@ function Credits({ c, lang, ids }) {
   );
 }
 
-// /ecosystem/agri-trade/imports/<market>: what HMV AgriTrade prepares to import, for processors in Vietnam and for suppliers of that
+// /ecosystem/agri-trade/imports/<market>: what HMV Global AgriTrade prepares to import, for processors in Vietnam and for suppliers of that
 // market. Products first, readable without giving any detail; the exports stay in the catalogue. No Trade Desk: a product
 // outside the catalogue would be taken as a sourcing request there. `trial`: a review copy;
 // `photos`: the ids of the photographs this build has (next/media.ts): each is shown on its own, and one that is missing hides no other.

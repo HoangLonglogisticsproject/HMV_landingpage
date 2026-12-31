@@ -3,17 +3,17 @@ import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from './html.js';
 
 /**
- * HMV Sourcing (/trade-solutions, one of the four brands): the server HTML and its SEO, the call to action (a sourcing
- * request on the Trade Desk; no request is sent by opening it), agricultural buyers sent to HMV AgriTrade, the in-page link
+ * HMV Global Sourcing (/trade-solutions, one of the four brands): the server HTML and its SEO, the call to action (a sourcing
+ * request on the Trade Desk; no request is sent by opening it), agricultural buyers sent to HMV Global AgriTrade, the in-page link
  * to the steps with who does what, the Chinese procurement page, the buyers' guides, and the layout from 320 px.
  */
 const PAGES = [
   {
-    lang: 'en', path: '/trade-solutions', h1: 'HMV Sourcing Global sourcing and B2B trade support, across product groups', title: 'HMV Sourcing: Global Sourcing Company in Vietnam',
+    lang: 'en', path: '/trade-solutions', h1: 'HMV Global Sourcing Global sourcing and B2B trade support, across product groups', title: 'Global Sourcing Company in Vietnam',
     request: 'Send a sourcing request', description: 'Product description', steps: 'How we organise a trade',
   },
   {
-    lang: 'vi', path: '/vi/trade-solutions', h1: 'HMV Sourcing Tìm nguồn hàng toàn cầu và hỗ trợ giao dịch B2B đa ngành', title: 'HMV Sourcing: Tìm nguồn hàng & nhà cung cấp B2B quốc tế',
+    lang: 'vi', path: '/vi/trade-solutions', h1: 'HMV Global Sourcing Tìm nguồn hàng toàn cầu và hỗ trợ giao dịch B2B đa ngành', title: 'Tìm nguồn hàng & nhà cung cấp B2B quốc tế',
     request: 'Gửi yêu cầu tìm nguồn hàng', description: 'Mô tả sản phẩm', steps: 'Cách HMV tổ chức một giao dịch',
   },
 ];
@@ -26,13 +26,13 @@ for (const p of PAGES) {
     expect(res.status()).toBe(200);
     const html = await res.text();
     const h = head(html);
-    expect([h.lang, h.title, h.h1, h.canonical]).toEqual([p.lang, `${p.title} | HMV Global`, p.h1, abs(p.path)]);
+    expect([h.lang, h.title, h.h1, h.canonical]).toEqual([p.lang, `${p.title} | HMV Global Sourcing`, p.h1, abs(p.path)]);
     expect(h.description.length).toBeLessThanOrEqual(160);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(h.hreflang).toEqual({ en: abs('/trade-solutions'), vi: abs('/vi/trade-solutions'), 'x-default': abs('/trade-solutions') });
     for (const id of ['customers', 'product-groups', 'problems', 'chinese', 'process', 'scope', 'why-hmv', 'guides']) expect(html).toContain(`id="${id}"`);
     // Within <main> (the header and the footer have their own Contact link): the request goes to the Trade Desk, never to
-    // the Contact page's agricultural lane; agricultural buyers are sent to the catalogue of HMV AgriTrade.
+    // the Contact page's agricultural lane; agricultural buyers are sent to the catalogue of HMV Global AgriTrade.
     const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
     const hrefs = tags(main, 'a').map(a => a.href);
     expect(hrefs.filter(href => href === `${prefix}/contact`)).toHaveLength(0);

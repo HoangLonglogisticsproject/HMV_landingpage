@@ -8,12 +8,12 @@ import { copy, products } from '@/data/hmv.js';
 const product = id => products.find(p => p.id === id);
 
 // Which page leads with which search, unique titles and the lengths: keyword-map.test.js.
-test('titles: the home page speaks for the parent brand, each brand page begins with its name, a product page names the product', () => {
+test('titles: the home page speaks for the parent brand, each brand page ends with its name, a product page names the product', () => {
   assert.equal(homeMeta('en').title, 'International B2B Trade & Supply Chain Ecosystem');
   assert.equal(homeMeta('vi').title, 'Hệ sinh thái thương mại B2B & chuỗi cung ứng quốc tế');
   for (const lang of ['en', 'vi']) {
-    for (const [id, name] of [['agri-trade', 'HMV AgriTrade'], ['border-trade', 'HMV Border Trade'], ['sourcing', 'HMV Sourcing'], ['commerce-network', 'HMV Commerce Network']]) {
-      assert.ok(brandMeta(lang, id).title.startsWith(`${name}: `), `${lang} ${id}`);
+    for (const [id, name] of [['agri-trade', 'HMV Global AgriTrade'], ['border-trade', 'HMV Global Logistics'], ['sourcing', 'HMV Global Sourcing'], ['commerce-network', 'HMV Global Commerce Network']]) {
+      assert.ok(brandMeta(lang, id).title.endsWith(` | ${name}`), `${lang} ${id}`);
     }
     // In development, and said so where a searcher reads it first.
     assert.match(brandMeta(lang, 'commerce-network').description, lang === 'en' ? /in development/ : /đang phát triển/);
@@ -45,7 +45,7 @@ test('product metadata: an unknown product falls back to the not-found heading',
   }
 });
 
-// Logistics & supply chain coordination is a capability the four brands share (owner decision, 2026-12), never a fifth brand:
+// Logistics & supply chain coordination is a capability the four brands share (owner decision, 2026-12), never a fifth brand; the brand is HMV Global Logistics:
 // no "HMV Logistics" company, no separate desk.
 const STANDALONE_LOGISTICS = ['HMV Logistics', 'Dịch Vụ Logistics Chuyên Biệt', 'Specialized Logistics Solutions', 'Contact Logistics Desk'];
 
@@ -68,8 +68,8 @@ test('site structured data: Organization, its four brands and WebSite, with the 
   assert.deepEqual(Object.keys(org).sort(), ['@id', '@type', 'address', 'alternateName', 'brand', 'legalName', 'location', 'logo', 'name', 'taxID', 'url']);
   // The brands as the page names them: a name, what it does and its page. No company of its own is claimed for any of them.
   assert.deepEqual(org.brand.map(({ name, url }) => [name, url]), [
-    ['HMV AgriTrade', 'https://www.hmv-global.com/ecosystem/agri-trade'], ['HMV Border Trade', 'https://www.hmv-global.com/logistics'],
-    ['HMV Sourcing', 'https://www.hmv-global.com/trade-solutions'], ['HMV Commerce Network', 'https://www.hmv-global.com/ecosystem/commerce-network'],
+    ['HMV Global AgriTrade', 'https://www.hmv-global.com/ecosystem/agri-trade'], ['HMV Global Logistics', 'https://www.hmv-global.com/logistics'],
+    ['HMV Global Sourcing', 'https://www.hmv-global.com/trade-solutions'], ['HMV Global Commerce Network', 'https://www.hmv-global.com/ecosystem/commerce-network'],
   ]);
   for (const brand of org.brand) assert.deepEqual([Object.keys(brand), brand['@type']], [['@type', 'name', 'description', 'url'], 'Brand']);
   assert.equal(JSON.parse(siteJsonLd('vi'))['@graph'][0].brand[1].url, 'https://www.hmv-global.com/vi/logistics');

@@ -3,19 +3,19 @@ import { test, expect } from '../support/e2e.js';
 import { abs, head, tags } from './html.js';
 
 /**
- * The brand architecture's pages, in English and Vietnamese: Our Ecosystems (/ecosystem), the four brands (HMV AgriTrade and
- * HMV Commerce Network under /ecosystem, HMV Border Trade at /logistics, HMV Sourcing at /trade-solutions), the capability
+ * The brand architecture's pages, in English and Vietnamese: Our Ecosystems (/ecosystem), the four brands (HMV Global AgriTrade and
+ * HMV Global Commerce Network under /ecosystem, HMV Global Logistics at /logistics, HMV Global Sourcing at /trade-solutions), the capability
  * they share (/supply-chain), the strategic projects (/about/strategic-projects), /corridors and the three trade corridors;
  * and the header that leads to them. Head tags, canonical and hreflang of every URL are checked with every page in
  * next.spec.js; here: unknown names are 404s and moved ones redirect once, the sitemap lists every page with its alternate,
  * the menu works on a desktop and in the phone drawer, each page's call to action and structured data, and the partnership
- * assessment of HMV Commerce Network.
+ * assessment of HMV Global Commerce Network.
  */
 const BRANDS = [
-  { name: 'HMV AgriTrade', path: '/ecosystem/agri-trade' },
-  { name: 'HMV Border Trade', path: '/logistics' },
-  { name: 'HMV Sourcing', path: '/trade-solutions' },
-  { name: 'HMV Commerce Network', path: '/ecosystem/commerce-network' },
+  { name: 'HMV Global AgriTrade', path: '/ecosystem/agri-trade' },
+  { name: 'HMV Global Logistics', path: '/logistics' },
+  { name: 'HMV Global Sourcing', path: '/trade-solutions' },
+  { name: 'HMV Global Commerce Network', path: '/ecosystem/commerce-network' },
 ];
 const KEYS = [
   '/ecosystem', ...BRANDS.map(brand => brand.path), '/supply-chain', '/about/strategic-projects',
@@ -49,7 +49,8 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
   const phone = testInfo.project.name === 'chromium-mobile';
   await page.goto('/vi');
   const nav = page.locator('.site-nav');
-  const menu = nav.locator('#services-menu');
+  // The full row's lists are drawn outside the header; the drawer's are in it.
+  const menu = phone ? nav.locator('#services-menu') : page.locator('[role=menu]').first();
   const services = nav.getByRole('button', { name: 'Dịch vụ' });
   // A click before hydration does nothing: retry until the drawer or the menu reacts.
   const open = async () => {
@@ -67,18 +68,20 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
 
   await open();
   await expect(nav.locator('.nav-center > a, .nav-toggle')).toHaveText(['Trang chủ', 'Hệ sinh thái', 'Dịch vụ', 'Về HMV', 'Góc nhìn', 'Liên hệ']);
-  const links = menu.locator('> ul > li').locator('> a, > div > button');
+  const links = phone ? menu.locator('> ul > li').locator('> a, > div > button') : menu.locator('> *');
   // AgriTrade opens its own pages, its page first; the others are links.
   expect(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual([null, ...BRANDS.slice(1).map(brand => `/vi${brand.path}`)]);
   await links.first().click();
-  const pages = menu.locator('#brand-menu a');
+  const pages = phone ? menu.locator('#brand-menu a') : page.locator('[role=menu]').nth(1).locator('a');
   await expect(pages.first()).toBeInViewport({ ratio: 1 });
   expect(await pages.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(['/vi/ecosystem/agri-trade', '/vi/ecosystem/agri-trade/products', '/vi/san-pham/trai-cay-tuoi', '/vi/san-pham/gia-vi-hat-dieu', '/vi/san-pham/san-tinh-bot-san', '/vi/ecosystem/agri-trade/imports/us']);
+  // Past the 100 ms after which a mouse over AgriTrade opens its pages: a visitor's Escape comes later than a script's.
+  await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
   await expect(pages.first()).toBeHidden();
-  // Beside the parent's logo the names are short. Each brand has room for its name and line.
+  // Beside the parent's logo the names are short.
   for (const [i, { name }] of BRANDS.entries()) {
-    await expect(links.nth(i)).toContainText(name.replace('HMV ', ''));
+    await expect(links.nth(i)).toContainText(name.replace('HMV Global ', ''));
     await expect(links.nth(i)).not.toContainText('HMV');
     expect((await links.nth(i).boundingBox())?.width ?? 0, name).toBeGreaterThan(200);
   }
@@ -88,7 +91,7 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
   await open();
   await links.nth(2).click();
   await expect(page).toHaveURL(/\/vi\/trade-solutions$/);
-  await expect(page.locator('h1')).toContainText('HMV Sourcing');
+  await expect(page.locator('h1')).toContainText('HMV Global Sourcing');
   await expect(menu).toBeHidden();
   // In the drawer, closed by now, the entry is out of sight: found by its class.
   await expect(nav.locator('.nav-toggle')).toHaveClass(/nav-active/);
@@ -115,7 +118,7 @@ test('Our Ecosystems: the four brands around the parent, their part in the whole
   // More than one legal entity can take part: the note says so, without naming a relationship.
   await expect(page.locator('[data-legal-note]')).toBeVisible();
   // One call to action per brand, each to the intake that takes it.
-  await expect(cta(page).locator('a, button')).toHaveText(['Request agricultural supply', 'Request a route assessment', 'Send a sourcing request', 'Discuss a partnership']);
+  await expect(cta(page).locator('a, button')).toHaveText(['Request agricultural supply', 'Request a freight quote', 'Send a sourcing request', 'Discuss a partnership']);
 });
 
 test('each brand page: its breadcrumb, one h1 with its name, and structured data for what is in operation only', async ({ request }) => {
@@ -128,7 +131,7 @@ test('each brand page: its breadcrumb, one h1 with its name, and structured data
       const trail = data.find(d => d['@type'] === 'BreadcrumbList');
       expect(trail.itemListElement.map(item => item.name), url).toEqual([home, name]);
       const service = data.find(d => d['@type'] === 'Service');
-      if (name === 'HMV Commerce Network') expect(service, url).toBeUndefined();
+      if (name === 'HMV Global Commerce Network') expect(service, url).toBeUndefined();
       else expect(service, url).toMatchObject({ name, url: abs(url), provider: { '@id': `${abs('/')}/#organization` } });
       // No offer, rating or review is ever stated.
       expect(JSON.stringify(data), url).not.toMatch(/"(offers|review|aggregateRating|FAQPage)"/);
@@ -136,7 +139,7 @@ test('each brand page: its breadcrumb, one h1 with its name, and structured data
   }
 });
 
-test('calls to action: a quotation on HMV AgriTrade, a route assessment on HMV Border Trade, a sourcing request on HMV Sourcing, a logistics inquiry on the shared capability', async ({ page }) => {
+test('calls to action: a quotation on HMV Global AgriTrade, a freight quotation on HMV Global Logistics, a sourcing request on HMV Global Sourcing, a logistics inquiry on the shared capability', async ({ page }) => {
   await page.goto('/vi/ecosystem/agri-trade', { waitUntil: 'networkidle' });
   await expect(cta(page).getByRole('button')).toHaveText(['Yêu cầu báo giá', 'Trao đổi với HMV Trade Desk']);
 
@@ -146,13 +149,15 @@ test('calls to action: a quotation on HMV AgriTrade, a route assessment on HMV B
   await expect(desk(page).getByLabel('Product description')).toBeVisible();
 
   await page.goto('/logistics', { waitUntil: 'networkidle' });
-  await cta(page).getByRole('link', { name: 'Request a route assessment' }).click();
-  await expect(page).toHaveURL(/\/logistics\/vietnam-cambodia-consolidation#route-assessment$/);
-  await expect(page.locator('#route-assessment')).toBeVisible();
+  await cta(page).getByRole('link', { name: 'Request a freight quote' }).click();
+  await expect(page).toHaveURL(/\/contact\?service=logistics&from=logistics$/);
+  // The shared truck to Cambodia keeps its own page and its own form.
+  await page.goto('/logistics');
+  await expect(page.locator('main a[href^="/logistics/vietnam-cambodia-consolidation"]').first()).toBeVisible();
 
   await page.goto('/vi/supply-chain', { waitUntil: 'networkidle' });
   await cta(page).getByRole('link', { name: 'Gửi yêu cầu logistics' }).click();
-  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics$/);
+  await expect(page).toHaveURL(/\/vi\/contact\?service=logistics&from=supply_chain$/);
 });
 
 // This build is a review copy, which shows the prepared page of U.S. imports: the corridor leads to its specifications. As the public site
@@ -181,7 +186,7 @@ test('C1 (U.S. – Vietnam), in development: no call to action that could not be
 
 // The partnership assessment (POST /api/commerce-cargo): aggregated volumes and choices, never free text, so no seller name
 // or contact can be entered; the generic logistics form is not reached from the page.
-test('HMV Commerce Network: its assessment form posts aggregates and the partner contact only, the reference after a 201, a lead without personal data', async ({ page }) => {
+test('HMV Global Commerce Network: its assessment form posts aggregates and the partner contact only, the reference after a 201, a lead without personal data', async ({ page }) => {
   const posted = [];
   await page.route('**/api/commerce-cargo', async route => {
     posted.push(route.request().postDataJSON());

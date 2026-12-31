@@ -159,7 +159,7 @@ test('the commodity Trade Desk is unchanged: it opens on this page, and its endp
   expect((await res.json()).fields).toContain('product');
 });
 
-test('HMV Border Trade (/logistics) links the page from its section on the crossing', async ({ request }) => {
+test('HMV Global Logistics (/logistics) links the page from its section on the crossing', async ({ request }) => {
   for (const [hub, href] of [['/logistics', PAGES.en.path], ['/vi/logistics', PAGES.vi.path]]) {
     const html = await (await request.get(hub)).text();
     const section = html.slice(html.indexOf('id="cross-border"'), html.indexOf('id="problems"'));

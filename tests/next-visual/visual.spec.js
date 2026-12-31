@@ -12,8 +12,11 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
  * - the first viewport in English with its images, the hero (LCP) image included;
  * - the page-scoped Simplified Chinese and Korean pages and the standalone Korean market page, first viewport and full
  *   page (their CJK and Hangul text in the image's system fonts);
- * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page.
+ * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page;
+ * - the site header's Our Services in both languages, open, then with the pages of AgriTrade.
  * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
+ * Left out: the season's event of the homepage, another picture every second. The homepage is taken as it is for the rest of the year; the
+ * event has its own suite (tests/next/home.event.desktop.spec.js).
  * Google Fonts serves different builds of the same font by user agent, region and day (CI got a different Poppins build
  * than the image that rendered the baselines), so the pages get the CSS and font files in fonts/, captured in that
  * image. Plus Jakarta Sans and Poppins are under the SIL Open Font License. Once the site self-hosts its fonts (D-20),
@@ -35,6 +38,7 @@ test.beforeEach(async ({ page }) => {
 
 async function settle(page) {
   await page.evaluate(async () => {
+    for (const event of document.querySelectorAll('[data-home-event]')) /** @type {HTMLElement} */ (event).hidden = true;
     for (const img of document.images) img.loading = 'eager';
     await Promise.all([...document.images].map(img => img.decode().catch(() => {})));
     // Every declared face, not only those already requested: `fonts.ready` does not wait for a face that text
@@ -95,3 +99,21 @@ test('ko /ko/tapioca-chips language menu', async ({ page }) => {
   await settle(page);
   await expect(page, 'menu').toHaveScreenshot('ko-ko-tapioca-chips-language-menu.png');
 });
+
+// Our Services: the four brands, then AgriTrade's pages beside them (desktop) or below its name (the phone's drawer).
+for (const lang of LOCALES) {
+  test(`${lang} Our Services menu`, async ({ page }) => {
+    await page.goto(localizePath('/', lang));
+    await settle(page);
+    const nav = page.locator('.site-nav');
+    if (await nav.locator('.mobile-toggle').isVisible()) await nav.locator('.mobile-toggle').click();
+    await nav.locator('.nav-toggle').click();
+    const agriTrade = page.locator('.nav-item[aria-expanded]:visible');
+    await expect(agriTrade).toHaveText('AgriTrade');
+    await settle(page);
+    await expect(page, 'the brands').toHaveScreenshot(`${lang}-menu-services.png`);
+    await agriTrade.click();
+    await expect(page.locator('.nav-group:visible')).not.toHaveCount(0);
+    await expect(page, 'the pages of AgriTrade').toHaveScreenshot(`${lang}-menu-agritrade.png`);
+  });
+}

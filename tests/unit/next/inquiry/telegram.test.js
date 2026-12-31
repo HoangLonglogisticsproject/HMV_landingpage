@@ -22,15 +22,15 @@ const desk = { idempotencyKey: 'telegram-key-00001', locale: 'vi', destination: 
 const service = adapter => createInquiryService({ adapter });
 const shipment = { ...assessment, origin: 'Bình Dương, Việt Nam', frequency: 'Weekly', notes: 'Handle with care' };
 const FORMS = [
-  ['catalogue product', service, { ...desk, product: 'dried-cassava-chips', origin: 'cambodia', requirements: { starch: '70', moisture: '14' } }, 'leads', 'HMV AgriTrade',
+  ['catalogue product', service, { ...desk, product: 'dried-cassava-chips', origin: 'cambodia', requirements: { starch: '70', moisture: '14' } }, 'leads', 'HMV Global AgriTrade',
     ['Product: Dried cassava chips', 'Origin: Cambodia', 'Destination: Busan, South Korea', 'Volume: 20 MT / month', 'Requirements: Required starch %: 70; Maximum moisture %: 14', 'Notes: Cần báo giá CIF Trước thứ Sáu']],
-  ['sourcing request', service, { ...desk, kind: 'non-catalog', sourcing: { description: 'Recycled PET flakes', category: 'other-b2b' } }, 'consol', 'HMV Sourcing',
+  ['sourcing request', service, { ...desk, kind: 'non-catalog', sourcing: { description: 'Recycled PET flakes', category: 'other-b2b' } }, 'consol', 'HMV Global Sourcing',
     ['Product: Not in catalogue: Recycled PET flakes', 'Destination: Busan, South Korea', 'Volume: 20 MT / month', 'Notes: Cần báo giá CIF Trước thứ Sáu']],
-  ['route assessment', createRouteAssessmentService, shipment, 'consol', 'HMV Border Trade',
+  ['route assessment', createRouteAssessmentService, shipment, 'consol', 'HMV Global Logistics',
     [`Cargo: ${assessment.cargo}`, 'Origin: Bình Dương, Việt Nam', `Destination: ${assessment.destination}`, `Volume: ${assessment.volume}`, 'Frequency: Weekly', 'Notes: Handle with care']],
-  ['shipments and customs', createGeneralLogisticsService, { ...shipment, service: 'general-logistics-inquiry' }, 'consol', 'HMV Border Trade',
+  ['shipments and customs', createGeneralLogisticsService, { ...shipment, service: 'general-logistics-inquiry' }, 'consol', 'HMV Global Logistics',
     [`Cargo: ${assessment.cargo}`, 'Origin: Bình Dương, Việt Nam', `Destination: ${assessment.destination}`, 'Notes: Handle with care']],
-  ['partnership', createCommerceCargoService, cargoRequest, 'consol', 'HMV Commerce Network',
+  ['partnership', createCommerceCargoService, cargoRequest, 'consol', 'HMV Global Commerce Network',
     ['Cargo: Fulfillment parcels, 120 SKUs (partner aggregate)', 'Origin: Vietnam', 'Destination: North America', 'Volume: 800 kg/month, 4.5 CBM/month', 'Frequency: Weekly']],
 ];
 
@@ -151,6 +151,42 @@ test('a refused or failed message leaves neither the token nor anything of the c
   const logged = JSON.stringify(logs.flatMap(l => l.mock.calls));
   assert.match(logged, /Telegram notification for HMV-\d{4}-\w{6} not sent \(400\)/);
   for (const secret of [TOKEN, ...Object.values(contact), assessment.cargo, 'Busan', CHATS.leads, CHATS.consol].filter(v => v !== 'wechat')) assert.ok(!logged.includes(secret), secret);
+});
+
+test('a message is tried once more only when it certainly was not posted and there is time; the log says which it is', async () => {
+  const refusal = (status, parameters) => ({ ok: false, status, json: async () => ({ ok: false, parameters }) });
+  const posted = { ok: true, status: 200, json: async () => ({ ok: true }) };
+  const cut = (name, code) => Object.assign(new Error('fetch failed'), { name, cause: { code } });
+  const [, make, body] = FORMS[0];
+  const { record } = await announced(make, { ...body, contact, consent, context });
+  /** How many times the message was sent, and what the log says of it, for these answers of Telegram in turn. */
+  const after = async (...answers) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    log.mockClear();
+    let sent = 0;
+    const fetchImpl = async () => {
+      const answer = answers[sent++];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    };
+    await telegramNotifier({ token: TOKEN, chats: CHATS, fetchImpl, timeoutMs: 1000 })(record, { target: { id: 'SHEET' } });
+    return [sent, log.mock.calls.flat().join().replace(`Telegram notification for ${record.reference} `, '')];
+  };
+  const soon = refusal(429, { retry_after: 0.01 });
+  assert.deepEqual(await after(soon, posted), [2, '']);
+  assert.deepEqual(await after(cut('TypeError', 'EAI_AGAIN'), posted), [2, '']);
+  // Once more, never a third time.
+  assert.deepEqual(await after(soon, soon, posted), [2, 'not sent (429)']);
+  assert.deepEqual(await after(cut('TypeError', 'ENOTFOUND'), cut('TypeError', 'ENOTFOUND'), posted), [2, 'not sent (ENOTFOUND)']);
+  // Longer than the buyer waits; a refusal that waiting does not change.
+  assert.deepEqual(await after(refusal(429, { retry_after: 30 }), posted), [1, 'not sent (429)']);
+  assert.deepEqual(await after(refusal(429), posted), [1, 'not sent (429)']);
+  assert.deepEqual(await after(refusal(403), posted), [1, 'not sent (403)']);
+  // The message may be in the channel: a second one could be a duplicate, also when the first try was refused.
+  assert.deepEqual(await after(refusal(502), posted), [1, 'not confirmed (502)']);
+  assert.deepEqual(await after(cut('TimeoutError'), posted), [1, 'not confirmed (TimeoutError)']);
+  assert.deepEqual(await after(cut('TypeError', 'ECONNRESET'), posted), [1, 'not confirmed (ECONNRESET)']);
+  assert.deepEqual(await after(soon, cut('TimeoutError'), posted), [2, 'not confirmed (TimeoutError)']);
 });
 
 test('a chat that is not a channel, or one channel for both groups, gets no customer data', () => {

@@ -76,7 +76,7 @@ test('one h1 that opens with the brand, its breadcrumb under the home page, its 
 test('every page answers the seven questions, in its own order; every section is named by its heading', async () => {
   const ORDER = {
     'agri-trade': ['page-title', 'initiate-trade', 'products', 'problems', 'customers', 'scope', 'process', 'why-hmv', 'cta-title'],
-    'border-trade': ['page-title', 'cross-border', 'problems', 'scope', 'process', 'documents', 'customers', 'why-hmv', 'cta-title'],
+    'border-trade': ['page-title', 'freight', 'cross-border', 'problems', 'scope', 'process', 'documents', 'customers', 'why-hmv', 'cta-title'],
     sourcing: ['page-title', 'customers', 'product-groups', 'problems', 'chinese', 'process', 'scope', 'why-hmv', 'guides', 'cta-title'],
     'commerce-network': ['page-title', 'customers', 'roles', 'problems', 'scope', 'process', 'why-hmv', 'request'],
   };
@@ -118,7 +118,7 @@ test('Service structured data: what the page says, provided by HMV Global; none 
       assert.deepEqual([service.name, service.serviceType, service.description, new URL(service.url).pathname], [brand.name, brand.positioning, brand.lead, localizePath(brand.path, lang)]);
       assert.equal(service.provider['@id'], 'https://www.hmv-global.com/#organization');
       for (const text of [service.name, service.description]) assert.ok(container.textContent.includes(text), `${lang} ${id}: ${text}`);
-      assert.deepEqual(service.areaServed?.map(a => a.name), id === 'border-trade' ? ['Vietnam', 'Cambodia'] : undefined);
+      assert.deepEqual(service.areaServed?.map(a => a.name), id === 'border-trade' ? ['Vietnam', 'Cambodia', 'United States', 'Indonesia', 'Singapore', 'Malaysia', 'Taiwan', 'South Korea', 'Canada'] : undefined);
       assert.deepEqual(Object.keys(service).filter(k => /offer|price|rating|review/i.test(k)), []);
     }
     await render('commerce-network', lang);
@@ -140,7 +140,7 @@ test('who does what: three columns by who performs the work, with the note on th
   assert.doesNotMatch(group('hmv'), /consolidation|Warehousing/);
 });
 
-test('HMV AgriTrade: the Quick RFQ right after the hero, the whole catalogue in its groups, the order stages at their anchors', async () => {
+test('HMV Global AgriTrade: the Quick RFQ right after the hero, the whole catalogue in its groups, the order stages at their anchors', async () => {
   for (const lang of LANGS) {
     await render('agri-trade', lang);
     // The catalogue: every product and every group, each to its page.
@@ -166,7 +166,7 @@ test('HMV AgriTrade: the Quick RFQ right after the hero, the whole catalogue in 
   assert.match(us.closest('li').textContent, /Nguồn nông sản Hoa Kỳ cho Việt Nam.*Nhóm hàng đang nghiên cứu:.*HMV chưa tiếp nhận yêu cầu nguồn hàng Hoa Kỳ qua website này/s);
 });
 
-test('HMV AgriTrade once the page of U.S. imports is open: its state in place of “not taken”, with the way to it', async () => {
+test('HMV Global AgriTrade once the page of U.S. imports is open: its state in place of “not taken”, with the way to it', async () => {
   for (const lang of LANGS) for (const intake of [true, false]) {
     const usImports = importNotice(lang, 'us', intake);
     await act(() => root.render(h(TestRouter, { key: `${lang}-${intake}`, path: localizePath(brandPath('agri-trade'), lang) }, h(AgriTradeView, { lang, imports: ['us'], usImports }))));
@@ -176,25 +176,27 @@ test('HMV AgriTrade once the page of U.S. imports is open: its state in place of
   }
 });
 
-test('HMV Border Trade: the crossing in four places, six steps, the consolidation page and the logistics inquiry; no form of its own', async () => {
+test('HMV Global Logistics: a freight quotation first, then the crossing in four places, six steps and the consolidation page; no form of its own', async () => {
   for (const [lang, places] of [['en', ['Ho Chi Minh City', 'Moc Bai', 'Bavet', 'Phnom Penh']], ['vi', ['TP. Hồ Chí Minh', 'Mộc Bài', 'Bavet', 'Phnom Penh']]]) {
     await render('border-trade', lang);
-    assert.match($(HERO).textContent, /Complex Customs\. Connected Trade\./);
+    assert.match($(HERO).textContent, lang === 'en' ? /HMV Global Logistics.*International freight with a focus on the U\.S\. market/ : /HMV Global Logistics.*Vận tải quốc tế chuyên tuyến Mỹ/);
+    assert.deepEqual($$('section[id]').map(s => s.id).slice(0, 2), ['freight', 'cross-border']);
+    assert.match($('#cross-border').textContent, /Complex Customs\. Connected Trade\./);
     assert.deepEqual($$('#cross-border ol .font-display').map(e => e.textContent), places);
     assert.equal($$('#process li').length, 6);
     const consolidation = localizePath('/logistics/vietnam-cambodia-consolidation', lang);
     const logistics = `${localizePath('/contact', lang)}?service=logistics`;
-    for (const at of [HERO, '[data-final-cta]']) assert.deepEqual(hrefs(at).filter(href => !/^\/(vi)?$/.test(href)), [`${consolidation}#route-assessment`, logistics], `${lang} ${at}`);
-    assert.deepEqual(hrefs('#cross-border'), [consolidation]);
+    for (const at of [HERO, '[data-final-cta]']) assert.deepEqual(hrefs(at).filter(href => !/^\/(vi)?$/.test(href)), [`${logistics}&from=logistics`, `${logistics}&need=customs&from=logistics`], `${lang} ${at}`);
+    assert.deepEqual(hrefs('#cross-border'), [consolidation, `${logistics}&need=transit&from=logistics`]);
     assert.equal($$('form, button').length, 0, lang);
   }
 });
 
-test('HMV Sourcing: any product group, seven steps with who does what, the Chinese page; every request opens the sourcing desk', async () => {
+test('HMV Global Sourcing: any product group, seven steps with who does what, the Chinese page; every request opens the sourcing desk', async () => {
   for (const lang of LANGS) {
     await render('sourcing', lang);
     assert.deepEqual($$('#product-groups li').map(li => li.textContent), Object.values(SOURCING_CATEGORIES).map(name => name[lang]));
-    // Agricultural buyers go to the HMV AgriTrade catalogue.
+    // Agricultural buyers go to the HMV Global AgriTrade catalogue.
     assert.deepEqual(hrefs('#product-groups'), [localizePath('/ecosystem/agri-trade/products', lang)]);
     const { labels, steps } = brandOf('sourcing', lang).process;
     const rows = $$('#process [role="row"]').slice(1);
@@ -210,7 +212,7 @@ test('HMV Sourcing: any product group, seven steps with who does what, the Chine
   }
 });
 
-test('HMV Commerce Network: in development, for service companies only, its own form of totals and choices, no other inquiry form', async () => {
+test('HMV Global Commerce Network: in development, for service companies only, its own form of totals and choices, no other inquiry form', async () => {
   await render('commerce-network', 'vi');
   assert.equal($(`${HERO} [data-status="proposed"]`).textContent, 'Đang phát triển');
   assert.match($(HERO).textContent, /chưa đi vào khai thác thương mại/);

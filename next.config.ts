@@ -24,7 +24,11 @@ const nextConfig: NextConfig = {
   // 50: the hero photographs (PhotoHero), which decide when a page looks loaded on a phone. 75: every other image.
   images: { qualities: [50, 75] },
   headers() {
-    return Promise.resolve(indexable ? [] : [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]);
+    const noindex = { source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] };
+    // The homepage, made again now and then in season (src/next/homeEvent.tsx), as Vercel sends it to a browser. From this server alone the
+    // browser would take the edge's `stale-while-revalidate` for itself: the page of its last visit, and requests that never settle.
+    const home = LOCALES.map(locale => ({ source: localizePath('/', locale), headers: [{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }] }));
+    return Promise.resolve([...(indexable ? [] : [noindex]), ...(process.env.VERCEL_ENV ? [] : home)]);
   },
   redirects() {
     return Promise.resolve(INDEX_URLS.map(source => ({

@@ -16,7 +16,7 @@ const VERSIONS = new Map([
     privacySha256: 'fb9577f4fe70b3af7a7b4a7fbb38fb87af55b400036e67bb83b9929b6bf3b041',
     // The notice says that the buyer's contact details are sent to HMV's private Telegram channel.
     contactInTelegram: true,
-    // The consolidation page and HMV Commerce Network say "request", every other form "inquiry".
+    // The consolidation page and HMV Global Commerce Network say "request", every other form "inquiry".
     inquiry: { en: 'HMV may process this inquiry and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
     request: { en: 'HMV may process this request and reply to me.', vi: 'Tôi đồng ý để HMV xử lý và phản hồi yêu cầu.' },
     messaging: { en: app => `HMV may contact me on ${app} about this inquiry.`, vi: app => `Tôi đồng ý để HMV liên hệ qua ${app} về yêu cầu này.` },

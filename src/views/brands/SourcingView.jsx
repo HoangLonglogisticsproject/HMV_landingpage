@@ -87,7 +87,7 @@ function ChineseNegotiation({ chinese }) {
   );
 }
 
-// /trade-solutions: HMV Sourcing, global sourcing and B2B trade support across product groups (agriculture is HMV AgriTrade's).
+// /trade-solutions: HMV Global Sourcing, global sourcing and B2B trade support across product groups (agriculture is HMV Global AgriTrade's).
 // Who asks, what can be asked for and the trade step by step, with who does what; every request goes to the Trade Desk's
 // sourcing path. `published`: GuideLinks.
 export function SourcingView({ lang, published }) {

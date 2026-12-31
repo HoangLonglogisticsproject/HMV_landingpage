@@ -8,18 +8,39 @@
 // The brand names are those of data/ecosystem/architecture.js (checked by a test).
 
 import { PRODUCT_SLUG_VI } from '../../i18n/routes.js';
-import { hasOwn } from '../../lib/own.js';
+import { hasOwn, own } from '../../lib/own.js';
 
-const lead = (leadGroup, brand, serviceCategory, inquiryType) => ({ leadGroup, brand, serviceCategory, inquiryType });
+/**
+ * The brand as the sheet's `Brand` column and the message show it, by the name it had until 2026-12-31. The rules below keep that name as
+ * their code, and the rows written before keep it as their value: a report over both periods joins them by this table
+ * (docs/inbound/TRADE_DESK_DELIVERY.md, "Brand names").
+ */
+export const BRAND_LABELS = {
+  'HMV AgriTrade': 'HMV Global AgriTrade',
+  'HMV Border Trade': 'HMV Global Logistics',
+  'HMV Sourcing': 'HMV Global Sourcing',
+  'HMV Commerce Network': 'HMV Global Commerce Network',
+};
+
+const lead = (leadGroup, brand, serviceCategory, inquiryType) => ({ leadGroup, brand: own(BRAND_LABELS, brand) ?? brand, serviceCategory, inquiryType });
 
 /** The shipment forms, by the service id the server gives each (features/route-assessment/validation.js). */
 const SERVICES = new Map([
   ['vietnam-cambodia-consolidation', lead('Logistics', 'HMV Border Trade', 'Vietnam–Cambodia Consolidation', 'Route Assessment')],
-  // One form takes shipments and customs questions and does not ask which: the type says both rather than guess.
+  // A page opened before the form asked what is needed (or FREIGHT.on = false): the words that form's requests have always had.
   ['general-logistics-inquiry', lead('Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry')],
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
   // For individuals: a service of the brand of customs and freight (the owner, 2026-12-31), never HMV Commerce Network's B2B cargo.
   ['gift-parcel-review', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Review')],
+]);
+/** A general logistics inquiry by what the customer chose, checked against the list by the server (data/logistics/freight.js NEEDS). */
+const LOGISTICS_NEEDS = new Map([
+  ['sea', lead('Logistics', 'HMV Border Trade', 'Ocean Freight', 'Freight Quotation')],
+  ['air', lead('Logistics', 'HMV Border Trade', 'Air Freight', 'Freight Quotation')],
+  ['transit', lead('Logistics', 'HMV Border Trade', 'Transit Cargo', 'Transit Quotation')],
+  ['customs', lead('Logistics', 'HMV Border Trade', 'Customs & Documents', 'Customs Advice')],
+  // The customer asks HMV to advise and names no service, so none is named for them: Sales asks.
+  ['unsure', lead('Logistics', 'HMV Border Trade', 'General Logistics', 'Consultation Request')],
 ]);
 /** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
 const IMPORTS = new Map([['us', 'United States']]);
@@ -38,6 +59,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 
 /** @returns {{ leadGroup: 'Agricultural' | 'Logistics' | 'Unclassified', brand: string, serviceCategory: string, inquiryType: string }} */
 export function classify(record) {
+  if (record.service?.id === 'general-logistics-inquiry' && LOGISTICS_NEEDS.has(record.service.need)) return LOGISTICS_NEEDS.get(record.service.need);
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
   if (record.kind === 'agri-import') return importLead(record);
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;

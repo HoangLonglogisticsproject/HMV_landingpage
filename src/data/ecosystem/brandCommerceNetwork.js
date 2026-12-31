@@ -1,4 +1,4 @@
-// HMV Commerce Network (/ecosystem/commerce-network): a B2B cargo and fulfillment network in development. Its only
+// HMV Global Commerce Network (/ecosystem/commerce-network): a B2B cargo and fulfillment network in development. Its only
 // customers are the companies that serve online sellers (fulfillment, dropshipping services, e-commerce operations,
 // logistics); HMV does not sell to, quote or contact a seller and records aggregated volumes only, never seller data.
 // Warehouses, staff and systems belong to the companies that run them. Its intake is its own (POST /api/commerce-cargo):
@@ -49,8 +49,8 @@ export const COMMERCE_NETWORK = {
         'Các dòng hàng lặp lại được đánh giá để chuyển sang cargo gom lô theo lịch thống nhất.',
       )),
       point(t('Sellers ask for products you do not source', 'Seller cần sản phẩm bạn chưa có nguồn'), t(
-        'HMV Sourcing looks for suppliers for your programme, with your company as the customer.',
-        'HMV Sourcing tìm nhà cung cấp cho chương trình của bạn, và doanh nghiệp của bạn là khách hàng.',
+        'HMV Global Sourcing looks for suppliers for your programme, with your company as the customer.',
+        'HMV Global Sourcing tìm nhà cung cấp cho chương trình của bạn, và doanh nghiệp của bạn là khách hàng.',
       )),
       point(t('You need capacity in another market', 'Bạn cần năng lực ở thị trường khác'), t(
         'Participating partners are proposed for each project, with their role and terms stated.',
@@ -74,7 +74,7 @@ export const COMMERCE_NETWORK = {
         items: [t('Seller relationships and orders', 'Quan hệ với seller và đơn hàng'), t('Service levels and prices to sellers', 'Mức dịch vụ và giá cho seller'), t('Seller and customer data', 'Dữ liệu seller và khách mua')],
       },
       {
-        title: t('HMV Commerce Network', 'HMV Commerce Network'),
+        title: t('HMV Global Commerce Network', 'HMV Global Commerce Network'),
         items: [t('Coordination between the parties', 'Điều phối giữa các bên'), t('Supplier connections and sourcing', 'Kết nối nhà cung cấp và tìm nguồn'), t('Cargo planning and trade documents', 'Kế hoạch cargo và chứng từ thương mại')],
       },
       {
@@ -87,8 +87,8 @@ export const COMMERCE_NETWORK = {
     title: t('Planned scope', 'Phạm vi dự kiến'),
     items: [
       item('hmv', t('Supplier connections', 'Kết nối nhà cung cấp'), t(
-        'Suppliers found and compared for your programme, through HMV Sourcing.',
-        'Tìm và so sánh nhà cung cấp cho chương trình của bạn, qua HMV Sourcing.',
+        'Suppliers found and compared for your programme, through HMV Global Sourcing.',
+        'Tìm và so sánh nhà cung cấp cho chương trình của bạn, qua HMV Global Sourcing.',
       )),
       item('hmv', t('Partnership coordination', 'Điều phối hợp tác'), t(
         'One contact for the proposal, the role of each party and the agreed milestones.',
@@ -130,8 +130,8 @@ export const COMMERCE_NETWORK = {
         'Hợp tác là giữa HMV và doanh nghiệp của bạn. HMV không lưu danh sách seller hay thông tin cá nhân của họ.',
       )),
       { ...point(t('Sourcing and customs behind it', 'Có tìm nguồn và hải quan phía sau'), t(
-        'Supplier search comes from HMV Sourcing, customs coordination and cross-border transport from HMV Border Trade.',
-        'Tìm nhà cung cấp từ HMV Sourcing, điều phối hải quan và vận chuyển xuyên biên giới từ HMV Border Trade.',
+        'Supplier search comes from HMV Global Sourcing, customs coordination and cross-border transport from HMV Global Logistics.',
+        'Tìm nhà cung cấp từ HMV Global Sourcing, điều phối hải quan và vận chuyển xuyên biên giới từ HMV Global Logistics.',
       )), link: link('/ecosystem', t('How the brands work together', 'Các thương hiệu phối hợp thế nào')) },
       point(t('Early partners shape it', 'Đối tác sớm cùng định hình'), t(
         'Lanes, schedules and service levels are not fixed yet: first partners take part in setting them.',

@@ -11,6 +11,7 @@ import { acrossPillars } from '@/data/articles/insights';
 import { corridorPath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { homeCopy } from '@/data/home';
+import { FREIGHT, quotePath } from '@/data/logistics/freight';
 import { ArticleGrid } from '@/features/articles/ArticleGrid';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
@@ -43,12 +44,12 @@ function TradeArcs() {
 
 function Hero({ hero }) {
   return (
-    <PhotoHero photo={OCEAN} alt={hero.photoAlt} overlay={<TradeArcs />} className="gap-6 pt-12 sm:pt-16 lg:w-[50%] lg:pt-24 lg:pb-28 xl:pt-28 xl:pb-32">
+    <PhotoHero photo={OCEAN} alt={hero.photoAlt} overlay={<TradeArcs />} className="gap-6 pt-12 sm:pt-16 lg:w-[50%] lg:pt-24 lg:pb-28 xl:pt-28 xl:pb-32 below-event:gap-4 below-event:pt-4 below-event:sm:gap-6 below-event:sm:pt-10 below-event:lg:pt-14 below-event:xl:pt-[72px]">
       <h1 id="page-title" className={cn(H1, 'text-[46px] leading-[1.02] sm:text-[64px] xl:text-[76px]')}>
         HMV Global{' '}
-        <span className="mt-4 block text-[27px] leading-[1.2] font-medium sm:text-[36px] xl:text-[42px]">{hero.statement}</span>
+        <span className="mt-4 block text-[27px] below-event:max-sm:mt-2 leading-[1.2] font-medium sm:text-[36px] xl:text-[42px]">{hero.statement}</span>
       </h1>
-      <p className={cn(LEAD, 'max-w-[540px] text-ink')}>{hero.lead}</p>
+      <p className={cn(LEAD, 'max-w-[540px] text-ink below-event:max-sm:leading-[1.6]')}>{hero.lead}</p>
       <div className="flex flex-wrap gap-3">
         <a href="#services" className={BUTTON}>
           {hero.brands}
@@ -56,6 +57,12 @@ function Hero({ hero }) {
         </a>
         <Link to="/about" className={BUTTON_SECONDARY}>{hero.about}</Link>
       </div>
+      {FREIGHT.on && (
+        <Link to={quotePath({ from: 'home' })} className={cn(TEXT_LINK, 'min-h-11 text-[17px]')}>
+          {hero.quote}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
     </PhotoHero>
   );
 }
@@ -168,19 +175,29 @@ function Network({ copy: c, corridors, labels, lang }) {
 
 // The home page: the parent brand HMV Global, in the order a new visitor asks: what HMV Global is (the hero), how its parts
 // belong together, the four brands and what each is for, how a trade runs through them, where HMV works, what it knows, and
-// how to start. It names no product and carries no form: those belong to the brands (HMV AgriTrade has the Quick RFQ).
-// `articles`: the HMV Insights list state (src/next/content.ts).
-export function HomeView({ lang, articles }) {
+// how to start. It names no product and carries no form: those belong to the brands (HMV Global AgriTrade has the Quick RFQ).
+// `articles`: the HMV Insights list state (src/next/content.ts). `event`: puts the season's event around the hero
+// (src/next/homeEvent.tsx); the hero alone for most of the year.
+export function HomeView({ lang, articles, event = hero => hero }) {
   const c = homeCopy(lang);
   const { brands, labels, corridors, supplyChain } = ecosystem(lang);
   return (
     <>
-      <Hero hero={c.hero} />
+      {event(<Hero hero={c.hero} />)}
       <Ecosystem copy={c.ecosystem} />
       <Section id="services" title={c.services.title} text={c.services.text} band>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {brands.map(brand => <BrandCard key={brand.id} brand={brand} lang={lang} proposed={labels.proposed} />)}
         </ul>
+        {FREIGHT.on && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] text-ink">
+            {c.services.freight}
+            <Link to="/logistics#freight" className={TEXT_LINK}>
+              {c.services.freightLink}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </p>
+        )}
       </Section>
       <Process copy={c.process} supplyChain={supplyChain} />
       <Network copy={c.network} corridors={corridors} labels={labels} lang={lang} />

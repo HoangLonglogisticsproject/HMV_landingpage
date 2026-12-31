@@ -32,7 +32,10 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `quick_rfq_submit` | It is sent | `product`, `locale`, `step` |
 | `quick_rfq_success` | It is accepted | `product`, `locale` |
 | `quick_rfq_error` | It is refused or unanswered | `product`, `locale`, `step`, `reason` |
-| `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
+| `home_event_click` | One of the two links of the season's event on the homepage. It shows where people stop, not a result: a visit is not a request | `role`, `locale` |
+| `gift_check` | A gift parcel is checked, on the visitor's device. Not a lead | `destination`, `role`, `outcome`, `locale` |
+| `gift_draft` · `gift_copy` | The text of a gift inquiry is prepared, then copied. Neither is sent to HMV. Not a lead | `destination`, `role`, `locale` |
+| `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV Global AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
 | `trade_desk_open` | The Trade Desk opens | `source`, `product`, `locale` |
 | `trade_product_selected` | A product is chosen or preselected, or a product outside the catalogue is described (`non-catalog`) | `product`, `source`, `category` |
 | `trade_product_unlisted` | A typed product is not in the catalogue | `source`, `locale` |
@@ -45,7 +48,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `import_status` | Non-GMO, GMO or neither yet is chosen there. Not a lead | `market`, `product`, `role`, `status`, `locale` |
 | `import_print` | The checklist is printed. Not a lead | `market`, `product`, `role`, `locale` |
 
-Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only).
+Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only), and `features/gift-parcels` (the gift page and the homepage's event).
 
 ## 3. What HMV must provide
 

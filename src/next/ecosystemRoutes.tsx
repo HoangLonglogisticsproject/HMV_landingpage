@@ -51,15 +51,15 @@ function idRoute({ lang, param, ids, slugOf = id => id, path, meta, View }: Read
   };
 }
 
-/** What HMV AgriTrade's page and the U.S. corridor say of imports from there now; nothing new while its page is not open. */
+/** What HMV Global AgriTrade's page and the U.S. corridor say of imports from there now; nothing new while its page is not open. */
 const usImports = (lang: Lang) => (openImports().includes('us') ? importNotice(lang, 'us', isIntakeOpen('import', process.env)) : undefined);
 
-// The two brands with their page under /ecosystem; HMV Border Trade is /logistics and HMV Sourcing /trade-solutions.
+// The two brands with their page under /ecosystem; HMV Global Logistics is /logistics and HMV Global Sourcing /trade-solutions.
 const BrandPage = ({ lang, id }: PageProps) => (id === 'agri-trade' ? <AgriTradeView lang={lang} usImports={usImports(lang)} /> : <CommerceNetworkView lang={lang} />);
 export const brandRoute = (lang: Lang) =>
   idRoute({ lang, param: 'brand', ids: ECOSYSTEM_BRAND_IDS, path: brandPath, meta: brandMeta, View: BrandPage });
 
-// What HMV AgriTrade prepares to import, one page per market of origin. Its own chrome, without the HMV Trade Desk.
+// What HMV Global AgriTrade prepares to import, one page per market of origin. Its own chrome, without the HMV Trade Desk.
 const heldPhotos = () => Object.entries(importPhotos).filter(([, { src }]) => hasMedia([src.replace('/media/', '')])).map(([id]) => id);
 const ImportPage = ({ lang, id }: PageProps) => (
   <SiteShell lang={lang} desk={false} imports={openImports()}>
@@ -80,7 +80,7 @@ const CorridorPage = ({ lang, id }: PageProps) => <CorridorView lang={lang} id={
 export const corridorRoute = (lang: Lang) =>
   idRoute({ lang, param: 'corridor', ids: CORRIDOR_IDS, path: corridorPath, meta: corridorMeta, View: CorridorPage });
 
-// The catalogue of HMV AgriTrade under /products (/vi/san-pham): one page per product and per product group.
+// The catalogue of HMV Global AgriTrade under /products (/vi/san-pham): one page per product and per product group.
 const productAt = (id: string) => products.find(product => product.id === id);
 
 async function CataloguePage({ lang, id }: PageProps) {

@@ -34,6 +34,20 @@
   }
 }
 
+/* On a phone a disc in the corner lies over the text being read, wherever it stops. There it is in the site's header, which stays at the top
+   (76 px high up to 820 px, 40-header-navigation.css), between the logo and the menu button. */
+:global(body):has(:global(.site-nav)) .launcher {
+  @media (max-width: 820px) {
+    top: calc((var(--site-header-height) - 44px) / 2);
+    right: 68px;
+    bottom: auto;
+    z-index: 55; /* the header's is 50 */
+    width: 44px;
+    height: 44px;
+    box-shadow: none;
+  }
+}
+
 /* A phone shows one floating action at a time: the way back to the quotation form while it is on screen. */
 :global(body):has([data-sticky-supply-cta]:not([hidden])) .launcher {
   @media (max-width: 600px) {

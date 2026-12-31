@@ -22,12 +22,18 @@ const EVENTS = {
   quick_rfq_submit: ['product', 'locale', 'step'],
   quick_rfq_success: ['product', 'locale'],
   quick_rfq_error: ['product', 'locale', 'step', 'reason'],
+  // The gift parcel page (features/gift-parcels): a check, a prepared text, a copied one. None is a request HMV received (generate_lead is).
+  gift_check: ['destination', 'role', 'outcome', 'locale'],
+  gift_draft: ['destination', 'role', 'locale'],
+  gift_copy: ['destination', 'role', 'locale'],
+  // The season's event on the homepage (features/gift-parcels/HomeEvent.jsx), `role`: which of its two ways into the check. Not a lead.
+  home_event_click: ['role', 'locale'],
   // A call to action that takes the buyer to the page's Quick RFQ (not a lead); `source`: its place (features/inquiries/RfqButton).
   // The calls to action that open the Trade Desk are counted by trade_desk_open.
   home_supply_plan_click: ['source', 'locale'],
   // An accepted inquiry of either lane; `source` is set by the Quick RFQ.
   generate_lead: ['product', 'locale', 'route', 'source', 'category'],
-  // HMV AgriTrade's imports (features/agri-imports): interest shown on the page, never a lead. `product` is the application's id
+  // HMV Global AgriTrade's imports (features/agri-imports): interest shown on the page, never a lead. `product` is the application's id
   // once one is open, `status` the choice made: 'non' | 'gm' | 'unknown'.
   import_open: ['market', 'product', 'role', 'locale'],
   import_status: ['market', 'product', 'role', 'status', 'locale'],

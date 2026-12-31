@@ -3,7 +3,7 @@ import { test, expect } from '../support/e2e.js';
 import { PRODUCT_PATHS, localizePath } from '../../src/i18n/routes.js';
 
 /**
- * The buyer's journey on HMV AgriTrade (/ecosystem/agri-trade, desktop and phone): the order of the sections, the one Quick
+ * The buyer's journey on HMV Global AgriTrade (/ecosystem/agri-trade, desktop and phone): the order of the sections, the one Quick
  * RFQ right below the hero, the ways to it (the hero, the closing call) and to the Trade Desk (the launcher, the closing
  * call), what the buyer typed surviving it all, the catalogue in one view, and the page's structure (one h1, no duplicate
  * ids). The phone's sticky button is in agri-trade.mobile.spec.js, the strip's desktop layout in agri-trade.desktop.spec.js,
@@ -13,8 +13,8 @@ const PAGE = '/ecosystem/agri-trade';
 // The products' own pages, without the golden passion fruit's buyer-segment pages.
 const PRODUCTS = PRODUCT_PATHS.filter(path => path.split('/').length === 3);
 const LANGS = [
-  { name: 'en', path: PAGE, h1: 'HMV AgriTrade Vietnamese agricultural products and raw materials for B2B buyers', quote: 'Request a quotation', desk: 'Ask HMV Trade Desk', product: 'Product' },
-  { name: 'vi', path: `/vi${PAGE}`, h1: 'HMV AgriTrade Nông sản và nguyên liệu nông nghiệp Việt Nam cho người mua B2B', quote: 'Yêu cầu báo giá', desk: 'Trao đổi với HMV Trade Desk', product: 'Sản phẩm' },
+  { name: 'en', path: PAGE, h1: 'HMV Global AgriTrade Vietnamese agricultural products and raw materials for B2B buyers', quote: 'Request a quotation', desk: 'Ask HMV Trade Desk', product: 'Product' },
+  { name: 'vi', path: `/vi${PAGE}`, h1: 'HMV Global AgriTrade Nông sản và nguyên liệu nông nghiệp Việt Nam cho người mua B2B', quote: 'Yêu cầu báo giá', desk: 'Trao đổi với HMV Trade Desk', product: 'Sản phẩm' },
 ];
 const dataLayer = page => page.evaluate(() => /** @type {any} */ (window).dataLayer ?? []);
 const desk = page => page.getByRole('dialog', { name: 'HMV Trade Desk' });

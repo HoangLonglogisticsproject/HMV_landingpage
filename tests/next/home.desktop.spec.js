@@ -35,6 +35,10 @@ test('the photograph is the one eager image of the page, asked for first, and th
   expect(lcp).toBe('page-title');
 });
 
+test('a browser never keeps the homepage for its next visit, whoever serves it', async ({ request }) => {
+  for (const path of ['/', '/vi']) expect((await request.get(path)).headers()['cache-control'], path).toBe('public, max-age=0, must-revalidate');
+});
+
 for (const [width, height, dpr] of [[360, 640, 2], [375, 667, 2], [390, 844, 3], [412, 823, 1.75], [430, 932, 2.6]]) {
   test(`phone ${width}×${height} at DPR ${dpr}: it downloads the 640 px file of the hero photograph`, async ({ browser, baseURL }) => {
     const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, baseURL });

@@ -153,6 +153,8 @@ function sheetClient(getToken, fetchImpl, signal, { id, tab }) {
   const values = (cells, what, query = '') => call(`/values/${encodeURIComponent(range(tab, cells))}${query}`, what);
   const typed = '?valueRenderOption=UNFORMATTED_VALUE';
   return {
+    /** A small block of cells, its header first (trailing blanks are not returned). */
+    table: async cells => (await values(cells, 'Sheets table read')).values ?? [],
     header: async () => (await values('1:1', 'Sheets header read')).values?.[0] ?? [],
     /** The rows under the header of the given columns, one array per column (trailing blanks are not returned). */
     columns: async (...at) => {
@@ -417,6 +419,12 @@ export async function findDuplicates({ target, ...auth }) {
   const rows = new Map();
   keys.forEach((k, i) => { if (k) rows.set(k, [...(rows.get(k) ?? []), i + 2]); });
   return [...rows].filter(([, r]) => r.length > 1).map(([key, r]) => ({ key, rows: r }));
+}
+
+/** Reads a block of cells of one tab each time it is called: a small table people keep by hand (laneBoard.js). */
+export function tableReader({ target, cells, ...auth }) {
+  const { getToken, fetchImpl, timeoutMs } = authFor(auth);
+  return () => sheetClient(getToken, fetchImpl, AbortSignal.timeout(timeoutMs), target).table(cells);
 }
 
 /** The service account's credentials from the environment: the key as Vercel stores it, with `\n` for line breaks. */

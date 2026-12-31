@@ -28,7 +28,7 @@ const ORIGINAL_LIMITED = new Set(['car.webp', 'cassava-bulk-stock.webp', 'cassav
   'forest-team.webp', 'fruitFarm.webp', 'fruitWeighing.webp', 'grower-visit.webp', 'material-discussion.webp',
   'passion-fruit-cut.webp', 'tapioca-starch-reference.webp',
   'team-gathering.webp', 'visitfactory.webp',
-  // The heroes of the homepage and of HMV Border Trade, two activity photographs opened full size, and the official logo at the
+  // The heroes of the homepage and of HMV Global Logistics, two activity photographs opened full size, and the official logo at the
   // centre of Our Ecosystems.
   'hmv-macro-ocean.webp', 'logis3.webp', 'logis2.webp', 'visit.webp', 'logohmv.webp',
   // The golden passion fruit images (src/assets/passion-fruit/production/, derived by scripts/passion-fruit-images.mjs): the sources
