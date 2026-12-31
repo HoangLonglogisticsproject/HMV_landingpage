@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
+import { BrandIcon } from '@/components/common/BrandMark';
 import { BUTTON } from '@/components/common/pageClasses';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
@@ -48,8 +49,9 @@ function MenuPage({ to, name, close }) {
 function BrandPages({ brand, name, imports, open, setOpen, close }) {
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="nav-item nav-brand-toggle" aria-controls="brand-menu">
-        <span>
+      <CollapsibleTrigger className="nav-item nav-brand nav-brand-toggle" aria-controls="brand-menu">
+        <BrandIcon id={brand.id} className="size-10" />
+        <span className="flex-1">
           <span className="nav-item-name">{name}</span>
           <span className="nav-item-text">{brand.positioning}</span>
         </span>
@@ -112,14 +114,17 @@ function ServicesMenu({ label, lang, imports, active, open, setOpen, brandOpen, 
             // Beside the parent's logo, the brand's own name is enough.
             const name = brand.name.slice(PARENT.length + 1);
             return (
-              <li key={brand.id}>
+              <li key={brand.id} data-brand={brand.id}>
                 {brand.menu ? <BrandPages brand={brand} name={name} imports={importMenu(lang, imports)} open={brandOpen} setOpen={setBrandOpen} close={close} /> : (
-                  <Link to={brand.path} onClick={close} className="nav-item">
-                    <span className="nav-item-name">
-                      {name}
-                      {brand.status && <span data-status={brand.status} className="nav-item-status">{label.proposed}</span>}
+                  <Link to={brand.path} onClick={close} className="nav-item nav-brand">
+                    <BrandIcon id={brand.id} className="size-10" />
+                    <span className="flex-1">
+                      <span className="nav-item-name">
+                        {name}
+                        {brand.status && <span data-status={brand.status} className="nav-item-status">{label.proposed}</span>}
+                      </span>
+                      <span className="nav-item-text">{brand.positioning}</span>
                     </span>
-                    <span className="nav-item-text">{brand.positioning}</span>
                   </Link>
                 )}
               </li>
@@ -135,14 +140,14 @@ function ServicesMenu({ label, lang, imports, active, open, setOpen, brandOpen, 
 export function Navigation({ lang = 'en', imports = [] }) {
   const label = LABELS[lang];
   const [menu, setMenu] = useState(false);
-  const [services, showServices] = useState(false);
+  const [services, setServicesOpen] = useState(false);
   const [brand, setBrand] = useState(false);
   const header = useRef(/** @type {HTMLElement | null} */ (null));
   const section = sectionOf(useRoutePath());
 
   // The brand's list belongs to the services': it is closed with them, and closed when they open again.
   const setServices = useCallback(open => {
-    showServices(open);
+    setServicesOpen(open);
     if (!open) setBrand(false);
   }, []);
   const close = useCallback(() => {
