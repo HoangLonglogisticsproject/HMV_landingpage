@@ -60,7 +60,7 @@ const COPY = [
   { path: '/vi/about', h1: 'Về HMV Global', title: 'Giới thiệu: tầm nhìn, giá trị và đội ngũ sáng lập | HMV Global' },
   { path: '/contact', h1: 'Your next trade starts here.', title: 'Contact Us: Products, Shipments, Sourcing & Partnerships | HMV Global' },
   { path: '/vi/contact', h1: 'Cùng mở ra cơ hội thương mại.', title: 'Liên hệ: mua nông sản, vận chuyển, tìm nguồn & hợp tác | HMV Global' },
-  { path: '/vi/supply-chain', h1: 'Điều phối logistics và chuỗi cung ứng phía sau mọi thương hiệu HMV', title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam | HMV Global' },
+  { path: '/vi/supply-chain', h1: 'Điều phối vận tải và chuỗi cung ứng cho lô hàng của bạn', title: 'Điều phối logistics & chuỗi cung ứng từ Việt Nam | HMV Global' },
   { path: '/ecosystem/agri-trade/products', h1: 'The HMV Global AgriTrade product catalogue', title: 'Product Catalogue: Vietnamese Fruit, Spices & Cassava | HMV Global' },
   { path: '/products/fresh-fruit', h1: 'Fresh fruit from Vietnam for importers and distributors', title: 'Vietnam Fresh Fruit Supplier for Importers | HMV Global' },
   { path: '/vi/san-pham/hat-dieu', h1: 'Hạt điều', title: 'Nhà cung cấp hạt điều Việt Nam cho người mua B2B | HMV Global' },
