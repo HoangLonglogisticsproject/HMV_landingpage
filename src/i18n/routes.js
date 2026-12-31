@@ -24,6 +24,15 @@ export const CATEGORY_SLUG_VI = {
   'spices-cashew-nuts': 'gia-vi-hat-dieu',
   'cassava-starch': 'san-tinh-bot-san',
 };
+/**
+ * Gift parcels for individuals, a service of the parent brand: its Vietnamese address is shared in posts and messages, so it
+ * is in Vietnamese. A prepared page: not in PAGES (sitemap, keyword map, E2E, visual suites) until HMV publishes it, and until
+ * then the public site answers 404 (src/next/pageOpen.ts).
+ */
+export const GIFTS_PATH = '/send-gifts-from-vietnam';
+/** The other pages whose Vietnamese address is a slug of its own, by English key path. @type {Record<string, string>} */
+export const PAGE_SLUG_VI = { [GIFTS_PATH]: '/gui-qua-tu-viet-nam' };
+const PAGE_OF_SLUG = Object.fromEntries(Object.entries(PAGE_SLUG_VI).map(([path, slug]) => [slug, path]));
 /** The catalogue of HMV Global AgriTrade, under its brand. */
 export const CATALOGUE_PATH = '/ecosystem/agri-trade/products';
 /** Every page of the catalogue below it, at /products/<id>: the products, then their groups. @type {Record<string, string>} */
@@ -119,7 +128,7 @@ export function localizePath(path, locale) {
   if (path === '/products') return '/vi/san-pham';
   if (slug) return `/vi/tin-tuc/${articleSlug(slug, 'vi')}`;
   if (path === '/blog') return '/vi/tin-tuc';
-  return `/vi${path}`;
+  return `/vi${own(PAGE_SLUG_VI, path) ?? path}`;
 }
 
 /** Whether `segment` is one of the English segment keys the product has: an own key, never an inherited name. */
@@ -162,7 +171,7 @@ export function delocalizePath(pathname) {
   if (localeOf(p) !== 'vi') return { path: p, locale: 'en' };
   const rest = p.slice(3) || '/';
   const [, collection, slug, segment] = rest.match(/^\/(san-pham|products|tin-tuc|blog)(?:\/([^/]+))?(?:\/([^/]+))?$/) ?? [];
-  if (!collection) return { path: rest, locale: 'vi' };
+  if (!collection) return { path: own(PAGE_OF_SLUG, rest) ?? rest, locale: 'vi' };
   if (collection === 'san-pham' || collection === 'products') return { path: productKeyPath(collection, slug, segment) ?? rest, locale: 'vi' };
   return segment ? { path: rest, locale: 'vi' } : { path: slug ? `/blog/${slug}` : '/blog', locale: 'vi' };
 }

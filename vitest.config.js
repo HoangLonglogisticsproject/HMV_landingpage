@@ -24,6 +24,10 @@ const staticImages = {
   },
 };
 
+// `lucide-react` is a barrel of some 1,700 files, and every worker that renders a component would open them all: on a fresh install that took
+// longer than the time a test may wait (the Trade Desk suites). Bundled once before the run instead, with the site's own React.
+const ICONS = { enabled: true, include: ['lucide-react'], exclude: ['react'] };
+
 export default defineConfig({
   plugins: [staticImages],
   // The JSX runtime of Next.js: components do not import React.
@@ -38,6 +42,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.{js,jsx}', 'tests/scripts/**/*.test.js'],
+    deps: { optimizer: { client: ICONS, ssr: ICONS } },
     setupFiles: ['tests/support/dom.js'],
     coverage: {
       provider: 'v8',

@@ -82,6 +82,8 @@ attribution is classified all the same.
 | Contact page, "advice needed" | Logistics | HMV Global Logistics | `General Logistics` | `Consultation Request` (no service is named: Sales asks) |
 | Contact page opened before the form asked what is needed, or with `FREIGHT.on = false` | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (as those requests have always been filed) |
 | Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
+| Gift parcel of an individual (off, see "Intakes behind a switch") | Logistics | HMV Global | `International Gift Parcels` | `Gift Parcel Review` |
+| Import of HMV Global AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
 brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
@@ -183,6 +185,8 @@ below first and send the `missing_required` / `left_blank` output, and the mappi
   if the row moved; if it keeps moving the delivery fails, as stored, and is not sent to the webhook).
 - **Persistence is the read-back.** After the append the key column is read again: the row must be there, or the
   delivery fails (and is flagged as possibly stored). Google's answer alone is not accepted.
+- **A write without an answer is looked for at once.** The append has 70% of the time left; when it gets no answer, a 5xx or no
+  confirmation, the rest is used to read the key column: a row found there is a stored lead like any other, accepted and announced.
 
 ### The limit that remains: strict uniqueness is not guaranteed
 
@@ -231,7 +235,7 @@ of the sheet, or a database).
 | What happens | The buyer | The lead |
 | --- | --- | --- |
 | Google or the network fails **before** the append (token, header, lookup), or refuses the write (4xx) | 502 "could not be sent": answers kept, **Try again** (same key), email draft | Not stored. With `sheets+webhook`: sent to the n8n webhook instead |
-| The write gets no answer, a timeout, a 5xx, or is not confirmed, or confirmed but not found on read-back | 502 `unconfirmed`: "could not confirm that your request was recorded", **Try again** (same key), **no** email draft (it could make a second lead) | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
+| The write gets no answer, a timeout, a 5xx or is not confirmed, **and** its row is not found right after (or that look fails too); or confirmed but not found on read-back | 502 `unconfirmed`: "could not confirm that your request was recorded", **Try again** (same key), **no** email draft (it could make a second lead) | **May be stored.** Never sent to the webhook (n8n cannot see the sheet's keys). The buyer's retry finds the row and shows its reference, or writes it |
 | Google confirms the write, but the read-back cannot be made (timeout, quota) | Accepted, with its reference | Stored. The missed duplicate check is logged by key (`stored in "<tab>", read-back not made`): run `--duplicates` |
 | A stored row needs repair (no valid `Reference`), or the key is used for another inquiry | 502 / 409 | Left as it is; fix the row by hand |
 
@@ -329,31 +333,46 @@ first (then the requirements), marked `… (full text in Google Sheets)`; the co
 Campaign tags are stored as the campaign wrote them, in any script (up to 200 characters; a longer one ends in `…`). A
 tag with an email address anywhere in it is dropped whole, from the sheet, `Raw Payload` and Telegram alike. The CMS contract takes ASCII tags only: `cmsPayload` leaves any other out and logs it.
 
-**When it is sent.** Once, after the row is confirmed by the read-back, and only for a newly written row. Never for a
-retry of a stored key, a conflict, or a delivery that failed. It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
-at most, so 13 s together), makes **one attempt and never retries** (an ambiguous answer, such as a timeout after Telegram
-accepted the message, would otherwise send it twice). **A Telegram failure never changes the inquiry**: the lead stays
-stored, the buyer sees success, nothing is written again; it is logged as
-`Telegram notification for <reference> not sent (<status or error name>)`, never with the token or lead data.
+**When it is sent.** Once, after the row is confirmed, by the delivery that wrote it. Never for a conflict or a delivery that
+failed. A retry of a stored key sends nothing either, with one exception: the same server instance knows that it wrote the row and
+could not go on to announce it (the answers were lost), and announces it then, once. Any other instance cannot know, so it does not
+send: it logs `already stored as <reference>, no second notification` and the message is checked by hand (below). It waits at most 3 s (inside the browser's 15 s: Sheets 10 s
+at most, so 13 s together). Within those 3 s it tries **once more only when the message certainly was not posted** and waiting may help: Telegram
+answered `429` and names a wait that still fits, or was never reached (its name not found, no connection). It **never repeats after an
+ambiguous answer** (a timeout, a cut connection, a 5xx: the message may be in the channel, and would be there twice). **A Telegram failure
+never changes the inquiry**: the lead stays stored, the buyer sees success, nothing is written again; it is logged as
+`Telegram notification for <reference> not sent (<status or cause>)` when it certainly was not posted (a 4xx, Telegram not reached), or
+`… not confirmed (<status or cause>)` when nobody knows, never with the token or lead data.
 
 **Not exactly-once, not durable.** There is no queue or outbox, so:
 
 - *Missed*: Telegram down or slow, a wrong chat id, the bot removed from a channel, or the function ending after the
-  row was stored. The lead is in the sheet and was not announced; nothing replays it. Watch the logs for `not sent`
-  (a Vercel log alert), and compare the sheet with the channel (below).
-- *Duplicate*: both rows of a simultaneous double submit (above) are new writes, so each announces its row (same reference).
-  A message Telegram accepted but whose answer was lost is logged as not sent and **not** repeated.
+  row was stored. The lead is in the sheet and was not announced; nothing replays it. Watch the logs for `not sent`, `not confirmed`
+  and `no second notification` (a Vercel log alert), and compare the sheet with the channel (below).
+- *A simultaneous double submit* (above) can leave two rows and sends one message, for the first row, which is the reference both
+  buyers were shown. If Sales sorts the tab in that same second, it can be none or two.
+- A message Telegram accepted but whose answer was lost is logged as `not confirmed` and **not** repeated.
 - A lead that went to the n8n webhook (`sheets+webhook`, Sheets certainly failed) is **not** announced here.
 
-**Reconciliation: the sheet decides.** With a log line: take its `<reference>`, find it in the `Reference` column of the two
+**A lead without a message. Reconciliation: the sheet decides.** It never depends on the customer sending again. With a log line: take its `<reference>`, find it in the `Reference` column of the two
 sheets and work the lead from its row. Without access to the logs, once each working day: in each sheet filter `Received At` to
 the days since the last check and look each `Reference` up in the lead group's channel (Telegram's search finds it). A row
 without a message was not announced: assign it from the sheet. Nothing is sent again and no row is changed or added.
 
+| Lead group | Sheet | Channel | Look up |
+| --- | --- | --- | --- |
+| Agricultural | `HMV Inbound Leads` | *HMV Agricultural Leads* | `HMV-2026-XXXXXX` in the channel's search |
+| Logistics | `HMV - Consol VN Cambodia Leads` | *HMV Logistics Leads* | the same |
+
+1. Filter `Received At` to the period and leave out `Record Type` = `TEST`. Take each `Reference` whose `Status` is still blank.
+2. Search it in that group's channel only. Found: nothing to do. Not found: put a name in `Owner` and the first status in `Status`, and
+   contact the customer from the row. Do not ask them to fill in the form again, and do not post the message by hand with their details.
+3. The same `Idempotency Key` in two rows: work the first one, mark the other `DUPLICATE of <Reference>` ("Reconciling duplicates").
+
 **In Vercel Logs** (someone with access to the project): the project → *Logs* → *Environment* `production`, *Timeline* the period,
-then search the message text for `Telegram notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
-`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `TimeoutError` no answer in 3 s (the
-message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
+then search the message text for `Telegram notification`, and for `no second notification`. Each line names the lead's `Reference` and the cause: `401` wrong token,
+`400` wrong channel id, `403` the bot was removed or may not post, `429` too many messages, `ENOTFOUND`/`ECONNREFUSED` Telegram not reached,
+`TimeoutError` no answer in 3 s (the message may have arrived: look in the channel first), `no channel configured` a missing channel id. Times are UTC. Vercel keeps
 these logs for 1 hour on Hobby and 1 day on Pro (October 2026), so the comparison with the sheet above is the check that always works.
 A lead that was **not** stored has no Reference: search for `not delivered`, which names the Idempotency Key and the cause.
 
@@ -697,6 +716,9 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/test-session` |
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
+An intake behind a switch (below) is not in this list: **add its path, `/api/gift-parcel` or `/api/agri-import`, before it is opened**. Never
+`/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
+
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
 the answers stay and **Try again** sends the same key (`tests/next/quick-rfq.spec.js`). The request never reached the server, so
@@ -729,6 +751,113 @@ column or Telegram channel — with `Service` = `General Logistics Inquiry`, fol
 the service needed is also `Transport`, which Telegram shows). They are the customer's answers and route nothing; the service needed, checked against the list by the server, also decides `Service Category` and `Inquiry Type` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
+
+## Intakes behind a switch
+
+Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV Global AgriTrade's imports
+(`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser. Each has its
+own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`:
+
+| Value | Who can send |
+| --- | --- |
+| `on` | Customers, and only while the page of the intake is published (`PAGES`, `src/i18n/routes.js`) |
+| `test` | Only a browser with a test session (above); its records are `TEST`. The page and Contact stay as they are when it is off |
+| anything else, or nothing | Nobody |
+
+What a visitor meets in each state:
+
+| State | Page | Form | Contact, navigation, sitemap | Endpoint |
+| --- | --- | --- | --- | --- |
+| Not published | 404 | none | no link | 503 |
+| Published, intake off (introduction) | shown; what to prepare, a text to copy | none | in the sitemap; Contact links to the gift page, not to the imports | 503 |
+| Published, intake `on` | shown | shown | Contact links to it | takes requests |
+| Intake `test` | as it is when off | none | as when off | takes test sessions only, 503 to everyone else |
+| Paused: the variable removed | as published, without its form | none | as when off | 503, an open tab included |
+
+An intake also needs `INQUIRY_DELIVERY=sheets` (or `log` outside production) with the sheet of its lead group; otherwise it stays off.
+Off, nothing is stored or announced. A changed variable needs a new deployment (the Contact and import pages are rendered at build time).
+On a Vercel Preview both are always off, `test` included, whatever variables it was given; its trial form works out on the visitor's device
+what would be recorded and sends nothing. Vercel Production never shows an unpublished page, whatever `SITE_INDEXABLE` says. Records are
+classified from the validated contract only, by `classification.js`. A new market of the imports is a new entry of its `IMPORTS`; until
+then its records are `Manual Review`.
+
+Before switching one `on`: the consent and privacy wording of that intake approved, its path in the rate limiting rule (above), someone named
+who compares the sheet with the channel every day, and one TEST record checked in the right sheet and channel. **The sheet is the list of
+leads; a message is only a notice.** A row can be without one: the log then names its Reference (`not sent`, `not confirmed`, `no second
+notification`), and it is a lead like any other. The TEST record:
+
+1. Set the intake's variable to `test` and `INQUIRY_TEST_SECRET` as in "Production smoke test"; deploy.
+2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `import-buyer`, `import-supplier`) prints the request,
+   with made-up details, and sends nothing. With `--send`, and the secret in the `INQUIRY_TEST_SECRET` of that terminal, it opens a test
+   session and sends one TEST record; without a test session it sends nothing. The answer is the reference.
+3. Check the row (`Record Type` = `TEST`, `Lead Group`, `Brand`, `Service Category`, `Inquiry Type`) and the Telegram message, which starts with
+   `TEST — not a lead —`. Send it again with the same key (`--key`): the same reference, no second row, no second message.
+4. Then `on`, or remove the variable.
+
+### What a gift lane takes, and how to stop it
+
+`src/data/logistics/giftSeason.js` says what HMV has confirmed for each lane, by whom and when; changing it needs a deployment. A lane has
+two offers, and neither waits for the other: **for Tết** (`status: 'open'` with its `cutoff`, the last handover) and its **ordinary service**
+(`yearRound: true`), which takes requests before, during and after the event. With `GIFT_LANES_TAB` set to the name of a tab of the logistics
+sheet, operations can also **stop** a lane from that tab, without a deployment (`src/next/inquiry/laneBoard.js`):
+
+| Lane | Status | Updated By | Updated At |
+| --- | --- | --- | --- |
+| US | full | (who) | 10/01/2027 08:00 |
+| CA | open | (who) | 10/01/2027 08:00 |
+| AU | closed | | |
+| TET | off | | |
+
+| To do | In the tab, at once | In `giftSeason.js`, with a deployment |
+| --- | --- | --- |
+| No more room before Tết on one lane; its ordinary service goes on | `full`, with name and time | `status: 'full'` |
+| **End the event early; every lane stays as it is** | a row `TET` with `off` (any word but `open`), no name needed; delete the row or write `open` to have it back | `SEASON.on: false` |
+| Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
+| Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
+
+- **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
+  Tết off the site and changes no lane: one that is `closed` stays closed, an ordinary service that is confirmed goes on. Never write `full` over
+  `closed` to hide the event. Without the row, `giftSeason.js` decides; the row cannot start an event that is over.
+- **It only narrows.** `open` leaves what the site says. `full` ends the Tết offer; the customer is told that this parcel cannot leave before
+  Tết and, only where HMV confirmed it, may choose the ordinary service or a list for after Tết (`waitlist`), with their own tick. `closed` stops
+  **every** request of that lane. Once no lane is left for Tết, the invitations go too (homepage, gift page), whatever the clock says.
+- **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
+  without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
+  still to come counts when it comes. An unsigned `full` ends the Tết offer and takes nothing else either.
+- A lane is written as people say it: `US`, `USA`, `United States`, `Mỹ`, `Hoa Kỳ`; `CA`, `Canada`; `AU`, `Australia`, `Úc`. A row that stops
+  a lane under any other name could mean any of them: until it is corrected no lane takes anything. Any other word closes its lane; of two rows
+  for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
+- A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page follows a last handover at its moment, and asks every 30 seconds
+  (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
+  lanes keep their work. An open homepage asks as soon as it works, every minute and whenever its visitor comes back to it, and names only
+  the lanes that still invite; a lane's own cut-off needs no asking, it leaves by the clock. The copy kept for new visitors is made again when
+  somebody opens it a minute or more after the last: until then its strip corrects itself as soon as the page works.
+- While the tab cannot be read, its last answer stands for one minute. Then no lane takes anything and nobody is invited until it can be read
+  again; a lane that was stopped is still shown as stopped. That minute is the longest a closing can take.
+- Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
+  and at most one more for each request that is sent.
+- The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time and what the site says of each lane, nothing else.
+- The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
+
+### Telling gift requests apart, and following them to revenue
+
+Every value is one the sheet already has; nothing is added to it.
+
+| Question | Where |
+| --- | --- |
+| For Tết, ordinary, or waiting for after Tết | the first word of `Notes`, also in the Telegram message: `TET_2027`, `REGULAR`, `WAITLIST_AFTER_TET`; the same in `Service` |
+| Who asks | `Notes`: `VN_SENDER` or `OVERSEAS_FAMILY` |
+| Where on the site it began | `CTA Source`: `home_tet_event`, `logistics_gifts`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
+| Which campaign or site brought the visitor | `UTM Source`, `UTM Medium`, `UTM Campaign`, `Referrer`, `Landing Page`: never changed by the above |
+| Freight, customs and transit instead | `Inquiry Type` and `Service`: not `Gift Parcel Review` |
+
+A link of the homepage's event that somebody shares keeps its `?from=home`: count a request as the homepage's when `CTA Source` is
+`home_tet_event` **and** `Landing Page` is `/` or `/vi`.
+
+To follow a lane from requests to money: leave out `Record Type` = `TEST` and the rows marked `DUPLICATE of …`, group by `Destination` and
+`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the quotation issued, the parcel received or the money
+collected; until HMV decides on one, they are matched by `Reference` in the accounts.
 
 ## Partnership assessments of HMV Global Commerce Network (fulfillment companies)
 

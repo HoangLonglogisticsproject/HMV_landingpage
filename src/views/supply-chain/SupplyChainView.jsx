@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { Freight } from '@/components/common/Freight';
+import { GiftEntry } from '@/components/common/GiftEntry';
 import { CtaBand, PageHero, ScopeColumns, Section, ServiceModes } from '@/components/common/PageParts';
 import { BUTTON_SECONDARY, FOCUS, H3, TEXT, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -37,8 +38,9 @@ function Alike({ c }) {
 // /supply-chain: Logistics & Supply Chain Coordination, the capability the four brands share, never a fifth brand. First a
 // quotation for one shipment, by market or by handover point (components/common/Freight.jsx); then what is
 // coordinated in a transaction, each step with who performs it and the brands it serves; what the logistics part covers and
-// the service modes; the packing evidence and the guides; the general logistics inquiry. `published`: GuideLinks.
-export function SupplyChainView({ lang, published }) {
+// the service modes; the packing evidence and the guides; the general logistics inquiry. `published`: GuideLinks. `gifts`: the
+// line that sends individuals to their own page, away from the B2B forms, while that page is open (src/next/pageOpen.ts).
+export function SupplyChainView({ lang, published, gifts }) {
   const { labels, brands, supplyChain: c } = ecosystem(lang);
   const brandOf = id => brands.find(brand => brand.id === id);
   return (
@@ -101,6 +103,8 @@ export function SupplyChainView({ lang, published }) {
       <CtaBand title={c.closing.title} text={c.closing.text}>
         <PageCta cta={c.cta} source="supply_chain_final" />
       </CtaBand>
+
+      {gifts && <GiftEntry c={gifts} from="supply_chain" />}
     </>
   );
 }

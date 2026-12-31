@@ -21,6 +21,13 @@ const page = {
     { title: pair('A reply where you prefer', 'Phản hồi qua kênh bạn chọn'), text: pair('By email, or on the messaging app you agree to.', 'Qua email, hoặc ứng dụng nhắn tin mà bạn đồng ý.') },
     { title: pair('One point of contact', 'Một đầu mối liên hệ'), text: pair('You work with HMV; we coordinate with suppliers and carriers.', 'Bạn làm việc với HMV; HMV phối hợp với nhà cung cấp và đơn vị vận chuyển.') },
   ],
+  // Needs the form does not take, by id (next/otherNeeds.ts): each has its own page and its own request.
+  others: {
+    title: pair('Something else?', 'Bạn có nhu cầu khác?'),
+    gift: pair('Individuals: send a gift parcel from Vietnam', 'Cá nhân: gửi quà từ Việt Nam ra nước ngoài'),
+    importBuyer: pair('Buyers in Vietnam: U.S. corn and soybeans', 'Bên mua tại Việt Nam: ngô, đậu nành Hoa Kỳ'),
+    importSupplier: pair('U.S. suppliers: introduce your corn or soybeans', 'Nhà cung cấp Hoa Kỳ: giới thiệu ngô, đậu nành'),
+  },
   tradeDesk: {
     title: pair('HMV Trade Desk', 'HMV Trade Desk'),
     text: pair(

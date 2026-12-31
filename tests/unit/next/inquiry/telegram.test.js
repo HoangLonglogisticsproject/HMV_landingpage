@@ -153,6 +153,42 @@ test('a refused or failed message leaves neither the token nor anything of the c
   for (const secret of [TOKEN, ...Object.values(contact), assessment.cargo, 'Busan', CHATS.leads, CHATS.consol].filter(v => v !== 'wechat')) assert.ok(!logged.includes(secret), secret);
 });
 
+test('a message is tried once more only when it certainly was not posted and there is time; the log says which it is', async () => {
+  const refusal = (status, parameters) => ({ ok: false, status, json: async () => ({ ok: false, parameters }) });
+  const posted = { ok: true, status: 200, json: async () => ({ ok: true }) };
+  const cut = (name, code) => Object.assign(new Error('fetch failed'), { name, cause: { code } });
+  const [, make, body] = FORMS[0];
+  const { record } = await announced(make, { ...body, contact, consent, context });
+  /** How many times the message was sent, and what the log says of it, for these answers of Telegram in turn. */
+  const after = async (...answers) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    log.mockClear();
+    let sent = 0;
+    const fetchImpl = async () => {
+      const answer = answers[sent++];
+      if (answer instanceof Error) throw answer;
+      return answer;
+    };
+    await telegramNotifier({ token: TOKEN, chats: CHATS, fetchImpl, timeoutMs: 1000 })(record, { target: { id: 'SHEET' } });
+    return [sent, log.mock.calls.flat().join().replace(`Telegram notification for ${record.reference} `, '')];
+  };
+  const soon = refusal(429, { retry_after: 0.01 });
+  assert.deepEqual(await after(soon, posted), [2, '']);
+  assert.deepEqual(await after(cut('TypeError', 'EAI_AGAIN'), posted), [2, '']);
+  // Once more, never a third time.
+  assert.deepEqual(await after(soon, soon, posted), [2, 'not sent (429)']);
+  assert.deepEqual(await after(cut('TypeError', 'ENOTFOUND'), cut('TypeError', 'ENOTFOUND'), posted), [2, 'not sent (ENOTFOUND)']);
+  // Longer than the buyer waits; a refusal that waiting does not change.
+  assert.deepEqual(await after(refusal(429, { retry_after: 30 }), posted), [1, 'not sent (429)']);
+  assert.deepEqual(await after(refusal(429), posted), [1, 'not sent (429)']);
+  assert.deepEqual(await after(refusal(403), posted), [1, 'not sent (403)']);
+  // The message may be in the channel: a second one could be a duplicate, also when the first try was refused.
+  assert.deepEqual(await after(refusal(502), posted), [1, 'not confirmed (502)']);
+  assert.deepEqual(await after(cut('TimeoutError'), posted), [1, 'not confirmed (TimeoutError)']);
+  assert.deepEqual(await after(cut('TypeError', 'ECONNRESET'), posted), [1, 'not confirmed (ECONNRESET)']);
+  assert.deepEqual(await after(soon, cut('TimeoutError'), posted), [2, 'not confirmed (TimeoutError)']);
+});
+
 test('a chat that is not a channel, or one channel for both groups, gets no customer data', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const env = { TELEGRAM_NOTIFICATIONS_ENABLED: 'true', TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_LEADS_CHAT_ID: CHATS.leads, TELEGRAM_CONSOL_CHAT_ID: CHATS.consol };

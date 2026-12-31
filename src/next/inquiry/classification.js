@@ -30,6 +30,8 @@ const SERVICES = new Map([
   // A page opened before the form asked what is needed (or FREIGHT.on = false): the words that form's requests have always had.
   ['general-logistics-inquiry', lead('Logistics', 'HMV Border Trade', 'Customs & Cross-border Operations', 'Shipment / Customs Inquiry')],
   ['commerce-cargo-assessment', lead('Logistics', 'HMV Commerce Network', 'B2B Cargo & Fulfillment Network', 'Partnership')],
+  // For individuals: a service of the brand of customs and freight (the owner, 2026-12-31), never HMV Commerce Network's B2B cargo.
+  ['gift-parcel-review', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Review')],
 ]);
 /** A general logistics inquiry by what the customer chose, checked against the list by the server (data/logistics/freight.js NEEDS). */
 const LOGISTICS_NEEDS = new Map([
@@ -40,6 +42,13 @@ const LOGISTICS_NEEDS = new Map([
   // The customer asks HMV to advise and names no service, so none is named for them: Sales asks.
   ['unsure', lead('Logistics', 'HMV Border Trade', 'General Logistics', 'Consultation Request')],
 ]);
+/** HMV AgriTrade's imports, by the market the server validated (features/agri-imports/contract.js). */
+const IMPORTS = new Map([['us', 'United States']]);
+const importLead = ({ market, role }) => {
+  if (!IMPORTS.has(market)) return UNCLASSIFIED;
+  const type = role === 'supplier' ? 'Supplier Introduction' : 'Buyer Interest';
+  return lead('Agricultural', 'HMV AgriTrade', `${IMPORTS.get(market)} Imports`, type);
+};
 /** Any product outside the catalogue, agricultural or not, is HMV Sourcing's (what the Contact and catalogue pages tell the buyer). */
 const SOURCING = lead('Logistics', 'HMV Sourcing', 'Supplier Discovery', 'Sourcing Request');
 /** The catalogue's raw materials (its group "Cassava & starch"); every other product is an agricultural product. */
@@ -52,6 +61,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 export function classify(record) {
   if (record.service?.id === 'general-logistics-inquiry' && LOGISTICS_NEEDS.has(record.service.need)) return LOGISTICS_NEEDS.get(record.service.need);
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
+  if (record.kind === 'agri-import') return importLead(record);
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;
   if ((record.kind ?? 'catalog') !== 'catalog' || !hasOwn(PRODUCT_SLUG_VI, record.product?.id)) return UNCLASSIFIED;
   return lead('Agricultural', 'HMV AgriTrade', RAW_MATERIALS.has(record.product.id) ? 'Raw Materials' : 'Agricultural Products', 'RFQ');

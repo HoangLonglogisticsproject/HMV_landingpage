@@ -148,11 +148,13 @@ function tokenSource({ email, privateKey, fetchImpl, now }) {
 function sheetClient(getToken, fetchImpl, signal, { id, tab }) {
   const call = async (path, what, init = {}) => {
     const headers = { authorization: `Bearer ${await getToken(signal)}`, 'content-type': 'application/json' };
-    return checked(await fetchImpl(`${SHEETS}/${id}${path}`, { ...init, headers, signal }), what);
+    return checked(await fetchImpl(`${SHEETS}/${id}${path}`, { signal, ...init, headers }), what);
   };
   const values = (cells, what, query = '') => call(`/values/${encodeURIComponent(range(tab, cells))}${query}`, what);
   const typed = '?valueRenderOption=UNFORMATTED_VALUE';
   return {
+    /** A small block of cells, its header first (trailing blanks are not returned). */
+    table: async cells => (await values(cells, 'Sheets table read')).values ?? [],
     header: async () => (await values('1:1', 'Sheets header read')).values?.[0] ?? [],
     /** The rows under the header of the given columns, one array per column (trailing blanks are not returned). */
     columns: async (...at) => {
@@ -165,8 +167,9 @@ function sheetClient(getToken, fetchImpl, signal, { id, tab }) {
     },
     /** A row as stored (typed: a number is a number, text is text). */
     row: async n => (await values(`${n}:${n}`, 'Sheets row read', typed)).values?.[0] ?? [],
-    append: row => call(`/values/${encodeURIComponent(range(tab, 'A1'))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'Sheets append', {
+    append: (row, within) => call(`/values/${encodeURIComponent(range(tab, 'A1'))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, 'Sheets append', {
       method: 'POST',
+      signal: AbortSignal.any([signal, within]),
       body: JSON.stringify({ majorDimension: 'ROWS', values: [row] }),
     }),
   };
@@ -259,6 +262,16 @@ async function storedElsewhere({ kind, targets, token, fetchImpl, signal, timeou
   return found.rows.length ? held.existing(found) : null;
 }
 
+/** The names of the sheet's columns, in order. Throws when one the lead needs is missing; one it can do without is said in the log. */
+async function columnNames(sheet, tab, kind) {
+  const header = await sheet.header();
+  const missing = missingHeaders(header, kind);
+  if (missing.length) throw new Error(`sheet "${tab}" lacks: ${missing.join(', ')}`);
+  const unfiled = lacking(header, MANAGEMENT);
+  if (unfiled.length) console.warn(`sheet "${tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
+  return header.map(normalise);
+}
+
 /**
  * One row per inquiry in `targets.leads` (agricultural leads) or `targets.consol` (logistics leads: shipments, sourcing
  * requests, partnerships; classification.js decides), each `{ id, tab }`. Values are written RAW: a phone number keeps its leading zero and a "+", and
@@ -280,61 +293,89 @@ async function storedElsewhere({ kind, targets, token, fetchImpl, signal, timeou
  * Errors carry `possiblyDelivered` when the inquiry may be in the sheet (an unanswered or unconfirmed write, a key that
  * is stored, and any failure after the key was seen): nothing else may deliver it then (failoverAdapter).
  *
- * `notify(record, { target })` runs once, after a new row is confirmed, never for a retry of a stored key; it must not
- * throw, and a failure never changes the outcome (telegram.js).
+ * `notify(record, { target })` runs once per lead, by the delivery that wrote its row (the row's Reference is that delivery's own); it
+ * must not throw, and a failure never changes the outcome (telegram.js). A write that got no answer is looked for at once: found, it
+ * is a stored lead like any other, announced and accepted. A retry of a stored key announces only what this server instance knows it
+ * could not announce; for any other it says in the log that the message is to be checked by Reference, and never sends it blindly.
  */
 export function sheetsAdapter({ email, privateKey, targets, notify, fetchImpl = fetch, timeoutMs = 10_000, now = Date.now }) {
   const token = tokenSource({ email, privateKey, fetchImpl, now });
+  /** Rows this instance may have written and has certainly not announced: Reference → the time of the record. */
+  const unannounced = new Map();
   return {
     name: 'sheets',
     kinds: ['catalog', 'non-catalog'],
+    /** Whether the sheet of a lead group (`leads` | `consol`) is configured. */
+    has: kind => Boolean(targets[kind]),
     async deliver(record, inquiry) {
       const kind = destinationOf(record);
       const target = targets[kind];
       if (!target) throw new Error('no sheet is configured for this kind of inquiry');
       // One deadline for both sheets.
       const signal = AbortSignal.timeout(timeoutMs);
+      const deadline = performance.now() + timeoutMs;
       const sheet = sheetClient(token, fetchImpl, signal, target);
       const key = inquiry.idempotencyKey;
+      const announce = async lead => {
+        try {
+          await notify?.(lead, { target });
+        } catch {
+          // The lead is stored: a notification problem never changes the outcome (the notifier logs its own failures).
+        }
+      };
+      /** The row may be there, unannounced: said to the buyer as unconfirmed, and remembered for the retry. */
+      const unconfirmed = error => {
+        if (unannounced.size >= 500) unannounced.delete(unannounced.keys().next().value);
+        unannounced.set(record.reference, record.createdAt);
+        return flagged(error, true);
+      };
+      /** A key that is already stored: announced only when this instance knows it could not be. */
+      const retried = async receipt => {
+        const createdAt = unannounced.get(receipt.reference);
+        // Taken off the list before it is sent: two retries at once announce it once.
+        if (unannounced.delete(receipt.reference)) await announce({ ...record, reference: receipt.reference, createdAt });
+        else console.warn(`inquiry ${key}: already stored as ${receipt.reference}, no second notification: if the channel has none, work it from "${target.tab}"`);
+        return receipt;
+      };
       if (!isClassified(record)) console.error(`inquiry ${key}: no lead group or brand, stored in "${target.tab}" for a check by hand`);
 
-      const header = await sheet.header();
-      const missing = missingHeaders(header, kind);
-      if (missing.length) throw new Error(`sheet "${target.tab}" lacks: ${missing.join(', ')}`);
-      const unfiled = lacking(header, MANAGEMENT);
-      if (unfiled.length) console.warn(`sheet "${target.tab}" has no column for: ${unfiled.join(', ')} (their values are in Raw Payload only)`);
-      const names = header.map(normalise);
+      const names = await columnNames(sheet, target.tab, kind);
       const { lookup, existing } = keyIn({ sheet, tab: target.tab, names, key, record });
 
       const before = await lookup();
-      if (before.rows.length) return existing(before);
+      if (before.rows.length) return retried(await existing(before));
       const elsewhere = await storedElsewhere({ kind, targets, token, fetchImpl, signal, timeoutMs, key, record });
       if (elsewhere) return elsewhere;
 
       const row = names.map(name => COLUMNS.get(name)?.value(record, key) ?? '');
+      // The write leaves time to look for its row when it gets no answer.
+      const within = AbortSignal.timeout(Math.max(1, Math.floor((deadline - performance.now()) * 0.7)));
       // A lost or unanswered write (no response, a 5xx) may have been stored; a refused one (4xx) was not.
-      const written = await sheet.append(row).catch(error => { throw flagged(error, !error.status || error.status >= 500); });
-      if (written.updates?.updatedRows !== 1) throw flagged(new Error('Sheets did not confirm the row'), true);
+      const unanswered = await sheet.append(row, within).then(
+        written => (written.updates?.updatedRows === 1 ? null : new Error('Sheets did not confirm the row')),
+        error => {
+          if (error.status && error.status < 500) throw flagged(error, false);
+          return error;
+        },
+      );
 
       // Persistence is the read-back; and the check for a simultaneous delivery of the same key. Sheets has confirmed the
       // row: a read-back that cannot be made (a timeout, a quota error) does not turn a stored lead into an error for the
       // buyer, who would send it again (and, edited, as a second lead). It is logged for the duplicate check by key.
       const after = await lookup().catch(error => {
-        console.error(`inquiry ${key}: stored in "${target.tab}", read-back not made (${error instanceof Error ? error.message : error}): check duplicates by Idempotency Key`);
+        if (!unanswered) console.error(`inquiry ${key}: stored in "${target.tab}", read-back not made (${error instanceof Error ? error.message : error}): check duplicates by Idempotency Key`);
         return null;
       });
-      if (after && !after.rows.length) throw flagged(new Error(`the row Sheets confirmed is not in "${target.tab}"`), true);
+      if (unanswered && !after?.rows.length) throw unconfirmed(unanswered);
+      if (after && !after.rows.length) throw unconfirmed(new Error(`the row Sheets confirmed is not in "${target.tab}"`));
       let receipt;
-      if (after && after.rows.length > 1) {
-        console.error(`inquiry ${key}: the key is in ${after.rows.length} rows of "${target.tab}": reconcile by Idempotency Key (nothing was deleted)`);
-        receipt = await existing(after);
+      if (after && (unanswered || after.rows.length > 1)) {
+        if (after.rows.length > 1) console.error(`inquiry ${key}: the key is in ${after.rows.length} rows of "${target.tab}": reconcile by Idempotency Key (nothing was deleted)`);
+        receipt = await existing(after).catch(error => { throw unconfirmed(error); });
       }
-      try {
-        // The announcement carries the reference the buyer was shown (after a simultaneous double submit, the first row's).
-        await notify?.(receipt ? { ...record, reference: receipt.reference } : record, { target });
-      } catch {
-        // The lead is stored: a notification problem never changes the outcome (the notifier logs its own failures).
-      }
+      // After a simultaneous double submit the first row is the lead the buyer was shown: the delivery that wrote it announces it.
+      if (!receipt || receipt.reference === record.reference) await announce(record);
+      else console.warn(`inquiry ${key}: ${receipt.reference} is announced by the delivery that wrote it, ${record.reference} is not`);
       return receipt;
     },
   };
@@ -378,6 +419,12 @@ export async function findDuplicates({ target, ...auth }) {
   const rows = new Map();
   keys.forEach((k, i) => { if (k) rows.set(k, [...(rows.get(k) ?? []), i + 2]); });
   return [...rows].filter(([, r]) => r.length > 1).map(([key, r]) => ({ key, rows: r }));
+}
+
+/** Reads a block of cells of one tab each time it is called: a small table people keep by hand (laneBoard.js). */
+export function tableReader({ target, cells, ...auth }) {
+  const { getToken, fetchImpl, timeoutMs } = authFor(auth);
+  return () => sheetClient(getToken, fetchImpl, AbortSignal.timeout(timeoutMs), target).table(cells);
 }
 
 /** The service account's credentials from the environment: the key as Vercel stores it, with `\n` for line breaks. */

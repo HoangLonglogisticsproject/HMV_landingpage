@@ -14,6 +14,7 @@ import { passionFruitMeta, PRODUCT_ID as PASSION_FRUIT } from '@/data/passion-fr
 import { productPages } from '@/data/productPages';
 import { privacyCopy } from '@/data/company/privacy';
 import { vnCambodiaConsolidation } from '@/data/logistics/vnCambodiaConsolidation';
+import { giftCopy } from '@/data/logistics/giftParcels';
 import { articleCopy } from './article/copy';
 
 const HOME = {
@@ -99,6 +100,9 @@ export const insightsMeta = lang => INSIGHTS[lang];
 
 // The Vietnam–Cambodia consolidation page: its own heading (the page's h1), so the title is its search title only.
 export const consolidationMeta = lang => vnCambodiaConsolidation[lang].seo;
+
+// Gift parcels: `season`, whether the page may still speak of Tết; `ids`, the destinations it names (features/gift-parcels/season.js).
+export const giftsMeta = (lang, season, ids) => giftCopy(lang, season, ids).seo;
 
 const PACKAGING = {
   en: {

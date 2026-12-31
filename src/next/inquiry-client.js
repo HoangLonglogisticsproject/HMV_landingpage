@@ -35,3 +35,7 @@ export async function sendInquiry(inquiry, { timeoutMs = SEND_TIMEOUT_MS, fetchI
     clearTimeout(timer);
   }
 }
+
+/** The server's clock and what the site says of the gift lanes now (app/api/gift-lanes: features/gift-parcels/season.js seasonAt), or null without an answer. */
+export const askGiftLanes = () =>
+  fetch('/api/gift-lanes').then(async answer => (answer.ok ? answer.json() : null)).catch(() => null);

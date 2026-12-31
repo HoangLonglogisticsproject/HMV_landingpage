@@ -2,9 +2,8 @@
 import { readBodyLimited } from './body';
 import { recordTypeOf } from './record-type';
 
-// The HTTP side of the inquiry endpoints (app/api/inquiry, app/api/route-assessment, app/api/logistics-inquiry): a
-// same-origin JSON POST (no CORS headers, and a JSON body needs a CORS preflight) → the endpoint's inquiry service
-// (service.js), with the Record Type the server decides (record-type.js).
+// The HTTP side of the inquiry endpoints (app/api/*): a same-origin JSON POST (no CORS headers, and a JSON body needs a CORS
+// preflight) → the endpoint's inquiry service (service.js), with the Record Type the server decides (record-type.js).
 // 201 { reference, test? } | 400 { error: 'invalid', fields } | 409 key reused for another request | 413 | 415 | 502
 // { error: 'failed' | 'unconfirmed' } delivery failed, or may have been stored (a retry with the same key is safe) | 503 no
 // delivery configured for this kind of inquiry.

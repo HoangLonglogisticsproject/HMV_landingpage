@@ -74,6 +74,16 @@ Which page answers which search, so that the pages of HMV Global and its four br
 
 The page addresses companies that serve sellers. It never targets "fulfillment for my shop", "dropshipping supplier" or any other search by an individual seller.
 
+## Prepared: gift parcels
+
+Built, not published: the page is not in `PAGES` (`src/i18n/routes.js`), so the public site answers 404. When HMV publishes it, the row moves to the table of HMV Global above in the same change.
+
+| Prepared page | Keyword (EN) | Keyword (VI) | What the visitor wants |
+|---|---|---|---|
+| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ Canada | An individual who wants to know if a gift can go, and how to prepare it |
+
+One page for every country offered (`listed` in `src/data/logistics/giftSeason.js`: the U.S. and Canada) and for Tết: a country or a season is a section, never a second URL. The homepage's strip in season and the lines on `/supply-chain` and `/contact` lead here and take no search of their own: the homepage's title, description and share picture stay the parent brand's all year. It is a consumer search; `/logistics` (businesses, Vietnam–Cambodia) and `/supply-chain` (businesses) are not.
+
 ## Reserved words
 
 A word below appears only in the titles of its owner's pages and, for a brand, of what is under them. Contact is exempt: its title names every need on purpose.

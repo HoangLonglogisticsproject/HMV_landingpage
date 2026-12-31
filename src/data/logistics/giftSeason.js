@@ -1,0 +1,44 @@
+// Gift parcels from Vietnam (/send-gifts-from-vietnam): what operations say of each lane, and until when the site speaks of Tết.
+// THE ONE FILE TO EDIT to open a lane, to change its dates or to end the campaign. Every other text follows it, metadata included: the
+// page is rendered on each request and the event on the homepage follows within a minute, so a time written here takes effect by itself.
+// To close a lane, or only its Tết offer, or to end the event, without a deployment: the lanes tab of the logistics sheet (next/inquiry/laneBoard.js), which
+// can only narrow what is written here.
+//
+// A time is ISO in Vietnam's offset ('2027-01-20T17:00:00+07:00'): it means the same instant on every device. One that cannot be
+// read confirms nothing: the lane waits, and the season is over.
+//
+// Three different things: the page being shown (PAGES in i18n/routes.js), a lane taking inquiries (here), and HMV accepting a
+// parcel, which only a person does, never the page.
+
+/**
+ * The Tết event as a whole. `on: false` ends it at once, everywhere; the gift service stays. `code`: its name in HMV's records; `name`: on
+ * the site.
+ * `confirmBy`: the site invites people to prepare for a lane whose schedule operations have not confirmed until then, never up to Tết
+ * itself (two weeks before: a proposal, HMV decides).
+ */
+export const SEASON = {
+  on: true,
+  endsAt: '2027-02-06T00:00:00+07:00',
+  confirmBy: '2027-01-23T00:00:00+07:00',
+  code: 'TET_2027',
+  name: { en: 'Lunar New Year 2027', vi: 'Tết Đinh Mùi 2027' },
+};
+
+/**
+ * A lane has two offers, and neither waits for the other:
+ * - for Tết, `status`: 'pending' (operations have not confirmed the schedule); 'open' (HMV takes inquiries, until `cutoff`, the last
+ *   moment a parcel for Tết can be handed over); 'full' (no more room before Tết);
+ * - the ordinary service, `yearRound`: whether operations have confirmed it. It then takes inquiries before, during and after the event.
+ * `status: 'closed'`, or any word not named here, stops both.
+ * What takes inquiries counts only with `updatedBy` (who confirmed) and `updatedAt` (when, not in the future). Stopping needs neither.
+ * `waitlist`: whether HMV has approved taking names for a departure after Tết on a lane whose Tết offer is over and whose ordinary
+ * service is not confirmed.
+ * `listed`: whether the site offers the lane. One that is not listed is still there for a visitor whose link names it.
+ * `unread` and `eventOff` are never written here: laneBoard.js sets them, while it cannot read what operations say and once they ended the event.
+ * @type {Record<string, { listed: boolean, status: string, cutoff: string | null, yearRound: boolean, waitlist: boolean, updatedBy: string, updatedAt: string, unread?: boolean, eventOff?: boolean }>}
+ */
+export const LANES = {
+  US: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  CA: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  AU: { listed: false, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+};

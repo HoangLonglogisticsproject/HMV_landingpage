@@ -57,7 +57,7 @@ Nothing automated may reach Google Sheets, Telegram, the webhook or the CMS. An 
 What keeps it so:
 
 - The suites start their own server, never one that is already running, with `INQUIRY_DELIVERY` empty whatever the shell or an `.env` file says (`playwright.next.config.js`, `next-cms/env.js`).
-- Every spec takes `test` and `expect` from `tests/support/e2e.js`. A page's request to `/api/` that the server has answered fails the test. Against a hosted preview, which may have a delivery, the request is stopped as well.
+- Every spec takes `test` and `expect` from `tests/support/e2e.js`. A page's request to `/api/` that the server has answered fails the test, except `GET /api/gift-lanes`, which takes nothing in and says what the gift lanes show anyway. Against a hosted preview, which may have a delivery, the request is stopped as well.
 - `tests/support/dom.js` takes the network away from the unit tests.
 - `tests/scripts/no-delivery.test.js` fails when one of these goes missing.
 

@@ -1,5 +1,6 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { Freight } from '@/components/common/Freight';
+import { GiftEntry } from '@/components/common/GiftEntry';
 import { CtaBand, ScopeColumns, Section, SectionHeading, Steps } from '@/components/common/PageParts';
 import { TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
@@ -47,7 +48,8 @@ function CorridorLine({ lang }) {
 // /logistics: HMV Global Logistics. A freight quotation by market or handover place comes first (data/logistics/freight.js has its switch), then
 // its speciality, the Vietnam–Cambodia border: the crossing, where shipments get stuck and what HMV coordinates; the consolidation service
 // keeps its own page and intake. How logistics serves the other brands is the shared capability (/supply-chain).
-export function BorderTradeView({ lang }) {
+/** @param {{ lang: 'en' | 'vi', gifts?: { title: string, text: string } }} props `gifts`: the way to the gift page while it is open */
+export function BorderTradeView({ lang, gifts }) {
   const { brand, labels } = brandCopy(lang, 'border-trade');
   const { corridor, documents } = brand;
   const { freight } = ecosystem(lang).supplyChain;
@@ -114,6 +116,8 @@ export function BorderTradeView({ lang }) {
         <PageCta cta={brand.cta} source="border_trade_final" />
         <PageCta cta={brand.secondaryCta} source="border_trade_final" secondary />
       </CtaBand>
+
+      {gifts && <GiftEntry c={gifts} from="logistics" />}
     </div>
   );
 }
