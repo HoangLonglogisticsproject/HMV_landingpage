@@ -17,7 +17,7 @@ Both read `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected Preview.
 ## 2. By hand, on a computer and on a phone, nothing sent
 
 Navigation
-- [ ] **Our Ecosystems** opens `/ecosystem` in one click. **Our Services** opens a list of exactly four brands: HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing, HMV Global Commerce Network. Neither opens the other, in the header or in the phone's menu.
+- [ ] **Our Ecosystems** opens `/ecosystem` in one click. **Our Services** opens a list of exactly four brands: HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing, HMV Global Commerce Network. HMV Global AgriTrade opens its own pages beside them (below it on a phone); no page of the brand has a second menu. Neither opens the other, in the header or in the phone's menu.
 - [ ] On a tablet held sideways, **Our Services** opens at a tap and closes at a second one, at a tap beside the list and on a brand's page.
 - [ ] Each of the four leads to its page. The language switch keeps the page on a brand, a product and an article.
 

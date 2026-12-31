@@ -56,9 +56,19 @@ test('Our Services: exactly the four brands, whole in the window; it opens on ho
   await expect(menu).toBeVisible();
   await button.click();
   await expect(menu).toBeVisible();
-  await expect(menu.locator('li')).toHaveCount(4);
-  expect(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/ecosystem/agri-trade', '/logistics', '/trade-solutions', '/ecosystem/commerce-network']);
-  for (const name of ['AgriTrade', 'Logistics', 'Sourcing', 'Commerce Network']) await expect(menu.getByRole('link', { name: new RegExp(name) })).toBeInViewport({ ratio: 1 });
+  await expect(menu.locator('> ul > li')).toHaveCount(4);
+  const agri = menu.getByRole('button', { name: /AgriTrade/ });
+  await expect(agri).toBeInViewport({ ratio: 1 });
+  for (const name of ['Logistics', 'Sourcing', 'Commerce Network']) await expect(menu.getByRole('link', { name: new RegExp(name) })).toBeInViewport({ ratio: 1 });
+  expect(await menu.locator('a:visible').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/logistics', '/trade-solutions', '/ecosystem/commerce-network']);
+  // AgriTrade opens its own pages beside the brands, whole in the window, and the mouse reaches them without losing the menu.
+  await agri.click();
+  const pages = page.locator('#brand-menu');
+  await expect(pages.getByRole('link')).toHaveText(['About AgriTrade', 'Product catalogue', 'Fresh fruit', 'Spices & cashew nuts', 'Cassava & starch']);
+  for (const link of await pages.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
+  await pages.getByRole('link', { name: 'Fresh fruit' }).hover();
+  await page.waitForTimeout(400);
+  await expect(pages).toBeVisible();
   await expect(menu.locator('[data-status="proposed"]')).toHaveCount(1);
   await page.mouse.move(640, 700);
   await expect(menu).toBeHidden();
@@ -68,7 +78,13 @@ test('Our Services: exactly the four brands, whole in the window; it opens on ho
   await page.keyboard.press('Enter');
   await expect(menu).toBeVisible();
   await page.keyboard.press('Tab');
-  await expect(menu.locator('a').first()).toBeFocused();
+  await expect(agri).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(pages.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(pages).toBeHidden();
+  await expect(agri).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
@@ -110,8 +126,8 @@ test.describe('Our Services by touch', () => {
       await expect(menu).toBeVisible();
     };
     await open();
-    // Between two brands: nearer to one, the browser itself gives the tap to its link.
-    await menu.tap({ position: { x: 560, y: 2 } });
+    // The edge of the list, above AgriTrade: the browser may give the tap to that button, which leads nowhere else.
+    await menu.tap({ position: { x: 190, y: 2 } });
     await settled(page);
     await expect(menu).toBeVisible();
     await button.tap();

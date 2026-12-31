@@ -10,7 +10,7 @@
 // answers for (P01 Agriculture & Agro Trade, P02 Global Sourcing & International Trade, P03 Supply Chain & Logistics,
 // P04 Commerce Logistics). They organise CRM, permissions, reporting and lead routing and are never rendered.
 import { resolve } from '@/data/localized.js';
-import { PAGES } from '../../i18n/routes.js';
+import { CATALOGUE_PATH, PAGES } from '../../i18n/routes.js';
 
 const t = (en, vi) => lang => ({ en, vi })[lang];
 
@@ -31,6 +31,20 @@ const BRANDS = [
       'Fruit, spices, cashew and cassava from Vietnam, sourced to your specification.',
       'Trái cây, gia vị, hạt điều và sắn Việt Nam, tổ chức nguồn hàng theo quy cách của bạn.',
     ),
+    // Its pages in the header's menu (components/layout/Navigation.jsx). The groups are named as in data/productCategories.js, which is
+    // too large for the header; a test compares them.
+    menu: [
+      { path: '/ecosystem/agri-trade', name: t('About AgriTrade', 'Giới thiệu AgriTrade') },
+      {
+        title: t('Export from Vietnam', 'Xuất khẩu từ Việt Nam'),
+        pages: [
+          { path: CATALOGUE_PATH, name: t('Product catalogue', 'Danh mục sản phẩm') },
+          { path: '/products/fresh-fruit', name: t('Fresh fruit', 'Trái cây tươi') },
+          { path: '/products/spices-cashew-nuts', name: t('Spices & cashew nuts', 'Gia vị & hạt điều') },
+          { path: '/products/cassava-starch', name: t('Cassava & starch', 'Sắn & tinh bột sắn') },
+        ],
+      },
+    ],
   },
   {
     id: 'border-trade',
@@ -42,8 +56,8 @@ const BRANDS = [
       ? t('International Freight, Customs, Transit, Consolidation & Gifts Abroad', 'Vận tải quốc tế, hải quan, quá cảnh, gom hàng & gửi quà quốc tế')
       : t('International Freight, Customs, Transit & Consolidation', 'Vận tải quốc tế, hải quan, quá cảnh & gom hàng'),
     summary: t(
-      'Ocean and air freight quotes with a focus on the U.S., and customs, transit and shared trucks between Vietnam and Cambodia.',
-      'Báo giá đường biển, hàng không chuyên tuyến Mỹ, cùng hải quan, quá cảnh và ghép xe giữa Việt Nam và Campuchia.',
+      'Ocean and air freight quotes with a focus on the U.S., plus customs, transit and LTL consolidation between Vietnam and Cambodia.',
+      'Báo giá đường biển, hàng không chuyên tuyến Mỹ, cùng hải quan, quá cảnh và gom hàng lẻ Việt Nam – Campuchia.',
     ),
   },
   {

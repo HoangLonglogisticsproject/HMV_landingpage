@@ -67,15 +67,21 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
 
   await open();
   await expect(nav.locator('.nav-center > a, .nav-toggle')).toHaveText(['Trang chủ', 'Hệ sinh thái', 'Dịch vụ', 'Về HMV', 'Góc nhìn', 'Liên hệ']);
-  const links = menu.locator('a');
-  expect(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(BRANDS.map(brand => `/vi${brand.path}`));
-  // Beside the parent's logo the names are short. Each brand has room for its name and line; the photographs are for the wide menu, not for the drawer.
+  const links = menu.locator('> ul > li').locator('> a, > div > button');
+  // AgriTrade opens its own pages, its page first; the others are links.
+  expect(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual([null, ...BRANDS.slice(1).map(brand => `/vi${brand.path}`)]);
+  await links.first().click();
+  const pages = menu.locator('#brand-menu a');
+  await expect(pages.first()).toBeInViewport({ ratio: 1 });
+  expect(await pages.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(['/vi/ecosystem/agri-trade', '/vi/ecosystem/agri-trade/products', '/vi/san-pham/trai-cay-tuoi', '/vi/san-pham/gia-vi-hat-dieu', '/vi/san-pham/san-tinh-bot-san']);
+  await page.keyboard.press('Escape');
+  await expect(pages.first()).toBeHidden();
+  // Beside the parent's logo the names are short. Each brand has room for its name and line.
   for (const [i, { name }] of BRANDS.entries()) {
     await expect(links.nth(i)).toContainText(name.replace('HMV Global ', ''));
     await expect(links.nth(i)).not.toContainText('HMV');
-    expect((await links.nth(i).locator('> span').last().boundingBox())?.width ?? 0, name).toBeGreaterThan(150);
+    expect((await links.nth(i).boundingBox())?.width ?? 0, name).toBeGreaterThan(200);
   }
-  await expect(menu.locator('img').first()).toBeVisible({ visible: !phone });
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
 
@@ -92,7 +98,7 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
   await expect(page).toHaveURL(/\/vi\/ecosystem$/);
   await expect(nav.locator('a.nav-active')).toHaveAttribute('href', '/vi/ecosystem');
   // Neither the products nor a logistics brand, the strategic projects or the regulations are in the header.
-  await expect(nav.locator('a[href*="/san-pham"], a[href*="/supply-chain"], a[href*="/strategic-projects"], a[href*="/regulations"]')).toHaveCount(0);
+  await expect(nav.locator('.nav-center > a[href*="/san-pham"], a[href*="/supply-chain"], a[href*="/strategic-projects"], a[href*="/regulations"]')).toHaveCount(0);
 });
 
 test('Our Ecosystems: the four brands around the parent, their part in the whole, the shared capability, the corridors and the partners', async ({ page }) => {

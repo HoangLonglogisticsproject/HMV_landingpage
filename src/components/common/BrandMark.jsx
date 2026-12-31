@@ -15,12 +15,12 @@ export function BrandIcon({ id, className }) {
   );
 }
 
-/** "HMV Global AgriTrade": the parent's name, then the brand's. `short`: the brand's alone, only beside the parent's logo (the menu). */
-export function BrandName({ name, short = false }) {
+/** "HMV Global AgriTrade": the parent's name, then the brand's. */
+export function BrandName({ name }) {
   return (
     <>
-      {!short && <span className="text-navy">{PARENT}</span>}
-      <span className="text-(--tone-ink)">{name.slice(PARENT.length + Number(short))}</span>
+      <span className="text-navy">{PARENT}</span>
+      <span className="text-(--tone-ink)">{name.slice(PARENT.length)}</span>
     </>
   );
 }
