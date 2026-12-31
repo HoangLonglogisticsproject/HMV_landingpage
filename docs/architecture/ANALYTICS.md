@@ -35,7 +35,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `home_event_click` | One of the two links of the season's event on the homepage. It shows where people stop, not a result: a visit is not a request | `role`, `locale` |
 | `gift_check` | A gift parcel is checked, on the visitor's device. Not a lead | `destination`, `role`, `outcome`, `locale` |
 | `gift_draft` · `gift_copy` | The text of a gift inquiry is prepared, then copied. Neither is sent to HMV. Not a lead | `destination`, `role`, `locale` |
-| `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
+| `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV Global AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
 | `trade_desk_open` | The Trade Desk opens | `source`, `product`, `locale` |
 | `trade_product_selected` | A product is chosen or preselected, or a product outside the catalogue is described (`non-catalog`) | `product`, `source`, `category` |
 | `trade_product_unlisted` | A typed product is not in the catalogue | `source`, `locale` |

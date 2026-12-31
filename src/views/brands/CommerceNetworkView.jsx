@@ -27,7 +27,7 @@ function Roles({ roles }) {
   );
 }
 
-// /ecosystem/commerce-network: HMV Commerce Network, in development: a B2B cargo and fulfillment network whose only customers
+// /ecosystem/commerce-network: HMV Global Commerce Network, in development: a B2B cargo and fulfillment network whose only customers
 // are the companies that serve online sellers. Who it is for and who holds which role (sellers and their data stay the
 // partner's), the planned scope, then its own intake (POST /api/commerce-cargo): aggregated volumes and choices only, never
 // the general logistics form, which takes free text. No Service structured data while nothing is offered.

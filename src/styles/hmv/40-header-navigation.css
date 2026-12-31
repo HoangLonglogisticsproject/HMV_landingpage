@@ -40,8 +40,7 @@
   grid-column: 2;
 }
 
-.nav-center>a,
-.nav-toggle {
+.nav-center>a {
   position: relative;
   padding: 8px 2px;
   color: var(--ink);
@@ -53,13 +52,11 @@
   white-space: nowrap;
 }
 
-.nav-center>a:hover,
-.nav-toggle:hover {
+.nav-center>a:hover {
   color: var(--brand);
 }
 
-.nav-center>a::after,
-.nav-toggle::after {
+.nav-center>a::after {
   content: "";
   position: absolute;
   left: 0;
@@ -73,63 +70,167 @@
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-.nav-center>a:hover::after,
-.nav-toggle:hover::after,
-.nav-center>a.nav-active::after,
-.nav-toggle.nav-active::after {
+.nav-center>a:hover::after {
   transform: scaleX(1);
   transform-origin: left;
 }
 
-.nav-center>a.nav-active,
+/* The site header's entries and menus: quiet entries with a rounded ground on hover, and small bordered lists below them (shadcn's Dropdown Menu; in the
+   drawer, Collapsible). The page-scoped header (features/scoped-chrome) has section links only and keeps the rules above. */
+.nav-links-wrap .nav-center {
+  gap: 4px;
+}
+
+.nav-links-wrap .nav-center>a,
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-links-wrap .nav-center>a::after {
+  content: none;
+}
+
+.nav-links-wrap .nav-center>a:hover,
+.nav-toggle:hover,
+.nav-toggle[aria-expanded="true"] {
+  background: var(--surface);
+  color: var(--navy);
+}
+
+.nav-links-wrap .nav-center>a.nav-active,
 .nav-toggle.nav-active {
   color: var(--brand);
   font-weight: 600;
 }
 
-.nav-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
+.nav-links-wrap .nav-center>a:focus-visible,
 .nav-toggle:focus-visible {
   outline: 2px solid var(--brand);
-  outline-offset: 4px;
-  border-radius: 4px;
+  outline-offset: -2px;
 }
 
-/* The menu's wrapper is as tall as the header, so the mouse never crosses a gap on its way to the panel, which hangs below
-   the whole row (.nav-inner). */
+/* As tall as the header, so the mouse meets no gap on its way to the list. */
 .nav-services {
   display: flex;
   align-items: center;
   height: var(--site-header-height);
 }
 
-.nav-services-panel {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  z-index: 60;
-  width: min(1120px, 100%);
-  padding: 14px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 0 0 20px 20px;
-  box-shadow: 0 32px 60px -28px rgb(0 41 123 / .35);
-  transform: translateX(-50%);
-  animation: servicesIn .2s cubic-bezier(.16, 1, .3, 1);
+.nav-chevron {
+  flex: none;
 }
 
-@keyframes servicesIn {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -8px);
-  }
+[aria-expanded="true"]>.nav-chevron {
+  transform: rotate(180deg);
+}
+
+/* The brands and, beside them, the pages of one. Unlayered, so these win over the utilities of ui/dropdown-menu.jsx. */
+.nav-menu {
+  z-index: 80;
+  width: 246px;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  padding: 5px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #dee3eb;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(10 24 50 / .06), 0 8px 22px -6px rgb(10 24 50 / .14);
+  animation: none;
+}
+
+.nav-menu-pages {
+  width: 240px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #15243b;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  outline: 0;
+}
+
+.nav-menu-pages .nav-item {
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+.nav-item:hover,
+.nav-item[data-highlighted],
+.nav-menu .nav-item[data-state="open"] {
+  background: #f1f4f8;
+  color: #0d1c35;
+}
+
+/* The mouse gives an entry of the Dropdown Menu the focus too: its ground is enough there. */
+.nav-item:focus-visible:not(:hover) {
+  box-shadow: inset 0 0 0 1.5px #487ab8;
+}
+
+.nav-item[aria-current="page"] {
+  color: var(--brand);
+}
+
+.nav-item-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--tone-ink);
+  stroke-width: 1.75;
+}
+
+.nav-item-status {
+  display: block;
+  color: #637083;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 17px;
+}
+
+.nav-group {
+  margin: 5px 5px 0;
+  padding-top: 5px;
+  border-top: 1px solid #e1e6ed;
+}
+
+.nav-group .nav-item {
+  width: calc(100% + 10px);
+  margin: 0 -5px;
+}
+
+.nav-group-title {
+  padding: 5px 7px 4px;
+  color: #55657b;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .nav-right {
@@ -290,6 +391,22 @@
   flex-shrink: 0;
 }
 
+/* In the site header it is one more quiet entry; its list opens at its own width. */
+.nav-links-wrap .hmv-lang-trigger {
+  width: auto;
+  gap: 8px;
+  border-color: transparent;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.nav-links-wrap .hmv-lang-trigger:hover,
+.nav-links-wrap .hmv-lang-trigger[data-state="open"] {
+  border-color: transparent;
+  background-color: var(--surface);
+  box-shadow: none;
+}
+
 /* In the site header's drawer (below), full width. */
 @media (max-width: 1239px) {
   .nav-links-wrap .hmv-lang-switcher {
@@ -299,10 +416,8 @@
   .nav-links-wrap .hmv-lang-trigger {
     width: 100%;
     justify-content: space-between;
-    height: 42px;
-    padding: 0 14px;
-    font-size: 14px;
-    border-radius: 10px;
+    height: 44px;
+    padding: 0 12px;
   }
 
   .nav-links-wrap .hmv-lang-menu-content {
@@ -321,8 +436,7 @@
     gap: 20px;
   }
 
-  .nav-center>a,
-  .nav-toggle {
+  .nav-center>a {
     font-size: 12.5px;
   }
 
@@ -331,24 +445,16 @@
   }
 }
 
-/* The site header's full row (six entries) from 1240 to 1399 px: the compact sizes and a narrower language menu. The
-   page-scoped header keeps its own sizes. */
+/* The site header's full row (six entries) from 1240 to 1399 px: tighter entries. */
 @media (min-width: 1240px) and (max-width: 1399px) {
-  .nav-links-wrap .nav-center {
-    gap: 20px;
-  }
-
   .nav-links-wrap .nav-center>a,
-  .nav-links-wrap .nav-toggle {
-    font-size: 13px;
+  .nav-toggle {
+    padding: 0 10px;
+    font-size: 14px;
   }
 
   .nav-links-wrap .nav-right {
-    gap: 16px;
-  }
-
-  .nav-links-wrap .hmv-lang-trigger {
-    width: 160px;
+    gap: 12px;
   }
 }
 
@@ -356,6 +462,11 @@
    needs about 1100 px in its compact sizes in Vietnamese. Only the site header has the drawer (.nav-links-wrap): the
    page-scoped header keeps its own row. */
 @media(max-width: 1239px) {
+  /* The drawer spans the window: its frame is the header, not the row in it. */
+  .site-nav:not(.scoped-nav) .nav-inner {
+    position: static;
+  }
+
   .mobile-toggle {
     display: inline-flex;
     grid-column: 3;
@@ -388,35 +499,57 @@
   .nav-links-wrap .nav-center {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 0;
     grid-column: auto;
   }
 
   .nav-links-wrap .nav-center>a,
   .nav-toggle {
-    padding: 12px 0;
-    font-size: 15px;
+    justify-content: space-between;
+    width: 100%;
+    height: 48px;
+    padding: 0 12px;
+    font-size: 16px;
   }
 
+  /* The brands, and the pages of one of them, open in the drawer itself, each list below its entry. */
   .nav-services {
     display: block;
     height: auto;
   }
 
-  .nav-toggle {
-    justify-content: space-between;
-    width: 100%;
+  .nav-drawer-list {
+    padding: 0 0 4px 12px;
   }
 
-  /* The brands open in the drawer itself, below their entry. */
-  .nav-services-panel {
-    position: static;
+  .nav-drawer-pages {
+    margin: 0 0 4px 12px;
+    padding-left: 10px;
+    border-left: 1px solid #cbd5e1;
+  }
+
+  .nav-item {
+    min-height: 44px;
+    padding: 11px 6px 11px 10px;
+    font-size: 15px;
+  }
+
+  .nav-drawer-pages .nav-item {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .nav-group {
+    margin-inline: 0;
+  }
+
+  .nav-group .nav-item {
     width: 100%;
-    padding: 4px 0 8px;
-    border: 0;
-    box-shadow: none;
-    transform: none;
-    animation: none;
+    margin: 0;
+  }
+
+  .nav-group-title {
+    padding: 7px 10px 3px;
   }
 
   .nav-links-wrap .nav-right {
@@ -476,16 +609,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-center>a::after,
-  .nav-toggle::after,
   .nav-support-btn {
     transition: none
   }
 
-  .nav-services-panel {
-    animation: none
-  }
-
-  .nav-center>a, .nav-toggle, .hmv-lang-trigger, .hmv-lang-chevron, .hmv-lang-menu-item {
+  .nav-center>a, .hmv-lang-trigger, .hmv-lang-chevron, .hmv-lang-menu-item {
     transition: none;
   }
 }

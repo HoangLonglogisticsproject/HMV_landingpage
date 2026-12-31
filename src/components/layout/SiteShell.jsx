@@ -6,7 +6,7 @@ import { VisitRecorder } from '@/features/trade-desk/VisitRecorder';
 
 // Site chrome around page content: navigation, <main>, footer, the HMV Trade Desk's launcher and its host (the desk loads
 // when a call to action first opens it). `desk={false}`: a page whose visitors the desk cannot serve (it takes HMV's export
-// catalogue, and files anything else under HMV Sourcing), so they are not offered it; where
+// catalogue, and files anything else under HMV Global Sourcing), so they are not offered it; where
 // the visit came from is recorded all the same.
 /** @param {{ lang: 'en' | 'vi', className?: string, desk?: boolean, children: import('react').ReactNode }} props */
 export function SiteShell({ lang, className, desk = true, children }) {

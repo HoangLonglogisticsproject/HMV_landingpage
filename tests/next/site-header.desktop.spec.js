@@ -44,54 +44,124 @@ for (const path of PAGES) {
   });
 }
 
-test('Our Services: exactly the four brands, whole in the window; it opens on hover, by click and by key, and closes on Escape and on leaving', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
-  const button = page.locator('.site-nav').getByRole('button', { name: 'Our Services' });
-  const menu = page.locator('#services-menu');
-  await expect(menu).toBeHidden();
-  await expect(button).toHaveAttribute('aria-expanded', 'false');
+// Exactly 1240 px is the narrowest full row, where the two lists have the least room.
+for (const [lang, width] of [['en', 1240], ['vi', 1240], ['en', 1440], ['vi', 1440]]) {
+  test(`${lang} ${width}px: Our Services has exactly the four brands, whole in the window; it opens on hover, by click and by key, and closes on Escape and on leaving`, async ({ page }) => {
+    const root = lang === 'vi' ? '/vi' : '';
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(root || '/', { waitUntil: 'networkidle' });
+    const button = page.locator('.site-nav .nav-toggle');
+    const menu = page.getByRole('menu', { name: lang === 'vi' ? 'Dịch vụ' : 'Our Services' });
+    const pages = page.getByRole('menu', { name: 'AgriTrade' });
+    const agri = menu.getByRole('menuitem', { name: 'AgriTrade' });
+    const cta = page.locator('.site-nav .nav-cta');
+    await expect(menu).toBeHidden();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
 
-  // The mouse: open on the way in, its click keeps it open, closed some time after leaving.
-  await button.hover();
-  await expect(menu).toBeVisible();
-  await button.click();
-  await expect(menu).toBeVisible();
-  await expect(menu.locator('li')).toHaveCount(4);
-  expect(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/ecosystem/agri-trade', '/logistics', '/trade-solutions', '/ecosystem/commerce-network']);
-  for (const name of ['HMV AgriTrade', 'HMV Border Trade', 'HMV Sourcing', 'HMV Commerce Network']) await expect(menu.getByRole('link', { name: new RegExp(name) })).toBeInViewport({ ratio: 1 });
-  await expect(menu.locator('[data-status="proposed"]')).toHaveCount(1);
-  await page.mouse.move(640, 700);
-  await expect(menu).toBeHidden();
+    // The mouse: open on the way in, closed some time after leaving.
+    await button.hover();
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('menuitem')).toHaveCount(4);
+    for (const item of await menu.getByRole('menuitem').all()) await expect(item).toBeInViewport({ ratio: 1 });
+    expect(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/logistics', '/trade-solutions', '/ecosystem/commerce-network'].map(path => root + path));
+    await expect(menu.locator('[data-status="proposed"]')).toHaveCount(1);
+    // AgriTrade opens its own pages beside the brands and leads nowhere itself; the mouse reaches them without losing either list.
+    await agri.hover();
+    await expect(pages.getByRole('menuitem')).toHaveText(lang === 'vi'
+      ? ['Giới thiệu AgriTrade', 'Danh mục sản phẩm', 'Trái cây tươi', 'Gia vị & hạt điều', 'Sắn & tinh bột sắn']
+      : ['About AgriTrade', 'Product catalogue', 'Fresh fruit', 'Spices & cashew nuts', 'Cassava & starch']);
+    for (const link of await pages.getByRole('menuitem').all()) await expect(link).toBeInViewport({ ratio: 1 });
+    await agri.click();
+    await expect(page).toHaveURL(new RegExp(`:\\d+${root || '/'}$`));
+    const [first, second, action] = await Promise.all([menu, pages, cta].map(el => el.boundingBox()));
+    expect(second?.x).toBeGreaterThanOrEqual((first?.x ?? 0) + (first?.width ?? 0));
+    expect(Math.min(first?.y ?? 0, second?.y ?? 0), 'below the call to action').toBeGreaterThanOrEqual((action?.y ?? 0) + (action?.height ?? 0));
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await pages.getByRole('menuitem').last().hover();
+    await page.waitForTimeout(400);
+    await expect(pages).toBeVisible();
+    await page.mouse.move(100, 800);
+    await expect(menu).toBeHidden();
+    await expect(pages).toBeHidden();
 
-  // The keyboard: Enter opens, Tab goes through the brands, Escape closes and gives the button its focus back.
-  await button.focus();
-  await page.keyboard.press('Enter');
-  await expect(menu).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(menu.locator('a').first()).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(button).toBeFocused();
-  // Tabbing out of the last brand closes it behind the visitor.
-  await page.keyboard.press('Enter');
-  await menu.locator('a').last().focus();
-  await page.keyboard.press('Tab');
-  await expect(menu).toBeHidden();
-  // Opened by a key, closed by the mouse: a click beside the links keeps it, one on the page closes it.
-  await button.focus();
-  await page.keyboard.press('Enter');
-  await menu.click({ position: { x: 4, y: 4 } });
-  await expect(menu).toBeVisible();
-  await page.mouse.click(640, 700);
-  await expect(menu).toBeHidden();
+    // A click after the hover keeps it open; another closes it, and one more opens it, with AgriTrade closed.
+    await button.hover();
+    await expect(menu).toBeVisible();
+    await button.click();
+    await page.mouse.move(100, 800);
+    await page.waitForTimeout(400);
+    await expect(menu).toBeVisible();
+    await button.click();
+    await expect(menu).toBeHidden();
+    await button.click();
+    await expect(menu).toBeVisible();
+    await expect(pages).toBeHidden();
+    await page.mouse.click(100, 800);
+    await expect(menu).toBeHidden();
 
-  // A brand takes the visitor to its page, and the entry stays marked there.
-  await button.hover();
-  await menu.getByRole('link', { name: /HMV Border Trade/ }).click();
-  await expect(page).toHaveURL(/\/logistics$/);
-  await expect(menu).toBeHidden();
-  await expect(button).toHaveClass(/nav-active/);
-});
+    // The keyboard: Enter opens, the arrows go through both lists, Escape closes the innermost and gives the focus back.
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(agri).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(pages.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(pages).toBeHidden();
+    await expect(agri).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(pages.getByRole('menuitem').first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(pages).toBeHidden();
+    await expect(agri).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(button).toBeFocused();
+
+    // A brand takes the visitor to its page, and the entry stays marked there.
+    await page.keyboard.press('Enter');
+    await expect(agri).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitem', { name: 'Logistics' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${root}/logistics$`));
+    await expect(menu).toBeHidden();
+    await expect(button).toHaveClass(/nav-active/);
+  });
+}
+
+for (const [lang, width] of [['en', 375], ['vi', 375], ['en', 1239], ['vi', 1239]]) {
+  test(`${lang} ${width}px: in the drawer the brands, and AgriTrade's pages, open below their entries, within the window; the call to action stays within reach`, async ({ page }) => {
+    const root = lang === 'vi' ? '/vi' : '';
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto(root || '/', { waitUntil: 'networkidle' });
+    const nav = page.locator('.site-nav');
+    await nav.locator('.mobile-toggle').click();
+    const [button, agri] = [nav.locator('.nav-toggle'), nav.locator('.nav-brand-toggle')];
+    const [menu, pages] = [nav.locator('#services-menu'), nav.locator('#brand-menu')];
+    for (let time = 0; time < 2; time++) {
+      await button.click();
+      await expect(menu.locator('> ul > li')).toHaveCount(4);
+      await expect(pages).toBeHidden();
+      await agri.click();
+      await expect(pages.locator('a')).toHaveCount(5);
+      for (const link of await menu.locator('a, button').all()) {
+        const box = await link.boundingBox();
+        expect(box?.height, 'a finger').toBeGreaterThanOrEqual(44);
+        expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);
+      }
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await nav.locator('.nav-cta').scrollIntoViewIfNeeded();
+      await expect(nav.locator('.nav-cta')).toBeInViewport({ ratio: 1 });
+      await button.click();
+      await expect(menu).toBeHidden();
+    }
+    await button.click();
+    await agri.click();
+    await pages.locator('a').nth(1).click();
+    await expect(page).toHaveURL(new RegExp(`${root}/ecosystem/agri-trade/products$`));
+    await expect(nav.locator('.nav-links-wrap')).toHaveClass(/^((?!nav-open).)*$/);
+  });
+}
 
 // A finger has no hover to leave: what it opened closes on a press outside. The unit tests add Safari's own clicks.
 test.describe('Our Services by touch', () => {
@@ -103,16 +173,17 @@ test.describe('Our Services by touch', () => {
   test('a wide tablet, the full row: a tap opens it, one inside keeps it; the button, the page, the header or Escape closes it', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     const button = page.locator('.site-nav').getByRole('button', { name: 'Our Services' });
-    const menu = page.locator('#services-menu');
+    const menu = page.getByRole('menu', { name: 'Our Services' });
     const open = async () => {
       await button.tap();
       await settled(page);
       await expect(menu).toBeVisible();
     };
     await open();
-    // Between two brands: nearer to one, the browser itself gives the tap to its link.
-    await menu.tap({ position: { x: 560, y: 2 } });
+    // AgriTrade by a tap: its pages open beside the brands.
+    await menu.getByRole('menuitem', { name: 'AgriTrade' }).tap();
     await settled(page);
+    await expect(page.getByRole('menu', { name: 'AgriTrade' }).getByRole('menuitem').last()).toBeInViewport({ ratio: 1 });
     await expect(menu).toBeVisible();
     await button.tap();
     await expect(menu).toBeHidden();
@@ -123,6 +194,7 @@ test.describe('Our Services by touch', () => {
     await heading.tap();
     await expect(menu).toBeHidden();
     await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await settled(page);
     await expect(button).not.toBeFocused();
     await open();
     await page.touchscreen.tap(1366 - 20, 46);
@@ -139,7 +211,7 @@ test.describe('Our Services by touch', () => {
     await expect(page).toHaveURL(/\/ecosystem$/);
     await expect(menu).toBeHidden();
     await open();
-    await menu.getByRole('link', { name: /HMV Sourcing/ }).tap();
+    await menu.getByRole('menuitem', { name: 'Sourcing' }).tap();
     await expect(page).toHaveURL(/\/trade-solutions$/);
     await expect(menu).toBeHidden();
   });

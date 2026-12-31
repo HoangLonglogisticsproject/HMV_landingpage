@@ -93,7 +93,7 @@ function OrderStages({ lang, title }) {
   );
 }
 
-// /ecosystem/agri-trade: HMV AgriTrade, the agricultural B2B supply partner. The Quick RFQ comes right after the hero (its
+// /ecosystem/agri-trade: HMV Global AgriTrade, the agricultural B2B supply partner. The Quick RFQ comes right after the hero (its
 // buyers know what they want), then the catalogue, who buys, what HMV organises and how an order runs. The catalogue and the
 // pages of its products carry the intent of each product; this page the one of the supplier.
 export function AgriTradeView({ lang }) {

@@ -1,6 +1,7 @@
 // Next.js metadata adapter. Titles and descriptions come from the shared
 // views/meta.js; URLs from the shared route contract, so canonical, hreflang and links cannot disagree.
 import type { Metadata } from 'next';
+import { architecture } from '@/data/ecosystem/architecture';
 import { baseUrl } from '@/data/hmv';
 import { absoluteUrl } from '@/i18n/absoluteUrl';
 import { LOCALES, pageLocales } from '@/i18n/routes';
@@ -18,7 +19,7 @@ const SITE_NAME = 'HMV Global';
 
 const OG_LOCALE: Record<string, string> = { en: 'en_US', vi: 'vi_VN', 'zh-CN': 'zh_CN', ko: 'ko_KR' };
 // Drawn at build time (app/og-image.png/route.tsx) from the logo, the trade map and the four brand names.
-const OG_IMAGE = { url: '/og-image.png', width: 1200, height: 630, alt: 'HMV Global: an international B2B trade ecosystem. HMV AgriTrade, HMV Border Trade, HMV Sourcing and HMV Commerce Network.' };
+const OG_IMAGE = { url: '/og-image.png', width: 1200, height: 630, alt: `HMV Global: an international B2B trade ecosystem. ${architecture('en').brands.map((brand: { name: string }) => brand.name).join(', ')}.` };
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(baseUrl),
@@ -63,12 +64,14 @@ export function pageMetadata({ lang, path, title, description, image, languages 
   noindex?: boolean;
 }): Metadata {
   const url = absoluteUrl(path, lang);
-  const fullTitle = `${title} | ${SITE_NAME}`;
+  // A brand's page ends its title with the brand's own name, which has the parent's in it: said once.
+  const branded = title.includes(`| ${SITE_NAME}`);
+  const fullTitle = branded ? title : `${title} | ${SITE_NAME}`;
   const alternates = alternateUrls(languages);
   const shared = image ? { ...image, width: 1200, height: 630 } : OG_IMAGE;
   const others = Object.keys(alternates).filter(l => l !== lang && l !== 'x-default').map(l => OG_LOCALE[l]);
   return {
-    title,
+    title: branded ? { absolute: title } : title,
     description,
     ...(noindex ? { robots: NOINDEX } : { alternates: { canonical: url, languages: alternates } }),
     openGraph: {

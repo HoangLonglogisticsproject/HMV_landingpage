@@ -57,8 +57,8 @@ test('a hash deep link reaches its section: /supply-chain#steps', async ({ page 
 // Key pages, English and Vietnamese: no uncaught error, no console error, the main landmark and one h1 present, every image
 // loaded (below the fold included: the images are made eager first).
 const SMOKE = [
-  ['/', /international b2b trade ecosystem/i], ['/ecosystem', /four specialised brands/i], ['/ecosystem/agri-trade', /hmv agritrade/i], ['/logistics', /hmv border trade/i],
-  ['/trade-solutions', /hmv sourcing/i], ['/ecosystem/commerce-network', /hmv commerce network/i], ['/supply-chain', /supply chain/i], ['/corridors', /trade corridors/i],
+  ['/', /international b2b trade ecosystem/i], ['/ecosystem', /four specialised brands/i], ['/ecosystem/agri-trade', /hmv global agritrade/i], ['/logistics', /hmv global logistics/i],
+  ['/trade-solutions', /hmv global sourcing/i], ['/ecosystem/commerce-network', /hmv global commerce network/i], ['/supply-chain', /supply chain/i], ['/corridors', /trade corridors/i],
   ['/about', /about hmv/i], ['/contact', /your next trade starts here/i], ['/ecosystem/agri-trade/products', /product catalogue/i], ['/products/fresh-fruit', /fresh fruit/i],
   ['/products/bananas', /banana/i], ['/products/passion-fruit', /passion fruit/i], ['/insights', /hmv insights/i], ['/packaging-logistics', /packaging/i],
 ];

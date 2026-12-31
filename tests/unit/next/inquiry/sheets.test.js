@@ -266,7 +266,7 @@ test('a row from before the consent versions and the classification: its retry i
   const { reference } = await createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry());
   const row = data[LEADS.id][LEADS.tab][1];
   const { classification, consent, ...old } = JSON.parse(row[HEADER.indexOf('Raw Payload')]);
-  assert.deepEqual(classification, { leadGroup: 'Agricultural', brand: 'HMV AgriTrade', serviceCategory: 'Raw Materials', inquiryType: 'RFQ' });
+  assert.deepEqual(classification, { leadGroup: 'Agricultural', brand: 'HMV Global AgriTrade', serviceCategory: 'Raw Materials', inquiryType: 'RFQ' });
   row[HEADER.indexOf('Raw Payload')] = JSON.stringify({ ...old, consent: { contactAcceptedAt: consent.processingReceivedAt } });
   assert.deepEqual(await createInquiryService({ adapter: adapter(fetchImpl), now })(inquiry()), { status: 'accepted', reference });
   assert.equal(data[LEADS.id][LEADS.tab].length, 2);
@@ -555,7 +555,7 @@ test('a stored Trade Desk lead is announced once in the agricultural channel: cl
     'NEW HMV INQUIRY',
     '',
     'Lead Group: AGRICULTURAL',
-    'Brand: HMV AgriTrade',
+    'Brand: HMV Global AgriTrade',
     'Service Category: Raw Materials',
     'Inquiry Type: RFQ',
     '',
@@ -599,7 +599,7 @@ test('a general logistics inquiry: the logistics sheet with its own Service, the
   assert.equal(JSON.parse(cell(rows, CONSOL_HEADER, 'Raw Payload')).service.id, 'general-logistics-inquiry');
   assert.equal(bot.sent.length, 1);
   assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
-  for (const line of ['Brand: HMV Border Trade', 'Service Category: Customs & Cross-border Operations', 'Cargo: Electronic components', 'Destination: Rotterdam, Netherlands', `Reference: ${result.reference}`]) assert.ok(bot.sent[0].body.text.split('\n').includes(line), line);
+  for (const line of ['Brand: HMV Global Logistics', 'Service Category: Customs & Cross-border Operations', 'Cargo: Electronic components', 'Destination: Rotterdam, Netherlands', `Reference: ${result.reference}`]) assert.ok(bot.sent[0].body.text.split('\n').includes(line), line);
   // A retry of the same inquiry adds no row and no second notification; a route assessment keeps its own service name.
   assert.deepEqual(await createGeneralLogisticsService(sheet, { now })(generalLogistics()), result);
   assert.equal(data[CONSOL.id][CONSOL.tab].length, 2);
@@ -629,7 +629,7 @@ test('a cargo program request: a logistics sheet row written from the aggregates
   assert.deepEqual([payload.service.id, payload.notes, payload.requirements.map(r => r.key)], ['commerce-cargo-assessment', '', ['cargo', 'frequency']]);
   assert.deepEqual(payload.contact, { company: 'Fulfillment Co', email: 'ops@fulfillment.example', name: 'Lan', phone: '+84 28 1234 5678' });
   assert.equal(bot.sent[0].body.chat_id, CHATS.consol);
-  for (const line of ['Brand: HMV Commerce Network', 'Inquiry Type: Partnership', 'Volume: 800 kg/month, 4.5 CBM/month', 'Destination: North America', `Reference: ${result.reference}`]) assert.ok(bot.sent[0].body.text.split('\n').includes(line), line);
+  for (const line of ['Brand: HMV Global Commerce Network', 'Inquiry Type: Partnership', 'Volume: 800 kg/month, 4.5 CBM/month', 'Destination: North America', `Reference: ${result.reference}`]) assert.ok(bot.sent[0].body.text.split('\n').includes(line), line);
 });
 
 test('a cargo program request with seller data is refused before any delivery, sent straight to the service: no Google call, no row, no message', async () => {
@@ -675,8 +675,8 @@ test('a Quick RFQ lead goes to the agricultural sheet and channel; a route asses
   assert.equal(cell(data[LEADS.id][LEADS.tab], HEADER, 'Company'), 'Quick Co');
   const [first, second] = bot.sent;
   assert.deepEqual([first.body.chat_id, second.body.chat_id], [CHATS.leads, CHATS.consol]);
-  assert.match(first.body.text, /^NEW HMV INQUIRY\n\nLead Group: AGRICULTURAL\nBrand: HMV AgriTrade\n/);
-  assert.match(second.body.text, /^NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Border Trade\nService Category: Vietnam–Cambodia Consolidation\nInquiry Type: Route Assessment\n\nCompany: Factory Co\n/);
+  assert.match(first.body.text, /^NEW HMV INQUIRY\n\nLead Group: AGRICULTURAL\nBrand: HMV Global AgriTrade\n/);
+  assert.match(second.body.text, /^NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Global Logistics\nService Category: Vietnam–Cambodia Consolidation\nInquiry Type: Route Assessment\n\nCompany: Factory Co\n/);
   for (const line of ['Destination: Phnom Penh, Campuchia', 'Volume: 2.5 CBM, 900 kg', 'Language: vi', 'Phone: +84 28 1234 5678', `Reference: ${consol.reference}`]) assert.ok(second.body.text.split('\n').includes(line), line);
   assert.ok(second.body.text.endsWith(`Google Sheets: https://docs.google.com/spreadsheets/d/${CONSOL.id}/edit`));
 });
@@ -1041,7 +1041,7 @@ test('an ordinary inquiry never waits for the other sheet: down, without the col
 test('Telegram: a sourcing request names the product, its group and the contact; a TEST record says so first', () => {
   const at = { reference: 'HMV-2026-ABCDEF', createdAt: '2026-12-23T08:00:00.000Z' };
   const text = leadMessage(toRecord(validateInquiry(sourcing()).value, { ...at, recordType: 'TEST' }), LEADS.id);
-  assert.match(text, /^TEST — not a lead — NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Sourcing\nService Category: Supplier Discovery\nInquiry Type: Sourcing Request\n/);
+  assert.match(text, /^TEST — not a lead — NEW HMV INQUIRY\n\nLead Group: LOGISTICS\nBrand: HMV Global Sourcing\nService Category: Supplier Discovery\nInquiry Type: Sourcing Request\n/);
   assert.ok(text.includes('\nProduct: Not in catalogue: =1+1 recycled PET flakes\nProduct Group: Industrial raw materials\n') && text.includes('\nBusiness Email: buyer@example.com\nPhone: 0912345678\n'));
   const live = leadMessage(toRecord(validateInquiry(inquiry()).value, { ...at, recordType: 'PRODUCTION' }), LEADS.id);
   assert.match(live, /^NEW HMV INQUIRY\n/);
@@ -1052,11 +1052,11 @@ test('Telegram down: every form\'s inquiry is accepted and whole in its sheet, i
   const added = ['Lead Group', 'Brand', 'Service Category', 'Inquiry Type', 'Messaging Preference', 'Messaging Contact', 'Inquiry Processing Consent', 'Messaging Contact Consent'];
   const person = { company: 'Example Co', email: 'buyer@example.com', name: 'Linh', phone: '0912345678', preference: 'zalo', messaging: '0987654321' };
   for (const [make, body, brand, kind] of [
-    [adapter_ => createInquiryService({ adapter: adapter_, now }), inquiry(), 'HMV AgriTrade', LEADS],
-    [adapter_ => createInquiryService({ adapter: adapter_, now }), sourcing(), 'HMV Sourcing', CONSOL],
-    [adapter_ => createRouteAssessmentService(adapter_, { now }), route(), 'HMV Border Trade', CONSOL],
-    [adapter_ => createGeneralLogisticsService(adapter_, { now }), generalLogistics(), 'HMV Border Trade', CONSOL],
-    [adapter_ => createCommerceCargoService(adapter_, { now }), cargoRequest, 'HMV Commerce Network', CONSOL],
+    [adapter_ => createInquiryService({ adapter: adapter_, now }), inquiry(), 'HMV Global AgriTrade', LEADS],
+    [adapter_ => createInquiryService({ adapter: adapter_, now }), sourcing(), 'HMV Global Sourcing', CONSOL],
+    [adapter_ => createRouteAssessmentService(adapter_, { now }), route(), 'HMV Global Logistics', CONSOL],
+    [adapter_ => createGeneralLogisticsService(adapter_, { now }), generalLogistics(), 'HMV Global Logistics', CONSOL],
+    [adapter_ => createCommerceCargoService(adapter_, { now }), cargoRequest, 'HMV Global Commerce Network', CONSOL],
   ]) {
     const data = { [LEADS.id]: { [LEADS.tab]: [[...HEADER, ...added]] }, [CONSOL.id]: { [CONSOL.tab]: [[...CONSOL_HEADER, ...added]] } };
     const { adapter: sheet, bot } = notifying(data, telegram({ status: 500 }));

@@ -5,7 +5,8 @@ import { architecture } from '@/data/ecosystem/architecture';
 
 // The picture a shared link shows (src/next/seo.ts OG_IMAGE), drawn once at build time from the official logo, the site's
 // trade map and the names of the four brands, so it cannot fall behind the brand architecture. The renderer reads no WebP
-// (the site's logo file), so the logo is cut from the approved share image it replaces; its built-in font has one weight.
+// (the site's logo file), so the logo is cut from the approved share image it replaces, down to the
+// name: the line under it is itself cut in that file (docs/architecture/IMAGE_ASSET_DEBT.md); its built-in font has one weight.
 export const dynamic = 'force-static';
 
 const SIZE = { width: 1200, height: 630 };
@@ -27,16 +28,16 @@ export async function GET() {
           <circle cx="374" cy="222" r="17" fill="#1a7ff0" opacity="0.18" />
           <circle cx="374" cy="222" r="7.5" fill="#1a7ff0" stroke="#ffffff" strokeWidth="2.5" />
         </svg>
-        <div style={{ display: 'flex', width: 252, height: 176, overflow: 'hidden' }}>
+        <div style={{ display: 'flex', width: 252, height: 156, overflow: 'hidden' }}>
           <img src={logo} alt="" {...SIZE} style={{ marginLeft: -72, marginTop: -70 }} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', fontSize: 66, lineHeight: 1.14, letterSpacing: -1.6 }}>
           <span>An international</span>
           <span>B2B trade ecosystem</span>
         </div>
-        <div style={{ display: 'flex', gap: 14 }}>
+        <div style={{ display: 'flex', gap: 12 }}>
           {architecture('en').brands.map(({ id, name }: { id: string; name: string }) => (
-            <span key={id} style={{ padding: '11px 20px', borderRadius: 999, backgroundColor: '#ffffff', border: `2px solid ${TONE[id]}`, color: TONE[id], fontSize: 23 }}>{name}</span>
+            <span key={id} style={{ padding: '10px 16px', borderRadius: 999, backgroundColor: '#ffffff', border: `2px solid ${TONE[id]}`, color: TONE[id], fontSize: 19 }}>{name}</span>
           ))}
         </div>
       </div>

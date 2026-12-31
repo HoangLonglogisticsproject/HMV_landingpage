@@ -8,7 +8,7 @@ import { hasOwn, own } from '@/lib/own';
 import { requestErrors, reviewParcel } from './rules';
 import { needsWord, seasonAt, vietnamDay } from './season';
 
-/** Not HMV Commerce Network's B2B cargo and not HMV Border Trade: a service of the parent brand, for individuals. */
+/** Not HMV Global Commerce Network's B2B cargo and not HMV Global Logistics: a service of the parent brand, for individuals. */
 export const GIFT_SERVICE = { id: 'gift-parcel-review', name: 'International Gift Parcels' };
 export const GIFT_LEAD = { leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' };
 

@@ -1,4 +1,4 @@
-// HMV AgriTrade (/ecosystem/agri-trade): the agricultural B2B supply partner, not a reseller of ready stock. The product
+// HMV Global AgriTrade (/ecosystem/agri-trade): the agricultural B2B supply partner, not a reseller of ready stock. The product
 // catalogue is its own set of pages (/products, data/productCategories.js); the steps of an order are data/hmv.js `stages`.
 // No farm, factory, certification, price or capacity is claimed; U.S. sourcing is in development and takes no request.
 import { CTA, item, link, point, t } from './copy.js';
@@ -7,11 +7,11 @@ export const AGRI_TRADE = {
   id: 'agri-trade',
   statement: t('Vietnamese agricultural products and raw materials for B2B buyers', 'Nông sản và nguyên liệu nông nghiệp Việt Nam cho người mua B2B'),
   lead: t(
-    'For importers, distributors and manufacturers who buy by specification. HMV AgriTrade organises the raw material, the processing partner, quality checks, export packing and trade documents behind each order, with one commercial contact from inquiry to delivery.',
-    'Dành cho nhà nhập khẩu, nhà phân phối và nhà sản xuất mua hàng theo quy cách. HMV AgriTrade tổ chức nguồn nguyên liệu, đối tác chế biến, kiểm tra chất lượng, đóng gói xuất khẩu và chứng từ thương mại cho từng đơn hàng, với một đầu mối thương mại từ lúc hỏi hàng đến khi giao.',
+    'For importers, distributors and manufacturers who buy by specification. HMV Global AgriTrade organises the raw material, the processing partner, quality checks, export packing and trade documents behind each order, with one commercial contact from inquiry to delivery.',
+    'Dành cho nhà nhập khẩu, nhà phân phối và nhà sản xuất mua hàng theo quy cách. HMV Global AgriTrade tổ chức nguồn nguyên liệu, đối tác chế biến, kiểm tra chất lượng, đóng gói xuất khẩu và chứng từ thương mại cho từng đơn hàng, với một đầu mối thương mại từ lúc hỏi hàng đến khi giao.',
   ),
   audience: {
-    title: t('Who buys through HMV AgriTrade', 'Ai mua hàng qua HMV AgriTrade'),
+    title: t('Who buys through HMV Global AgriTrade', 'Ai mua hàng qua HMV Global AgriTrade'),
     items: [
       point(t('Importers and distributors', 'Nhà nhập khẩu và phân phối'), t(
         'Fresh fruit, spices and dry goods bought against a written specification and a delivery calendar.',
@@ -53,7 +53,7 @@ export const AGRI_TRADE = {
     ],
   },
   scope: {
-    title: t('What HMV AgriTrade organises', 'HMV AgriTrade tổ chức những gì'),
+    title: t('What HMV Global AgriTrade organises', 'HMV Global AgriTrade tổ chức những gì'),
     text: t('Each part of the work with who performs it. The parties to an order are named in its proposal.', 'Từng phần việc cùng đơn vị thực hiện. Các bên tham gia một đơn hàng được nêu trong đề xuất.'),
     items: [
       item('hmv', t('Raw-material sourcing', 'Tổ chức nguồn nguyên liệu'), t(

@@ -12,11 +12,11 @@ These 22 sources (and the passion fruit derivatives below) are the photographs H
 | # | What | Where | The site has | Needed |
 |---|---|---|---|---|
 | 1 | The official logo | Header, footer, centre of Our Ecosystems | 360×240, the tagline cut at the lower edge | The master artwork with the whole tagline (below) |
-| 2 | `factory-visit` | Hero of HMV Sourcing, two thirds of a wide screen | 960×1280, upright | The original photograph, 2560 px wide or more; one taken in landscape format would suit the place better |
-| 3 | `fruitFarm` | Hero of HMV AgriTrade, the same place | 1280×960 | The original photograph, 2560 px wide or more |
-| 4 | `logis3` | Hero of HMV Border Trade, the same place | 1280×1280 | The original photograph, 2560 px wide or more |
+| 2 | `factory-visit` | Hero of HMV Global Sourcing, two thirds of a wide screen | 960×1280, upright | The original photograph, 2560 px wide or more; one taken in landscape format would suit the place better |
+| 3 | `fruitFarm` | Hero of HMV Global AgriTrade, the same place | 1280×960 | The original photograph, 2560 px wide or more |
+| 4 | `logis3` | Hero of HMV Global Logistics, the same place | 1280×1280 | The original photograph, 2560 px wide or more |
 
-Send the file as the camera or the phone stored it, not a copy passed on by a chat application. Most files here measure 960×1280 or 1280×960, a usual size of such copies, so the originals may still be on the phones that took them. With each photograph HMV confirms that it may be published: whose it is, and that nobody can be recognised who has not agreed. The hero of HMV Commerce Network (`pack1`, 2560×1920) is large enough.
+Send the file as the camera or the phone stored it, not a copy passed on by a chat application. Most files here measure 960×1280 or 1280×960, a usual size of such copies, so the originals may still be on the phones that took them. With each photograph HMV confirms that it may be published: whose it is, and that nobody can be recognised who has not agreed. The hero of HMV Global Commerce Network (`pack1`, 2560×1920) is large enough.
 
 **The homepage's hero** (`hmv-macro-ocean`) led this list with 800 px. Its original, 2400×1729, was in the Git history (`git show 3648c7f:src/assets/hmv-macro-ocean.png`); commit `cfd4803` had reduced it when it was a small inset beside the text. The site now serves that original as a WebP of the same size: the same photograph, nothing enlarged. Only a screen 1920 px wide at DPR 2 asks for slightly more than it has.
 

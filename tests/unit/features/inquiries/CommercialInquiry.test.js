@@ -6,11 +6,13 @@ import { createRoot } from 'react-dom/client';
 import { TestRouter } from '../../../support/TestRouter';
 import { contactChannels, sendInquiry } from '@/lib/inquiry';
 import { contactPage } from '@/data/contactPage';
+import { brandName } from '@/data/ecosystem/architecture';
 import { CONSENT_VERSION } from '@/features/inquiries/consentText.js';
 import { CommercialInquiry } from '@/features/inquiries/CommercialInquiry.jsx';
-import { SERVICES } from '@/features/inquiries/contactServices.js';
+import { SERVICES, sourceOf } from '@/features/inquiries/contactServices.js';
 import { validateCommerceCargo, validateGeneralLogistics } from '@/features/route-assessment/validation.js';
 import { validateInquiry } from '@/features/trade-desk/validation.js';
+import { LANGUAGE_SWITCH } from '@/lib/useLanguageHandoff.js';
 
 // The inquiry port is the only I/O: each test decides what the API answers.
 vi.mock('@/lib/inquiry', () => ({ sendInquiry: vi.fn(), contactChannels: {} }));
@@ -75,7 +77,7 @@ test('one service per brand, agricultural products by default; one form, no chan
   await render();
   const services = [...$('[role="radiogroup"]').querySelectorAll('[role="radio"]')];
   assert.deepEqual(services.map(r => [r.value, r.ariaChecked]), [['agriculture', 'true'], ['logistics', 'false'], ['sourcing', 'false'], ['fulfillment', 'false']]);
-  for (const r of services) assert.ok(r.closest('label').textContent.startsWith(c.services[r.value].brand));
+  for (const r of services) assert.ok(r.closest('label').textContent.startsWith(brandName(SERVICES[r.value].brand)));
   assert.equal(container.querySelectorAll('form').length, 1);
   // The default service is the only thing chosen.
   assert.deepEqual([...container.querySelectorAll('[aria-checked="true"]')], [radio('agriculture')]);
@@ -96,7 +98,7 @@ test('the URL chooses the service and the product: a historical English label or
 
 const CASES = {
   agriculture: { answers: { product: 'bananas', destination: 'Busan', ...CONTACT }, url: undefined, validate: validateInquiry, sent: { product: 'bananas', destination: 'Busan', notes: '' }, lead: { product: 'bananas', route: 'rfq' } },
-  logistics: { answers: { ...SHIPMENT, ...CONTACT }, url: '/api/logistics-inquiry', validate: validateGeneralLogistics, sent: { service: 'general-logistics-inquiry', source: 'contact_logistics', ...SHIPMENT }, lead: { product: 'general-logistics-inquiry', route: 'general_logistics_inquiry' } },
+  logistics: { answers: { need: 'sea', market: 'us', ...SHIPMENT, ...CONTACT }, url: '/api/logistics-inquiry', validate: validateGeneralLogistics, sent: { service: 'general-logistics-inquiry', source: 'contact_logistics', need: 'sea', market: 'us', ...SHIPMENT }, lead: { product: 'general-logistics-inquiry', route: 'general_logistics_inquiry' } },
   sourcing: { answers: { 'sourcing.category': 'packaging-materials', 'sourcing.description': 'Kraft paper bags', destination: 'Busan', 'volume.amount': '20', ...CONTACT }, url: undefined, validate: validateInquiry, sent: { kind: 'non-catalog', sourcing: { description: 'Kraft paper bags', category: 'packaging-materials' }, volume: { amount: '20', unit: 'mt' } }, lead: { product: 'non-catalog', route: 'rfq', category: 'packaging-materials' } },
   fulfillment: { answers: { skus: '120', monthlyKg: '4000', origin: 'vietnam', destination: 'europe', frequency: 'weekly', ...CONTACT }, url: '/api/commerce-cargo', validate: validateCommerceCargo, sent: { service: 'commerce-cargo-assessment', source: 'contact_fulfillment', skus: '120', frequency: 'weekly' }, lead: { product: 'commerce-cargo-assessment', route: 'commerce_cargo_assessment' } },
 };
@@ -125,6 +127,49 @@ test.each(Object.keys(CASES))('%s: only what the service needs, sent to its own 
   assert.deepEqual(window.dataLayer, [{ event: 'generate_lead', locale: 'en', source: `contact_${id}`, ...lead }]);
 });
 
+test('a freight link opens the form with its choice; the customer changes it without typing anything again', async () => {
+  await render('/contact?service=logistics&need=transit&market=cambodia');
+  assert.deepEqual([field('need').value, field('market').value], ['transit', 'cambodia']);
+  await answer({ ...SHIPMENT, ...CONTACT, need: 'unsure', market: '' });
+  assert.equal(field('cargo').value, SHIPMENT.cargo);
+  await click(field('consent.contact'));
+  await send();
+  assert.partialDeepStrictEqual(sent()[0], { service: 'general-logistics-inquiry', need: 'unsure', ...SHIPMENT });
+  await again('/contact?service=logistics&need=constructor&market=vietnam');
+  assert.deepEqual([field('need').value, field('market').value], ['', ''], 'an unknown word chooses nothing');
+});
+
+test('a freight quotation is counted under the page that asked for it; another service of the form is not', async () => {
+  for (const [query, source] of [['service=logistics&from=home', 'home_freight'], ['service=logistics&need=sea&from=supply_chain', 'supply_chain_freight'], ['service=logistics&from=logistics', 'logistics_freight'], ['service=logistics&from=x', 'contact_logistics']]) {
+    await again(`/contact?${query}`);
+    sendInquiry.mockReset().mockResolvedValue(ACCEPTED);
+    window.dataLayer = [];
+    await answer({ ...SHIPMENT, ...CONTACT, need: 'sea' });
+    await click(field('consent.contact'));
+    await send();
+    assert.equal(sent()[0].source, source, query);
+    assert.equal(window.dataLayer[0].source, source, query);
+  }
+  assert.equal(sourceOf('fulfillment', 'home'), 'contact_fulfillment');
+});
+
+test('the other language: the service, the choices and what was typed go with the visitor, once and without a consent', async () => {
+  await render('/contact?service=logistics&need=transit&market=cambodia');
+  await answer({ ...SHIPMENT, ...CONTACT, need: 'sea', market: 'us' });
+  await click(field('consent.contact'));
+  window.dispatchEvent(new Event(LANGUAGE_SWITCH));
+  await again('/contact?service=logistics&need=transit&market=cambodia');
+  assert.deepEqual([field('need').value, field('market').value, field('cargo').value, field('contact.email').value], ['sea', 'us', SHIPMENT.cargo, CONTACT['contact.email']]);
+  assert.equal(field('consent.contact').ariaChecked, 'false');
+  assert.equal(sessionStorage.length, 0, 'nothing stays on the device');
+  await again('/contact?service=logistics&need=transit&market=cambodia');
+  assert.equal(field('need').value, 'transit');
+  // What is not this form's own is not taken.
+  sessionStorage.setItem('hmv:contact', JSON.stringify({ service: 'constructor', values: { need: 'air' } }));
+  await again('/contact?service=logistics');
+  assert.deepEqual([radio('logistics').ariaChecked, field('need').value], ['true', '']);
+});
+
 test('a product or a brand page left by a plain link opens the form there, and says so of the product until another is chosen', async () => {
   const from = `(${c.fromPage})`;
   vi.stubGlobal('navigation', { currentEntry: { index: 1 }, entries: () => ['/products/bananas', '/contact'].map(path => ({ url: location.origin + path })) });
@@ -149,7 +194,7 @@ test('changing the service keeps what was typed, sends only what is on screen, a
   await click(radio('logistics'));
   assert.equal(field('destination').value, 'Busan');
   assert.equal(field('consent.contact').ariaChecked, 'true');
-  await answer({ origin: 'Hai Phong', cargo: 'Parts', volume: '3 CBM' });
+  await answer({ need: 'sea', origin: 'Hai Phong', cargo: 'Parts', volume: '3 CBM' });
   await click(radio('fulfillment'));
   assert.ok($('form').textContent.includes('HMV may process this request and reply to me.'));
   assert.equal(field('consent.contact').ariaChecked, 'false');
@@ -293,7 +338,7 @@ test('the consent to an app is for one inquiry: another service asks it again; t
   contactChannels.email = 'sales@hmv-sales.com';
   sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
   await render('/contact?service=logistics');
-  await answer({ ...SHIPMENT, ...CONTACT });
+  await answer({ need: 'sea', ...SHIPMENT, ...CONTACT });
   await click(field('consent.contact'));
   await click(radio('wechat'));
   await answer({ 'contact.messaging': 'li_ming-88' });
@@ -578,7 +623,7 @@ test('an email draft only after a definite failure and with a commercial mailbox
       assert.equal(offered().length, 0, String(mailbox));
     }
     contactChannels.email = 'sales@hmv-sales.com';
-    for (const [id, product, wanted] of [['agriculture', 'Product: Cavendish bananas', []], ['logistics', 'Product: General Logistics Inquiry', ['Origin: Binh Duong, Vietnam', 'Cargo: Cartons of machine parts', 'Estimated volume: 3 CBM']], ['sourcing', 'Product: Kraft paper bags', ['Estimated volume: 20 MT', 'Destination: Busan']]]) {
+    for (const [id, product, wanted] of [['agriculture', 'Product: Cavendish bananas', []], ['logistics', 'Product: General Logistics Inquiry', ['Service needed: Ocean freight', 'Market: United States', 'Origin: Binh Duong, Vietnam', 'Cargo: Cartons of machine parts', 'Estimated volume: 3 CBM']], ['sourcing', 'Product: Kraft paper bags', ['Estimated volume: 20 MT', 'Destination: Busan']]]) {
       sendInquiry.mockResolvedValue(failed);
       await again(`/contact?service=${id}`);
       await answer(CASES[id].answers);
@@ -610,7 +655,7 @@ test('an email draft only after a definite failure and with a commercial mailbox
       assert.equal($('[role="alert"]').textContent, c.unconfirmed);
       assert.equal(offered().length, 0);
     }
-    // HMV Commerce Network has no draft, as before.
+    // HMV Global Commerce Network has no draft, as before.
     sendInquiry.mockReset().mockResolvedValue(failed);
     await again('/contact?service=fulfillment');
     await answer(CASES.fulfillment.answers);
@@ -627,7 +672,7 @@ test('an email draft only after a definite failure and with a commercial mailbox
 test('a failed send keeps the answers and offers the retry, under the same key; a changed inquiry takes a new one', async () => {
   sendInquiry.mockResolvedValue({ status: 503, body: { error: 'unavailable' } });
   await render('/contact?service=logistics');
-  await answer({ ...SHIPMENT, ...CONTACT });
+  await answer({ need: 'sea', ...SHIPMENT, ...CONTACT });
   await click(field('consent.contact'));
   await send();
   assert.equal($('[role="alert"]').textContent, c.failed);

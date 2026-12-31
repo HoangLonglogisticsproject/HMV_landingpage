@@ -11,6 +11,7 @@ import { acrossPillars } from '@/data/articles/insights';
 import { corridorPath } from '@/data/ecosystem/architecture';
 import { ecosystem } from '@/data/ecosystem/ecosystem';
 import { homeCopy } from '@/data/home';
+import { FREIGHT, quotePath } from '@/data/logistics/freight';
 import { ArticleGrid } from '@/features/articles/ArticleGrid';
 import Image from '@/lib/image';
 import { Link } from '@/lib/navigation';
@@ -56,6 +57,12 @@ function Hero({ hero }) {
         </a>
         <Link to="/about" className={BUTTON_SECONDARY}>{hero.about}</Link>
       </div>
+      {FREIGHT.on && (
+        <Link to={quotePath({ from: 'home' })} className={cn(TEXT_LINK, 'min-h-11 text-[17px]')}>
+          {hero.quote}
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      )}
     </PhotoHero>
   );
 }
@@ -168,7 +175,7 @@ function Network({ copy: c, corridors, labels, lang }) {
 
 // The home page: the parent brand HMV Global, in the order a new visitor asks: what HMV Global is (the hero), how its parts
 // belong together, the four brands and what each is for, how a trade runs through them, where HMV works, what it knows, and
-// how to start. It names no product and carries no form: those belong to the brands (HMV AgriTrade has the Quick RFQ).
+// how to start. It names no product and carries no form: those belong to the brands (HMV Global AgriTrade has the Quick RFQ).
 // `articles`: the HMV Insights list state (src/next/content.ts). `event`: puts the season's event around the hero
 // (src/next/homeEvent.tsx); the hero alone for most of the year.
 export function HomeView({ lang, articles, event = hero => hero }) {
@@ -182,6 +189,15 @@ export function HomeView({ lang, articles, event = hero => hero }) {
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {brands.map(brand => <BrandCard key={brand.id} brand={brand} lang={lang} proposed={labels.proposed} />)}
         </ul>
+        {FREIGHT.on && (
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[16px] text-ink">
+            {c.services.freight}
+            <Link to="/logistics#freight" className={TEXT_LINK}>
+              {c.services.freightLink}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </p>
+        )}
       </Section>
       <Process copy={c.process} supplyChain={supplyChain} />
       <Network copy={c.network} corridors={corridors} labels={labels} lang={lang} />

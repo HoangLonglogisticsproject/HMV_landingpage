@@ -56,7 +56,7 @@ test('the cassava page links no article the CMS does not publish', async ({ requ
   }
 });
 
-// The homepage, HMV Sourcing, the shared capability and the product groups choose bundled guides by id; none of them is a CMS
+// The homepage, HMV Global Sourcing, the shared capability and the product groups choose bundled guides by id; none of them is a CMS
 // article here, so none is linked and no heading stands over an empty list.
 test('no page links a bundled guide the CMS does not publish', async ({ request }) => {
   for (const path of ['/', '/trade-solutions', '/supply-chain', '/products/fresh-fruit', '/products/spices-cashew-nuts', '/products/cassava-starch',

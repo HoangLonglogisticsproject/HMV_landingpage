@@ -72,13 +72,18 @@ attribution is classified all the same.
 
 | Form | Lead Group (sheet and channel) | Brand | Service Category | Inquiry Type |
 | --- | --- | --- | --- | --- |
-| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
-| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Sourcing | `Supplier Discovery` | `Sourcing Request` |
-| Vietnam–Cambodia route assessment | Logistics | HMV Border Trade | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
-| Contact page, shipments and customs | Logistics | HMV Border Trade | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (the form does not ask which) |
-| Partnership assessment | Logistics | HMV Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
+| Quick RFQ, Trade Desk: a catalogue product | Agricultural | HMV Global AgriTrade | `Agricultural Products`, or `Raw Materials` (cassava chips, tapioca starch) | `RFQ` |
+| Trade Desk: a product outside the catalogue, agricultural or not | Logistics | HMV Global Sourcing | `Supplier Discovery` | `Sourcing Request` |
+| Vietnam–Cambodia route assessment | Logistics | HMV Global Logistics | `Vietnam–Cambodia Consolidation` | `Route Assessment` |
+| Contact page, ocean freight | Logistics | HMV Global Logistics | `Ocean Freight` | `Freight Quotation` |
+| Contact page, air freight | Logistics | HMV Global Logistics | `Air Freight` | `Freight Quotation` |
+| Contact page, transit cargo | Logistics | HMV Global Logistics | `Transit Cargo` | `Transit Quotation` |
+| Contact page, customs and documents | Logistics | HMV Global Logistics | `Customs & Documents` | `Customs Advice` |
+| Contact page, "advice needed" | Logistics | HMV Global Logistics | `General Logistics` | `Consultation Request` (no service is named: Sales asks) |
+| Contact page opened before the form asked what is needed, or with `FREIGHT.on = false` | Logistics | HMV Global Logistics | `Customs & Cross-border Operations` | `Shipment / Customs Inquiry` (as those requests have always been filed) |
+| Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 | Gift parcel of an individual (off, see "Intakes behind a switch") | Logistics | HMV Global | `International Gift Parcels` | `Gift Parcel Review` |
-| Import of HMV AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
+| Import of HMV Global AgriTrade, U.S. corn and soybeans (off, same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
 brand: it is stored as `Unclassified` / `Manual Review`, on the logistics sheet when it has a shipment form's service and on
@@ -88,6 +93,19 @@ today. The four values fill the
 existing columns of both sheets. Without them the values are in
 `Raw Payload` only (`classification`): the log and the setup check name the missing columns.
 Before this classification was deployed, sourcing requests went to `HMV Inbound Leads`: the rows already there stay there.
+
+#### Brand names
+
+Since 2026-12-31 the site and new records name the brands in full. The codes inside `classification.js` are the former names, and
+`BRAND_LABELS` there turns each into the name `Brand` and the message show. Rows written before keep the value they have: nothing rewrites
+them, and no column, tab, channel, service id or key changed. A report or a filter over both periods counts the two values of a line as one:
+
+| `Brand` before | `Brand` since | Lead group |
+|---|---|---|
+| `HMV AgriTrade` | `HMV Global AgriTrade` | Agricultural |
+| `HMV Border Trade` | `HMV Global Logistics` | Logistics |
+| `HMV Sourcing` | `HMV Global Sourcing` | Logistics |
+| `HMV Commerce Network` | `HMV Global Commerce Network` | Logistics |
 
 ### Preferred contact channel
 
@@ -263,7 +281,7 @@ A message, plain text (no parse mode, so nothing in it is read as markup), built
 NEW HMV INQUIRY
 
 Lead Group: LOGISTICS
-Brand: HMV Sourcing
+Brand: HMV Global Sourcing
 Service Category: Supplier Discovery
 Inquiry Type: Sourcing Request
 
@@ -728,13 +746,15 @@ same HTTP handling, validation primitives, idempotency, delivery adapter and Tel
 the server's own service `{ id: "general-logistics-inquiry", name: "General Logistics Inquiry" }` (a request naming another
 service, including the consolidation's, is refused with a 400 on `service`; `/api/route-assessment` refuses this one). No origin or
 destination country is assumed. **Delivery modes: only `INQUIRY_DELIVERY=sheets` (production) and, outside production, the local `log` mode carry this endpoint (`logisticsAdapterFromEnv`, `src/next/inquiry/route-assessment.js`). `webhook`, `sheets+webhook` and `cms` — or any other or missing value — answer 503 and nothing is sent anywhere (fail closed): the retired n8n workflow routes by `service.id === "vietnam-cambodia-consolidation"` and would put a `general-logistics-inquiry` record into the agricultural pipeline, and the CMS contract takes commodity inquiries only. The decision reads the configured mode, not the adapter's name, because the `sheets+webhook` failover adapter is also named `sheets`. `/api/inquiry` and `/api/route-assessment` keep every mode. n8n is neither reconnected nor modified.** In the sheet it is a row of the **same logistics (Consol) sheet** — no new spreadsheet, tab,
-column or Telegram channel — with `Service` = `General Logistics Inquiry` (the consolidation's rows say
+column or Telegram channel — with `Service` = `General Logistics Inquiry`, followed by the service needed and the market the customer chose
+(`General Logistics Inquiry · Ocean freight · United States`; the lists are in `src/data/logistics/freight.js`, both optional at the endpoint;
+the service needed is also `Transport`, which Telegram shows). They are the customer's answers and route nothing; the service needed, checked against the list by the server, also decides `Service Category` and `Inquiry Type` (the consolidation's rows say
 `Vietnam–Cambodia Consolidation`), the same columns (Origin, Destination, Cargo, Volume, Frequency, attribution, Raw Payload)
 and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.js`, `route.test.js`. The sheet keeps its current name.
 
 ## Intakes behind a switch
 
-Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV AgriTrade's imports
+Two intakes are prepared and **off**: gift parcels of individuals (`POST /api/gift-parcel`) and HMV Global AgriTrade's imports
 (`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser. Each has its
 own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`:
 
@@ -839,7 +859,7 @@ To follow a lane from requests to money: leave out `Record Type` = `TEST` and th
 `CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the quotation issued, the parcel received or the money
 collected; until HMV decides on one, they are matched by `Reference` in the accounts.
 
-## Partnership assessments of HMV Commerce Network (fulfillment companies)
+## Partnership assessments of HMV Global Commerce Network (fulfillment companies)
 
 The form of `/ecosystem/commerce-network` (until 2026-12 `/logistics/commerce-cargo`, which redirects there) posts to `POST /api/commerce-cargo` (`app/api/commerce-cargo/route.ts`), service
 `{ id: "commerce-cargo-assessment", name: "Commerce Cargo Assessment" }`. The program's customers are fulfillment companies;

@@ -7,7 +7,7 @@ const importsOpen = () => isIntakeOpen('import', process.env);
 
 /**
  * The needs the Contact form does not take, each with the page that does (their words: data/contactPage.js `others`): a gift parcel of an
- * individual, and for HMV AgriTrade's imports a buyer and a supplier, who do not send the same request. `#supplier` opens the supplier's
+ * individual, and for HMV Global AgriTrade's imports a buyer and a supplier, who do not send the same request. `#supplier` opens the supplier's
  * own first step (features/agri-imports/ImportDesk.jsx). `?from=contact` is recorded with a gift request (features/gift-parcels/contract.js).
  *
  * Shown only while its page is open: never a link to a 404. An import also needs its intake, for its page is about sending a request; the

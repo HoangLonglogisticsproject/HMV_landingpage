@@ -34,14 +34,14 @@ const SECTIONS = ['audience', 'when-to-consolidate', 'workflow', 'corridor', 'sh
 
 for (const lang of ['en', 'vi']) {
   const c = vnCambodiaConsolidation[lang];
-  test(`${lang}: one h1; every section in page order, named by its heading; the service page of HMV Border Trade`, async () => {
+  test(`${lang}: one h1; every section in page order, named by its heading; the service page of HMV Global Logistics`, async () => {
     await render(lang);
     assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [c.hero.h1]);
     const sections = [...container.querySelectorAll('main section')];
     // The hero comes first and the closing call to action last; only the sections something links to have an anchor.
     assert.deepEqual(sections.map(s => s.id), ['', ...SECTIONS, '']);
     for (const s of sections) assert.equal($(`#${s.getAttribute('aria-labelledby')}`).closest('section'), s, s.id);
-    assert.deepEqual([...container.querySelectorAll('nav li')].map(li => li.textContent), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV Border Trade', c.hero.crumb]);
+    assert.deepEqual([...container.querySelectorAll('nav li')].map(li => li.textContent), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV Global Logistics', c.hero.crumb]);
     assert.ok($('a[href="/logistics"]'));
     assert.ok($('a[href="/logistics#cross-border"]'));
     // The page's one conversion is the form; what is not a Vietnam–Cambodia shipment goes to the logistics lane.

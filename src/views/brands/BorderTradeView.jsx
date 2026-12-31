@@ -1,7 +1,10 @@
 import { ArrowRight, Check } from 'lucide-react';
+import { Freight } from '@/components/common/Freight';
 import { GiftEntry } from '@/components/common/GiftEntry';
 import { CtaBand, ScopeColumns, Section, SectionHeading, Steps } from '@/components/common/PageParts';
 import { TEXT, TEXT_LINK, WIDTH } from '@/components/common/pageClasses';
+import { ecosystem } from '@/data/ecosystem/ecosystem';
+import { FREIGHT, FREIGHT_MARKETS, MARKETS } from '@/data/logistics/freight';
 import { PageCta } from '@/features/trade-desk/PageCta';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
@@ -42,16 +45,17 @@ function CorridorLine({ lang }) {
   );
 }
 
-// /logistics: HMV Border Trade, customs coordination and trade operations between Vietnam and Cambodia. The crossing comes
-// first, then where shipments get stuck and what HMV coordinates; the consolidation service keeps its own page and intake.
-// Logistics for the other brands is the shared capability (/supply-chain), not this brand.
+// /logistics: HMV Global Logistics. A freight quotation by market or handover place comes first (data/logistics/freight.js has its switch), then
+// its speciality, the Vietnam–Cambodia border: the crossing, where shipments get stuck and what HMV coordinates; the consolidation service
+// keeps its own page and intake. How logistics serves the other brands is the shared capability (/supply-chain).
 /** @param {{ lang: 'en' | 'vi', gifts?: { title: string, text: string } }} props `gifts`: the way to the gift page while it is open */
 export function BorderTradeView({ lang, gifts }) {
   const { brand, labels } = brandCopy(lang, 'border-trade');
   const { corridor, documents } = brand;
+  const { freight } = ecosystem(lang).supplyChain;
   return (
     <div data-brand={brand.id}>
-      <ServiceJsonLd brand={brand} lang={lang} areaServed={['Vietnam', 'Cambodia']} />
+      <ServiceJsonLd brand={brand} lang={lang} areaServed={['Vietnam', 'Cambodia', ...FREIGHT_MARKETS.map(id => MARKETS[id].en)]} />
       <BrandHero lang={lang} brand={brand}>
         <div className="flex flex-wrap gap-3">
           <PageCta cta={brand.cta} source="border_trade_hero" />
@@ -59,13 +63,20 @@ export function BorderTradeView({ lang, gifts }) {
         </div>
       </BrandHero>
 
+      {FREIGHT.on && <Freight lang={lang} c={freight} from="logistics" />}
+
       <Section id="cross-border" title={corridor.title} band>
+        <p className="-mt-4 font-display text-[17px] font-semibold text-(--tone-ink)">{corridor.tagline}</p>
         <CorridorLine lang={lang} />
         <p className={cn(TEXT, 'max-w-[760px]')}>{corridor.text}</p>
-        <Link to={corridor.link.to} className={TEXT_LINK}>
-          {corridor.link.label}
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
+        <p className="flex flex-wrap gap-x-8 gap-y-3">
+          {[corridor.link, corridor.transit].map(({ to, label }) => (
+            <Link key={to} to={to} className={TEXT_LINK}>
+              {label}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          ))}
+        </p>
       </Section>
 
       <Problems problems={brand.problems} />

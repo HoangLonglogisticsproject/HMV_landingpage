@@ -48,7 +48,7 @@ test('someone in Canada asks their family: V6B 1A1, still from Vietnam, a phone 
 test('the page, the campaign, the language or a made-up field never changes where a gift goes', async () => {
   const { adapter, rowsOf } = standIns();
   const submit = service(adapter);
-  await submit(gift({ locale: 'en', brand: 'HMV AgriTrade', leadGroup: 'Agricultural', product: 'bananas', kind: 'catalog', context: { page: '/ecosystem/agri-trade', landingPage: '/products/bananas', referrer: '', utm: { source: 'agri', medium: '', campaign: 'us_corn' } } }));
+  await submit(gift({ locale: 'en', brand: 'HMV Global AgriTrade', leadGroup: 'Agricultural', product: 'bananas', kind: 'catalog', context: { page: '/ecosystem/agri-trade', landingPage: '/products/bananas', referrer: '', utm: { source: 'agri', medium: '', campaign: 'us_corn' } } }));
   assert.equal(rowsOf('leads').length, 0);
   assert.equal(rowsOf('consol')[0].Brand, 'HMV Global Logistics');
 });

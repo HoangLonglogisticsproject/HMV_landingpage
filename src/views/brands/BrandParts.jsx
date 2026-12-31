@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 // A hyphenated word stays in one piece: no line ends in "e-" with "commerce" on the next.
 const unbroken = text => text.split(/(\b\w+-\S+)/).map((part, i) => (i % 2 ? <span key={part} className="whitespace-nowrap">{part}</span> : part));
 
-/** The hero: the brand's name over what it does, in one heading as the parent brand's own, then its tagline and lead. */
+/** The hero: the brand's name over what it does, in one heading as the parent brand's own, then its lead. */
 export function BrandHero({ lang, brand, children }) {
   const photo = brandMedia[brand.id];
   return (
@@ -26,11 +26,11 @@ export function BrandHero({ lang, brand, children }) {
       <Breadcrumbs lang={lang} trail={[{ name: brand.name, path: brand.path }]} className="mb-1 lg:mb-7" />
       {/* Not on a phone: there the first screen is for the name, what the brand does and the way to start. */}
       <BrandIcon id={brand.id} className="size-14 max-sm:hidden" />
-      <h1 id="page-title" className={H1}>
+      {/* On a phone the whole name on one line, or two for the longest: the way to start stays on the first screen. */}
+      <h1 id="page-title" className={cn(H1, 'max-sm:text-[26px]')}>
         <BrandName name={brand.name} />{' '}
         <span className="mt-3 block text-[21px] leading-[1.35] font-medium text-ink sm:text-[25px] xl:text-[28px]">{unbroken(brand.statement)}</span>
       </h1>
-      {brand.tagline && <p className="font-display text-[17px] font-semibold text-(--tone-ink)">{brand.tagline}</p>}
       {/* Ink, not the muted text of other leads: on a wide screen its lines end over the photograph. */}
       <p className={cn(LEAD, 'max-w-[600px] text-ink')}>{unbroken(brand.lead)}</p>
       {children}
@@ -93,7 +93,6 @@ export function ServiceJsonLd({ brand, lang, areaServed }) {
     name: brand.name,
     serviceType: brand.positioning,
     description: brand.lead,
-    ...(brand.tagline && { slogan: brand.tagline }),
     url: absoluteUrl(brand.path, lang),
     provider: { '@type': 'Organization', '@id': `${baseUrl}/#organization`, name: 'HMV Global', url: baseUrl },
     ...(areaServed && { areaServed: areaServed.map(name => ({ '@type': 'Country', name })) }),

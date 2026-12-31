@@ -59,7 +59,7 @@ test('cassava guide: inline link to the product page; the CTA opens the Trade De
   assert.deepEqual(opened, [{ product: 'dried-cassava-chips', source: 'en_ethanol_guide' }]);
 });
 
-// The Quick RFQ is on the catalogue of HMV AgriTrade, not on the parent brand's home page.
+// The Quick RFQ is on the catalogue of HMV Global AgriTrade, not on the parent brand's home page.
 test('article without a Trade Desk source: the CTA stays the quotation link', async () => {
   await renderArticle('exporting-passion-fruit-eu');
   assert.ok(container.querySelector('.article-cta a[href="/ecosystem/agri-trade/products#initiate-trade"]'));

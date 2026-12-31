@@ -64,7 +64,7 @@ function ProductPhoto({ photo, lang }) {
 
 /**
  * The page of a product without a dedicated one: the photograph, the points a buyer specifies, the documents of its group,
- * how an order runs (the stages are on the HMV AgriTrade page), then the Quick RFQ fixed to the product.
+ * how an order runs (the stages are on the HMV Global AgriTrade page), then the Quick RFQ fixed to the product.
  */
 function GenericProduct({ lang, product }) {
   const t = TEXTS[lang];

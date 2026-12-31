@@ -12,7 +12,7 @@ import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { catalogueTrail } from './trails';
 
-// /products/<category>: one product group of the HMV AgriTrade catalogue: its products with what a buyer specifies for each,
+// /products/<category>: one product group of the HMV Global AgriTrade catalogue: its products with what a buyer specifies for each,
 // the documents and market-access points that decide such an order, the guides, then the Quick RFQ. `published`: GuideLinks.
 export function CategoryView({ lang, id, published }) {
   const c = catalogueCopy(lang);
