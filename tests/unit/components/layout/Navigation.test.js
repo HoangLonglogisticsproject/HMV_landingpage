@@ -15,9 +15,9 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
-// The wide header row (min-width: 1240px), where the menu follows the mouse and closes when the focus leaves it.
+// The wide header row (min-width: 1240px), where the menu is a Dropdown Menu that follows the mouse; below it, the drawer's lists.
 let wide;
-globalThis.matchMedia = () => ({ matches: wide });
+globalThis.matchMedia = () => ({ matches: wide, addEventListener() {}, removeEventListener() {} });
 
 let root, container;
 beforeEach(() => {
@@ -34,15 +34,20 @@ const render = (lang, path = '/') =>
   act(() => root.render(h(TestRouter, { key: path, path: localizePath(path, lang) }, h(Navigation, { lang }))));
 const $ = selector => container.querySelector(selector);
 const click = el => act(() => el.click());
+// The full row's lists, drawn outside the header; the drawer's, in its HTML at all times.
+const [menu, pages] = [0, 1].map(level => () => document.querySelectorAll('[role=menu]')[level]);
 const services = () => $('#services-menu');
 const agri = () => $('#brand-menu');
+const texts = els => [...els].map(el => el.textContent);
+const hrefs = els => [...els].map(a => a.getAttribute('href'));
 const toggle = () => $('button.nav-toggle');
-const escape = () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+const key = name => act(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); });
+const escape = () => key('Escape');
 // A mouse or a finger as the browser reports it. The click of a tap says "mouse", as Safari's does: the menu must not believe it.
 const send = (el, type, pointerType, more) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType, ...more }));
 const enter = (el, pointerType) => act(() => { send(el, 'pointerover', pointerType); });
 const leave = (el, pointerType) => act(() => { send(el, 'pointerout', pointerType); });
-const press = (el, pointerType) => act(() => { send(el, 'pointerdown', pointerType); send(el, 'pointerup', pointerType); send(el, 'click', 'mouse', { detail: 1 }); });
+const press = (el, pointerType) => act(() => { send(el, 'pointerdown', pointerType, { button: 0 }); send(el, 'pointerup', pointerType); send(el, 'click', 'mouse', { detail: 1 }); });
 const tap = async el => { await enter(el, 'touch'); await press(el, 'touch'); await leave(el, 'touch'); };
 const drawerOpen = () => $('.nav-links-wrap').classList.contains('nav-open');
 
@@ -71,94 +76,92 @@ test('the entries follow the approved architecture, in both languages; no Produc
   }
 });
 
-test('Our Services lists exactly the four brands, each with its name (beside the logo, without that of the parent) and what it does; AgriTrade opens its own pages, the others are links', async () => {
+test('Our Services lists exactly the four brands, each with its icon, in its tone, and its name (beside the logo, without that of the parent); AgriTrade opens its own pages, the others are links', async () => {
   for (const lang of ['en', 'vi']) {
-    await render(lang);
-    const items = [...services().querySelector('ul').children];
-    assert.deepEqual(items.map(li => li.querySelector('.nav-item-name').firstChild.textContent), BRANDS.map(([name]) => name.replace('HMV Global ', '')), lang);
-    for (const li of items) {
-      assert.ok(li.querySelector('.nav-item-text').textContent.length > 20, 'its short description');
-      assert.ok(li.dataset.brand && li.querySelector('.nav-brand [aria-hidden] svg'), 'its icon, in its tone');
-    }
-    assert.deepEqual(items.slice(1).map(li => li.querySelector('a').getAttribute('href')), BRANDS.slice(1).map(([, path]) => localizePath(path, lang)), lang);
-    // What is in development says so in the menu already.
-    assert.deepEqual(items.map(li => li.querySelector('[data-status]')?.textContent), [undefined, undefined, undefined, lang === 'vi' ? 'Đang phát triển' : 'In development']);
+    const names = BRANDS.map(([name]) => name.replace('HMV Global ', ''));
+    names[3] += lang === 'vi' ? 'Đang phát triển' : 'In development'; // what is in development says so in the menu already
+    const links = BRANDS.slice(1).map(([, path]) => localizePath(path, lang));
     // The brand's page, its catalogue and the groups by the catalogue's own names.
-    const pages = [...agri().querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')]);
-    assert.deepEqual(pages.map(([, href]) => href), ['/ecosystem/agri-trade', '/ecosystem/agri-trade/products', ...productCategories(lang).map(({ id }) => `/products/${id}`)].map(path => localizePath(path, lang)), lang);
-    assert.deepEqual(pages.slice(2).map(([name]) => name), productCategories(lang).map(({ name }) => name), lang);
+    const paths = ['/ecosystem/agri-trade', '/ecosystem/agri-trade/products', ...productCategories(lang).map(({ id }) => `/products/${id}`)].map(path => localizePath(path, lang));
+    const groups = productCategories(lang).map(({ name }) => name);
+    const icons = ['lucide-leaf', 'lucide-ship', 'lucide-package-search', 'lucide-boxes'];
+
+    for (wide of [true, false]) {
+      await render(lang);
+      await click(toggle());
+      if (wide) await press(toggle(), 'touch');
+      const list = wide ? menu() : services();
+      const entries = wide ? [...list.children] : [...list.querySelector('ul').children].map(li => li.querySelector('.nav-item'));
+      assert.deepEqual(texts(entries), names, lang);
+      assert.deepEqual(entries.map(el => el.getAttribute('href')), [null, ...links], lang);
+      for (const [i, el] of entries.entries()) assert.ok(el.querySelector(`svg.${icons[i]}[data-brand]`), icons[i]);
+      await click(entries[0]);
+      const own = [...(wide ? pages() : agri()).querySelectorAll('a')];
+      assert.deepEqual(hrefs(own), paths, lang);
+      assert.deepEqual(texts(own).slice(2), groups, lang);
+    }
   }
 });
 
-test('AgriTrade opens its pages on a press and closes them on another; Escape closes them first; they are closed when the menu opens again; the page being read is marked', async () => {
-  for (wide of [true, false]) {
-    await render('en', '/ecosystem/agri-trade/products');
-    const button = $('.nav-brand-toggle');
-    await click(toggle());
-    assert.equal(agri().hidden, true);
-    await click(button);
-    assert.deepEqual([agri().hidden, button.getAttribute('aria-expanded'), button.getAttribute('aria-controls')], [false, 'true', agri().id]);
-    assert.deepEqual([...agri().querySelectorAll('[aria-current=page]')].map(a => a.textContent), ['Product catalogue']);
-    await click(button);
-    assert.equal(agri().hidden, true);
-    await click(button);
-    await escape();
-    assert.deepEqual([agri().hidden, services().hidden], [true, false]);
-    assert.ok(document.activeElement === button);
-    await click(button);
-    await click(toggle());
-    await click(toggle());
-    assert.deepEqual([services().hidden, agri().hidden], [false, true]);
-    await click(button);
-    await click(agri().querySelector('a[href="/products/fresh-fruit"]'));
-    assert.deepEqual([services().hidden, agri().hidden], [true, true], 'choosing a page closes both');
-  }
-});
-
-test('the menu is closed at first with its links in the HTML; the button, Escape, a brand and leaving it with the keyboard close it', async () => {
-  await render('en');
-  assert.equal(toggle().getAttribute('aria-controls'), services().id);
-  assert.deepEqual([services().hidden, toggle().getAttribute('aria-expanded')], [true, 'false']);
-  await click(toggle());
-  assert.deepEqual([services().hidden, toggle().getAttribute('aria-expanded')], [false, 'true']);
-  await click(toggle());
-  assert.equal(services().hidden, true);
-
-  await click(toggle());
+test('the full row: Escape closes the pages of AgriTrade, then the brands, and gives the focus back; the page being read is marked; choosing one closes both', async () => {
+  await render('en', '/ecosystem/agri-trade/products');
+  await act(() => toggle().focus());
+  await key('Enter');
+  assert.deepEqual([toggle().getAttribute('aria-expanded'), toggle().getAttribute('aria-controls')], ['true', menu().id]);
+  const agriTrade = menu().children[0];
+  await key('ArrowRight');
+  assert.deepEqual([agriTrade.getAttribute('aria-expanded'), agriTrade.getAttribute('aria-controls')], ['true', pages().id]);
+  assert.deepEqual(texts(pages().querySelectorAll('[aria-current=page]')), ['Product catalogue']);
   await escape();
-  assert.equal(services().hidden, true);
+  assert.equal(pages(), undefined);
+  assert.ok(menu() && document.activeElement === agriTrade);
+  await escape();
+  assert.equal(menu(), undefined);
   assert.ok(document.activeElement === toggle(), 'the focus is back on the button');
 
-  await click(toggle());
-  await click(services().querySelector('a[href="/logistics"]'));
-  assert.equal(services().hidden, true);
-
-  await click(toggle());
-  await act(() => toggle().focus());
-  await act(() => services().querySelector('a').focus());
-  assert.equal(services().hidden, false, 'the focus moved into the menu');
-  await act(() => $('.nav-cta').focus());
-  assert.equal(services().hidden, true);
+  await key('Enter');
+  assert.equal(pages(), undefined, 'closed when the menu opens again');
+  await click(menu().children[0]);
+  await click(pages().querySelector('a[href="/products/fresh-fruit"]'));
+  assert.equal(menu(), undefined);
 });
 
-test('the mouse opens the brands on its way in, its click keeps them open, and they close some time after it has left', async () => {
+test('the mouse opens the brands on its way in, its click keeps them open, the next one closes them; without a click they close some time after it has left, and what had the focus gets it back', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const wait = ms => act(() => vi.advanceTimersByTime(ms));
   try {
     await render('en');
     await enter(toggle(), 'mouse');
-    assert.equal(services().hidden, false);
-    await press(toggle(), 'mouse');
-    await press(services(), 'mouse');
-    assert.equal(services().hidden, false, 'a click on the button or in the list');
+    await wait(100);
     await leave(toggle(), 'mouse');
-    await act(() => vi.advanceTimersByTime(100));
-    assert.equal(services().hidden, false, 'time to come back');
-    await enter(services(), 'mouse');
-    await act(() => vi.advanceTimersByTime(1000));
-    assert.equal(services().hidden, false, 'it came back');
-    await leave(services(), 'mouse');
-    await act(() => vi.advanceTimersByTime(1000));
-    assert.equal(services().hidden, true);
+    await wait(1000);
+    assert.equal(menu(), undefined, 'it only crossed the header');
+
+    await act(() => $('.nav-cta').focus());
+    await enter(toggle(), 'mouse');
+    await wait(200);
+    assert.ok(menu());
+    await leave(toggle(), 'mouse');
+    await wait(100);
+    assert.ok(menu(), 'time to reach the list');
+    await enter(menu(), 'mouse');
+    await wait(1000);
+    assert.ok(menu(), 'it is over the list, drawn outside the header');
+    await leave(menu(), 'mouse');
+    await wait(1000);
+    assert.equal(menu(), undefined);
+    await wait(1); // Radix hands the focus back in a task of its own
+    assert.ok(document.activeElement === $('.nav-cta'));
+
+    await enter(toggle(), 'mouse');
+    await wait(200);
+    await press(toggle(), 'mouse');
+    await leave(toggle(), 'mouse');
+    await wait(1000);
+    assert.ok(menu(), 'a click asked for it');
+    await press(toggle(), 'mouse');
+    await wait(1000);
+    assert.equal(menu(), undefined);
   } finally {
     vi.useRealTimers();
   }
@@ -167,27 +170,18 @@ test('the mouse opens the brands on its way in, its click keeps them open, and t
 test('a wide tablet: a tap opens the brands, a second one closes them, one inside keeps them, one anywhere else closes them', async () => {
   await render('en');
   await tap(toggle());
-  assert.equal(services().hidden, false);
-  await tap(services());
-  assert.equal(services().hidden, false, 'a tap inside');
+  assert.ok(menu());
+  await tap(menu());
+  assert.ok(menu(), 'a tap inside');
   await tap(toggle());
-  assert.equal(services().hidden, true, 'a second tap on the button');
-  // The page below and the rest of the header are outside; a press there does not take the focus back to the button.
-  for (const outside of [document.body, $('.nav-inner'), $('.hmv-lang-trigger')]) {
+  assert.equal(menu(), undefined, 'a second tap on the button');
+  // The page below and the rest of the header are outside. Safari's tap on plain text ends without a click: the press alone closes.
+  for (const outside of [document.body, $('.nav-inner'), $('.nav-cta')]) {
     await tap(toggle());
-    assert.equal(services().hidden, false);
-    await tap(outside);
-    assert.equal(services().hidden, true, outside.className || 'the page');
-    assert.ok(document.activeElement !== toggle());
+    assert.ok(menu());
+    await act(() => { send(outside, 'pointerdown', 'touch'); });
+    assert.equal(menu(), undefined, outside.className || 'the page');
   }
-  // The mouse too, when a key has opened them.
-  await click(toggle());
-  await press(document.body, 'mouse');
-  assert.equal(services().hidden, true);
-  // A mouse came by before the finger: the tap still closes.
-  await enter(toggle(), 'mouse');
-  await tap(toggle());
-  assert.equal(services().hidden, true);
 });
 
 test('the section of the current page is marked, and only it', async () => {
@@ -209,6 +203,32 @@ test('the section of the current page is marked, and only it', async () => {
       else assert.equal(marked.length, active ? 1 : 0, `vi ${path}`);
     }
   }
+});
+
+test('the drawer: its links are in the HTML at all times; AgriTrade opens its pages on a press and closes them on another, Escape closes them first, and they are closed when the menu opens again', async () => {
+  wide = false;
+  await render('en', '/ecosystem/agri-trade/products');
+  const button = $('.nav-brand-toggle');
+  assert.deepEqual([services().hidden, agri().hidden, services().querySelectorAll('a').length], [true, true, 8]);
+  await click($('button.mobile-toggle'));
+  await click(toggle());
+  assert.deepEqual([toggle().getAttribute('aria-expanded'), toggle().getAttribute('aria-controls'), agri().hidden], ['true', services().id, true]);
+  await click(button);
+  assert.deepEqual([agri().hidden, button.getAttribute('aria-expanded'), button.getAttribute('aria-controls')], [false, 'true', agri().id]);
+  assert.deepEqual(texts(agri().querySelectorAll('[aria-current=page]')), ['Product catalogue']);
+  await click(button);
+  assert.equal(agri().hidden, true);
+  await click(button);
+  await escape();
+  assert.deepEqual([agri().hidden, services().hidden], [true, false]);
+  assert.ok(document.activeElement === button);
+  await click(button);
+  await click(toggle());
+  await click(toggle());
+  assert.deepEqual([services().hidden, agri().hidden], [false, true]);
+  await click(button);
+  await click(agri().querySelector('a[href="/products/fresh-fruit"]'));
+  assert.deepEqual([drawerOpen(), services().hidden, agri().hidden], [false, true, true], 'choosing a page closes all');
 });
 
 test('the drawer of tablets and phones opens and closes; there the brands open on a tap and stay until it is closed', async () => {

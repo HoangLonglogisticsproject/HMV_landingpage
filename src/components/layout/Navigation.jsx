@@ -1,20 +1,20 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Boxes, ChevronDown, Leaf, Menu, PackageSearch, Ship, X } from 'lucide-react';
 import { BrandLogo } from '@/components/common/BrandLogo';
-import { BrandIcon } from '@/components/common/BrandMark';
 import { BUTTON } from '@/components/common/pageClasses';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PARENT, architecture } from '@/data/ecosystem/architecture';
 import { Link, useRoutePath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 // The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights |
 // Contact | language | the partnership call to action. HMV Global AgriTrade opens a list of its own pages there (exports, its
-// catalogue), so no page of the brand carries a second menu. The menus look like shadcn's Navigation Menu (40-header-navigation.css). The shared
-// supply-chain capability, the corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to
+// catalogue), so no page of the brand carries a second menu. The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
+// Dropdown Menu in the full row, Collapsible in the drawer (40-header-navigation.css). The shared supply-chain capability, the corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to
 // the tablet width. The HMV Trade Desk has its own launcher (TradeDeskLauncher).
 const LABELS = {
   en: { nav: 'Main navigation', logo: 'HMV Global home', open: 'Open navigation', shut: 'Close navigation', home: 'Home', ecosystem: 'Our Ecosystems', services: 'Our Services', about: 'About Us', insights: 'Insights', contact: 'Contact', cta: 'Partner with us', proposed: 'In development' },
@@ -31,105 +31,213 @@ const SECTIONS = [
 ];
 const sectionOf = path => (path === '/' ? 'home' : SECTIONS.find(([, starts]) => starts.some(start => path.startsWith(start)))?.[0]);
 
-// The full row (40-header-navigation.css): only there does the menu follow the mouse. In the drawer it opens on a tap.
-const isFullRow = () => window.matchMedia('(min-width: 1240px)').matches;
-const CLOSE_DELAY = 180;
+// The full row (40-header-navigation.css). The server renders the drawer's menu, whose links are in the HTML at all times.
+const FULL_ROW = '(min-width: 1240px)';
+const watchFullRow = notify => {
+  const query = window.matchMedia(FULL_ROW);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
+const useFullRow = () => useSyncExternalStore(watchFullRow, () => window.matchMedia(FULL_ROW).matches, () => false);
+// The menu follows the mouse, but not one that only crosses the header, and gives it time to reach the list.
+const OPEN_DELAY = 145;
+const CLOSE_DELAY = 240;
 
-/** One page of a brand, in the brand's own list. */
-function MenuPage({ to, name, close }) {
+// As in common/BrandMark.jsx, but a ship for the freight brand: on its pages the stamp stands for its customs work.
+const ICONS = { 'agri-trade': Leaf, 'border-trade': Ship, sourcing: PackageSearch, 'commerce-network': Boxes };
+
+/** A brand in the menu: its icon in its tone and, beside the parent's logo, its own name alone. */
+function BrandLabel({ brand, label }) {
+  const Icon = ICONS[brand.id];
+  return (
+    <>
+      <Icon data-brand={brand.id} className="nav-item-icon" aria-hidden="true" />
+      <span>
+        {brand.name.slice(PARENT.length + 1)}
+        {brand.status && <span data-status={brand.status} className="nav-item-status">{label.proposed}</span>}
+      </span>
+    </>
+  );
+}
+
+function MenuLink({ to, className, ...props }) {
   const current = useRoutePath() === to;
-  return (
-    <li>
-      <Link to={to} className="nav-item nav-item-name" aria-current={current ? 'page' : undefined} onClick={close}>{name}</Link>
-    </li>
-  );
+  return <Link to={to} aria-current={current ? 'page' : undefined} className={cn('nav-item', className)} {...props} />;
 }
 
-/** A brand with pages of its own to choose from: a button that opens them, beside the brands in the full row, below its name in the drawer. */
-function BrandPages({ brand, name, open, setOpen, close }) {
-  return (
-    <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="nav-item nav-brand nav-brand-toggle" aria-controls="brand-menu">
-        <BrandIcon id={brand.id} className="size-10" />
-        <span className="flex-1">
-          <span className="nav-item-name">{name}</span>
-          <span className="nav-item-text">{brand.positioning}</span>
-        </span>
-        <ChevronRight className={cn('size-4 shrink-0 text-ink-muted', open && 'max-[1239px]:rotate-90')} aria-hidden="true" />
-      </CollapsibleTrigger>
-      <CollapsibleContent id="brand-menu" forceMount hidden={!open} className="nav-brand-panel">
-        <ul>
-          {brand.menu.map(({ title, pages, path, name: label }) => (pages ? (
-            <li key={title} className="nav-group">
-              <p className="nav-group-title">{title}</p>
-              <ul>{pages.map(page => <MenuPage key={page.path} to={page.path} name={page.name} close={close} />)}</ul>
-            </li>
-          ) : <MenuPage key={path} to={path} name={label} close={close} />))}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
-
-/** "Our Services": a button that opens the four brands. The links are in the HTML at all times, hidden while it is closed. */
-function ServicesMenu({ label, lang, active, open, setOpen, brandOpen, setBrandOpen, close }) {
+/** "Our Services" in the full row. AgriTrade's pages open beside the brands; only choosing a page leads anywhere. */
+function ServicesDropdown({ label, brands, active }) {
+  const [open, setOpen] = useState(false);
+  const [pages, setPages] = useState(false);
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
-  const hovered = useRef(false);
-  const byMouse = event => event.pointerType === 'mouse' && isFullRow();
+  // Opened by the mouse passing over: the element that had the focus, which gets it back when the mouse leaves.
+  const hovered = useRef(/** @type {Element | null} */ (null));
+  // Closed by a press elsewhere, which keeps the focus it took.
+  const pressed = useRef(false);
+  const toggle = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const brandItem = useRef(/** @type {HTMLElement | null} */ (null));
 
+  const change = useCallback(next => {
+    clearTimeout(timer.current);
+    setOpen(next);
+    if (!next) setPages(false);
+  }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // A finger's press outside: Radix waits for its click, which Safari does not send for a tap on plain text.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPress = event => {
+      if (event.target.closest('.nav-services, .nav-menu')) return;
+      pressed.current = true;
+      change(false);
+    };
+    window.addEventListener('pointerdown', onPress);
+    return () => window.removeEventListener('pointerdown', onPress);
+  }, [open, change]);
+
+  const item = page => (
+    <DropdownMenuItem key={page.path} asChild>
+      <MenuLink to={page.path}>{page.name}</MenuLink>
+    </DropdownMenuItem>
+  );
 
   return (
-    <Collapsible
+    // The lists are drawn outside this element but are its children in React: the mouse over them has not left it.
+    <div
       className="nav-services"
-      open={open}
-      onOpenChange={setOpen}
       onPointerEnter={event => {
+        if (event.pointerType !== 'mouse') return;
         clearTimeout(timer.current);
-        hovered.current = byMouse(event);
-        if (hovered.current) setOpen(true);
+        if (!open) timer.current = setTimeout(() => {
+          hovered.current = document.activeElement;
+          change(true);
+        }, OPEN_DELAY);
       }}
       onPointerLeave={event => {
-        if (byMouse(event)) timer.current = setTimeout(() => setOpen(false), CLOSE_DELAY);
-      }}
-      onBlur={event => {
-        if (isFullRow() && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (event.pointerType !== 'mouse') return;
+        clearTimeout(timer.current);
+        if (hovered.current) timer.current = setTimeout(() => change(false), CLOSE_DELAY);
       }}
     >
-      <CollapsibleTrigger
-        className={cn('nav-toggle', active && 'nav-active')}
-        aria-controls="services-menu"
-        // A mouse has opened it on the way here: its click keeps it open. A tap or a key (detail 0) turns it on and off.
-        // How the pointer came decides, not the click: Safari calls the click of a tap a mouse's.
-        onClick={event => {
-          if (open && hovered.current && event.detail > 0) event.preventDefault();
+      <DropdownMenu
+        modal={false}
+        open={open}
+        onOpenChange={next => {
+          hovered.current = null;
+          change(next);
         }}
       >
+        <DropdownMenuTrigger
+          ref={toggle}
+          className={cn('nav-toggle', active && 'nav-active')}
+          // The mouse has opened it on the way here: the first press keeps it open, the next one closes it.
+          onPointerDown={event => {
+            clearTimeout(timer.current);
+            if (!open || !hovered.current || event.pointerType !== 'mouse') return;
+            hovered.current = null;
+            event.preventDefault();
+          }}
+        >
+          {label.services}
+          <ChevronDown className="nav-chevron size-3.5" aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          alignOffset={-14}
+          sideOffset={7}
+          collisionPadding={12}
+          loop
+          className="nav-menu"
+          // The button above answers for itself.
+          onInteractOutside={event => {
+            if (toggle.current?.contains(/** @type {Node} */ (event.target))) event.preventDefault();
+          }}
+          onCloseAutoFocus={event => {
+            if (!hovered.current && !pressed.current) return;
+            event.preventDefault();
+            if (!pressed.current) /** @type {HTMLElement} */ (hovered.current).focus({ preventScroll: true });
+            pressed.current = false;
+            hovered.current = null;
+          }}
+        >
+          {brands.map(brand => (brand.menu ? (
+            <DropdownMenuSub key={brand.id} open={pages} onOpenChange={setPages}>
+              <DropdownMenuSubTrigger ref={brandItem} className="nav-item">
+                <BrandLabel brand={brand} label={label} />
+              </DropdownMenuSubTrigger>
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent
+                  sideOffset={7}
+                  alignOffset={-5}
+                  collisionPadding={12}
+                  loop
+                  className="nav-menu nav-menu-pages"
+                  // Escape closes the innermost list only.
+                  onEscapeKeyDown={event => {
+                    event.preventDefault();
+                    setPages(false);
+                    brandItem.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  {brand.menu.map(entry => (entry.pages ? (
+                    <DropdownMenuGroup key={entry.title} aria-label={entry.title} className="nav-group">
+                      <DropdownMenuLabel className="nav-group-title">{entry.title}</DropdownMenuLabel>
+                      {entry.pages.map(item)}
+                    </DropdownMenuGroup>
+                  ) : item(entry)))}
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+          ) : (
+            <DropdownMenuItem key={brand.id} asChild>
+              <MenuLink to={brand.path}><BrandLabel brand={brand} label={label} /></MenuLink>
+            </DropdownMenuItem>
+          )))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+/** "Our Services" in the drawer: each list opens below its entry. */
+function ServicesDrawer({ label, brands, active, open, setOpen, pages, setPages, close }) {
+  const item = page => (
+    <li key={page.path}>
+      <MenuLink to={page.path} onClick={close}>{page.name}</MenuLink>
+    </li>
+  );
+  return (
+    <Collapsible className="nav-services" open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className={cn('nav-toggle', active && 'nav-active')} aria-controls="services-menu">
         {label.services}
-        <ChevronDown className={cn('size-3.5 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden="true" />
+        <ChevronDown className="nav-chevron size-4" aria-hidden="true" />
       </CollapsibleTrigger>
-      <CollapsibleContent id="services-menu" forceMount hidden={!open} className="nav-services-panel">
+      <CollapsibleContent id="services-menu" forceMount hidden={!open} className="nav-drawer-list">
         <ul>
-          {architecture(lang).brands.map(brand => {
-            // Beside the parent's logo, the brand's own name is enough.
-            const name = brand.name.slice(PARENT.length + 1);
-            return (
-              <li key={brand.id} data-brand={brand.id}>
-                {brand.menu ? <BrandPages brand={brand} name={name} open={brandOpen} setOpen={setBrandOpen} close={close} /> : (
-                  <Link to={brand.path} onClick={close} className="nav-item nav-brand">
-                    <BrandIcon id={brand.id} className="size-10" />
-                    <span className="flex-1">
-                      <span className="nav-item-name">
-                        {name}
-                        {brand.status && <span data-status={brand.status} className="nav-item-status">{label.proposed}</span>}
-                      </span>
-                      <span className="nav-item-text">{brand.positioning}</span>
-                    </span>
-                  </Link>
-                )}
-              </li>
-            );
-          })}
+          {brands.map(brand => (brand.menu ? (
+            <li key={brand.id}>
+              <Collapsible open={pages} onOpenChange={setPages}>
+                <CollapsibleTrigger className="nav-item nav-brand-toggle" aria-controls="brand-menu">
+                  <BrandLabel brand={brand} label={label} />
+                  <ChevronDown className="nav-chevron ml-auto size-4" aria-hidden="true" />
+                </CollapsibleTrigger>
+                <CollapsibleContent id="brand-menu" forceMount hidden={!pages} className="nav-drawer-pages">
+                  <ul>
+                    {brand.menu.map(entry => (entry.pages ? (
+                      <li key={entry.title} className="nav-group">
+                        <p className="nav-group-title">{entry.title}</p>
+                        <ul>{entry.pages.map(item)}</ul>
+                      </li>
+                    ) : item(entry)))}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
+            </li>
+          ) : (
+            <li key={brand.id}>
+              <MenuLink to={brand.path} onClick={close}><BrandLabel brand={brand} label={label} /></MenuLink>
+            </li>
+          )))}
         </ul>
       </CollapsibleContent>
     </Collapsible>
@@ -140,35 +248,36 @@ export function Navigation({ lang = 'en' }) {
   const label = LABELS[lang];
   const [menu, setMenu] = useState(false);
   const [services, setServicesOpen] = useState(false);
-  const [brand, setBrand] = useState(false);
+  const [pages, setPages] = useState(false);
   const header = useRef(/** @type {HTMLElement | null} */ (null));
   const section = sectionOf(useRoutePath());
+  const fullRow = useFullRow();
+  const { brands } = architecture(lang);
 
   // The brand's list belongs to the services': it is closed with them, and closed when they open again.
   const setServices = useCallback(open => {
     setServicesOpen(open);
-    if (!open) setBrand(false);
+    if (!open) setPages(false);
   }, []);
   const close = useCallback(() => {
     setMenu(false);
     setServices(false);
   }, [setServices]);
 
-  // Escape closes what is open, the innermost first (a brand's pages, the brands, the drawer), and gives its button the focus back. A press
-  // outside closes it too: outside the brands in the full row, outside the header in the drawer (the language menu is drawn
-  // outside it, but belongs to it). A finger has no hover to leave, and Safari sends no click for a tap on plain text:
-  // `pointerdown`. The press still does what it was for, a link below included.
+  // The drawer: Escape closes what is open, the innermost first (a brand's pages, the brands, the drawer), and gives its button the
+  // focus back. A press outside the header closes it too (the language menu is drawn outside it, but belongs to it). A finger has no
+  // hover to leave, and Safari sends no click for a tap on plain text: `pointerdown`. The press still does what it was for.
   useEffect(() => {
-    if (!menu && !services) return undefined;
+    if (!menu) return undefined;
     const onKey = event => {
       // Prevented: the language menu was open and took it.
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const [shut, button] = [[brand, setBrand, '.nav-brand-toggle'], [services, setServices, '.nav-toggle'], [menu, setMenu, '.mobile-toggle']].find(([open]) => open).slice(1);
+      const [shut, button] = [[pages, setPages, '.nav-brand-toggle'], [services, setServices, '.nav-toggle'], [menu, setMenu, '.mobile-toggle']].find(([open]) => open).slice(1);
       shut(false);
       header.current?.querySelector(button)?.focus();
     };
     const onPress = event => {
-      if (!event.target.closest(isFullRow() ? '.nav-services' : '.site-nav, .hmv-lang-menu-content')) close();
+      if (!event.target.closest('.site-nav, .hmv-lang-menu-content')) close();
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPress);
@@ -176,7 +285,7 @@ export function Navigation({ lang = 'en' }) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('pointerdown', onPress);
     };
-  }, [menu, services, brand, setServices, close]);
+  }, [menu, services, pages, setServices, close]);
 
   const entry = (id, to) => (
     <Link className={section === id ? 'nav-active' : ''} aria-current={section === id ? 'true' : undefined} to={to} onClick={close}>
@@ -203,7 +312,9 @@ export function Navigation({ lang = 'en' }) {
           <div className="nav-center">
             {entry('home', '/')}
             {entry('ecosystem', '/ecosystem')}
-            <ServicesMenu label={label} lang={lang} active={section === 'services'} open={services} setOpen={setServices} brandOpen={brand} setBrandOpen={setBrand} close={close} />
+            {fullRow
+              ? <ServicesDropdown label={label} brands={brands} active={section === 'services'} />
+              : <ServicesDrawer label={label} brands={brands} active={section === 'services'} open={services} setOpen={setServices} pages={pages} setPages={setPages} close={close} />}
             {entry('about', '/about')}
             {entry('insights', '/insights')}
             {entry('contact', '/contact')}

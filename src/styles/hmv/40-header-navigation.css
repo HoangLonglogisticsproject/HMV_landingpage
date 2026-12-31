@@ -75,8 +75,8 @@
   transform-origin: left;
 }
 
-/* The site header's entries and menus, after shadcn's Navigation Menu: quiet entries with a rounded ground on hover, and small bordered
-   lists below them. The page-scoped header (features/scoped-chrome) has section links only and keeps the rules above. */
+/* The site header's entries and menus: quiet entries with a rounded ground on hover, and small bordered lists below them (shadcn's Dropdown Menu; in the
+   drawer, Collapsible). The page-scoped header (features/scoped-chrome) has section links only and keeps the rules above. */
 .nav-links-wrap .nav-center {
   gap: 4px;
 }
@@ -117,109 +117,117 @@
 }
 
 .nav-links-wrap .nav-center>a:focus-visible,
-.nav-toggle:focus-visible,
-.nav-item:focus-visible {
+.nav-toggle:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: -2px;
 }
 
-/* The menu's wrapper is as tall as the header, so the mouse never crosses a gap on its way to the list below its button. */
 .nav-services {
-  position: relative;
   display: flex;
-  align-items: center;
-  height: var(--site-header-height);
 }
 
-.nav-services-panel,
-.nav-brand-panel {
-  position: absolute;
-  z-index: 60;
-  padding: 6px;
+.nav-chevron {
+  flex: none;
+}
+
+[aria-expanded="true"]>.nav-chevron {
+  transform: rotate(180deg);
+}
+
+/* The brands and, beside them, the pages of one. Unlayered, so these win over the utilities of ui/dropdown-menu.jsx. */
+.nav-menu {
+  z-index: 80;
+  width: 246px;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  padding: 5px;
+  overflow-y: auto;
   background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 8px 24px -6px rgb(0 29 89 / .16);
+  border: 1px solid #dee3eb;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgb(10 24 50 / .06), 0 8px 22px -6px rgb(10 24 50 / .14);
+  animation: none;
 }
 
-.nav-services-panel {
-  top: calc(50% + 26px);
-  left: 0;
-  width: 420px;
-}
-
-/* A brand's own pages: beside the brands, from the top of their list. */
-.nav-brand-panel {
-  top: -1px;
-  left: calc(100% + 6px);
-  width: 264px;
+.nav-menu-pages {
+  width: 240px;
 }
 
 .nav-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 40px;
+  padding: 9px 12px;
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--ink);
+  color: #15243b;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 20px;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  outline: 0;
+}
+
+.nav-menu-pages .nav-item {
+  min-height: 36px;
+  padding: 7px 12px;
 }
 
 .nav-item:hover,
-.nav-item[aria-expanded="true"] {
-  background: var(--surface);
+.nav-item[data-highlighted],
+.nav-menu .nav-item[data-state="open"] {
+  background: #f1f4f8;
+  color: #0d1c35;
 }
 
-/* A brand: its icon in its tone, as on the brand's pages, then its name and line. */
-.nav-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+/* The mouse gives an entry of the Dropdown Menu the focus too: its ground is enough there. */
+.nav-item:focus-visible:not(:hover) {
+  box-shadow: inset 0 0 0 1.5px #487ab8;
 }
 
-.nav-item-name {
-  display: block;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.nav-item-name[aria-current="page"] {
+.nav-item[aria-current="page"] {
   color: var(--brand);
-  font-weight: 600;
 }
 
-.nav-item-text {
-  display: block;
-  margin-top: 2px;
-  color: var(--ink-muted);
-  font-size: 13px;
-  line-height: 1.45;
-  text-wrap: pretty;
+.nav-item-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--tone-ink);
+  stroke-width: 1.75;
 }
 
 .nav-item-status {
-  display: inline-block;
-  margin-left: 8px;
-  color: var(--ink-muted);
+  display: block;
+  color: #637083;
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 450;
+  line-height: 17px;
 }
 
 .nav-group {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
+  margin: 5px 5px 0;
+  padding-top: 5px;
+  border-top: 1px solid #e1e6ed;
+}
+
+.nav-group .nav-item {
+  width: calc(100% + 10px);
+  margin: 0 -5px;
 }
 
 .nav-group-title {
-  padding: 6px 12px 4px;
-  color: var(--ink-muted);
-  font-size: 12.5px;
+  padding: 5px 7px 4px;
+  color: #55657b;
+  font-family: var(--font-display);
+  font-size: 12px;
   font-weight: 500;
+  line-height: 1.4;
 }
 
 .nav-right {
@@ -504,23 +512,40 @@
   /* The brands, and the pages of one of them, open in the drawer itself, each list below its entry. */
   .nav-services {
     display: block;
-    height: auto;
   }
 
-  .nav-services-panel,
-  .nav-brand-panel {
-    position: static;
-    width: auto;
-    margin: 2px 0 8px 12px;
-    padding: 0 0 0 8px;
-    border: 0;
-    border-left: 1px solid var(--border);
-    border-radius: 0;
-    box-shadow: none;
+  .nav-drawer-list {
+    padding: 0 0 4px 12px;
+  }
+
+  .nav-drawer-pages {
+    margin: 0 0 4px 12px;
+    padding-left: 10px;
+    border-left: 1px solid #cbd5e1;
   }
 
   .nav-item {
-    padding: 11px 12px;
+    min-height: 44px;
+    padding: 11px 6px 11px 10px;
+    font-size: 15px;
+  }
+
+  .nav-drawer-pages .nav-item {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .nav-group {
+    margin-inline: 0;
+  }
+
+  .nav-group .nav-item {
+    width: 100%;
+    margin: 0;
+  }
+
+  .nav-group-title {
+    padding: 7px 10px 3px;
   }
 
   .nav-links-wrap .nav-right {
