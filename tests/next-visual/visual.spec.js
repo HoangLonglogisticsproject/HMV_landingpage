@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { test, expect } from '../support/e2e.js';
 import { articles } from '../../src/data/articles/articles.js';
+import { SEASON } from '../../src/data/logistics/giftSeason.js';
 import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from '../../src/i18n/routes.js';
 
 /**
@@ -129,7 +130,8 @@ for (const lang of LOCALES) {
 
 // The season's campaign on the homepage, on a clock of its own and with the lanes' answer written here, so a picture means the same on any
 // day of the season. The homepage is made ahead with the real clock: once the season is over it has no campaign, and no picture to take.
-const TET = Date.parse('2027-02-06T00:00:00+07:00');
+const TET = Date.parse(SEASON.endsAt);
+const inSeason = SEASON.on && Date.now() < TET;
 const NINE = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
 const HANDOVER = '2027-01-20T17:00:00+07:00';
 const each = value => Object.fromEntries(NINE.map(id => [id, value]));
@@ -143,11 +145,10 @@ const STATES = {
   stopped: ['2027-01-10T09:00:00+07:00', { event: null, season: false, until: null, elsewhere: 'closed', lanes: each('closed') }],
 };
 for (const lang of LOCALES) {
-  for (const [state, [at, over]] of Object.entries(STATES)) {
+  for (const [state, [at, over]] of Object.entries(inSeason ? STATES : {})) {
     test(`${lang} campaign ${state}`, async ({ page }) => {
       const now = Date.parse(at);
       const home = localizePath('/', lang);
-      test.skip(!(await (await page.request.get(home)).text()).includes('data-home-event'), 'the season is over: the homepage has no campaign');
       await page.clock.setFixedTime(now);
       await page.route('**/api/gift-lanes', route => route.fulfill({ json: { now, ...ANSWER, ...over } }));
       const answered = page.waitForResponse('**/api/gift-lanes');

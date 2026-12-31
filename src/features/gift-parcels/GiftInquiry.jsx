@@ -213,7 +213,8 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
   });
 
   if (sent) return <Sent c={c} lang={lang} sent={sent} heading={heading} onAgain={again} />;
-  const label = intake ? c.send[kind === 'check' ? 'check' : form.ask] : c.simulate;
+  const asked = kind === 'check' ? 'check' : form.ask;
+  const label = intake ? c.send[asked] : c.simulate;
   const input = (field, label, props) => (
     <FormField id={domId(field)} label={label} error={message(field)}>
       {aria => <Input id={domId(field)} value={form[field]} maxLength={REQUEST_LIMITS[field]} onChange={event => change({ [field]: event.target.value })} {...props} {...aria} />}

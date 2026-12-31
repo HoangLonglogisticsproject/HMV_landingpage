@@ -24,7 +24,7 @@ const load = (src: string) => document.head.append(Object.assign(document.create
 /* eslint-disable prefer-rest-params -- gtag.js reads the `arguments` object itself, never an array. */
 function gtag(..._args: unknown[]) {
   const w = window as Providers;
-  if (!w.gaLayer) w.gaLayer = [];
+  w.gaLayer ??= [];
   w.gaLayer.push(arguments);
 }
 /* eslint-enable prefer-rest-params */
