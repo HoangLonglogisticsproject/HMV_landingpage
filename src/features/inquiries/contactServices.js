@@ -2,6 +2,7 @@ import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, validateCommerceCargo
 import { SOURCING_CATEGORIES, VOLUME_UNITS, defaultUnit, unitsFor } from '@/features/trade-desk/rules';
 import { LIMITS, validateInquiry } from '@/features/trade-desk/validation';
 import { products } from '@/data/hmv';
+import { FREIGHT, MARKETS, NEEDS, QUOTE_SOURCES } from '@/data/logistics/freight';
 
 // The four services of the Contact form (CommercialInquiry.jsx), one per HMV brand: the few questions each needs, the endpoint that
 // takes it and the request it makes. The contracts are the endpoints' own, unchanged: a question marked optional here is
@@ -9,7 +10,7 @@ import { products } from '@/data/hmv';
 //
 // A question: `name` in the form (and in the copy), `at` the request field it answers when that differs (what a 400 names),
 // `kind` (text by default), `options(lang)` of a select, `wide` across both columns. `draft`: the same answers for an email
-// (inquiry.js), in English as the records are; HMV Commerce Network has none, as on its own page: a draft could carry sellers' data.
+// (inquiry.js), in English as the records are; HMV Global Commerce Network has none, as on its own page: a draft could carry sellers' data.
 
 const namesOf = choices => lang => Object.entries(choices).map(([id, name]) => [id, name[lang]]);
 const digits = { inputMode: 'numeric', maxLength: 9 };
@@ -39,13 +40,21 @@ export const SERVICES = {
     endpoint: '/api/logistics-inquiry',
     validate: validateGeneralLogistics,
     questions: [
+      // Not required by the endpoint: without it Sales cannot tell transit from freight, and "not sure" is an answer.
+      ...(FREIGHT.on ? [{ name: 'need', kind: 'select', required: true, options: namesOf(NEEDS) }, { name: 'market', kind: 'select', options: namesOf(MARKETS) }] : []),
       { name: 'origin', required: true, maxLength: 120 },
       destination,
       { name: 'cargo', kind: 'area', required: true, wide: true, maxLength: 500 },
       { name: 'load', at: 'volume', required: true, wide: true, maxLength: 120 },
     ],
-    request: v => ({ origin: v.origin, destination: v.destination, cargo: v.cargo, volume: v.load }),
-    draft: v => ({ product: GENERAL_LOGISTICS.name, destination: v.destination, volume: v.load, requirements: [['Origin', v.origin], ['Cargo', v.cargo]], message: '' }),
+    request: v => ({ need: v.need, market: v.market, origin: v.origin, destination: v.destination, cargo: v.cargo, volume: v.load }),
+    draft: v => ({
+      product: GENERAL_LOGISTICS.name,
+      destination: v.destination,
+      volume: v.load,
+      requirements: [['Service needed', NEEDS[v.need]?.en ?? ''], ['Market', MARKETS[v.market]?.en ?? ''], ['Origin', v.origin], ['Cargo', v.cargo]],
+      message: '',
+    }),
     lead: () => ({ product: GENERAL_LOGISTICS.id, route: 'general_logistics_inquiry' }),
   },
   sourcing: {
@@ -98,8 +107,11 @@ export function fitQuantity(id, values) {
 /** The answers to a service's own questions, to come back to: the unit with its amount, or neither. */
 export const answersOf = (id, values) => Object.fromEntries(SERVICES[id].questions.flatMap(q => (q === quantity ? ['quantity', 'unit'] : [q.name])).map(name => [name, values[name]]));
 
+/** The call to action a request is counted under: the page whose link opened a freight quotation, or this form. */
+export const sourceOf = (id, from) => (id === 'logistics' && from ? QUOTE_SOURCES[from] : `contact_${id}`);
+
 /** The request without its contact, consents and visit: `service` and `source` only where the endpoint has them. */
-export function requestOf(id, values) {
+export function requestOf(id, values, from) {
   const { service, request } = SERVICES[id];
-  return { ...(service && { service, source: `contact_${id}` }), ...request(values) };
+  return { ...(service && { service, source: sourceOf(id, from) }), ...request(values) };
 }

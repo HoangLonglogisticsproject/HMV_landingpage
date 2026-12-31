@@ -36,18 +36,16 @@ const page = {
     // By service (contactServices.js). `note`: what the buyer should know before answering; `title` and `submit` in place of the
     // form's own where no quotation is asked for.
     services: {
-      agriculture: { brand: 'HMV AgriTrade', text: pair('Agricultural products & raw materials', 'Nông sản & nguyên liệu') },
+      agriculture: { text: pair('Agricultural products & raw materials', 'Nông sản & nguyên liệu') },
       logistics: {
-        brand: 'HMV Border Trade',
-        text: pair('Shipments, customs & Vietnam–Cambodia trade', 'Vận chuyển, hải quan & thương mại Việt Nam – Campuchia'),
+        text: pair('International freight, customs, transit & Vietnam–Cambodia trade', 'Vận tải quốc tế, hải quan, quá cảnh & thương mại Việt Nam – Campuchia'),
         link: {
           to: '/logistics/vietnam-cambodia-consolidation#route-assessment',
-          label: pair('Shipping between Vietnam and Cambodia? Request a route assessment instead.', 'Bạn cần gửi hàng Việt Nam – Campuchia? Hãy gửi yêu cầu đánh giá tuyến.'),
+          label: pair('Less than a truckload between Vietnam and Cambodia (road LTL)? Request a route assessment instead.', 'Hàng lẻ ghép xe giữa Việt Nam và Campuchia (LTL đường bộ)? Hãy gửi yêu cầu đánh giá tuyến.'),
         },
       },
-      sourcing: { brand: 'HMV Sourcing', text: pair('B2B products outside the agricultural catalogue', 'Hàng hóa B2B ngoài danh mục nông sản') },
+      sourcing: { text: pair('B2B products outside the agricultural catalogue', 'Hàng hóa B2B ngoài danh mục nông sản') },
       fulfillment: {
-        brand: 'HMV Commerce Network',
         text: pair('B2B cargo & fulfillment partnership', 'Hợp tác cargo B2B & fulfillment'),
         title: pair('Partnership assessment', 'Đánh giá hợp tác'),
         submit: pair('Request an assessment', 'Gửi yêu cầu đánh giá'),
@@ -71,6 +69,8 @@ const page = {
       destination: pair('Destination', 'Điểm đến'),
       quantity: pair('Estimated quantity', 'Số lượng dự kiến'),
       notes: pair('Tell us more about your needs', 'Mô tả thêm nhu cầu của bạn'),
+      need: pair('What do you need a quote for?', 'Bạn cần báo giá dịch vụ nào?'),
+      market: pair('Market', 'Thị trường'),
       origin: pair('Pickup location', 'Điểm nhận hàng'),
       cargo: pair('Cargo description', 'Mô tả hàng hóa'),
       load: pair('Estimated weight, volume or CBM', 'Trọng lượng, thể tích hoặc CBM ước tính'),
@@ -102,6 +102,8 @@ const page = {
       destination: pair('Enter the destination.', 'Nhập điểm đến.'),
       quantity: pair('Enter a number, for example 500.', 'Nhập một số, ví dụ 500.'),
       notes: pair('Shorten this answer.', 'Rút gọn câu trả lời này.'),
+      need: pair('Choose the service you need.', 'Chọn dịch vụ cần báo giá.'),
+      market: pair('Choose a market.', 'Chọn thị trường.'),
       origin: pair('Enter the pickup location.', 'Nhập điểm nhận hàng.'),
       cargo: pair('Describe the cargo.', 'Mô tả hàng hóa.'),
       load: pair('Enter the weight, volume or CBM.', 'Nhập trọng lượng, thể tích hoặc CBM.'),

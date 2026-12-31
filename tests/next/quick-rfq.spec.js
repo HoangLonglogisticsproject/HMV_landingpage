@@ -2,7 +2,7 @@
 import { test, expect } from '../support/e2e.js';
 
 /**
- * The Quick RFQ (fast lane) of HMV AgriTrade on the Next.js build: two steps, a real submission through POST /api/inquiry (the
+ * The Quick RFQ (fast lane) of HMV Global AgriTrade on the Next.js build: two steps, a real submission through POST /api/inquiry (the
  * API response is mocked with page.route; the endpoint itself is tested in trade-desk.spec.js and the unit tests), the
  * reference on the page, no email app, and the handoff to the Trade Desk (assisted lane). Runs on desktop and phone.
  */

@@ -12,10 +12,19 @@ test('the page before chooses only what its subject is, and the link always wins
   assert.equal(opens('', '/products/passion-fruit/retail').product, 'passion-fruit');
   assert.equal(opens('', '/ecosystem/commerce-network').lane, 'fulfillment');
   assert.equal(opens('', '/trade-solutions').lane, 'sourcing');
-  assert.equal(opens('', '/logistics').lane, 'logistics');
+  for (const page of ['/logistics', '/supply-chain']) assert.equal(opens('', page).lane, 'logistics');
   for (const page of ['', '/', '/about', '/products/fresh-fruit', '/products/constructor', '/constructor']) assert.deepEqual(opens('', page), { lane: 'agriculture', product: undefined, fromPage: false }, page);
   assert.deepEqual(opens('service=sourcing', '/products/bananas'), { lane: 'sourcing', product: undefined });
   assert.deepEqual(opens('product=unknown', '/products/bananas'), { lane: 'agriculture', product: undefined });
+});
+
+test('a freight link’s choices: ids of the two lists only, and for the logistics service only', () => {
+  assert.deepEqual(opens('service=logistics&need=air&market=korea'), { lane: 'logistics', product: undefined, need: 'air', market: 'korea' });
+  assert.deepEqual(opens('service=logistics&from=home'), { lane: 'logistics', product: undefined, from: 'home' });
+  assert.deepEqual(opens('service=logistics&from=ann%40example.com'), { lane: 'logistics', product: undefined });
+  assert.deepEqual(opens('service=logistics&need=Air%20freight&market=toString'), { lane: 'logistics', product: undefined });
+  assert.deepEqual(opens('service=sourcing&need=air&market=korea'), { lane: 'sourcing', product: undefined });
+  assert.deepEqual(opens('product=bananas&service=logistics&need=air'), { lane: 'agriculture', product: 'bananas' });
 });
 
 test('the page before: the last of this tab that is not the Contact page, in either language, whether the router has moved yet or not', () => {

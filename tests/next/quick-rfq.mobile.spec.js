@@ -2,7 +2,7 @@
 import { test, expect } from '../support/e2e.js';
 
 /**
- * The Quick RFQ of HMV AgriTrade on a phone (375×667). Collected only by the chromium-mobile project (playwright.next.config.js), so it
+ * The Quick RFQ of HMV Global AgriTrade on a phone (375×667). Collected only by the chromium-mobile project (playwright.next.config.js), so it
  * never needs a run-time skip. The fast lane is two short steps: each fits the screen with its button, nothing scrolls
  * sideways, and every control is a comfortable touch target.
  */

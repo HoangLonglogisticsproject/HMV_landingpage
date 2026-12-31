@@ -1,10 +1,11 @@
+import { MARKETS, NEEDS } from '@/data/logistics/freight';
 import { CARGO_CHOICES, COMMERCE_CARGO, GENERAL_LOGISTICS, SERVICE, validateCommerceCargo, validateGeneralLogistics, validateRouteAssessment } from '@/features/route-assessment/validation';
 import { consentRecord } from '@/features/inquiries/messaging';
 import { deliveryAdapterFromEnv } from './adapters';
 import { createInquiryService } from './service';
 
 // Shipment inquiries of three services: the Vietnam–Cambodia consolidation route assessment behind POST /api/route-assessment,
-// the general logistics inquiry behind POST /api/logistics-inquiry and HMV Commerce Network's assessment behind POST
+// the general logistics inquiry behind POST /api/logistics-inquiry and HMV Global Commerce Network's assessment behind POST
 // /api/commerce-cargo. Each is the inquiry service with its own validation
 // and record, through the delivery adapter the Trade Desk uses (no new configuration). Every record carries `service`, which
 // routes them to the logistics sheet and its Telegram channel (sheets.js, telegram.js); the service's name tells them apart there.
@@ -43,10 +44,22 @@ const shipmentRecord = service => (value, { reference, createdAt, recordType = '
 };
 
 export const routeAssessmentRecord = shipmentRecord(SERVICE);
-const generalLogisticsRecord = shipmentRecord(GENERAL_LOGISTICS);
 
 /**
- * An HMV Commerce Network assessment as a shipment record, written by the server from the validated aggregates only: the partner's
+ * A general logistics inquiry's record. What the customer needs and the market follow the service's name, in the one column every logistics
+ * sheet has, so that Sales tells transit from freight, and one lane from another, without opening the row. The sheet
+ * and the channel come from the service's id; `service.need`, one of the list or absent, says which request it is (classification.js).
+ */
+const generalLogisticsRecord = (value, meta) => {
+  const need = NEEDS[value.need]?.en ?? '';
+  const market = MARKETS[value.market]?.en ?? '';
+  const service = { ...GENERAL_LOGISTICS, name: [GENERAL_LOGISTICS.name, need, market].filter(Boolean).join(' · ') };
+  const record = shipmentRecord(service)(value, meta);
+  return { ...record, ...(need && { service: { ...record.service, need: value.need } }), transport: need, requirements: [...record.requirements, ...(market ? [{ key: 'market', label: 'Market', value: market }] : [])] };
+};
+
+/**
+ * An HMV Global Commerce Network assessment as a shipment record, written by the server from the validated aggregates only: the partner's
  * SKUs, kilograms and CBM a month, the frequency and the lane by name. No text of the request but the partner's own contact
  * reaches the record, so none reaches the sheet's Raw Payload or the notification.
  */

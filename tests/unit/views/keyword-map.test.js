@@ -48,6 +48,8 @@ const META = {
     return [path, lang => productMeta(lang, products.find(product => product.id === id), segment)];
   })),
 };
+/** A title without the brand's name a brand page ends with (seo.ts adds the parent's to the others). */
+const plain = title => title.replace(/ \| HMV Global .+$/, '');
 const INDEXED = [...PAGES, ...PRODUCT_PATHS];
 const LANGS = ['en', 'vi'];
 
@@ -72,19 +74,19 @@ test('no two pages lead with the same keyword, in either language', () => {
 
 test("a page's title carries every word of its keyword (the site's name is in every title)", () => {
   const missing = MAP.flatMap(({ page, keyword }) => LANGS.flatMap(lang => {
-    const title = `${META[page](lang).title} | HMV Global`;
+    const title = `${plain(META[page](lang).title)} | HMV Global`;
     return words(keyword[lang]).filter(word => !has(title, word)).map(word => `${lang} ${page}: "${word}" is not in "${title}"`);
   }));
   assert.deepEqual(missing, []);
 });
 
 test("a brand's reserved words are in no other page's title", () => {
-  assert.deepEqual(RESERVED.map(row => row.owner), ['HMV Global', 'HMV AgriTrade', 'HMV Border Trade', 'HMV Sourcing', 'HMV Commerce Network']);
+  assert.deepEqual(RESERVED.map(row => row.owner), ['HMV Global', 'HMV Global AgriTrade', 'HMV Global Logistics', 'HMV Global Sourcing', 'HMV Global Commerce Network']);
   // The parent brand owns its two pages only; a brand also what is under its own.
   const owns = (pages, page) => pages.some(own => page === own || (!pages.includes('/') && page.startsWith(`${own}/`)));
   const taken = RESERVED.flatMap(({ owner, words: reserved, pages }) =>
     INDEXED.filter(page => page !== '/contact' && !owns(pages, page)).flatMap(page => LANGS.flatMap(lang => {
-      const { title } = META[page](lang);
+      const title = plain(META[page](lang).title);
       return reserved[lang].filter(word => has(title, word)).map(word => `${lang} ${page}: "${title}" uses "${word}" of ${owner}`);
     })));
   assert.deepEqual(taken, []);
@@ -94,8 +96,8 @@ test('titles and descriptions: each its own, within what a result page shows', (
   for (const lang of LANGS) {
     const metas = INDEXED.map(page => ({ page, ...META[page](lang) }));
     for (const key of ['title', 'description']) assert.equal(new Set(metas.map(meta => meta[key])).size, metas.length, `${lang} ${key}`);
-    // The title before " | HMV Global".
-    assert.deepEqual(metas.filter(({ title }) => title.length > 60).map(({ page, title }) => `${page}: ${title}`), [], lang);
+    // The title before " | HMV Global", or before the brand's own name.
+    assert.deepEqual(metas.filter(({ title }) => plain(title).length > 60).map(({ page, title }) => `${page}: ${title}`), [], lang);
     assert.deepEqual(metas.filter(({ description }) => description.length < 70 || description.length > 160).map(({ page, description }) => `${page}: ${description.length}`), [], lang);
   }
 });

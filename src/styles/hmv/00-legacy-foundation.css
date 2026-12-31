@@ -201,23 +201,6 @@ article[id] {
     display: inline-flex
   }
 
-  .nav-open {
-    display: flex;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 76px;
-    background: var(--background);
-    padding: 20px 24px;
-    align-items: stretch;
-    gap: 8px;
-    flex-direction: column;
-    border-bottom: 1px solid var(--border);
-    box-shadow: var(--shadow-navigation);
-    max-height: calc(100svh - 76px);
-    overflow: auto
-  }
-
   .section-pad {
     padding: 68px 0
   }

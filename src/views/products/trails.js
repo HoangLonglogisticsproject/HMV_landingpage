@@ -1,14 +1,14 @@
-import { brandPath } from '@/data/ecosystem/architecture';
+import { brandName, brandPath } from '@/data/ecosystem/architecture';
 import { catalogueCopy, categoryOf, productCategories } from '@/data/productCategories';
 import { CATALOGUE_PATH } from '@/i18n/routes';
 
-// Where a catalogue page sits under HMV AgriTrade, for its breadcrumbs.
+// Where a catalogue page sits under HMV Global AgriTrade, for its breadcrumbs.
 
-/** HMV AgriTrade › Products, then the group (`categoryId`) and whatever follows it. */
+/** HMV Global AgriTrade › Products, then the group (`categoryId`) and whatever follows it. */
 export function catalogueTrail(lang, categoryId, ...rest) {
   const category = productCategories(lang).find(({ id }) => id === categoryId);
   return [
-    { name: 'HMV AgriTrade', path: brandPath('agri-trade') },
+    { name: brandName('agri-trade'), path: brandPath('agri-trade') },
     { name: catalogueCopy(lang).name, path: CATALOGUE_PATH },
     ...(category ? [{ name: category.name, path: `/products/${category.id}` }] : []),
     ...rest,

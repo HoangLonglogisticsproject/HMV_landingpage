@@ -222,8 +222,8 @@ test('a product told apart from another links it: tapioca starch and dried cassa
   assert.deepEqual(products.filter(p => p.seeAlso).map(p => p.id), ['tapioca-starch']);
 });
 
-// Every product page sits in the catalogue of HMV AgriTrade, and says so to search engines in the same words.
-test('the trail and the structured data: Home, HMV AgriTrade, Products, the group, the product; no price, offer or rating', async () => {
+// Every product page sits in the catalogue of HMV Global AgriTrade, and says so to search engines in the same words.
+test('the trail and the structured data: Home, HMV Global AgriTrade, Products, the group, the product; no price, offer or rating', async () => {
   const jsonLd = () => [...container.querySelectorAll('script[type="application/ld+json"]')].map(script => JSON.parse(script.textContent));
   for (const lang of ['en', 'vi']) {
     for (const [id, segment] of [...products.map(p => [p.id]), ['passion-fruit', 'retail']]) {
@@ -231,7 +231,7 @@ test('the trail and the structured data: Home, HMV AgriTrade, Products, the grou
       const category = productCategories(lang).find(entry => entry.id === categoryOf(id));
       await renderProduct(lang, id, segment);
       const trail = [...container.querySelector('nav').querySelectorAll('li')].map(li => li.textContent);
-      const expected = [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV AgriTrade', lang === 'vi' ? 'Sản phẩm' : 'Products', category.name, product[lang]];
+      const expected = [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV Global AgriTrade', lang === 'vi' ? 'Sản phẩm' : 'Products', category.name, product[lang]];
       assert.deepEqual(trail, segment ? [...expected, passionFruitPages[lang].nav.items[segment]] : expected, `${lang} ${id}`);
       const [data, breadcrumbs] = jsonLd();
       assert.deepEqual(breadcrumbs.itemListElement.map(entry => entry.name), trail);

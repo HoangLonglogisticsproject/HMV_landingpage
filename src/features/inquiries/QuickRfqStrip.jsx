@@ -5,7 +5,7 @@ import { QuickRfq } from './QuickRfq';
 import { quickRfqCopy } from './quickRfqCopy';
 
 // The Quick RFQ as a compact strip across the page (`#initiate-trade`, the target of every call to action that says
-// "Request a quotation": RfqButton, StickyRfqCta): the one QuickRfq of the HMV AgriTrade page and of the catalogue pages. The
+// "Request a quotation": RfqButton, StickyRfqCta): the one QuickRfq of the HMV Global AgriTrade page and of the catalogue pages. The
 // page offers the HMV Trade Desk elsewhere, so the form's own "Need guidance?" row (which carries what was typed) appears
 // once the buyer has started.
 export function QuickRfqStrip({ lang, source, className }) {

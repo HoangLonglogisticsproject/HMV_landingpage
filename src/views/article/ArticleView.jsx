@@ -13,7 +13,7 @@ import Image from '@/lib/image';
 import { EditorialCover } from '@/features/articles/EditorialCover';
 
 // The Contact page lanes an article's closing call to action can open, by the bundled article's `lane`: a controlled table,
-// never a URL from content. `/contact` opens its default lane, HMV AgriTrade's.
+// never a URL from content. `/contact` opens its default lane, HMV Global AgriTrade's.
 const LANES = { logistics: '/contact?service=logistics', agriculture: '/contact' };
 
 // The closing call to action. A guide with a lane opens that lane of the Contact page; an article with a Trade Desk source

@@ -27,13 +27,13 @@ const render = (lang, path, view) => act(() => root.render(h(TestRouter, { path:
 const hrefs = selector => [...container.querySelectorAll(selector)].map(a => a.getAttribute('href'));
 const trail = () => [...container.querySelector('nav').querySelectorAll('li')].map(li => li.textContent);
 
-test('the catalogue: under HMV AgriTrade, every product in its group with what to specify, then one quotation form', async () => {
+test('the catalogue: under HMV Global AgriTrade, every product in its group with what to specify, then one quotation form', async () => {
   for (const lang of ['en', 'vi']) {
     const c = catalogueCopy(lang);
     const categories = productCategories(lang);
     await render(lang, '/ecosystem/agri-trade/products', h(CatalogView, { lang }));
     assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [c.title], lang);
-    assert.deepEqual(trail(), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV AgriTrade', c.name], lang);
+    assert.deepEqual(trail(), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV Global AgriTrade', c.name], lang);
     for (const category of categories) {
       assert.deepEqual(hrefs(`#${category.id} a`), [category.id, ...category.products].map(id => localizePath(`/products/${id}`, lang)), `${lang} ${category.id}`);
     }
@@ -55,7 +55,7 @@ test('a product group: its products, the documents, the published guides, the fo
       const guide = id => `${lang === 'vi' ? '/vi/tin-tuc' : '/blog'}/${findArticle(id)?.slug[lang]}`;
       await render(lang, `/products/${category.id}`, h(CategoryView, { lang, id: category.id }));
       assert.deepEqual([...container.querySelectorAll('h1')].map(e => e.textContent), [category.title], category.id);
-      assert.deepEqual(trail(), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV AgriTrade', catalogueCopy(lang).name, category.name]);
+      assert.deepEqual(trail(), [lang === 'vi' ? 'Trang chủ' : 'Home', 'HMV Global AgriTrade', catalogueCopy(lang).name, category.name]);
       assert.deepEqual(hrefs('#products a'), category.products.map(id => localizePath(`/products/${id}`, lang)));
       for (const id of category.products) assert.ok(container.querySelector('#products').textContent.includes(category.specify[id]), id);
       assert.equal(container.querySelectorAll('#documents h3').length, 4);

@@ -17,13 +17,13 @@ Both read `VERCEL_AUTOMATION_BYPASS_SECRET` for a protected Preview.
 ## 2. By hand, on a computer and on a phone, nothing sent
 
 Navigation
-- [ ] **Our Ecosystems** opens `/ecosystem` in one click. **Our Services** opens a list of exactly four brands: HMV AgriTrade, HMV Border Trade, HMV Sourcing, HMV Commerce Network. Neither opens the other, in the header or in the phone's menu.
+- [ ] **Our Ecosystems** opens `/ecosystem` in one click. **Our Services** opens a list of exactly four brands: HMV Global AgriTrade, HMV Global Logistics, HMV Global Sourcing, HMV Global Commerce Network. HMV Global AgriTrade opens its own pages beside them (below it on a phone); no page of the brand has a second menu. Neither opens the other, in the header or in the phone's menu.
 - [ ] On a tablet held sideways, **Our Services** opens at a tap and closes at a second one, at a tap beside the list and on a brand's page.
 - [ ] Each of the four leads to its page. The language switch keeps the page on a brand, a product and an article.
 
 Catalogue
-- [ ] `/products` ends on HMV AgriTrade, both in a private window and in a browser that has opened it before.
-- [ ] HMV AgriTrade → its catalogue (`/ecosystem/agri-trade/products`) → a group → a product, and back by the breadcrumb.
+- [ ] `/products` ends on HMV Global AgriTrade, both in a private window and in a browser that has opened it before.
+- [ ] HMV Global AgriTrade → its catalogue (`/ecosystem/agri-trade/products`) → a group → a product, and back by the breadcrumb.
 
 Forms
 - [ ] Quick RFQ: "Continue" with empty fields names what is missing; the consent is not ticked in advance; "Edit" keeps the answers.
@@ -33,7 +33,7 @@ Forms
 
 Brand
 - [ ] The logo is sharp and unstretched in the header and the footer. (The lower edge of its tagline is cut in the file itself, until HMV supplies the [master artwork](architecture/IMAGE_ASSET_DEBT.md).)
-- [ ] HMV Border Trade alone shows a tagline; HMV Commerce Network says it is in development.
+- [ ] `/logistics` begins with the freight quotation, its tagline on the customs part; HMV Global Commerce Network says it is in development.
 
 ## 3. The six forms, with test data
 
@@ -44,7 +44,7 @@ On a Preview every record is `TEST` by itself. On production start a test sessio
 | 1 | Quick RFQ | `/ecosystem/agri-trade#initiate-trade` | Inbound Leads |
 | 2 | Trade Desk, a catalogue product | Any page, its button | Inbound Leads, `Inquiry Kind` = `Catalog` |
 | 3 | Trade Desk, a product outside the catalogue | `/trade-solutions`; also `/contact?service=sourcing` | Logistics, `Service` = `Supplier Discovery` |
-| 4 | Shipments & customs | `/contact?service=logistics` | Logistics, `Service` = `General Logistics Inquiry` |
+| 4 | Shipments & customs | `/contact?service=logistics` | Logistics, `Service` = `General Logistics Inquiry · <service needed> · <market>` |
 | 5 | Route assessment | `/logistics/vietnam-cambodia-consolidation#route-assessment` | Logistics, `Service` = `Vietnam–Cambodia Consolidation` |
 | 6 | Partnership assessment | `/ecosystem/commerce-network#request`; also `/contact?service=fulfillment` | Logistics, `Service` = `Commerce Cargo Assessment` |
 
@@ -62,7 +62,7 @@ PageSpeed Insights (mobile), three runs of each page, the middle one counts: `/`
 ## 5. After production
 
 - [ ] Search Console: submit `sitemap.xml`; inspect `/ecosystem/agri-trade/products` and ask for indexing; `/products` is reported as a page with redirect.
-- [ ] In the browser's console, after "Request a quotation" on HMV AgriTrade and the Trade Desk's button, `window.dataLayer` holds `home_supply_plan_click` and `trade_desk_open` with their `source`. **GA4 receives nothing** until HMV supplies an ID and it is connected: [Analytics](architecture/ANALYTICS.md).
+- [ ] In the browser's console, after "Request a quotation" on HMV Global AgriTrade and the Trade Desk's button, `window.dataLayer` holds `home_supply_plan_click` and `trade_desk_open` with their `source`. **GA4 receives nothing** until HMV supplies an ID and it is connected: [Analytics](architecture/ANALYTICS.md).
 - [ ] LinkedIn Post Inspector on the home page shows the new share image.
 - [ ] After 7 and 28 days: 404s and canonicals in Search Console, Core Web Vitals from real visitors.
 
