@@ -3,7 +3,7 @@
 // promises a route, an arrival before Tết, a price or a flight: HMV answers each request.
 import { LANES, SEASON } from './giftSeason';
 import { resolve } from '@/data/localized.js';
-import { destinationName } from './destinations';
+import { destinationName, placesIn } from './destinations';
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 
@@ -17,11 +17,16 @@ const photoNote = t('Illustration', 'Ảnh minh họa');
 /** The family photograph of the season, on the homepage and on the gift page alike. */
 export const familyPhoto = lang => ({ alt: photoAlt(lang), note: photoNote(lang) });
 
+/** What the campaign offers, naming the first destinations HMV takes a request for now (`ids`): one that is stopped is never named. */
+export const campaignText = (lang, ids) => t(`Gifts and personal parcels from Vietnam to ${placesIn(ids, lang, 'many other countries')}. HMV advises and quotes first.`,
+  `Gửi quà, đồ cá nhân từ Việt Nam đến ${placesIn(ids, lang, 'nhiều nước khác')}. HMV tư vấn và báo giá trước.`)(lang);
+
 const event = {
   brand: 'HMV Global Logistics',
   name: t('Tết 2027', SEASON.name.vi),
   title: { season: lang => campaignTitle(lang, true), after: lang => campaignTitle(lang, false) },
-  text: t('An áo dài, a handwritten card. HMV helps you send gifts from Vietnam to family abroad.', 'Một chiếc áo dài, một tấm thiệp viết tay. Cùng HMV gửi quà từ Việt Nam đến người thân ở nước ngoài.'),
+  /** On a phone, where the countries are further down. */
+  choose: t('Choose a country', 'Chọn nước nhận'),
   send: { season: t('Send a Tết gift', 'Gửi quà Tết'), after: t('Send a gift', 'Gửi quà quốc tế') },
   status: t('Ask about a parcel', 'Hỏi tình trạng kiện'),
   days: t('days', 'ngày'),
@@ -37,7 +42,7 @@ const event = {
   from: t('Sending from', 'Gửi từ'),
   vietnam: t('Vietnam', 'Việt Nam'),
   to: t('Where does your family live?', 'Người thân của bạn ở đâu?'),
-  featured: t('Nine main destinations', 'Chín điểm đến chính'),
+  featured: t('Express destinations', 'Điểm đến chuyển phát nhanh'),
   need: t('To ask for a price, HMV only needs the country and the kind of gift.', 'Để hỏi giá, bạn chỉ cần nơi nhận và loại quà.'),
   go: { lane: t('Advice and quotation', 'Tư vấn & báo giá'), check: t('Check this route', 'Kiểm tra tuyến'), closed: t('See details', 'Xem chi tiết') },
   family: t('Living abroad? Ask your family to send', 'Bạn ở nước ngoài? Nhờ người thân gửi'),

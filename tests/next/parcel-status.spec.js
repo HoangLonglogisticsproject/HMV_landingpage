@@ -31,4 +31,23 @@ for (const c of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width}px`).toBe(0);
     }
   });
+
+  test(`${c.path}: on a phone nothing is cut: the trail, the labels, the hint and what is written in the fields`, async ({ page }) => {
+    for (const width of [320, 360, 375, 390, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(c.path);
+      await page.evaluate(() => document.fonts.ready.then(() => null));
+      const cut = await page.locator('main').evaluate(main => {
+        const ink = document.createElement('canvas').getContext('2d');
+        const long = [...main.querySelectorAll('input[placeholder]')].filter(el => {
+          const css = getComputedStyle(el);
+          if (ink) ink.font = css.font;
+          return (ink?.measureText(el.getAttribute('placeholder') ?? '').width ?? 0) > el.clientWidth - Number.parseFloat(css.paddingLeft) - Number.parseFloat(css.paddingRight);
+        });
+        const wide = [...main.querySelectorAll('nav ol, nav li, label, legend, p, button, h1, h2')].filter(el => el.getClientRects().length && !el.closest('.sr-only') && (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline' || el.getBoundingClientRect().right > innerWidth));
+        return [...long, ...wide].map(el => `${el.tagName} ${el.id} ${el.getAttribute('placeholder') ?? el.textContent}`);
+      });
+      expect(cut, `${width}px`).toEqual([]);
+    }
+  });
 }

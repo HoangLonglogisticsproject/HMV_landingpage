@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, test, vi } from 'vitest';
+import { trafficOf } from '@/next/inquiry/traffic.js';
 import assert from 'node:assert/strict';
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -38,6 +39,17 @@ test('the first arrival stays, whatever link is opened next in the same session'
   arrive('/about?utm_source=facebook&utm_campaign=second');
   rememberVisit();
   assert.deepEqual([visitContext().landingPage, visitContext().utm.campaign], ['/', 'first']);
+});
+
+test('an advert Google tagged by itself is a paid visit; the tags of the link come first', async () => {
+  for (const [query, utm] of [['gclid=abc', { source: 'google', medium: 'cpc', campaign: null }], ['gclid=abc&utm_source=google&utm_medium=cpc&utm_campaign=tet_2027', { source: 'google', medium: 'cpc', campaign: 'tet_2027' }]]) {
+    sessionStorage.clear();
+    const { rememberVisit, visitContext } = await load();
+    arrive(`/vi/gui-qua-tu-viet-nam?${query}`);
+    rememberVisit();
+    assert.deepEqual(visitContext().utm, utm);
+    assert.equal(trafficOf({ utm: visitContext().utm, referrer: 'https://www.google.com' }), 'Paid');
+  }
 });
 
 test('storage blocked, for reading or only for writing: the arrival is kept in memory, and nothing throws', async () => {

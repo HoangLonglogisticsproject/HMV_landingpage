@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
+import { FEATURED, destinationName } from '@/data/logistics/destinations.js';
 import { requestOf, seasonAt } from '@/features/gift-parcels/season.js';
 import { FRESH_MS, SENDING_MS, STALE_MS, hasLaneBoard, laneSource } from '@/next/inquiry/laneBoard.js';
 
@@ -87,6 +88,18 @@ test('people write a lane as they say it; a row that stops a lane nobody knows b
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['MY', 'closed']]), ['closed', 'season', 'season', 'closed']);
   // A note, or a word that stops nothing.
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['UK', 'open'], ['Tuyến do Ms A phụ trách'], []]), ['season', 'season', 'season']);
+});
+
+test('each of the nine stops alone, by its code or its name in either language, with or without accents; Malaysia is not Mỹ', async () => {
+  const lanesOf = rows => laneSource(ON, { read: async () => [HEAD, ...rows], now: () => NOW })();
+  const stopped = async name => {
+    const now = seasonAt(NOW, { lanes: await lanesOf([[name, 'closed', 'Tester', '2027-01-04 08:00']]) });
+    return [...FEATURED, 'MY', 'TW'].filter(id => requestOf(now, id) === null);
+  };
+  for (const id of FEATURED) for (const name of [id, id.toLowerCase(), destinationName(id, 'en'), destinationName(id, 'vi'), destinationName(id, 'vi').normalize('NFD')]) assert.deepEqual(await stopped(name), [id], name);
+  for (const [name, id] of [['Anh', 'GB'], ['Han Quoc', 'KR'], ['Nhat Ban', 'JP'], ['Duc', 'DE'], ['Phap', 'FR'], ['Uc', 'AU'], ['USA', 'US'], ['Hoa Ky', 'US'], ['Malaysia', 'MY'], ['Mã Lai', 'MY']]) assert.deepEqual(await stopped(name), [id], name);
+  // Without its accent "Mỹ" is Malaysia's code: nobody can tell which was meant, so neither goes on.
+  for (const name of ['MY', 'My']) assert.deepEqual(await stopped(name), ['US', 'MY'], name);
 });
 
 test('the tab narrows only: it opens no lane the site has not confirmed or has closed, and ends the Tết offer of any other', async () => {

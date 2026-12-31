@@ -53,6 +53,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
     <div data-season={state.season ? 'tet' : 'regular'} style={state.season ? { '--tone': '#b3192e' } : undefined}>
       <PhotoHero
         photo={photo}
+        quality={75}
         alt={c.photoAlt}
         wave
         overlay={<span className="absolute top-3 right-4 rounded-full bg-white/85 px-2.5 py-1 text-xs font-medium text-navy lg:top-6 lg:right-6">{c.photoNote}</span>}
@@ -71,7 +72,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
           </>
         )}
       >
-        <Breadcrumbs lang={lang} trail={[{ name: brand.name, path: brand.path }, { name: c.crumb, path: GIFTS_PATH }]} className="lg:mb-5" />
+        <Breadcrumbs lang={lang} trail={[{ name: brand.name, path: brand.path }, { name: c.crumb, path: GIFTS_PATH }]} wrap className="lg:mb-5" />
         <p className="text-sm font-semibold text-(--tone)">{c.eyebrow}</p>
         {/* In season the campaign's headline is what is read first, as on the homepage; the page's own title says what the page is. */}
         <h1 id="page-title" className={cn(H1, state.season && 'text-[20px] sm:text-[24px] xl:text-[26px]')}>{c.h1}</h1>

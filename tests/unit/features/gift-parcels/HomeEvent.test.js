@@ -6,6 +6,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { publish } from '../../../support/publish.js';
 import { TestRouter } from '../../../support/TestRouter.jsx';
+import { FEATURED, destinationName } from '@/data/logistics/destinations.js';
 import { giftEvent } from '@/data/logistics/giftCampaign.js';
 import { LANES, SEASON } from '@/data/logistics/giftSeason.js';
 import { HomeEvent } from '@/features/gift-parcels/HomeEvent.jsx';
@@ -42,6 +43,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(async () => {
+  sessionStorage.clear();
   await act(() => root.unmount());
   container.remove();
   vi.useRealTimers();
@@ -274,6 +276,44 @@ test('the destination: chosen from the suggestions or by typing in either langua
   assert.deepEqual(heard, ['jp', 'nl', 'other']);
   assert.ok(!JSON.stringify(window.dataLayer).includes('xyz'));
   delete window.dataLayer;
+});
+
+test('what the homepage hands to the browser is data: Next.js cannot pass a function on', () => {
+  for (const lang of ['vi', 'en']) assert.deepEqual(structuredClone(giftEvent(lang)), giftEvent(lang));
+});
+
+test('their own choice goes with every way to the form, and is there again when they come back; the suggested country is reported as nobody’s choice', async () => {
+  vi.setSystemTime(T('2027-01-04T09:00:00'));
+  vi.stubGlobal('fetch', server(LANES));
+  window.dataLayer = [];
+  await mount(event('vi', Date.now()));
+  const link = from => container.querySelector(`a[href*="from=${from}"]`);
+  const query = from => link(from).getAttribute('href').split('?')[1];
+  const clicked = async from => { await act(() => link(from).click()); return window.dataLayer.at(-1); };
+  // Nobody chose the United States yet: the family's form asks.
+  assert.deepEqual(['home_destination', 'home_family'].map(query), ['from=home_destination&to=us#request', 'from=home_family&as=family#request']);
+  assert.equal((await clicked('home_destination')).destination, undefined);
+  for (const id of FEATURED) {
+    const to = id.toLowerCase();
+    await act(() => [...container.querySelectorAll('button')].find(b => b.textContent === destinationName(id, 'vi')).click());
+    assert.deepEqual(['home_destination', 'home_family'].map(query), [`from=home_destination&to=${to}#request`, `from=home_family&to=${to}&as=family#request`]);
+    assert.equal(link('home&').getAttribute('href').split('?')[1], `from=home&to=${to}#request`);
+    assert.deepEqual(await clicked('home_family'), { event: 'campaign_click', campaign: 'tet_2027', source: 'family', destination: to, locale: 'vi' });
+  }
+  // The suggested one too, once they press it themselves; the same one twice is one choice.
+  const selected = window.dataLayer.filter(e => e.event === 'destination_select').map(e => e.destination);
+  assert.deepEqual(selected, FEATURED.map(id => id.toLowerCase()));
+  delete window.dataLayer;
+  await act(() => root.unmount());
+  root = createRoot(container);
+  await mount(event('en', Date.now()));
+  assert.equal(container.querySelector('[role=combobox]').value, 'France');
+});
+
+test('the first lines name countries HMV takes requests for, never a stopped one', async () => {
+  const text = lanes => renderToStaticMarkup(event('vi', T('2027-01-04T09:00:00'), lanes));
+  assert.match(text(LANES), /đến Mỹ, Anh, Úc, Canada và nhiều nước khác/);
+  assert.match(text({ ...LANES, US: { ...LANES.US, status: 'closed' } }), /đến Anh, Úc, Canada, Hàn Quốc và nhiều nước khác/);
 });
 
 test('campaign_view: once, when half of it is on the screen, not when the page is made', async () => {

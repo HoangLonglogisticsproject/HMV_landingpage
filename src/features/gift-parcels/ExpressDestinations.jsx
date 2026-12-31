@@ -3,7 +3,6 @@ import { useContext } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { FOCUS, TEXT_LINK } from '@/components/common/pageClasses';
 import { expressDestinations, expressWords } from '@/data/logistics/expressDestinations';
-import { track } from '@/lib/analytics';
 import Image from '@/lib/image';
 import { cn } from '@/lib/utils';
 import { ChosenDestination } from './chosenDestination';
@@ -21,7 +20,6 @@ export function ExpressDestinations({ lang, state }) {
   const choose = to => event => {
     if (!form?.current) return;
     event.preventDefault();
-    if (to) track('destination_select', { destination: to.toLowerCase(), source: 'express_grid', locale: lang });
     form.current(to);
   };
   return (

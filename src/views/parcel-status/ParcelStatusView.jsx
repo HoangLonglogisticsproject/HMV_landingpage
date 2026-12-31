@@ -18,7 +18,7 @@ export function ParcelStatusView({ lang, intake, trial }) {
       <section aria-labelledby="page-title" className={cn('-mt-(--site-content-clearance)', HERO_SKY)}>
         <div className={cn(WIDTH, 'grid items-start gap-x-14 gap-y-8 pt-7 pb-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-8 lg:pb-16')}>
           <div className="flex flex-col items-start gap-5 lg:sticky lg:top-28">
-            <Breadcrumbs lang={lang} trail={[{ name: brand.name, path: brand.path }, { name: c.crumb, path: STATUS_PATH }]} className="lg:mb-5" />
+            <Breadcrumbs wrap lang={lang} trail={[{ name: brand.name, path: brand.path }, { name: c.crumb, path: STATUS_PATH }]} className="lg:mb-5" />
             <h1 id="page-title" className={H1}>{c.h1}</h1>
             <p className={cn(LEAD, 'text-ink')}>{c.lead}</p>
             <p className="border-l-2 border-brand/50 pl-4 text-[15px] leading-relaxed text-navy">{c.honest}</p>

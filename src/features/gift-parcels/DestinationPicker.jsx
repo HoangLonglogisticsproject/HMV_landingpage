@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 /**
  * Where the gift goes: every country and territory in one field that is searched by typing, in either language, by the names people use and
  * without accents, and "somewhere else" at its end. A press opens the whole list; arrows, Enter, Escape as in any list of this kind.
- * `value`: a code, OTHER or ''. The rest goes to the input (`aria-invalid`, `aria-describedby`).
+ * `value`: a code, OTHER or ''; `onChange` hears every choice, the same one again too: a suggestion taken is a choice. The rest goes to the input (`aria-invalid`, `aria-describedby`).
  * @param {{ id: string, lang: string, value: string, onChange: (value: string) => void, className?: string, [prop: string]: any }} props
  */
 export function DestinationPicker({ id, lang, value, onChange, className, ...props }) {
@@ -33,7 +33,7 @@ export function DestinationPicker({ id, lang, value, onChange, className, ...pro
   const close = () => setQuery(null);
   const pick = code => {
     close();
-    if (code !== value) onChange(code);
+    onChange(code);
   };
   const onKeyDown = event => {
     if (event.key === 'Escape' && open) {

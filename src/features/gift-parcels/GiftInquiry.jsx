@@ -11,7 +11,7 @@ import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { OTHER, isDestination } from '@/data/logistics/destinations';
+import { DESTINATION_IDS, OTHER, isDestination } from '@/data/logistics/destinations';
 import { quotePath } from '@/data/logistics/freight';
 import { requestWords } from '@/data/logistics/giftCampaign';
 import { SEASON } from '@/data/logistics/giftSeason';
@@ -20,9 +20,10 @@ import { IntakeAnswer, PrivacyLink } from '@/features/inquiries/IntakeAnswer';
 import { formMode, useIntake } from '@/features/inquiries/useIntake';
 import { visitContext } from '@/features/trade-desk/visit';
 import { track, trackLead } from '@/lib/analytics';
-import { Link, useRefresh } from '@/lib/navigation';
+import { Link, useRefresh, useSearchParams } from '@/lib/navigation';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
+import { keepCountry } from './chosenCountry';
 import { ChosenDestination } from './chosenDestination';
 import { DestinationPicker } from './DestinationPicker';
 import { DestinationState } from './DestinationState';
@@ -41,6 +42,13 @@ const CONTROL = {
   'contact.reach': 'reach', 'contact.email': 'reach', 'contact.phone': 'reach', 'contact.messaging': 'reach', 'consent.contact': 'consent', 'consent.messaging': 'messaging',
 };
 const ORDER = Object.keys(CONTROL);
+/** The country and the role in the page's address, as a link to it says them, so that they stand when the visitor comes back to the page. */
+function keepInAddress({ to, role }) {
+  const url = new URL(location.href);
+  if (to) url.searchParams.set('to', to.toLowerCase());
+  if (role) url.searchParams.set('as', role);
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
 const PILL = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 text-[15px] leading-snug text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
 
 /** What the form holds, as the request the server takes (request.js). */
@@ -121,7 +129,10 @@ export const GiftInquiry = props => <QueryProvider><InquiryForm {...props} /></Q
 function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
   const c = requestWords(lang);
   const state = seasonAt(now, { lanes });
-  const [form, setForm] = useState({ ...EMPTY, to: hint.route, role: hint.role, ask: hint.ask || EMPTY.ask });
+  // The address before the page: reached with Back, the page is the one first made, and the address says what was chosen since.
+  const address = useSearchParams();
+  const inAddress = (name, known) => known.find(id => id.toLowerCase() === address.get(name)?.toLowerCase());
+  const [form, setForm] = useState({ ...EMPTY, to: inAddress('to', [...DESTINATION_IDS, OTHER]) ?? hint.route, role: inAddress('as', ROLES) ?? hint.role, ask: hint.ask || EMPTY.ask });
   const [errors, setErrors] = useState([]);
   const [sent, setSent] = useState(null);
   const [rows, setRows] = useState(null);
@@ -148,6 +159,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
   }, [failure]);
 
   const change = patch => {
+    keepInAddress(patch);
     if (!started.current) track('form_start', { product: GIFT_SERVICE.id, locale: lang });
     started.current = true;
     setForm(held => ({ ...held, ...patch }));
@@ -155,6 +167,11 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
     setErrors(held => held.filter(code => !touched.has(CONTROL[code])));
     setRows(null);
     real.clear();
+  };
+  const choose = (to, source) => {
+    change({ to });
+    keepCountry(to);
+    track('destination_select', { destination: to.toLowerCase(), source, locale: lang });
   };
   const app = APPS[form.channel];
   const kind = form.to && requestOf(state, form.to);
@@ -205,7 +222,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
   // A country chosen on a card of the page (ExpressDestinations.jsx): the same as here, and the next question takes the focus.
   useImperativeHandle(useContext(ChosenDestination), () => to => {
     if (sent) again();
-    if (to) change({ to });
+    if (to) choose(to, 'express_grid');
     requestAnimationFrame(() => {
       document.getElementById('request')?.scrollIntoView();
       document.getElementById(domId(to ? 'role' : 'to'))?.focus({ preventScroll: true });
@@ -224,7 +241,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
     <form noValidate onSubmit={send} data-request-form={formMode(intake, trial)} className={cn(CARD, 'grid gap-6 p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-7')}>
       <div className="grid gap-4">
         <FormField id={domId('to')} label={c.to} error={message('to')}>
-          {aria => <DestinationPicker id={domId('to')} lang={lang} value={form.to} onChange={to => { change({ to }); track('destination_select', { destination: to.toLowerCase(), source: 'gift_page', locale: lang }); }} {...aria} />}
+          {aria => <DestinationPicker id={domId('to')} lang={lang} value={form.to} onChange={to => to !== form.to && choose(to, 'gift_page')} {...aria} />}
         </FormField>
         {form.to && <DestinationState state={state} id={form.to} lang={lang} className={cn('-mt-1 rounded-lg px-3.5 py-2.5 text-[14.5px] leading-snug', kind ? 'bg-sky text-navy' : 'bg-amber-50 font-semibold text-amber-900')} />}
         {form.to === OTHER && input('place', c.place)}

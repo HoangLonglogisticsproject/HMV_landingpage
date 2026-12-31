@@ -1,3 +1,5 @@
+import { own } from '../../lib/own.js';
+
 // Every country and territory a gift parcel from Vietnam can be asked about: who HMV looks into it for, never a list of lanes HMV runs. What
 // operations say of a lane is giftSeason.js's and the lanes tab's; a place that neither names is one HMV checks before it answers.
 // To add a name people use for a place, write it at the end of its line. U.S. territories are the United States' (their ZIP codes are).
@@ -313,3 +315,9 @@ export function destinationsIn(text) {
   const [exact, typed] = [accented, plain].map(read => ` ${read(text)} `);
   return PLACES.filter(({ names, words }) => names.some(name => exact.includes(` ${name} `)) || words.some(word => word.length > 3 && typed.includes(` ${word} `))).map(({ id }) => id);
 }
+
+const THE = { US: 'the US', GB: 'the UK' };
+/** A destination in a sentence: "the US", "Mỹ". */
+export const placeIn = (id, lang) => (lang === 'en' && own(THE, id)) || destinationName(id, lang);
+/** Several, with `rest` after them where the list goes on: "the US and Canada", "Mỹ, Canada và nhiều nước khác". */
+export const placesIn = (ids, lang, rest) => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format([...ids.map(id => placeIn(id, lang)), ...(rest ? [rest] : [])]);

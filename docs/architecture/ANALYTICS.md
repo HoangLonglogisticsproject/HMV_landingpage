@@ -27,7 +27,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 |---|---|---|
 | `generate_lead` | The server has **accepted** an inquiry of any form. The one event that counts a lead | `product`, `locale`, `route`, `source`, `category`; of a gift also `destination`, `role`, `campaign` |
 | `campaign_view` | Half of the homepage's campaign, or half a screen of it, was seen: once per page | `campaign`, `locale` |
-| `campaign_click` | One of its links; `source`: `hero`, `destination`, `family`, `status`, `business` | `campaign`, `source`, `destination`, `locale` |
+| `campaign_click` | One of its links; `source`: `hero`, `destination`, `family`, `status`, `business`; `destination` only when the visitor chose a country themselves, never the one the page suggests | `campaign`, `source`, `destination`, `locale` |
 | `destination_select` | A country is chosen, on the homepage or in the form (`source`: `home`, `gift_page`); its code or `other`, never what was typed | `destination`, `source`, `locale` |
 | `form_start` | The first answer in the short gift request | `product`, `locale` |
 | `parcel_status_request` | HMV has a question about a parcel. Support, never a lead | `locale` |
@@ -97,7 +97,7 @@ The site sends no Content-Security-Policy today. If one is added, it has to allo
 
 **One country.** Add `to=` when the post is about one country: the form opens with it. The nine: `us`, `gb`, `au`, `ca`, `kr`, `jp`, `sg`, `de`, `fr`. The shortest link is `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?to=jp`; a post for families in Japan is `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?to=jp&as=family&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027&utm_content=nguoi_than_o_xa#request`. `ask=advice` chooses advice instead of a quotation. For English, `/send-gifts-from-vietnam`. A country HMV has stopped stays stopped, whatever the link says.
 
-**Paid, organic, internal.** `Traffic Type` says it (§ optional columns, `docs/inbound/TRADE_DESK_DELIVERY.md`): `Paid social` is a paid `utm_medium` (`cpc`, `paid_social`…) on a social network, `Paid` the same anywhere else; a paid link without such a medium counts as `Organic social`. Out of every count: `Record Type` = `TEST`, `DUPLICATE`, a `Parcel Status Request`, and a request that failed, which has no row and no `generate_lead`.
+**Paid, organic, internal.** `Traffic Type` says it (§ optional columns, `docs/inbound/TRADE_DESK_DELIVERY.md`): `Paid social` is a paid `utm_medium` (`cpc`, `paid_social`…) on a social network, `Paid` the same anywhere else; a paid link without such a medium counts as `Organic social`. An advert Google tagged by itself (`gclid`, no `utm_source`) is recorded as `google / cpc`, so `Paid`. Out of every count: `Record Type` = `TEST`, `DUPLICATE`, a `Parcel Status Request`, and a request that failed, which has no row and no `generate_lead`.
 
 **Two formulas.**
 

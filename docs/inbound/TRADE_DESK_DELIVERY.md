@@ -829,6 +829,17 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 | **Stop requests to every country without a lane** (the nine featured ones have a lane: each is stopped by its own row) | a row `Others` (`Nước khác`), `closed` | `ELSEWHERE.on: false` |
 | Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
 
+**To put the tab in service** (read on Production alone, never on a Preview). The tab comes first and the variable last: with the variable set and no
+tab, no header or no access, every country stops within a minute, on purpose.
+
+1. In the logistics sheet (`GOOGLE_SHEETS_CONSOL_ID`), add a tab, e.g. `Gift Lanes`; the service account that writes the leads already reads the whole file.
+2. Row 1, exactly: `Lane`, `Status`, `Updated By`, `Updated At`. Then eleven rows with `open`: `US`, `GB`, `AU`, `CA`, `KR`, `JP`, `SG`, `DE`, `FR`, `Others`, `TET`.
+   Give `Status` a drop-down (`open`, `full`, `closed`) and leave column A alone: codes there are never confused. For Malaysia add a row `Malaysia`, not `MY`.
+3. In Vercel, `GIFT_LANES_TAB` = the tab's name, environment **Production** only; redeploy.
+4. Open `https://www.hmv-global.com/api/gift-lanes`: `watch` is `true` and no country is `closed`. Then write `closed` for one country, see only that one change within a
+   minute, and write `open` again.
+5. Going back: delete the variable and redeploy. `giftSeason.js` decides alone again.
+
 - **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
   Tết off the site and changes no lane: one that is `closed` stays closed, an ordinary service that is confirmed goes on. Never write `full` over
   `closed` to hide the event. Without the row, `giftSeason.js` decides; the row cannot start an event that is over.

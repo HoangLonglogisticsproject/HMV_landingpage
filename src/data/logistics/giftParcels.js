@@ -5,18 +5,13 @@
 // Nothing here promises acceptance, a price, customs clearance or a date: HMV checks each parcel first.
 import { familyPhoto } from './giftCampaign';
 import { LANES, SEASON } from './giftSeason';
-import { destinationName } from './destinations';
+import { placeIn, placesIn } from './destinations';
 import { resolve } from '@/data/localized.js';
-import { own } from '@/lib/own';
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 /** A text for the season and one for the rest of the year. */
 const either = (tet, regular) => season => (season ? tet : regular);
 
-const THE = { US: 'the US', GB: 'the UK' };
-const placeIn = (id, lang) => (lang === 'en' && own(THE, id)) || destinationName(id, lang);
-/** A destination, then several, in a sentence: "the US and Canada", "Mỹ và Canada". */
-const inWords = (ids, lang) => new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(ids.map(id => placeIn(id, lang)));
 const LISTED = Object.keys(LANES).filter(id => LANES[id].listed !== false);
 
 const seasonal = {
@@ -40,8 +35,8 @@ const seasonal = {
 };
 
 const content = {
-  lead: t('Tell HMV where your family lives and what you would like to send. A person advises and quotes for nine main destinations, and looks into the route for any other country.',
-    'Cho HMV biết người thân ở đâu và bạn muốn gửi gì. Nhân viên HMV tư vấn, báo giá cho chín điểm đến chính và kiểm tra tuyến nếu bạn gửi nước khác.'),
+  lead: t('Tell HMV where your family lives and what you would like to send. A person advises and quotes for nine express destinations, and checks the route for any other country.',
+    'Cho HMV biết người thân ở đâu và bạn muốn gửi gì. Nhân viên HMV tư vấn, báo giá chuyển phát nhanh đến chín nước và kiểm tra tuyến nếu bạn gửi nước khác.'),
   cta: t('Send a request', 'Gửi yêu cầu'),
   what: t('What can I send?', 'Món nào gửi được?'),
   photoNote: lang => familyPhoto(lang).note,
@@ -326,9 +321,9 @@ const REGULAR_FAQ = q(t('How long does it take?', 'Bao lâu thì nhận được
 
 /** The page's words in `lang`; `season`: whether Tết may still be mentioned; `ids`: the destinations to name (season.js namedOf), else the listed ones. */
 export function giftCopy(lang, season, ids = LISTED) {
-  const places = inWords(ids, lang);
+  const places = placesIn(ids, lang);
   const chosen = {
-    seo: { title: seasonal.seo.title(season)(lang)(placeIn(ids[0], lang)), description: seasonal.seo.description(season)(lang)(inWords(ids.slice(0, 4), lang)) },
+    seo: { title: seasonal.seo.title(season)(lang)(placeIn(ids[0], lang)), description: seasonal.seo.description(season)(lang)(placesIn(ids.slice(0, 4), lang)) },
     crumb: seasonal.crumb(season), eyebrow: seasonal.eyebrow(season), h1: seasonal.h1(season), tagline: seasonal.tagline, photoAlt: seasonal.photoAlt(season),
   };
   return resolve({ ...content, ...chosen, faq: { title: faqTitle, items: [whereTo(places), ...FAQ, season ? TET_FAQ : REGULAR_FAQ] } }, lang);

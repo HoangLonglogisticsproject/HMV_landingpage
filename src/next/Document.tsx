@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { measurementIds } from '@/lib/measurementRules';
 import type { PageLang } from '@/next/seo';
+import { AnchorHistory } from './AnchorHistory';
 import { Measurement } from './Measurement';
 import '@/styles/index.css';
 import '@/styles/hmv.css';
@@ -25,6 +26,7 @@ export function Document({ lang, children }: Readonly<{ lang: PageLang; children
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
+        <AnchorHistory />
         {children}
         {(ga || pixel) && <Measurement lang={lang} ga={ga} pixel={pixel} />}
       </body>

@@ -118,6 +118,26 @@ test('no success without the server’s word: refused, unanswered or a TEST reco
   assert.equal(events('generate_lead').length, 0);
 });
 
+test('a country or a role changed in the form stands in the address, with the campaign’s tags, for who comes back to the page', async () => {
+  history.replaceState(null, '', '/vi/gui-qua-tu-viet-nam?from=home_family&to=jp&as=family&utm_source=facebook#request');
+  await gift({ route: 'JP', role: 'family', from: 'home_family' });
+  assert.equal(location.search, '?from=home_family&to=jp&as=family&utm_source=facebook');
+  await type('inquiry-to', 'uc');
+  await act(() => $('#inquiry-to').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+  assert.equal($('#inquiry-to').value, 'Úc');
+  await press($('[role=radio][value=sender]'));
+  assert.equal(location.search + location.hash, '?from=home_family&to=au&as=sender&utm_source=facebook#request');
+  assert.equal(sessionStorage.getItem('hmv_chosen_country'), 'AU');
+  // The same country again is no second choice.
+  await type('inquiry-to', 'uc');
+  await act(() => $('#inquiry-to').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })));
+  assert.deepEqual(events('destination_select').map(({ destination }) => destination), ['au']);
+  // What they write of themselves or the gift never goes there.
+  await type('inquiry-name', 'Nguyen Van Test');
+  assert.doesNotMatch(location.href, /Nguyen/);
+  history.replaceState(null, '', '/');
+});
+
 test('a review copy simulates and shows how HMV would record it; with the intake off, the way to the Contact page', async () => {
   await gift({ route: 'KR', role: 'sender' }, { intake: false, trial: true });
   await press(label('Thiệp'));

@@ -7,8 +7,8 @@ import { test, expect } from '../support/e2e.js';
  * The homepage is made ahead with the real clock, so once the season is over there is no event to test: home.spec.js has the page then.
  */
 const LANGS = [
-  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', lane: 'Advice and quotation', check: 'Check this route', poland: 'Poland', otherPoland: 'Ba Lan', other: '/vi/gui-qua-tu-viet-nam', menu: 'Tiếng Việt' },
-  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', lane: 'Tư vấn & báo giá', check: 'Kiểm tra tuyến', poland: 'Ba Lan', otherPoland: 'Poland', other: '/send-gifts-from-vietnam', menu: 'English' },
+  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', text: 'the US, the UK, Australia, Canada and many other countries', choose: 'Choose a country', japan: 'Japan', otherJapan: 'Nhật Bản', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', lane: 'Advice and quotation', check: 'Check this route', poland: 'Poland', otherPoland: 'Ba Lan', other: '/vi/gui-qua-tu-viet-nam', menu: 'Tiếng Việt' },
+  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', text: 'Mỹ, Anh, Úc, Canada và nhiều nước khác', choose: 'Chọn nước nhận', japan: 'Nhật Bản', otherJapan: 'Japan', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', lane: 'Tư vấn & báo giá', check: 'Kiểm tra tuyến', poland: 'Ba Lan', otherPoland: 'Poland', other: '/send-gifts-from-vietnam', menu: 'English' },
 ];
 const TET = Date.parse('2027-02-06T00:00:00+07:00');
 const strip = page => page.locator('[data-home-event]');
@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const l of LANGS) {
   test(`${l.path}: the headline, the clock, a way in for the sender and a freight quotation are on the first screen; HMV's own hero follows at once`, async ({ page }) => {
-    for (const [width, height] of [[360, 740], [390, 844], [768, 1024], [1366, 768], [1920, 1080]]) {
+    for (const [width, height] of [[320, 640], [360, 740], [390, 844], [430, 932], [768, 1024], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({ width, height });
       await page.goto(l.path);
       await page.evaluate(() => document.fonts.ready.then(() => null));
@@ -37,7 +37,9 @@ for (const l of LANGS) {
       await expect(strip(page).locator('#home-event-title'), at).toContainText(l.title);
       await expect(strip(page).locator('#home-event-title'), at).toBeInViewport({ ratio: 1 });
       await expect(strip(page).getByRole('timer'), at).toBeInViewport({ ratio: 1 });
-      for (const name of [l.send, l.status, l.quote]) await expect(strip(page).getByRole('link', { name }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
+      // A phone has the way to the countries there, and the question about a parcel under them.
+      await expect(strip(page).getByText(l.text), at).toBeInViewport({ ratio: 1 });
+      for (const name of [l.send, width < 1024 ? l.choose : l.status, l.quote]) await expect(strip(page).getByRole('link', { name }), `${at} ${name}`).toBeInViewport({ ratio: 1 });
       await expect(strip(page).locator('img[fetchpriority=high]'), at).toBeInViewport();
       const [box, title] = await Promise.all([strip(page), h1(page)].map(part => part.boundingBox()));
       expect((title?.y ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0)), `${at}: nothing between the two`).toBeLessThan(260);
@@ -78,7 +80,46 @@ for (const l of LANGS) {
     await expect(page.locator('#request [role=radio][value=family]')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#inquiry-to')).toHaveValue('');
   });
+
+  test(`${l.path}: a country chosen, then “ask your family”: the form keeps both, in the other language and after going back and forth`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(l.path, { waitUntil: 'networkidle' });
+    await strip(page).getByRole('link', { name: l.choose }).click();
+    await strip(page).getByRole('button', { name: l.japan }).click();
+    await strip(page).getByRole('link', { name: l.family }).click();
+    await page.waitForURL(url => url.pathname === l.gifts);
+    const family = page.locator('#request [role=radio][value=family]');
+    const to = page.locator('#inquiry-to');
+    await expect(to).toHaveValue(l.japan);
+    await expect(family).toHaveAttribute('aria-checked', 'true');
+    // Back on the homepage the choice is there; the red button takes it along as well.
+    await page.goBack();
+    await expect(page.locator('#home-destination')).toHaveValue(l.japan);
+    await strip(page).getByRole('link', { name: l.send }).click();
+    await page.waitForURL(url => url.pathname === l.gifts && url.searchParams.get('to') === 'jp');
+    await expect(to).toHaveValue(l.japan);
+    // Changed in the form: kept when another page is opened and left again.
+    await to.click();
+    await to.fill('austra');
+    await page.keyboard.press('Enter');
+    const australia = await to.inputValue();
+    await page.locator('main a[href*="tinh-trang"], main a[href*="parcel-status"], footer a[href*="privacy"]').first().click();
+    await page.waitForURL(url => url.pathname !== l.gifts);
+    await page.goBack();
+    await expect(to).toHaveValue(australia);
+    const heard = await page.evaluate(() => /** @type {any} */ (window).dataLayer.filter(({ event }) => event === 'destination_select').map(({ destination }) => destination));
+    expect(heard).toEqual(['jp', 'au']);
+  });
 }
+
+test('the country suggested to everybody is reported as nobody’s choice', async ({ page }) => {
+  await page.goto('/vi', { waitUntil: 'networkidle' });
+  await strip(page).locator('a[href*="home_destination"]').click();
+  await expect(page.locator('#inquiry-to')).toHaveValue('Mỹ');
+  const heard = await page.evaluate(() => /** @type {any} */ (window).dataLayer);
+  expect(heard.filter(({ event }) => event === 'destination_select')).toEqual([]);
+  expect(heard.find(({ event }) => event === 'campaign_click')).not.toHaveProperty('destination');
+});
 
 test('by keyboard: the skip link and the header first, then the campaign, then the hero; each one is seen when it is focused', async ({ page }) => {
   await page.goto('/vi', { waitUntil: 'networkidle' });

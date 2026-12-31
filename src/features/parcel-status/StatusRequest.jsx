@@ -88,7 +88,8 @@ function StatusForm({ lang, intake, trial }) {
   return (
     <form noValidate onSubmit={send} data-status-form={formMode(intake, trial)} className={cn(CARD, 'grid gap-5 p-5 shadow-[0_24px_60px_-40px_rgb(0_29_89/0.55)] sm:p-7')}>
       <h2 className={cn(H2, 'text-[21px] sm:text-[24px]')}>{c.title}</h2>
-      {input('code', { placeholder: c.codeHint, spellCheck: false, autoComplete: 'off', autoCapitalize: 'characters' })}
+      {input('code', { spellCheck: false, autoComplete: 'off', autoCapitalize: 'characters' })}
+      <p className="-mt-3 text-[13px] leading-relaxed text-ink-muted">{c.codeHint}</p>
       <p aria-live="polite" className="-mt-2 text-sm leading-relaxed text-navy empty:hidden">{isInquiryReference(form.code) && c.reference}</p>
       <FormField id={domId('detail')} label={c.detail}>
         {() => <Textarea id={domId('detail')} rows={2} value={form.detail} maxLength={LIMITS.detail} onChange={event => change('detail', event.target.value)} />}
