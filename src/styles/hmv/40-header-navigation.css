@@ -122,8 +122,11 @@
   outline-offset: -2px;
 }
 
+/* As tall as the header, so the mouse meets no gap on its way to the list. */
 .nav-services {
   display: flex;
+  align-items: center;
+  height: var(--site-header-height);
 }
 
 .nav-chevron {
@@ -512,6 +515,7 @@
   /* The brands, and the pages of one of them, open in the drawer itself, each list below its entry. */
   .nav-services {
     display: block;
+    height: auto;
   }
 
   .nav-drawer-list {
