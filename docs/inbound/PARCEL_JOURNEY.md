@@ -41,7 +41,7 @@ The last three are **played on a review copy alone** ("When HMV's scale says som
 
 - Less to pay: the customer pays less. Up to `bears` more: HMV pays it, and nobody is asked. More than that: the customer is asked first, and the parcel waits.
 - A fee that came up (a box that has to be closed again) counts only if it was in the list the customer saw before they agreed.
-- Too large or too heavy for the package: it has no price there, and a person at HMV offers another way.
+- Too large or too heavy for the package, dearer there than a better one, or a size HMV looks at before it has a price (an oversized box to the U.S.): nothing is charged, and a person at HMV offers another way.
 
 On a review copy, the page of a registration has a yellow box that plays the scale (`PATCH /api/parcel-registration`; 404 on the public site). **With real parcels** operations weigh, signed in
 to their own system, and a yes to more money is given on the registrant's own phone or email: the link may have been passed on.
@@ -119,7 +119,8 @@ The parcel and the choice are kept in this tab (`journey.js`), so Back, a reload
 
 `src/data/logistics/handover.js`, the one place to change: the points with their addresses and hours, and the holidays. `HANDOVER` is the public site's and is **empty** until HMV has approved it; the page
 then says that HMV makes contact. `HANDOVER_SAMPLE` is a review copy's, marked as an example. With a point known, the page shows it before and after the registration, with its next opening, and
-nobody has to call. Where HMV collects, and for how much, is the add-on `pickup` of the tariff. Later, the registration code can be printed as a QR code: the code alone, never the key of the link.
+nobody has to call. Where HMV collects, and for how much, is the add-on `pickup` of the tariff, with a line for
+each price: its `areas` are among the 63, and an area no line names is one HMV prices by hand. Later, the registration code can be printed as a QR code: the code alone, never the key of the link.
 
 ## The price
 
@@ -149,18 +150,18 @@ computer of HMV's), and `scripts/publish-parcel-tariff.mjs` checks it and makes 
 
 | Kept in a rate card | Field |
 | --- | --- |
-| Cost, agent price, retail price | a row: `cost`, `agent`, `retail`, up to `upTo` kg, or `perKg` from `from` to `upTo` by `step` |
+| Cost, agent price, retail price | a row: `cost`, without VAT; `agent` and `retail`, VAT in them; up to `upTo` kg, or `perKg` from `from` to `upTo` by `step` |
 | Promotion | `promo`: `off`, `from`, `until`. Checked by the same rules as the ordinary price |
-| Least price, least contribution | `floor` of a package; `keeps` of a lane: `part` of the price without VAT, and `least` đồng per parcel |
+| Least price, least contribution | `floor` of a package; `keeps` of a lane: `part` of the price without VAT, and `least` đồng per parcel. What HMV bears after weighing, `bears`, is never more than `least` |
 | Cost of a payment, VAT | `fee`, `vat` |
-| Exchange rate, fuel | `fx` by currency, with its end; `fuel` of a package |
+| Exchange rate, fuel | `fx` by currency, with its end; `currency` of a package, a surcharge, a service or a fee; `fuel` of a package |
 | Validity | `from`, `until` of the version, of a package, of an exchange rate, of a promotion. The earliest wins |
 | Country, zone, postal code, direction | `lanes` (`out-US`, `in-US`), `zones` by `zips`, `regions` or `areas` |
 | Weight and volume | `divisor`, and the rows themselves: their steps are the rounding |
-| Surcharges, services, later fees | `surcharges`, `addOns`, `fees`, each with `cost` and `price` |
+| Surcharges, services, later fees | `surcharges`, `addOns`, `fees`, each with `cost` and `price`. Several lines of one service: a price for each group of `areas` |
 
 Faults: `belowLeast`, `promotionBelowLeast` (each with the least price that would do), `falls` (a heavier parcel cheaper than a lighter one), `badRow`, `unknownZone`, `expired`, `noExchangeRate`,
-`daysUnconfirmed`, `noPolicy`, `noPeriod`, and `notStandard`: a price for goods that come back (RTO) is no price for a parcel somebody books.
+`daysUnconfirmed`, `noPolicy`, `noPeriod`, `bearsTooMuch`, and `notStandard`: a price for goods that come back (RTO) is no price for a parcel somebody books.
 
 An example, **every figure invented** (the tests read it here):
 
@@ -186,7 +187,7 @@ An example, **every figure invented** (the tests read it here):
         { "id": "premium", "rate": "standard", "takes": { "kinds": ["clothes"] }, "onRequest": true }
       ],
       "surcharges": [{ "id": "remote", "zips": ["821"], "cost": 100000, "price": 200000 }],
-      "addOns": [{ "id": "pickup", "areas": ["tp-ho-chi-minh"], "cost": 20000, "price": 50000 }],
+      "addOns": [{ "id": "pickup", "areas": ["tp-ho-chi-minh"], "cost": 20000, "price": 50000 }, { "id": "pickup", "areas": ["dong-nai", "binh-duong"], "cost": 60000, "price": 110000 }],
       "fees": [{ "id": "repack", "cost": 30000, "price": 60000 }]
     }
   }
@@ -202,6 +203,8 @@ This repository is public: no real tariff, cost or margin may ever be in it, in 
 2. The **published version alone** is kept in a private place the server can read (a private table, or the back office's endpoint). `tariffsOf` reads it there. This is the one function to change.
 3. One person writes a version and another approves it: who, when, from, until.
 4. Each carrier confirms its conditions in writing, goods by goods: where two of its papers disagree, the stricter one is published.
+5. A lane to Australia or Canada needs its size rule here first: `sizeOf` (`src/features/gift-parcels/rules.js`) has one for each, and `quote.js` and `weighing.js` ask only that of the U.S., the one lane with prices.
+6. The later fees are the lane's, one list for all its packages. Where two carriers ask for different sums, the list has the higher one.
 
 ### Before real registrations
 

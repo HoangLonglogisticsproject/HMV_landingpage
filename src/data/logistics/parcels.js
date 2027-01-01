@@ -375,7 +375,7 @@ const content = {
       now: t('Price by HMV’s scale', 'Cước theo cân của HMV'),
       fits: t('The price stays as you agreed.', 'Cước giữ nguyên như bạn đã đồng ý.'),
       less: t('You pay less than you agreed to.', 'Bạn trả ít hơn mức đã đồng ý.'),
-      beyond: t('The package you chose does not take this weight or size. HMV offers another way, and you decide.', 'Gói bạn chọn không nhận cân nặng hoặc kích thước này. HMV đề xuất cách khác để bạn quyết định.'),
+      beyond: t('The package you chose does not suit this weight or size. HMV offers another way, and you decide.', 'Gói bạn chọn không phù hợp với cân nặng hoặc kích thước này. HMV đề xuất cách khác để bạn quyết định.'),
       yes: t('Agree to the new price', 'Đồng ý cước mới'),
       no: t('Do not send it', 'Không gửi nữa'),
       failed: t('Your answer did not arrive. Please try again.', 'Chưa gửi được câu trả lời. Bạn thử lại.'),

@@ -479,7 +479,7 @@ test('HMV’s scale says more than was agreed: the parcel waits, and the custome
   await register();
   await weigh({ kg: '2', l: '90', w: '20', h: '20' });
   await until(() => state() === 'AWAITING_HMV_PRICE');
-  assert.match(text('[data-weighed]'), /không nhận cân nặng hoặc kích thước này/);
+  assert.match(text('[data-weighed]'), /không phù hợp với cân nặng hoặc kích thước này/);
 });
 
 test('the link opens the registration for whoever holds it; one that is unknown, or cannot be read now, says which', async () => {

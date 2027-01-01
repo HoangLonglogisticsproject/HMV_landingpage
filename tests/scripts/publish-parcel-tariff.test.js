@@ -66,6 +66,9 @@ test('the website reads it as it is: by zone, in a promotion, and never after it
   assert.deepEqual(at('2027-02-11')[0], ['economy', 630_000]);
   // Its carrier's prices are over: it is gone, and nothing takes its place.
   assert.deepEqual(at('2027-02-21').map(([id]) => id), ['priority', 'premium']);
+  // Collecting costs what the area's own line says.
+  const collected = vn => quoteOf({ ...parcel, vn }, { at: Date.parse('2027-02-05T09:00:00+07:00'), tariffs: [tariff], state: seasonAt(Date.parse('2027-02-05T09:00:00+07:00'), { lanes: LANES }), season: false }).addOns;
+  assert.deepEqual(['tp-ho-chi-minh', 'dong-nai', 'ha-noi'].map(vn => collected(vn)[0].price), [50_000, 110_000, null]);
   // A quotation made in the promotion ends with it.
   const now = Date.parse('2027-02-11T09:00:00+07:00');
   const quote = quoteOf(parcel, { at: now, tariffs: [tariff], state: seasonAt(now, { lanes: LANES }), season: false });
@@ -102,8 +105,28 @@ test('nothing is promised that nobody stands behind: a time in transit, a paymen
   assert.deepEqual(faults(({ lane }) => { lane.addOns.push(protection); }), ['out-US protection: noPolicy']);
   assert.deepEqual(faults(({ lane }) => { lane.addOns.push({ ...protection, policy: 'PROTECT-2027-01' }); }), []);
   assert.deepEqual(faults(({ lane }) => { lane.fees[0].cost = 60_000; }), ['out-US repack: belowLeast']);
-  // What a package includes is paid for by its price.
+  // What a package includes is paid for by its price, at its dearest line; one the lane has no line of has no known cost.
   assert.deepEqual(faults(({ lane, priority }) => { lane.addOns.push({ id: 'packing', cost: 300_000, price: 500_000 }); priority.includes = ['packing']; }), ['out-US priority * 5 kg: belowLeast']);
+  assert.deepEqual(faults(({ lane, priority }) => { lane.addOns.push({ id: 'pickup', areas: ['ca-mau'], cost: 300_000, price: 500_000 }); priority.includes = ['pickup']; }), ['out-US priority * 5 kg: belowLeast']);
+  assert.deepEqual(faults(({ priority }) => { priority.includes = ['pickup']; }), []);
+  assert.deepEqual(faults(({ priority }) => { priority.includes = ['packing']; }), ['out-US priority * 5 kg: badRow']);
+});
+
+test('what would be lost without a word is a fault too', () => {
+  // What HMV bears after weighing comes out of the least an order leaves.
+  assert.deepEqual(faults(({ draft }) => { draft.bears = 100_000; }), []);
+  assert.deepEqual(faults(({ draft }) => { draft.bears = 100_001; }), ['out-US: bearsTooMuch']);
+  assert.ok(faults(({ lane }) => { delete lane.keeps.least; }).includes('out-US: bearsTooMuch'));
+  // A surcharge nobody would ever be asked for, and a package the website could not read.
+  for (const zips of [undefined, []]) assert.deepEqual(faults(({ lane }) => { lane.surcharges[0].zips = zips; }), ['out-US remote: badRow']);
+  assert.deepEqual(faults(({ priority }) => { delete priority.takes; }), ['out-US priority: badRow']);
+  assert.deepEqual(faults(({ priority }) => { delete priority.divisor; }), ['out-US priority: badRow']);
+  // A surcharge in dollars is counted in đồng, at a rate that lasts as long as the version: 5 USD are 100,000 đồng here.
+  const inDollars = (cost, until) => faults(({ draft, lane }) => { draft.fx.USD.until = until; Object.assign(lane.surcharges[0], { cost, currency: 'USD' }); });
+  assert.deepEqual(inDollars(5, '2027-03-01T00:00:00+07:00'), []);
+  assert.deepEqual(inDollars(50, '2027-03-01T00:00:00+07:00'), ['out-US remote: belowLeast']);
+  assert.deepEqual(inDollars(5, '2027-02-20T00:00:00+07:00'), ['out-US remote: expired']);
+  assert.ok(faults(({ lane }) => { Object.assign(lane.surcharges[0], { cost: 5, currency: 'EUR' }); }).includes('out-US remote: noExchangeRate'));
 });
 
 test('the command: a real card stays outside this public repository, and a card with a fault writes nothing', () => {

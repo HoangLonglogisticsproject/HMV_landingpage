@@ -54,21 +54,27 @@ export function publishTariff(draft) {
     return asked;
   };
 
+  /** A currency in đồng, and until when HMV may count on it. */
+  const moneyOf = (where, currency = 'VND') => {
+    if (currency !== 'VND' && !fx[currency]) fault(where, 'noExchangeRate');
+    return fx[currency] ?? { rate: 1 };
+  };
   const packageOf = (at, { vat, keeps, zones = [], addOns = [] }, pack) => {
-    const { id, rate, days, takes, divisor, currency = 'VND', fuel = 0, floor, includes = [], suggested = false, onRequest = false, rates = {}, promo } = pack;
+    const { id, rate, days, takes, divisor, currency, fuel = 0, floor, includes = [], suggested = false, onRequest = false, rates = {}, promo } = pack;
     const where = `${at} ${id}`;
-    const money = currency === 'VND' ? { rate: 1 } : fx[currency];
-    const ends = earliest([until, pack.until, money?.until]);
+    const money = moneyOf(where, currency);
+    const ends = earliest([until, pack.until, money.until]);
     // The price of goods that come back is the carrier's for a refused parcel: nobody may book a parcel at it.
     if (rate !== 'standard') fault(where, 'notStandard');
     if (days && !days.confirmedBy) fault(where, 'daysUnconfirmed');
-    if (!money) fault(where, 'noExchangeRate');
     if (!(Date.parse(ends) > Date.parse(from))) fault(where, 'expired');
-    const carried = addOns.filter(addOn => includes.includes(addOn.id)).reduce((total, { cost }) => total + cost, 0);
+    if (!takes?.kinds?.length || !(onRequest || divisor > 0)) fault(where, 'badRow');
+    // What it includes is paid for by its price, at the dearest line of that service. One the lane has no line of has no cost (-Infinity): every row is a fault.
+    const carried = includes.reduce((total, service) => total + Math.max(...addOns.filter(addOn => addOn.id === service).map(line => line.cost * moneyOf(where, line.currency).rate)), 0);
     const table = (off, code) => Object.fromEntries(Object.entries(rates).map(([zone, rows]) => {
       if (zone !== '*' && !zones.some(known => known.id === zone)) fault(`${where} ${zone}`, 'unknownZone');
       const list = rowsOf(rows).map(({ upTo, cost, agent, retail }) =>
-        [upTo, sold(`${where} ${zone} ${upTo} kg`, retail * (1 - off), cost * (money?.rate ?? 1) * (1 + fuel) + carried, { vat, ...keeps, floor, agent }, code)]);
+        [upTo, sold(`${where} ${zone} ${upTo} kg`, retail * (1 - off), cost * money.rate * (1 + fuel) + carried, { vat, ...keeps, floor, agent }, code)]);
       for (const [i, [kg, price]] of list.entries()) {
         if (i && !(kg > list[i - 1][0])) fault(`${where} ${zone} ${kg} kg`, 'badRow');
         else if (i && price < list[i - 1][1]) fault(`${where} ${zone} ${kg} kg`, 'falls');
@@ -82,16 +88,26 @@ export function publishTariff(draft) {
     };
   };
   /** A service, a surcharge or a later fee: it pays for itself and keeps its part; the least sum is asked of the parcel alone. */
-  const lineOf = (at, { vat, keeps }, { cost, price, policy, ...line }) => {
+  const lineOf = (at, { vat, keeps }, { cost, currency, price, policy, ...line }) => {
+    const where = `${at} ${line.id}`;
+    const money = moneyOf(where, currency);
+    // It is asked for as long as the version is in force, so its exchange rate has to last as long.
+    if (Date.parse(money.until) < Date.parse(until)) fault(where, 'expired');
     // A promise to pay for a loss is one HMV can keep: it names the policy it stands on.
-    if (line.id === 'protection' && !policy) fault(`${at} ${line.id}`, 'noPolicy');
-    return { ...line, price: sold(`${at} ${line.id}`, price, cost, { vat, part: keeps.part }) };
+    if (line.id === 'protection' && !policy) fault(where, 'noPolicy');
+    return { ...line, price: sold(where, price, cost * money.rate, { vat, part: keeps.part }) };
   };
-  const laneOf = (at, lane) => ({
-    zones: lane.zones ?? [],
-    packages: lane.packages.map(pack => packageOf(at, lane, pack)),
-    ...Object.fromEntries(['surcharges', 'addOns', 'fees'].map(list => [list, (lane[list] ?? []).map(line => lineOf(at, lane, line))])),
-  });
+  const laneOf = (at, lane) => {
+    // What HMV bears after weighing comes out of what the order leaves: no more than that, or the order is a loss.
+    if (bears > (lane.keeps.least ?? 0)) fault(at, 'bearsTooMuch');
+    // A surcharge without its postal codes would never be asked for.
+    for (const { id, zips } of lane.surcharges ?? []) if (!zips?.length) fault(`${at} ${id}`, 'badRow');
+    return {
+      zones: lane.zones ?? [],
+      packages: lane.packages.map(pack => packageOf(at, lane, pack)),
+      ...Object.fromEntries(['surcharges', 'addOns', 'fees'].map(list => [list, (lane[list] ?? []).map(line => lineOf(at, lane, line))])),
+    };
+  };
   const lanes = Object.fromEntries(Object.entries(draft.lanes).map(([at, lane]) => [at, laneOf(at, lane)]));
   return { faults, tariff: faults.length ? null : { version, sample, from, until, holds, bears, lanes } };
 }

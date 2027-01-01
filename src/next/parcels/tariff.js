@@ -13,7 +13,8 @@
 //   parcel it prices; `until`, when they end, whatever the version says; `promo`, other rates for a time; `onRequest`, HMV quotes it parcel by parcel; `days` after
 //   departure, null until the carrier has confirmed them; `includes`, services already in it; `suggested`, the one HMV points to;
 // - `surcharges`: for the postal codes that start with one of `zips`; `fees`: what may come later, said before the customer agrees;
-// - `addOns`: `areas` of Vietnam where the price holds (HMV prices it elsewhere); `season`, offered while a parcel may still arrive before Tết.
+// - `addOns`: `areas` of Vietnam where the price holds (HMV prices it elsewhere), with a line for each price: collecting costs more in one area than in another;
+//   `season`, offered while a parcel may still arrive before Tết.
 
 /** Rows from 2 kg by half a kilogram: each step adds a tenth of the first price. */
 const ratesFrom = (price, upTo) => ({ '*': Array.from({ length: (upTo - 2) * 2 + 1 }, (_, i) => [2 + i / 2, price + (i * price) / 10]) });

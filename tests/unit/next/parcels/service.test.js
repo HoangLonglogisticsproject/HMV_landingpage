@@ -11,6 +11,7 @@ import { leadMessage } from '@/next/inquiry/telegram';
 import { amendResponse, quoteResponse, registrationResponse, registrationService, viewResponse } from '@/next/parcels/service';
 import { trialStore } from '@/next/parcels/store';
 import { SAMPLE } from '@/next/parcels/tariff';
+import { weighed } from '@/next/parcels/weighing';
 
 const NOW = Date.parse('2027-01-10T10:00:00+07:00');
 const DAY = 24 * 3_600_000;
@@ -184,9 +185,28 @@ test('a fee that came up is asked about too, if the customer was told of it; a p
   assert.deepEqual(await fee.read({ answer: 'decline' }), [200, STATES.declined, 1_930_000, 1_700_000]);
   const beyond = await weighing({ ...firm, idempotencyKey: 'parcel-key-0014' });
   assert.deepEqual(await beyond.read({ ...SIZE, kg: '20,5' }), [200, STATES.awaiting, null, 1_700_000]);
+  // A box of 120 cm is one a person looks at before any price: the package has a price for its weight, and it is not asked for.
+  const long = await weighing({ ...firm, idempotencyKey: 'parcel-key-0015' });
+  assert.deepEqual(await long.read({ ...SIZE, l: '120' }), [200, STATES.awaiting, null, 1_700_000]);
+  assert.deepEqual(await (await weighing({ ...firm, idempotencyKey: 'parcel-key-0016' })).read({ ...SIZE, l: '119' }), [200, STATES.approval, 3_500_000, 1_700_000]);
   // A request HMV has to price has nothing to weigh against.
   const open = await weighing({ ...inbound, viewKey: firm.viewKey });
   assert.equal((await open.send(SIZE)).status, 409);
+});
+
+test('a package that the scale makes dearer than a better one is not charged for: a person offers the other', async () => {
+  await weighing({ ...firm, choice: { ...PRIORITY, pkg: 'economy' }, seen: { at: NOW, total: 1_200_000 } });
+  const [economy, priority, premium] = SAMPLE.lanes['out-US'].packages;
+  // Its carrier counts a light, large box for more.
+  const tariffs = [{ ...SAMPLE, lanes: { 'out-US': { ...SAMPLE.lanes['out-US'], packages: [{ ...economy, divisor: 2000 }, priority, premium] } } }];
+  const { kg, l, w, h } = SIZE;
+  const onTheScale = size => {
+    const { state, total } = weighed(kept()[0], { kg, l, w, h, fees: [], ...size }, tariffs);
+    return [state, total];
+  };
+  assert.deepEqual(onTheScale({ w: '25' }), [STATES.awaiting, null]);
+  // Dearer than it was, and still the saving one: the customer is asked as always.
+  assert.deepEqual(onTheScale({ h: '10' }), [STATES.approval, 1_400_000]);
 });
 
 test('the scale is a review copy’s alone, for whoever holds the link, and takes figures only', async () => {

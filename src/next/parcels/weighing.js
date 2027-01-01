@@ -1,5 +1,5 @@
 import { STATES } from '@/features/parcels/contract';
-import { measure } from '@/features/gift-parcels/rules';
+import { measure, sizeOf } from '@/features/gift-parcels/rules';
 import { own } from '@/lib/own';
 import { packagesOf } from './quote';
 import { tariffAt } from './tariff';
@@ -17,6 +17,9 @@ export function readWeighing(body) {
   return { ...size, fees: (Array.isArray(body.fees) ? body.fees : []).filter(isText) };
 }
 
+/** A box a person looks at before it has a price (quote.js), the scale's word for the customer's: a carrier charges for an oversized one long after it has left. */
+const isOversize = ({ way, country }, size) => way === 'out' && country === 'US' && sizeOf('US', size) !== undefined;
+
 /**
  * The registration once its parcel has been weighed, as what changes in it, or null where there is nothing to weigh it for. Less to pay is the customer's; up to `bears` more is HMV's;
  * anything above waits for a yes. A fee counts only if the customer was told of it before they agreed.
@@ -29,8 +32,8 @@ export function weighed(record, { fees, ...size }, tariffs) {
   const added = price.fees.filter(({ id }) => fees.includes(id));
   const now = packagesOf(lane, { ...parcel, ...size }, price.at).offered.find(({ id }) => id === choice.pkg);
   const said = { ...size, was: total, fees: added };
-  // More than the package takes: it has no price for that, and a person at HMV offers another way.
-  if (!now) return { state: STATES.awaiting, total: null, weighed: said };
+  // More than the package takes, or dearer there than a better one: a person at HMV offers another way.
+  if (!now || isOversize(parcel, size)) return { state: STATES.awaiting, total: null, weighed: said };
   const asked = total - price.package + now.price + added.reduce((sum, fee) => sum + fee.price, 0);
   const isBorne = asked <= total + tariff.bears;
   return { state: isBorne ? STATES.confirmed : STATES.approval, total: isBorne ? Math.min(asked, total) : asked, weight: now.weight, weighed: said };

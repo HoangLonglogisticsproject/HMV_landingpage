@@ -140,10 +140,14 @@ export function packagesOf({ zones = [], packages }, parcel, at) {
 /** What HMV has to look at when no package with a price takes the parcel. */
 const LOOKS_AT = { kind: 'kind', size: 'sizeCheck', heavy: 'heavy' };
 
-/** The services offered with the parcel; `price` null: HMV prices it where this parcel is collected, or does not know it yet. */
+/**
+ * The services offered with the parcel, each once: one with several lines costs what its first line for this area of Vietnam says. `price` null: HMV prices it where
+ * this parcel is collected, or does not know it yet.
+ */
 function addOnsOf(lane, { vn }, season) {
-  return (lane?.addOns ?? []).filter(addOn => !addOn.season || season)
-    .map(({ id, areas, price }) => ({ id, price: (!areas || areas.includes(vn)) && isPrice(price) ? price : null }));
+  const lines = (lane?.addOns ?? []).filter(addOn => !addOn.season || season);
+  const priceOf = id => lines.find(line => line.id === id && (!line.areas || line.areas.includes(vn)))?.price;
+  return [...new Set(lines.map(({ id }) => id))].map(id => ({ id, price: isPrice(priceOf(id)) ? priceOf(id) : null }));
 }
 /** Without a tariff for the way: what the customer may ask HMV to price with the rest. */
 const WISHES = { out: [{ id: 'pickup' }, { id: 'packing' }, { id: 'giftWrap', season: true }], in: [{ id: 'pickup' }] };

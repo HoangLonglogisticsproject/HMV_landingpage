@@ -206,6 +206,15 @@ test('a price that is missing is no price, and never nothing to pay; the log giv
   warn.mockRestore();
 });
 
+test('a service with several lines costs what the first line for the area says, and is offered once', () => {
+  const addOns = [{ id: 'pickup', price: 50_000, areas: ['tp-ho-chi-minh'] }, { id: 'pickup', price: 120_000, areas: ['dong-nai'] }, { id: 'packing', price: 90_000, areas: ['ha-noi'] }, { id: 'packing', price: 100_000 }];
+  const priced = (vn, lines = addOns) => ask({ ...PARCEL, vn }, { tariffs: [tariff({ addOns: lines })] }).addOns.map(({ id, price }) => [id, price]);
+  assert.deepEqual(priced('tp-ho-chi-minh'), [['pickup', 50_000], ['packing', 100_000]]);
+  assert.deepEqual(priced('dong-nai'), [['pickup', 120_000], ['packing', 100_000]]);
+  // Where no line names the area, HMV prices it; a line without areas is for everywhere that has none of its own.
+  assert.deepEqual(priced('ha-noi'), [['pickup', null], ['packing', 90_000]]);
+});
+
 test('rates by zone: the first that names the postal code, the region or the area of Vietnam; anywhere else the common ones', () => {
   const rates = { near: [[2, 900_000]], far: [[2, 990_000]], '*': [[2, 950_000]] };
   const zones = [{ id: 'far', zips: ['7703'] }, { id: 'near', regions: ['CA'], areas: ['hai-phong'] }];
