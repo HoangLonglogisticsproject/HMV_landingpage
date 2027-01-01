@@ -1,15 +1,25 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { WIDTH } from '@/components/common/pageClasses';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ArrowDown, ArrowRight, Clock3, LocateFixed, MapPin } from 'lucide-react';
+import { PhotoHero } from '@/components/common/PhotoHero';
+import { FOCUS, WIDTH } from '@/components/common/pageClasses';
 import { buttonVariants } from '@/components/ui/button-variants';
-import { GIFTS_PATH } from '@/i18n/routes';
+import { FEATURED, destinationName } from '@/data/logistics/destinations';
+import { campaignText, familyPhoto } from '@/data/logistics/giftCampaign';
+import { SEASON } from '@/data/logistics/giftSeason';
+import { quotePath } from '@/data/logistics/freight';
+import { GIFTS_PATH, STATUS_PATH } from '@/i18n/routes';
 import { track } from '@/lib/analytics';
-import Image from '@/lib/image';
 import { askGiftLanes } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { keepCountry, useChosenCountry } from './chosenCountry';
+import { DestinationPicker } from './DestinationPicker';
+import { DestinationState } from './DestinationState';
+import { Headline } from './Headline';
+import { LaneFlag } from './LaneFlag';
 import { beforePaint, leftUntil } from './countdown';
-import { vietnamTime } from './season';
+import { isCampaign, requestOf, vietnamTime } from './season';
 
 /** A device whose clock is further off than this follows the server's. */
 const TOLERANCE_MS = 60_000;
@@ -20,41 +30,80 @@ const everySecond = changed => {
   const timer = setInterval(changed, 1000);
   return () => clearInterval(timer);
 };
+const CAMPAIGN = SEASON.code.toLowerCase();
+const QUIET = cn('inline-flex min-h-11 items-center rounded-sm font-semibold text-navy underline decoration-navy/35 underline-offset-[6px] hover:text-brand hover:decoration-brand', FOCUS);
 
-// On a phone the figures are beside the photograph, and the note and the two ways in under it; from a tablet on these are the last
-// column; on a wide screen the figures have a column of their own, which takes the room that is left: three deadlines wrap, never the title.
-const LAYOUT = 'grid items-center gap-x-3 gap-y-1 py-2.5 sm:gap-x-6 sm:gap-y-0.5 xl:gap-x-8';
-const WITH_PHOTO = 'grid-cols-[auto_minmax(0,1fr)] [grid-template-areas:"photo_title"_"photo_timer"_"note_note"_"go_go"] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:[grid-template-areas:"photo_title_go"_"photo_timer_go"_"photo_note_go"] xl:grid-cols-[auto_auto_minmax(0,1fr)_auto] xl:[grid-template-areas:"photo_title_timer_go"_"photo_title_note_go"]';
-const WITHOUT = '[grid-template-areas:"title"_"timer"_"note"_"go"] sm:grid-cols-[minmax(0,1fr)_auto] sm:[grid-template-areas:"title_go"_"timer_go"_"note_go"] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:[grid-template-areas:"title_timer_go"_"title_note_go"]';
-
-/** Apricot blossom, the flower of Tết in the south. Decorative. */
-const Blossom = () => (
-  <svg viewBox="-12 -12 24 24" aria-hidden="true" className="ml-0.5 inline size-[1em] align-[-0.12em]">
-    {[0, 72, 144, 216, 288].map(turn => <ellipse key={turn} cy="-6.2" rx="4.1" ry="5.2" transform={`rotate(${turn})`} fill="#f2b705" />)}
-    <circle r="2.4" fill="#b3192e" />
-  </svg>
-);
-
-/** The last handover of each lane that still takes inquiries for Tết; none yet: that it comes before Tết. */
-function deadlines(c, lang, open, { lanes, terms, invites }, now) {
-  const dated = open.filter(({ id }) => lanes[id] === 'season' && invites[id] > now);
-  if (!dated.length) return c.waiting;
+/** The last handover of a lane or two that still take parcels for Tết; without one, or with more: that it depends on the route, whose own is
+ * said with the country (DestinationState.jsx). */
+function deadlines(c, lang, { lanes, terms, invites }, now) {
+  const dated = c.lanes.filter(({ id }) => lanes[id] === 'season' && invites[id] > now);
+  if (!dated.length || dated.length > 2) return c.waiting;
   return `${c.deadline} ${dated.map(({ id, name }) => `${name} ${vietnamTime(terms[id].cutoff, lang, true)}`).join(' · ')}`;
 }
 
+/** The way to the gift page from the link `from`, with the country the visitor chose, if they did. */
+const giftsPath = (from, chosen) => `${GIFTS_PATH}?from=${from}${chosen && '&to='}${chosen.toLowerCase()}`;
+
 /**
- * The season's event on the homepage: a strip under the header, for people who came for something else. Who it is for, what is counted
- * down to and in whose time, that a parcel is handed over earlier than that, and one step to the check for either side of the family.
+ * From Vietnam to where: one field, the nine featured destinations one press away, and what HMV does with a request there. Until the visitor
+ * chooses (`chosen`), the first of them is suggested: their form opens with it when they go on from here, where they see it, and no report
+ * calls it a choice.
+ */
+function Destination({ lang, c, state, now, chosen, onChoose, onGo }) {
+  const to = chosen || FEATURED[0];
+  return (
+    <div id="home-destinations" className={cn(WIDTH, 'relative z-20 -mt-10 scroll-mt-24 lg:-mt-14')}>
+      <div className="grid gap-x-8 gap-y-3.5 rounded-[20px] border border-sky-deep bg-white p-4 shadow-[0_24px_60px_-34px_rgb(0_29_89/0.5)] sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] lg:items-center lg:px-8 lg:pt-5 lg:pb-4">
+        <div className="flex items-center gap-3.5 border-border max-lg:hidden lg:border-r">
+          <LocateFixed className="size-6 shrink-0 text-brand" aria-hidden="true" />
+          <p className="grid text-[13px] font-medium text-ink-muted">{c.from}<strong className="font-display text-[17px] font-bold text-navy">{c.vietnam}</strong></p>
+        </div>
+        <div className="flex items-center gap-3">
+          <MapPin className="size-6 shrink-0 text-brand" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <label htmlFor="home-destination" className="text-[13px] font-medium text-ink-muted">{c.to}</label>
+            <DestinationPicker id="home-destination" lang={lang} value={to} onChange={onChoose} className="-ml-2 h-9 border-transparent px-2 font-display text-[17px] font-bold text-navy hover:bg-sky/60" />
+          </div>
+        </div>
+        <Link to={`${giftsPath('home_destination', to)}#request`} prefetch={false} onClick={() => onGo('destination')} className={cn(buttonVariants({ size: 'pill' }), 'px-7')}>
+          {c.go[requestOf(state, to) ?? 'closed']}
+          <ArrowRight aria-hidden="true" />
+        </Link>
+        <div className="flex flex-wrap items-center gap-1.5 lg:col-span-3">
+          <span className="mr-1 text-[13px] text-ink-muted max-lg:w-full">{c.featured}</span>
+          {FEATURED.map(code => (
+            <button key={code} type="button" aria-pressed={code === to} onClick={() => onChoose(code)} className={cn('flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors max-lg:min-h-10', code === to ? 'bg-sky-deep text-brand-dark' : 'bg-sky text-navy hover:bg-sky-deep', FOCUS)}>
+              <LaneFlag id={code} className="w-4" />
+              {destinationName(code, lang)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-border pt-2 text-[13px] lg:col-span-3">
+          <div className="text-ink-muted">
+            <DestinationState state={state} id={to} lang={lang} now={now} className="min-h-5" />
+            <p>{c.need}</p>
+          </div>
+          <Link to={`${giftsPath('home_family', chosen)}&as=family#request`} prefetch={false} onClick={() => onGo('family')} className={cn(QUIET, 'text-[13px]')}>{c.family}</Link>
+          <Link to={STATUS_PATH} prefetch={false} onClick={() => onGo('status')} className={cn(QUIET, 'text-[13px] lg:hidden')}>{c.status}</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The season's campaign, the first thing on the homepage: the family photograph and HMV's headline, a way in for those who send and for those
+ * who are abroad, the clock, and a freight quotation for the business visitor, who came for something else; HMV's own hero follows at once.
  * `ends`: the moment counted to; `state`: what the site says of the lanes (season.js seasonAt), made with the page, up to hours ago. The
  * page holds no figure, so it is the same page until that changes (src/next/homeEvent.tsx): the figures are set by the visitor's clock
- * before they are painted. It stays until Tết itself, for every lane HMV has not closed. Once no lane may still reach the family before it, by the
- * clock or by HMV's word, it says so and no longer speaks of Tết gifts, in a tab left open too. The state is asked for again once the page
- * works, every minute while it is looked at and whenever they come back to the tab: ended by HMV, the event goes and leaves no gap.
- * `children`: the homepage's hero. The script comes after it, because the browser stops at a script while it reads the page: in front of the
- * hero it made the ship, the largest thing of the first screen, wait. The event's own photograph waits for the ship as well.
+ * before they are painted. It stays until Tết itself, while HMV takes a request for any destination. Once no lane may still reach the family
+ * before it, by the clock or by HMV's word, it says so and no longer speaks of Tết gifts, in a tab left open too. The state is asked for again
+ * once the page works, every minute while it is looked at and whenever they come back to the tab: ended by HMV, it goes and leaves no gap.
+ * `children`: the homepage's hero. The script comes after it, because the browser stops at a script while it reads the page.
  */
 export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
   const [state, setState] = useState({ ...made, ahead: 0 });
+  const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   // null: the server's page, and the first moment of taking it over.
   const clock = useSyncExternalStore(everySecond, () => seconds(Date.now()), () => null);
   const now = clock && clock * 1000 + state.ahead;
@@ -63,7 +112,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       if (document.hidden) return;
       void askGiftLanes().then(said => {
         // Nothing, or not an answer this page knows: it goes on with what it has.
-        if (!said?.invites || said.event === undefined) return;
+        if (!said?.invites || said.event === undefined || !said.elsewhere) return;
         const off = said.now - Date.now();
         setState({ ...said, ahead: Math.abs(off) > TOLERANCE_MS ? off : 0 });
       });
@@ -78,49 +127,72 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       window.removeEventListener('pageshow', ask);
     };
   }, []);
-  // The server's page is the one it was made with: what the clock has ended since goes as the page works.
-  const open = (now ?? 0) < ends ? c.places.filter(({ id }) => state.event?.includes(id)) : [];
-  const late = state.until === null || (now ?? 0) >= state.until;
+  // Seen, once per page: half of it on the screen, or of the screen filled by it.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio < 0.5 && entry.intersectionRect.height < window.innerHeight / 2) return;
+      track('campaign_view', { campaign: CAMPAIGN, locale: lang });
+      watch.disconnect();
+    }, { threshold: [0.25, 0.5, 0.75] });
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, [lang]);
+  const chosen = useChosenCountry();
+  const onChoose = code => {
+    if (code === chosen) return;
+    keepCountry(code);
+    track('destination_select', { destination: code.toLowerCase(), source: 'home', locale: lang });
+  };
+  const onGo = source => track('campaign_click', { campaign: CAMPAIGN, source, destination: chosen.toLowerCase(), locale: lang });
 
+  // The server's page is the one it was made with: what the clock has ended since goes as the page works.
+  const on = (now ?? 0) < ends && isCampaign(state);
+  const phase = state.until === null || (now ?? 0) >= state.until ? 'after' : 'season';
   const [days, hours, minutes, secs] = (now ? leftUntil(ends, now) : ['–', '–', '–', '–']).map((text, i) => <span key={i} data-figure suppressHydrationWarning>{text}</span>);
+  const FIGURE = 'font-display text-[18px] font-extrabold text-[#b3192e] tabular-nums lg:text-[20px]';
+  const { alt, note } = familyPhoto(lang);
+  const served = FEATURED.filter(id => requestOf(state, id));
   return (
     <>
-      <aside data-home-event hidden={!open.length} suppressHydrationWarning aria-labelledby="home-event-title" className="relative -mt-(--site-content-clearance) mb-(--site-content-clearance) border-b border-[#b3192e]/25 bg-[linear-gradient(100deg,#fff_0%,var(--sky)_38%,#fff7ec_100%)]">
-        <div className={cn(WIDTH, LAYOUT, photo ? WITH_PHOTO : WITHOUT)}>
-          {photo && (
-            <span className="relative [grid-area:photo]">
-              <Image src={photo.src} alt={c.photoAlt} width={photo.width} height={photo.height} sizes="(max-width: 639px) 90px, 130px" quality={50} loading="lazy" fetchPriority="low" className="size-15 rounded-lg object-cover sm:h-[84px] sm:w-[126px]" style={{ objectPosition: photo.position }} />
-              <span className="absolute right-1 bottom-1 rounded bg-white/85 px-1 text-[10px] leading-snug font-medium text-navy max-sm:sr-only">{c.photoNote}</span>
-            </span>
-          )}
-          <div className="grid gap-0.5 [grid-area:title]">
-            <p className="text-[13px] leading-snug font-semibold text-[#b3192e] max-xl:hidden">{c.for}</p>
-            <p id="home-event-title" className="font-display text-[17px] leading-tight font-extrabold text-navy min-[380px]:text-[19px] xl:text-[23px]">{late ? c.titleAfter : c.title} <Blossom /></p>
-            <p className="text-[13px] leading-snug text-ink max-[359px]:hidden">{c.route} {new Intl.ListFormat(lang === 'vi' ? 'vi' : 'en-GB').format(open.map(({ place }) => place))}</p>
+      <div ref={box} data-home-event data-phase={phase} hidden={!on} suppressHydrationWarning className="mb-[calc(var(--site-content-clearance)+2.5rem)] lg:mb-[calc(var(--site-content-clearance)+3.5rem)]">
+        <PhotoHero
+          photo={photo}
+          alt={alt}
+          labelledBy="home-event-title"
+          sizes="(max-width: 480px) and (min-resolution: 2.5dppx) 360px, (max-width: 1023px) 100vw, 66vw"
+          quality={75}
+          overlay={<span className="absolute right-3 bottom-12 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-navy lg:right-5 lg:bottom-17">{note}</span>}
+          className="gap-3 pt-5 pb-3 lg:w-[50%] lg:gap-4 lg:pt-10 lg:pb-24 xl:pt-12"
+        >
+          <p className="flex flex-wrap items-center gap-x-2.5 text-[11.5px] font-bold tracking-[0.08em] text-brand uppercase before:h-0.5 before:w-7 before:bg-brand before:content-[''] sm:text-[12.5px]">
+            {c.brand}<span aria-hidden="true">·</span>{c.name}
+          </p>
+          <p id="home-event-title"><Headline lines={c.title[phase]} className="text-[clamp(38px,11.6vw,58px)] leading-[1.1] lg:text-[60px] xl:text-[74px] xl:leading-[1.06]" /></p>
+          <p className="max-w-[490px] text-[15.5px] leading-[1.6] text-ink lg:text-[17px]">{campaignText(lang, served.slice(0, 4))}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 lg:gap-x-6">
+            <Link to={`${giftsPath('home', chosen)}#request`} prefetch={false} onClick={() => onGo('hero')} className={cn(buttonVariants({ size: 'pill' }), 'bg-[#b3192e] px-6 hover:bg-[#8f1225]')}>
+              {c.send[phase]}
+              <ArrowRight aria-hidden="true" />
+            </Link>
+            <Link to={STATUS_PATH} prefetch={false} onClick={() => onGo('status')} className={cn(QUIET, 'text-[14.5px] max-lg:hidden')}>{c.status}</Link>
+            <a href="#home-destinations" className={cn(QUIET, 'gap-1.5 text-[14.5px] lg:hidden')}>{c.choose}<ArrowDown className="size-4" aria-hidden="true" /></a>
           </div>
-          <p role="timer" aria-live="off" className="text-[13px] leading-snug text-ink [grid-area:timer] xl:self-end noscript:hidden">
-            <strong className="font-display text-[15px] font-bold text-[#b3192e] tabular-nums xl:text-[22px]">{days}</strong>
-            {` ${c.days} `}
-            <strong className="font-display text-[15px] font-bold text-[#b3192e] tabular-nums xl:text-[22px]">{hours}:{minutes}<span className="motion-reduce:hidden">:{secs}</span></strong>
-            {` ${c.until}`}
+          <div className="grid gap-0.5">
+            <p role="timer" aria-live="off" className="flex items-center gap-1.5 text-[14px] text-ink noscript:hidden">
+              <Clock3 className="mr-1 size-[18px] text-[#b3192e]" aria-hidden="true" />
+              <strong className={FIGURE}>{days}</strong>{` ${c.days} `}
+              <strong className={FIGURE}>{hours}:{minutes}<span className="motion-reduce:hidden">:{secs}</span></strong>{` ${c.until}`}
+            </p>
+            <p className="text-[13px] leading-snug text-ink-muted">{c.clock} {phase === 'after' ? c.after : deadlines(c, lang, state, now ?? 0)}</p>
+          </div>
+          <p className="text-[13.5px] leading-snug text-ink">
+            {c.business}{' '}
+            <Link to={quotePath({ from: 'home' })} onClick={() => onGo('business')} className={cn(QUIET, 'min-h-0 text-brand lg:min-h-0')}>{c.quote}</Link>
           </p>
-          {/* The display face has every Vietnamese letter; the text face takes some from the device, and on some devices the line broke. */}
-          <p className="font-display text-[12.5px] leading-snug text-ink-muted [grid-area:note] min-[380px]:text-[13px] xl:self-start">{c.clock} {late ? c.after : deadlines(c, lang, open, state, now ?? 0)}</p>
-          <p className="flex gap-1.5 pt-0.5 [grid-area:go] sm:grid sm:pt-0">
-            {c.roles.map(({ id, label }, i) => (
-              <Link
-                key={id}
-                to={`${GIFTS_PATH}?from=home&as=${id}#check`}
-                prefetch={false}
-                onClick={() => track('home_event_click', { role: id, locale: lang })}
-                className={cn(buttonVariants({ variant: i ? 'outline' : 'default' }), 'h-auto min-h-11 shrink grow rounded-full px-2 py-1 text-center text-[13px] leading-tight font-semibold text-balance whitespace-normal sm:min-h-[39px] sm:px-5 sm:text-[14px]', i ? 'border-[#b3192e]/50 hover:border-[#b3192e] hover:bg-white' : 'bg-[#b3192e] hover:bg-[#8f1225]')}
-              >
-                {label}
-              </Link>
-            ))}
-          </p>
-        </div>
-      </aside>
+        </PhotoHero>
+        <Destination lang={lang} c={c} state={state} now={now ?? 0} chosen={chosen} onChoose={onChoose} onGo={onGo} />
+      </div>
       {children}
       {/* Runs in the server's page only; opened from another page, React has the right figures from the start (Next.js, "Preventing flash before hydration"). */}
       <script type={typeof window === 'undefined' ? 'text/javascript' : 'text/plain'} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: `(${beforePaint})(${leftUntil},${ends})` }} />

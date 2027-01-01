@@ -10,8 +10,10 @@ import { createInquiryService } from './service';
 // - anything else: off. The page shows no form, the Contact page does not lead to it, and the endpoint answers 503 to anyone, an open tab
 //   included.
 const INTAKES = {
-  gift: { variable: 'GIFT_PARCEL_INTAKE', sheet: 'consol', page: '/send-gifts-from-vietnam' },
-  import: { variable: 'AGRI_IMPORT_INTAKE', sheet: 'leads', page: '/ecosystem/agri-trade/imports/us' },
+  gift: { variable: 'GIFT_PARCEL_INTAKE', follows: '', sheet: 'consol', page: '/send-gifts-from-vietnam' },
+  // Follows the gift intake, whose customers ask it, unless its own variable says otherwise (`off` stops it alone).
+  status: { variable: 'PARCEL_STATUS_INTAKE', follows: 'GIFT_PARCEL_INTAKE', sheet: 'consol', page: '/parcel-status' },
+  import: { variable: 'AGRI_IMPORT_INTAKE', follows: '', sheet: 'leads', page: '/ecosystem/agri-trade/imports/us' },
 };
 
 /**
@@ -20,14 +22,15 @@ const INTAKES = {
  */
 export const isPreview = env => Boolean(env.VERCEL_ENV) && env.VERCEL_ENV !== 'production';
 
-/** @typedef {'gift' | 'import'} Intake @typedef {Record<string, string | undefined>} Env */
+/** @typedef {'gift' | 'status' | 'import'} Intake @typedef {Record<string, string | undefined>} Env */
 
 /** What the switch of one intake allows here. @param {Intake} name @param {Env} env @returns {'on' | 'test' | 'off'} */
 export function intakeMode(name, env) {
-  const { variable, page } = INTAKES[name];
+  const { variable, follows, page } = INTAKES[name];
   if (isPreview(env)) return 'off';
-  if (env[variable] === 'on' && isPageOpen(page, env)) return 'on';
-  return env[variable] === 'test' ? 'test' : 'off';
+  const said = env[variable] || env[follows];
+  if (said === 'on' && isPageOpen(page, env)) return 'on';
+  return said === 'test' ? 'test' : 'off';
 }
 
 /** The delivery adapter of one intake, or null while it is off. @param {Intake} name @param {Env} env */

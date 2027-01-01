@@ -84,6 +84,9 @@ attribution is classified all the same.
 | Partnership assessment | Logistics | HMV Global Commerce Network | `B2B Cargo & Fulfillment Network` | `Partnership` |
 | Gift parcel of an individual, on a lane HMV has confirmed (see "Intakes behind a switch") | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Review` |
 | The same, while the lane has no schedule or is past Tết's: advice, or a quotation, as the customer chose | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
+| Short gift request (same page), to one of the nine featured destinations | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
+| Short gift request to any other country or territory, `Somewhere else` included | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Route Inquiry` |
+| Where is my parcel (`/parcel-status`): support, not a sales lead | Logistics | HMV Global Logistics | `Customer Support` | `Parcel Status Request` |
 | Import of HMV Global AgriTrade, U.S. corn and soybeans (same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
 An inquiry no row covers (a new form nobody added here, a record without a known product) is **not** given a group or a
@@ -158,6 +161,11 @@ Known headers: `Received At`, `Reference`, `Language`, `Service`, `Product`, `Or
 `UTM Campaign`, `Notes`, `Consent At`, `Idempotency Key`, `Raw Payload` (the whole record as JSON), and the optional
 `Inquiry Kind` (`Catalog` / `Non-catalog` / `Logistics`), `Sourcing Category` and `Record Type` (`PRODUCTION` / `TEST`),
 filled when the sheet has them (see "Sourcing requests and Record Type" below).
+
+For the reports of a campaign, five more **optional** headers (2027-01, R5.2): `UTM Content` (the advert or the post), `Traffic Type` (`Paid social`,
+`Paid`, `Organic social`, `Email`, `Campaign`, `Organic search`, `Referral`, `Direct or unknown`; `src/next/inquiry/traffic.js`), and of a gift request `Destination Code`
+(`US`, `JP`, `OTHER`), `Requester Role` (`VN_SENDER`, `OVERSEAS_FAMILY`) and `Campaign` (`TET_2027`, `REGULAR`). HMV adds them at the right end of row 1, in
+any order; until then a request is stored exactly as before, and the same facts are in `Notes` and `Raw Payload`.
 
 **Required headers, otherwise the delivery fails and nothing is written** (so no essential field disappears because
 its column was named differently):
@@ -714,11 +722,11 @@ Hobby plan allows one): Vercel → the project → *Firewall* → *Configure* �
 | Setting | Value |
 | --- | --- |
 | Name | `Inquiry endpoints` |
-| If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/gift-parcel`, `/api/agri-import`, `/api/test-session` |
+| If | *Request Path* is any of `/api/inquiry`, `/api/route-assessment`, `/api/logistics-inquiry`, `/api/commerce-cargo`, `/api/gift-parcel`, `/api/parcel-status`, `/api/agri-import`, `/api/test-session` |
 | Then | *Rate Limit*, *Fixed Window*, 60 seconds, 10 requests, key *IP Address*, action *Too Many Requests (429)* |
 
 `/api/gift-parcel` and `/api/agri-import` were added on 2026-12-31: **a rule made before then must be edited before either is opened** ("Intakes
-behind a switch"). Never `/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
+behind a switch"); `/api/parcel-status` with R5.2, before it is deployed. Never `/api/gift-lanes`: every open gift page asks it twice a minute, an open homepage in season once a minute, and a family or an office shares one address.
 
 *Publish* applies it to production. A buyer sends one request per press of the button and the whole smoke test nine (six forms; opening
 the test session, two; ending it), so neither meets it; nothing else of the site is under these paths. A form takes a 429 as "could not be sent":
@@ -758,7 +766,8 @@ and the logistics Telegram channel. Tests: `tests/unit/next/inquiry/sheets.test.
 
 Two intakes wait for their variable: gift parcels of individuals (`POST /api/gift-parcel`) and HMV Global AgriTrade's imports
 (`POST /api/agri-import`). `src/next/inquiry/intake.js` decides, on the server only, never from the address or the browser. Each has its
-own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`:
+own variable, `GIFT_PARCEL_INTAKE` and `AGRI_IMPORT_INTAKE`. The question about a parcel (`POST /api/parcel-status`) follows
+`GIFT_PARCEL_INTAKE`, whose customers ask it, unless `PARCEL_STATUS_INTAKE` says otherwise (`off` stops it alone, `on` keeps it while gifts are paused):
 
 | Value | Who can send |
 | --- | --- |
@@ -789,7 +798,7 @@ leads; a message is only a notice.** A row can be without one: the log then name
 notification`), and it is a lead like any other. The TEST record:
 
 1. Set the intake's variable to `test` and `INQUIRY_TEST_SECRET` as in "Production smoke test"; deploy.
-2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `gift-advice`, a lane without a schedule; `import-buyer`; `import-supplier`) prints the request,
+2. On a computer: `node scripts/send-test-lead.mjs gift https://www.hmv-global.com` (or `gift-advice`, a lane without a schedule; `gift-request` and `gift-route`, the short form to the U.S. and to New Zealand, a country without a lane; `parcel-status`; `import-buyer`; `import-supplier`) prints the request,
    with made-up details, and sends nothing. With `--send`, and the secret in the `INQUIRY_TEST_SECRET` of that terminal, it opens a test
    session and sends one TEST record; without a test session it sends nothing. The answer is the reference.
 3. Check the row (`Record Type` = `TEST`, `Lead Group`, `Brand`, `Service Category`, `Inquiry Type`) and the Telegram message, which starts with
@@ -807,15 +816,56 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 | --- | --- | --- | --- |
 | US | full | (who) | 10/01/2027 08:00 |
 | CA | open | (who) | 10/01/2027 08:00 |
-| AU | closed | | |
+| Japan | closed | | |
+| Others | closed | | |
 | TET | off | | |
 
 | To do | In the tab, at once | In `giftSeason.js`, with a deployment |
 | --- | --- | --- |
-| No more room before Tết on one lane; its ordinary service goes on | `full`, with name and time | `status: 'full'` |
+| No more room before Tết on one lane; advice, quotations and its confirmed ordinary service go on | `full`, with name and time | `status: 'full'` |
 | **End the event early; every lane stays as it is** | a row `TET` with `off` (any word but `open`), no name needed; delete the row or write `open` to have it back | `SEASON.on: false` |
 | Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
+| Stop requests to one other country | a row with its name or code, `closed` | not possible |
+| **Stop requests to every country without a lane** (the nine featured ones have a lane: each is stopped by its own row) | a row `Others` (`Nước khác`), `closed` | `ELSEWHERE.on: false` |
 | Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
+
+**To put the tab in service** (read on Production alone, never on a Preview). The tab comes first and the variable last: with the variable set and no
+tab, no header or no access, every country stops within a minute, on purpose.
+
+1. In the logistics sheet (`GOOGLE_SHEETS_CONSOL_ID`), save the template below as a `.csv` file (UTF-8), then File → Import → Upload → **Insert new sheet(s)**. Never *Replace spreadsheet* or *Replace current sheet*: they
+   overwrite the leads. Rename the new tab `Gift Lanes`. The service account that writes the leads already reads the whole file.
+2. The tab has, in row 1, `Lane`, `Status`, `Updated By`, `Updated At`, and
+   twelve rows with `open`. The last column, `Country`, is for people: the site does not read it. Give `Status` a drop-down (`open`, `full`, `closed`) and leave column A alone.
+   `Updated By` and `Updated At` may stay empty while no schedule is confirmed (below).
+3. In Vercel, `GIFT_LANES_TAB` = the tab's name, environment **Production** only; redeploy.
+4. Open `https://www.hmv-global.com/api/gift-lanes` and read `lanesTab`, near the beginning: it must be `"on"`. Then write `closed` for one country, open the address again after a
+   minute, see `"closed"` beside that one code only (under `lanes`), and write `open` again.
+
+   | `lanesTab` | Meaning | What to do |
+   | --- | --- | --- |
+   | `"off"` | No tab is read: the variable is missing, or the deployment is older than it | step 3 |
+   | `"on"` | The tab is read and every row is understood | nothing |
+   | `"check"` | The tab is read, and a row with a word other than `open` has a name that is no country's (the country meant is **not** stopped; every country outside the nine is) or two countries' (`My`: both follow the word) | correct that row's `Lane` at once |
+   | `"error"` | The tab cannot be read: nothing is taken for any country | the tab's name, its first row, the service account's access; or delete the variable and redeploy |
+5. Going back: delete the variable and redeploy. `giftSeason.js` decides alone again.
+
+The template (`tests/unit/next/inquiry/laneBoard.test.js` reads it from here):
+
+```csv
+Lane,Status,Updated By,Updated At,Country
+US,open,,,Mỹ (United States)
+GB,open,,,Anh (United Kingdom)
+AU,open,,,Úc (Australia)
+CA,open,,,Canada
+KR,open,,,Hàn Quốc (South Korea)
+JP,open,,,Nhật Bản (Japan)
+SG,open,,,Singapore
+DE,open,,,Đức (Germany)
+FR,open,,,Pháp (France)
+Malaysia,open,,,Malaysia (không phải Mỹ)
+Others,open,,,Mọi nước không có dòng riêng
+TET,open,,,Chiến dịch Tết (không phải nước)
+```
 
 - **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
   Tết off the site and changes no lane: one that is `closed` stays closed, an ordinary service that is confirmed goes on. Never write `full` over
@@ -825,21 +875,27 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
   **every** request of that lane. Once no lane is left for Tết, the invitations go too (homepage, gift page), whatever the clock says.
 - **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
   without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
-  still to come counts when it comes. An unsigned `full` ends the Tết offer and takes nothing else either.
-- A lane is written as people say it: `US`, `USA`, `United States`, `Mỹ`, `Hoa Kỳ`; `CA`, `Canada`; `AU`, `Australia`, `Úc`. A row that stops
-  a lane under any other name could mean any of them: until it is corrected no lane takes anything. Any other word closes its lane; of two rows
+  still to come counts when it comes. An unsigned `full` ends the Tết offer and holds back the ordinary service and the waiting list; questions are still taken.
+- A country is written as people say it, in either language, or by its code: `US`, `USA`, `Mỹ`, `Hoa Kỳ`; `Japan`, `Nhật Bản`, `JP` (`src/data/logistics/destinations.js`).
+  Two capital letters are always a country's code: `MY` is Malaysia, `US` the U.S.; `Mỹ`, with its accent, is the U.S. Only `My` or `my`, which can be either, stops both, and `lanesTab` says `check`. A row that stops something under a name nobody knows (`Jappan`)
+  **does not stop the country it was meant for**: until it is corrected `lanesTab` says `check`, every country outside the nine is stopped, and the nine go back to advice and quotations, without a schedule. To stop one of them, correct the name. Any other word closes its lane; of two rows
   for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
 - A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page follows a last handover at its moment, and asks every 30 seconds
   (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
   lanes keep their work. An open homepage asks as soon as it works, every minute and whenever its visitor comes back to it, and names only
   the lanes that still invite; a lane's own cut-off needs no asking, it leaves by the clock. The copy kept for new visitors is made again when
   somebody opens it a minute or more after the last: until then its strip corrects itself as soon as the page works.
-- While the tab cannot be read, its last answer stands for one minute. Then no lane takes anything and nobody is invited until it can be read
+- While the tab cannot be read, its last answer stands for one minute. Then no lane and no other country takes anything and nobody is invited until it can be read
   again; a lane that was stopped is still shown as stopped. That minute is the longest a closing can take.
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
   and at most one more for each request that is sent.
 - The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
-- To check: open `/api/gift-lanes` on the site. It shows the server's time and what the site says of each lane, nothing else.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time, `lanesTab` and what the site says of each lane, nothing else.
+- **Taking questions is not a confirmed schedule.** Under `lanes`, `"pending"` is a country HMV advises and quotes on, with no schedule confirmed: this is how all nine are today, and
+  `open` in the tab changes nothing of it. `"season"`, with a `cutoff` under `terms`, is a schedule HMV confirmed in `giftSeason.js` **and** a signed row: from that day on, a row without
+  `Updated By` and `Updated At` holds the schedule back (the country returns to `"pending"`), so sign the country's row when its schedule is published. `"closed"` takes nothing.
+- **`full` is not a stop.** It ends the Tết offer of a country, which still takes requests for advice and quotations; on a country outside the nine it changes nothing. Only `closed` stops every request of that country. In the rows `Others`
+  and `TET` any word but `open` stops: `full` there is the same as `closed`.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
 ### A lane without a schedule: advice and quotations
@@ -849,25 +905,45 @@ A lane that is offered (`listed`) and not `closed` always answers a question, wh
 is booked, and the record says why no parcel was accepted: `SCHEDULE_NOT_CONFIRMED`, `FULL_BEFORE_TET` or `PAST_TET_HANDOVER` in `Notes`. HMV owes that
 customer an answer, not a departure. `closed` stops this too.
 
+### Every other country: a look into the route
+
+The short request (`src/features/gift-parcels/request.js`, the same `POST /api/gift-parcel` with `form: 'request'`) takes any country or territory. The
+nine featured destinations (the owner, 2027-01-01: US, GB, AU, CA, KR, JP, SG, DE, FR; `FEATURED` in `src/data/logistics/destinations.js`, a lane each in
+`giftSeason.js`) get advice and quotations; every other one is a `Gift Parcel Route Inquiry` with `ROUTE_NOT_CONFIRMED` in `Notes`: HMV looks into the
+route, then answers. Nothing is booked, and the site says so. The check of each item knows the published conditions of the U.S. and Canada alone (`CHECKED`
+in `rules.js`): none of them is applied to another country, whose own customs page is linked (`src/data/logistics/expressDestinations.js`). "Somewhere
+else" refuses the name of a country that is in the list, so a stopped one cannot be reached that way. These nine are parcel destinations and say nothing of
+freight, whose markets are in `src/data/logistics/freight.js`.
+
+### Where is my parcel
+
+HMV has no source of tracking data the site may read, so `/parcel-status` shows no status: it takes a question for the logistics team, which answers by
+hand after checking that the person may be told. The code goes to `Requirements` as `Tracking number or receipt code` or, when it has the form
+`HMV-YYYY-XXXXXX`, as `Inquiry reference (not a tracking number)`. Its `Notes` begin with `STATUS REQUEST, NOT A SALES LEAD`: leave
+`Service Category` = `Customer Support` out of every count of leads.
+
 ### Telling gift requests apart, and following them to revenue
 
-Every value is one the sheet already has; nothing is added to it.
+The columns the sheet already has answer these; the five optional ones (above) make them easier to filter.
 
 | Question | Where |
 | --- | --- |
 | For Tết, ordinary, or waiting for after Tết | the first word of `Notes`, also in the Telegram message: `TET_2027`, `REGULAR`, `WAITLIST_AFTER_TET`; the same in `Service` |
 | Advice or a quotation | `Notes`: `CONSULTATION` or `QUOTATION`; on a lane without a confirmed service also `Inquiry Type` |
 | Who asks | `Notes`: `VN_SENDER` or `OVERSEAS_FAMILY` |
-| Where on the site it began | `CTA Source`: `home_tet_event`, `logistics_gifts`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
+| Which country | `Destination`; `Notes`: `VN → JP` |
+| Where on the site it began | `CTA Source`: `home_tet_event` (the red button), `home_tet_destination` (the country field), `home_tet_family` (the link for family abroad), `logistics_gifts`, `supply_chain_gifts`, `contact_gifts`, or `gift_page` for any other way in |
 | Which campaign or site brought the visitor | `UTM Source`, `UTM Medium`, `UTM Campaign`, `Referrer`, `Landing Page`: never changed by the above |
 | Freight, customs and transit instead | `Service Category`: not `International Gift Parcels` |
 
-A link of the homepage's event that somebody shares keeps its `?from=home`: count a request as the homepage's when `CTA Source` is
-`home_tet_event` **and** `Landing Page` is `/` or `/vi`.
+A link of the homepage's event that somebody shares keeps its `?from=home`: count a request as the homepage's when `CTA Source` begins with
+`home_tet_` **and** `Landing Page` is `/` or `/vi`.
 
 To follow a lane from requests to money: leave out `Record Type` = `TEST` and the rows marked `DUPLICATE of …`, group by `Destination` and
-`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the quotation issued, the parcel received or the money
-collected; until HMV decides on one, they are matched by `Reference` in the accounts.
+`CTA Source`, and count by `Status` as Sales fills it in. The sheet has no column for the later steps. **Proposed**, for HMV to add at the right end of
+row 1 when Sales is ready to fill them by hand (the site never writes them, and an empty cell means "not known", never zero): `Qualified At`,
+`Contacted At`, `Quotation Sent At`, `Converted At`, `Revenue (VND)`, `Gross Profit (VND)`. A date once, on the day it happened; money only from the
+accounts, matched by `Reference`.
 
 ## Partnership assessments of HMV Global Commerce Network (fulfillment companies)
 

@@ -19,6 +19,8 @@ test('Contact names a need only while its page is public; an import needs its in
   assert.deepEqual(needs({}), ['gift']);
   assert.deepEqual(needs({ AGRI_IMPORT_INTAKE: 'on' }), ['gift', 'importBuyer', 'importSupplier']);
   assert.deepEqual(otherNeeds().map(({ to }) => to), ['/send-gifts-from-vietnam?from=contact', '/ecosystem/agri-trade/imports/us', '/ecosystem/agri-trade/imports/us#supplier']);
+  publish('/parcel-status');
+  assert.deepEqual(needs({}), ['status']);
   publish('/ecosystem/agri-trade/imports/us');
   assert.deepEqual(needs(both), ['importBuyer', 'importSupplier']);
 });

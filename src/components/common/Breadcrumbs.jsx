@@ -12,17 +12,17 @@ const COPY = { en: { home: 'Home', label: 'Breadcrumb' }, vi: { home: 'Trang chá
  * page itself. The same list is the page's BreadcrumbList, so the structured data never says more than the visible trail.
  * On a phone the trail is one row that scrolls to the screen's edge (its containers have a 20 px margin there): a trail of
  * five levels would otherwise take the room of the page's call to action. `w-0 min-w-full`: as wide as its container, which
- * the row never widens.
+ * the row never widens. `wrap`: a short trail that shows whole, on two rows where it must.
  */
-export function Breadcrumbs({ lang, trail, className }) {
+export function Breadcrumbs({ lang, trail, wrap = false, className }) {
   const items = [{ name: COPY[lang].home, path: '/' }, ...trail];
   const data = {
     '@type': 'BreadcrumbList',
     itemListElement: items.map(({ name, path }, i) => ({ '@type': 'ListItem', position: i + 1, name, item: absoluteUrl(path, lang) })),
   };
   return (
-    <nav aria-label={COPY[lang].label} className={cn('max-sm:w-0 max-sm:min-w-full', className)}>
-      <ol className="flex items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-muted max-sm:-mr-5 max-sm:overflow-x-auto max-sm:pr-5 max-sm:whitespace-nowrap max-sm:[scrollbar-width:none] sm:flex-wrap">
+    <nav aria-label={COPY[lang].label} className={cn(!wrap && 'max-sm:w-0 max-sm:min-w-full', className)}>
+      <ol className={cn('flex items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-muted', wrap ? 'flex-wrap' : 'max-sm:-mr-5 max-sm:overflow-x-auto max-sm:pr-5 max-sm:whitespace-nowrap max-sm:[scrollbar-width:none] sm:flex-wrap')}>
         {items.map(({ name, path }, i) => (
           <li key={path} className="inline-flex items-center gap-1.5">
             {i > 0 && <ChevronRight className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />}

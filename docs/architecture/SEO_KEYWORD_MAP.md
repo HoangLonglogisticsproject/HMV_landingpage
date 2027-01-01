@@ -19,7 +19,8 @@ Which page answers which search, so that the pages of HMV Global and its four br
 | Page | Keyword (EN) | Keyword (VI) | What the visitor wants |
 |---|---|---|---|
 | `/` | international B2B trade ecosystem | hệ sinh thái thương mại B2B quốc tế | To know who HMV Global is and which brand fits |
-| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ Canada | An individual who wants to know if a gift can go, and how to ask HMV for advice or a quotation |
+| `/send-gifts-from-vietnam` | send gifts from Vietnam | gửi quà từ Việt Nam đi Mỹ | An individual who wants to know if a gift can go, and how to ask HMV for advice or a quotation |
+| `/parcel-status` | where your parcel is HMV | hỏi tình trạng kiện hàng HMV | A customer who has already handed a parcel to HMV and wants to know where it is |
 | `/ecosystem` | HMV Global B2B brands | hệ sinh thái HMV Global | To see how the four brands relate |
 | `/supply-chain` | supply chain coordination Vietnam | điều phối logistics chuỗi cung ứng | To see what is coordinated between order and delivery, and to get a freight quote for one lane |
 | `/packaging-logistics` | export packaging container loading | đóng gói xuất khẩu đóng container | To check how cargo is packed and loaded |
@@ -78,7 +79,7 @@ The page addresses companies that serve sellers. It never targets "fulfillment f
 
 ## Gift parcels
 
-One page for every country offered (`listed` in `src/data/logistics/giftSeason.js`: the U.S. and Canada) and for Tết: a country or a season is a section, never a second URL. The homepage's strip in season and the lines on `/supply-chain` and `/contact` lead here and take no search of their own: the homepage's title, description and share picture stay the parent brand's all year. It is a consumer search; `/logistics` (businesses, Vietnam–Cambodia) and `/supply-chain` (businesses) are not.
+One page for International Express: every destination (the nine of `FEATURED` in `src/data/logistics/destinations.js` first) and Tết. A country or a season is a section, never a second URL; `?to=jp` opens the form with a country and is no page of its own. The homepage's campaign in season and the lines on `/supply-chain` and `/contact` lead here and take no search of their own: the homepage's title, description and share picture stay the parent brand's all year. It is a consumer search; `/logistics` (businesses, Vietnam–Cambodia) and `/supply-chain` (businesses) are not.
 
 ## Reserved words
 

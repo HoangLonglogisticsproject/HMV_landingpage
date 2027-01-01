@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { test, expect } from '../support/e2e.js';
 import { articles } from '../../src/data/articles/articles.js';
+import { SEASON } from '../../src/data/logistics/giftSeason.js';
 import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from '../../src/i18n/routes.js';
 
 /**
@@ -14,13 +15,14 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
  *   page (their CJK and Hangul text in the image's system fonts);
  * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page;
  * - the site header's Our Services in both languages, open, then with the pages of AgriTrade.
- * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
- * Left out: the season's event of the homepage, another picture every second. The homepage is taken as it is for the rest of the year; the
- * event has its own suite (tests/next/home.event.desktop.spec.js).
+ * Stabilized, not masked: the year of the copyright line, reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
+ * The homepage is taken as it is for the rest of the year, without the season's campaign; the campaign has pictures of its own, on a day of
+ * the season (below). What it does is in tests/next/home.event.desktop.spec.js.
  * The gift parcel page follows the calendar, so it is taken as on one day of the season (`?at=`, which a review copy accepts).
  * Google Fonts serves different builds of the same font by user agent, region and day (CI got a different Poppins build
  * than the image that rendered the baselines), so the pages get the CSS and font files in fonts/, captured in that
- * image. Plus Jakarta Sans and Poppins are under the SIL Open Font License. Once the site self-hosts its fonts (D-20),
+ * image. Plus Jakarta Sans and Poppins are under the SIL Open Font License. Lora, the campaign's second line, is named in css2.css by its
+ * versioned address and comes from Google. Once the site self-hosts its fonts (D-20),
  * these routes match nothing and fonts/ can go.
  */
 const KEYS = [...PAGES, '/products/bananas', '/products/passion-fruit', '/products/passion-fruit/foodservice', '/products/passion-fruit/retail', '/products/dried-cassava-chips', ...articles.slice(0, 2).map(a => `/blog/${a.slug.en}`), '/blog/fob-vs-cif-buyer-guide', '/blog/comparing-agricultural-supplier-quotations'];
@@ -30,7 +32,7 @@ const FONTS = path.join(import.meta.dirname, 'fonts');
 test.beforeEach(async ({ page }) => {
   await page.route(/^https:\/\/fonts\.googleapis\.com\/css2\?/, route =>
     route.fulfill({ path: path.join(FONTS, 'css2.css'), contentType: 'text/css; charset=utf-8' }));
-  await page.route(/^https:\/\/fonts\.gstatic\.com\//, route =>
+  await page.route(/^https:\/\/fonts\.gstatic\.com\/s\/(?!lora\/)/, route =>
     route.fulfill({
       path: path.join(FONTS, new URL(route.request().url()).pathname),
       contentType: 'font/woff2',
@@ -38,16 +40,21 @@ test.beforeEach(async ({ page }) => {
     }));
 });
 
-async function settle(page) {
-  await page.evaluate(async () => {
-    for (const event of document.querySelectorAll('[data-home-event]')) /** @type {HTMLElement} */ (event).hidden = true;
+async function settle(page, campaign = false) {
+  await page.evaluate(async shown => {
+    // The copyright line names the current year (tests/next/site.spec.js): written as in the baselines, or every picture would change each 1 January.
+    // Its elements carry suppressHydrationWarning, so React keeps what is written here even when it starts after this.
+    for (const line of document.querySelectorAll('footer :is(span, p)')) {
+      if (line.textContent?.startsWith('© ')) for (const text of line.childNodes) if (/^\d{4}$/.test(text.nodeValue ?? '')) text.nodeValue = '2026';
+    }
+    if (!shown) for (const event of document.querySelectorAll('[data-home-event]')) /** @type {HTMLElement} */ (event).hidden = true;
     for (const img of document.images) img.loading = 'eager';
     await Promise.all([...document.images].map(img => img.decode().catch(() => {})));
     // Every declared face, not only those already requested: `fonts.ready` does not wait for a face that text
     // requests later.
     await Promise.all([...document.fonts].map(face => face.load().catch(() => {})));
     await document.fonts.ready;
-  });
+  }, campaign);
 }
 
 /** The full page, every image masked. A photograph behind text (PhotoHero) is hidden instead: a mask would cover the text. */
@@ -72,6 +79,12 @@ const SCOPED_PAGES = [
   ...Object.values(PAGE_LOCALES).flatMap(Object.entries),
   ...SCOPED_CONTENT_PAGES.map(page => [page.locale, page.path]),
 ];
+/** One part of a page, without what stays on the screen while it scrolls and would lie across it. */
+async function expectPart(page, part, name) {
+  await page.addStyleTag({ content: '.site-nav, .skip-link, [class*="launcher"] { visibility: hidden !important }' });
+  await expect(part).toHaveScreenshot(name);
+}
+
 for (const [lang, path] of SCOPED_PAGES) {
   test(`${lang} ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -117,5 +130,53 @@ for (const lang of LOCALES) {
     await agriTrade.click();
     await expect(page.locator('.nav-group:visible')).not.toHaveCount(0);
     await expect(page, 'the pages of AgriTrade').toHaveScreenshot(`${lang}-menu-agritrade.png`);
+  });
+}
+
+// The season's campaign on the homepage, on a clock of its own and with the lanes' answer written here, so a picture means the same on any
+// day of the season. The homepage is made ahead with the real clock: once the season is over it has no campaign, and no picture to take.
+const TET = Date.parse(SEASON.endsAt);
+const inSeason = SEASON.on && Date.now() < TET;
+const NINE = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
+const HANDOVER = '2027-01-20T17:00:00+07:00';
+const each = value => Object.fromEntries(NINE.map(id => [id, value]));
+const NO_TERMS = { cutoff: null, regular: false, waitlist: false, advice: true };
+const ANSWER = { event: NINE, season: true, until: TET, invites: {}, taking: true, elsewhere: 'check', lanes: each('pending'), terms: each(NO_TERMS), changesAt: TET };
+const STATES = {
+  'no-schedule': ['2027-01-10T09:00:00+07:00', {}],
+  'us-confirmed': ['2027-01-10T09:00:00+07:00', { until: Date.parse(HANDOVER), invites: { US: Date.parse(HANDOVER) }, lanes: { ...ANSWER.lanes, US: 'season' }, terms: { ...ANSWER.terms, US: { ...NO_TERMS, cutoff: HANDOVER } } }],
+  late: ['2027-01-29T09:00:00+07:00', { season: false, until: null, lanes: each('late') }],
+  'after-tet': ['2027-02-06T00:00:01+07:00', { event: null, season: false, until: null }],
+  stopped: ['2027-01-10T09:00:00+07:00', { event: null, season: false, until: null, elsewhere: 'closed', lanes: each('closed') }],
+};
+for (const lang of LOCALES) {
+  for (const [state, [at, over]] of Object.entries(inSeason ? STATES : {})) {
+    test(`${lang} campaign ${state}`, async ({ page }) => {
+      const now = Date.parse(at);
+      const home = localizePath('/', lang);
+      await page.clock.setFixedTime(now);
+      await page.route('**/api/gift-lanes', route => route.fulfill({ json: { now, ...ANSWER, ...over } }));
+      const answered = page.waitForResponse('**/api/gift-lanes');
+      await page.goto(home);
+      await answered;
+      const event = page.locator('[data-home-event]');
+      if (over.event === null) {
+        // Gone by itself: the homepage of the rest of the year, to the pixel, in the baseline it already has.
+        await expect(event).toBeHidden();
+        await settle(page, true);
+        await expectFullPage(page, `${lang}-home.png`);
+      } else {
+        await expect(event).toHaveAttribute('data-phase', state === 'late' ? 'after' : 'season');
+        await settle(page, true);
+        await expectPart(page, event, `${lang}-campaign-${state}.png`);
+      }
+    });
+  }
+
+  // The nine destinations, with their photographs, which the page's own picture masks.
+  test(`${lang} express destinations`, async ({ page }) => {
+    await page.goto(`${localizePath('/send-gifts-from-vietnam', lang)}${ON_A_DAY['/send-gifts-from-vietnam']}`);
+    await settle(page);
+    await expectPart(page, page.locator('#countries'), `${lang}-express-destinations.png`);
   });
 }

@@ -76,7 +76,7 @@ test('one h1 that opens with the brand, its breadcrumb under the home page, its 
 test('every page answers the seven questions, in its own order; every section is named by its heading', async () => {
   const ORDER = {
     'agri-trade': ['page-title', 'initiate-trade', 'products', 'problems', 'customers', 'scope', 'process', 'why-hmv', 'cta-title'],
-    'border-trade': ['page-title', 'freight', 'cross-border', 'problems', 'scope', 'process', 'documents', 'customers', 'why-hmv', 'cta-title'],
+    'border-trade': ['page-title', 'services', 'freight', 'cross-border', 'problems', 'scope', 'process', 'documents', 'customers', 'why-hmv', 'cta-title'],
     sourcing: ['page-title', 'customers', 'product-groups', 'problems', 'chinese', 'process', 'scope', 'why-hmv', 'guides', 'cta-title'],
     'commerce-network': ['page-title', 'customers', 'roles', 'problems', 'scope', 'process', 'why-hmv', 'request'],
   };
@@ -181,7 +181,7 @@ test('HMV Global Logistics: a freight quotation first, then the crossing in four
   for (const [lang, places] of [['en', ['Ho Chi Minh City', 'Moc Bai', 'Bavet', 'Phnom Penh']], ['vi', ['TP. Hồ Chí Minh', 'Mộc Bài', 'Bavet', 'Phnom Penh']]]) {
     await render('border-trade', lang);
     assert.match($(HERO).textContent, lang === 'en' ? /HMV Global Logistics.*International freight with a focus on the U\.S\. market/ : /HMV Global Logistics.*Vận tải quốc tế chuyên tuyến Mỹ/);
-    assert.deepEqual($$('section[id]').map(s => s.id).slice(0, 2), ['freight', 'cross-border']);
+    assert.deepEqual($$('section[id]').map(s => s.id).slice(0, 3), ['services', 'freight', 'cross-border']);
     assert.match($('#cross-border').textContent, /Complex Customs\. Connected Trade\./);
     assert.deepEqual($$('#cross-border ol .font-display').map(e => e.textContent), places);
     assert.equal($$('#process li').length, 6);

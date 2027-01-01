@@ -5,8 +5,6 @@
 @source not "../../docs";
 
 @custom-variant dark (&:is(.dark *));
-/* On the homepage while the season's event is above the hero (features/gift-parcels/HomeEvent.jsx): the hero gives back part of its room. */
-@custom-variant below-event (main:has([data-home-event]:not([hidden])) &);
 
 /* ---------------------------------------------------------------
    Design tokens — HMV Global brand palette
@@ -149,6 +147,8 @@
 @theme inline {
   --font-sans: 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Plus Jakarta Sans', 'Poppins', ui-sans-serif, system-ui, sans-serif;
+  /* One line of a seasonal headline (features/gift-parcels/Headline.jsx), nowhere else. */
+  --font-accent: 'Lora', Georgia, 'Times New Roman', serif;
 
   --color-navy: var(--navy);
   --color-navy-dark: var(--navy-dark);

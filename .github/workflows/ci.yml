@@ -20,7 +20,7 @@ jobs:
   checks:
     name: Lint, unit, build and E2E (Next.js)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45 # the browser tests alone take about 27, one at a time
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:

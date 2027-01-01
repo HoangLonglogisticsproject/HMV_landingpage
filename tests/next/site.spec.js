@@ -27,7 +27,7 @@ test('the footer carries the HMV Global identity and rights line', async ({ page
   await footer.scrollIntoViewIfNeeded();
   await expect(footer).toBeVisible();
   await expect(footer).toContainText(/HMV Global/i);
-  await expect(footer).toContainText(/All rights reserved/i);
+  await expect(footer).toContainText(/© 20\d\d .*All rights reserved/i);
 });
 
 test('browser back and forward keep the page identity', async ({ page }) => {

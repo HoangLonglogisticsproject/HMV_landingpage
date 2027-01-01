@@ -4,6 +4,7 @@
 // error for that field, never a silently shortened value. The contact, visit-context and key rules are shared with the
 // route assessment (features/route-assessment/validation.js).
 import { hasOwn, own } from '@/lib/own';
+import { holdsEmail } from '@/lib/personalData';
 import { consentVersionOf } from '@/features/inquiries/consentText';
 import { checkMessaging } from '@/features/inquiries/messaging';
 import { APPLICATIONS, SOURCING_CATEGORIES, TRANSPORT, VOLUME_UNITS, originsFor, productById, requirementsFor, unitAllowed } from './rules';
@@ -209,15 +210,6 @@ export function contactErrors(contact, consent) {
 
 const UTM_LIMIT = 200;
 /**
- * Whether an email address is anywhere in a tag: among other words or punctuation (`(a@b.com)`, `a@b.com,c@d.com|spring`), with its
- * `@` or dot still percent-encoded, in full-width characters, or split by spaces or invisible characters. `@handle` and `tea@2.50` are none.
- */
-function holdsEmail(tag) {
-  const plain = tag.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]+/gu, '').replace(/%(?:25)*40/gi, '@').replace(/%(?:25)*2e/gi, '.').replace(/\s+/g, ' ').replace(/ ?@ ?/g, '@');
-  return /[^\s@]@[^\s@]*[^\s@.]\.\p{L}{2}/u.test(plain);
-}
-
-/**
  * A campaign tag as the campaign wrote it, in any script and with any punctuation (`tháng-12`, `春季|展会`, `50%_off`): control
  * characters become spaces, one longer than the limit is cut and ends in `…`. A tag holding an email address is refused
  * whole: that is a person (a mailing tool's mistake), not a campaign.
@@ -232,6 +224,9 @@ function campaignTag(value) {
 /** Where the visit came from: same-site paths, the referrer's origin and the campaign tags, nothing more. */
 export function sourceContext(context) {
   const utm = Object.fromEntries(['source', 'medium', 'campaign'].map(k => [k, campaignTag(context?.utm?.[k])]));
+  // The advert of the campaign (utm_content), only when the link names one: a record without it is the one it always was.
+  const content = campaignTag(context?.utm?.content);
+  if (content) utm.content = content;
   return { page: path(context?.page), landingPage: path(context?.landingPage), referrer: origin(context?.referrer), utm };
 }
 

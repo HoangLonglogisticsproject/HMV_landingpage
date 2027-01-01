@@ -42,7 +42,7 @@ function blocksOf(record, sheetId) {
       ...(record.service ? [] : [cell('Requirements')]),
       cell('Notes'),
     ],
-    ['Source Page', 'Landing Page', 'CTA Source', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign'].map(header => cell(header)),
+    ['Source Page', 'Landing Page', 'CTA Source', 'Referrer', 'UTM Source', 'UTM Medium', 'UTM Campaign', 'UTM Content'].map(header => cell(header)),
     [cell('Reference'), cell('Received At'), cell('Language'), ['Google Sheets', `https://docs.google.com/spreadsheets/d/${sheetId}/edit`]],
   ];
 }

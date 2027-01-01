@@ -12,14 +12,14 @@ import { needsWord, seasonAt, vietnamDay } from './season';
 export const GIFT_SERVICE = { id: 'gift-parcel-review', name: 'International Gift Parcels' };
 export const GIFT_LEAD = { leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Gift Parcels', inquiryType: 'Gift Parcel Review' };
 /** What the customer asks HMV for. On a lane without a confirmed schedule (offer `advice`) it is also the type of the inquiry (next/inquiry/classification.js). */
-const ASK_NAMES = { advice: 'Consultation', quote: 'Quotation' };
-/** The row of the classification, from the validated record. */
-export const giftLead = ({ service }) => ({ ...GIFT_LEAD, inquiryType: `Gift Parcel ${own(ASK_NAMES, service.request) ?? 'Review'}` });
+export const ASK_NAMES = { advice: 'Consultation', quote: 'Quotation' };
+/** The row of the classification, from the validated record; `route`: a short request to a country without a lane (request.js). */
+export const giftLead = ({ service }) => ({ ...GIFT_LEAD, inquiryType: `Gift Parcel ${own({ ...ASK_NAMES, route: 'Route Inquiry' }, service.request) ?? 'Review'}` });
 
 /** What a request is for (season.js offerOf), as Sales finds it at the head of the notes and in the sheet's Service column. */
 const OFFER_CODES = { tet: SEASON.code, regular: 'REGULAR', waitlist: 'WAITLIST_AFTER_TET' };
 /** Why a request for advice is no booking: what HMV had confirmed of the lane when it came in. */
-const LANE_CODES = { pending: 'SCHEDULE_NOT_CONFIRMED', full: 'FULL_BEFORE_TET', late: 'PAST_TET_HANDOVER' };
+export const LANE_CODES = { pending: 'SCHEDULE_NOT_CONFIRMED', full: 'FULL_BEFORE_TET', late: 'PAST_TET_HANDOVER' };
 /** What the customer agreed to, where it is not what they came for. */
 const AGREED = {
   regular: 'Ordinary service: agrees that the parcel may arrive after Tết',
@@ -29,12 +29,12 @@ const AGREED = {
  * Where on this site the request began, by the word of the link that led to the form (`?from=`): the event on the homepage, the page of
  * logistics, the supply chain's, Contact. Any other word, or none: the page itself. Never a campaign tag, which keeps its own columns.
  */
-export const ENTRIES = { home: 'home_tet_event', logistics: 'logistics_gifts', supply_chain: 'supply_chain_gifts', contact: 'contact_gifts' };
+export const ENTRIES = { home: 'home_tet_event', home_destination: 'home_tet_destination', home_family: 'home_tet_family', logistics: 'logistics_gifts', supply_chain: 'supply_chain_gifts', contact: 'contact_gifts' };
 
 /** The brief's codes: who asks, and where the parcel goes. The parcel always leaves from Vietnam. */
 export const ROLE_CODES = { sender: 'VN_SENDER', family: 'OVERSEAS_FAMILY' };
 const COUNTRIES = { US: 'United States', AU: 'Australia', CA: 'Canada' };
-const KIND_NAMES = { clothes: 'Clothing', paper: 'Cards and paper', dry: 'Packaged dry food', animal: 'Contains meat, egg, dairy or bird’s nest', other: 'Other, to be checked', excluded: 'Excluded' };
+export const KIND_NAMES = { clothes: 'Clothing', paper: 'Cards and paper', dry: 'Packaged dry food', personal: 'Personal effects', documents: 'Documents', animal: 'Contains meat, egg, dairy or bird’s nest', other: 'Other, to be checked', excluded: 'Excluded' };
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
 const FORM_FIELDS = ['route', 'role', 'zip', 'address', 'ready', 'need', 'origin'];
@@ -50,7 +50,7 @@ function readForm(body) {
 }
 
 /** One person to answer: a name, and an email address or a phone number. Never a company, never the recipient. */
-function checkPerson(body, check) {
+export function checkPerson(body, check) {
   const contact = { company: '', name: check.typed('contact.name', body.contact?.name), email: check.typed('contact.email', body.contact?.email).toLowerCase(), phone: check.typed('contact.phone', body.contact?.phone) };
   if (contact.name.length < 2) check.fail('contact.name');
   if (!contact.email && contact.phone.replaceAll(/\D/g, '').length < 7) check.fail('contact.reach');
@@ -140,6 +140,8 @@ export function giftRecord(value, { reference, createdAt, recordType = 'PRODUCTI
     // The sheet's Notes column and the message show the brief's codes and the review without a new column.
     notes: [offer, ASK_NAMES[value.ask].toUpperCase(), advice && LANE_CODES[value.lane], ROLE_CODES[value.role], `VN → ${value.route}`, 'REVIEW_REQUIRED'].filter(Boolean).join(' · '),
     contact: value.contact,
+    // For HMV's reports (sheets.js): the country's code, who asks and the campaign the site was in.
+    facts: { destination: value.route, role: ROLE_CODES[value.role], campaign: value.campaign },
     source: { ...value.context, cta: value.entry },
     consent: consentRecord(value.contact, createdAt, { version: value.consentVersion, locale: value.locale, service: GIFT_SERVICE.id }),
   };

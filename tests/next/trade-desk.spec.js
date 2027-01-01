@@ -10,7 +10,8 @@ import { test, expect } from '../support/e2e.js';
  */
 
 const desk = page => page.getByRole('dialog', { name: 'HMV Trade Desk' });
-const dataLayer = page => page.evaluate(() => /** @type {any} */ (window).dataLayer ?? []);
+// Without the season's campaign on the homepage, which counts that it was seen (home.event.desktop.spec.js).
+const dataLayer = page => page.evaluate(() => (/** @type {any} */ (window).dataLayer ?? []).filter(({ event }) => !event.startsWith('campaign_')));
 const thread = page => desk(page).getByRole('log');
 // The disc in the corner of every page (components/layout/TradeDeskLauncher.jsx).
 const launcher = page => page.getByRole('button', { name: 'HMV Trade Desk', exact: true });

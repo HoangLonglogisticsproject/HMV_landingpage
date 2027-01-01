@@ -42,14 +42,14 @@ function TradeArcs() {
   );
 }
 
-function Hero({ hero }) {
+function Hero({ hero, below }) {
   return (
-    <PhotoHero photo={OCEAN} alt={hero.photoAlt} overlay={<TradeArcs />} className="gap-6 pt-12 sm:pt-16 lg:w-[50%] lg:pt-24 lg:pb-28 xl:pt-28 xl:pb-32 below-event:gap-4 below-event:pt-4 below-event:sm:gap-6 below-event:sm:pt-10 below-event:lg:pt-14 below-event:xl:pt-[72px]">
+    <PhotoHero photo={OCEAN} alt={hero.photoAlt} overlay={<TradeArcs />} below={below} className="gap-6 pt-12 sm:pt-16 lg:w-[50%] lg:pt-24 lg:pb-28 xl:pt-28 xl:pb-32">
       <h1 id="page-title" className={cn(H1, 'text-[46px] leading-[1.02] sm:text-[64px] xl:text-[76px]')}>
         HMV Global{' '}
-        <span className="mt-4 block text-[27px] below-event:max-sm:mt-2 leading-[1.2] font-medium sm:text-[36px] xl:text-[42px]">{hero.statement}</span>
+        <span className="mt-4 block text-[27px] leading-[1.2] font-medium sm:text-[36px] xl:text-[42px]">{hero.statement}</span>
       </h1>
-      <p className={cn(LEAD, 'max-w-[540px] text-ink below-event:max-sm:leading-[1.6]')}>{hero.lead}</p>
+      <p className={cn(LEAD, 'max-w-[540px] text-ink')}>{hero.lead}</p>
       <div className="flex flex-wrap gap-3">
         <a href="#services" className={BUTTON}>
           {hero.brands}
@@ -176,14 +176,14 @@ function Network({ copy: c, corridors, labels, lang }) {
 // The home page: the parent brand HMV Global, in the order a new visitor asks: what HMV Global is (the hero), how its parts
 // belong together, the four brands and what each is for, how a trade runs through them, where HMV works, what it knows, and
 // how to start. It names no product and carries no form: those belong to the brands (HMV Global AgriTrade has the Quick RFQ).
-// `articles`: the HMV Insights list state (src/next/content.ts). `event`: puts the season's event around the hero
-// (src/next/homeEvent.tsx); the hero alone for most of the year.
-export function HomeView({ lang, articles, event = hero => hero }) {
+// `articles`: the HMV Insights list state (src/next/content.ts). `event`: puts the season's campaign above the hero
+// (src/next/homeEvent.tsx), whose photograph then waits (`below`); the hero alone for most of the year.
+export function HomeView({ lang, articles, event = hero => hero(false) }) {
   const c = homeCopy(lang);
   const { brands, labels, corridors, supplyChain } = ecosystem(lang);
   return (
     <>
-      {event(<Hero hero={c.hero} />)}
+      {event(below => <Hero hero={c.hero} below={below} />)}
       <Ecosystem copy={c.ecosystem} />
       <Section id="services" title={c.services.title} text={c.services.text} band>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">

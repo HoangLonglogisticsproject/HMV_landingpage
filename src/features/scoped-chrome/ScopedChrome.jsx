@@ -44,7 +44,7 @@ export function ScopedFooter({ addressLabel }) {
           <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
           <span>{addressLabel}: {companyFacts.operatingOffice.address.en}</span>
         </p>
-        <p className="border-t border-sky-deep pt-5 text-[13px]">© {new Date().getFullYear()} HMV Global</p>
+        <p suppressHydrationWarning className="border-t border-sky-deep pt-5 text-[13px]">© {new Date().getFullYear()} HMV Global</p>
       </div>
     </footer>
   );

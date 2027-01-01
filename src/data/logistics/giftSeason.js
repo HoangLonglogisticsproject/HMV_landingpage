@@ -7,6 +7,9 @@
 // A time is ISO in Vietnam's offset ('2027-01-20T17:00:00+07:00'): it means the same instant on every device. One that cannot be
 // read confirms nothing: the lane waits, and the season is over.
 //
+// What the site shows first is another list (destinations.js FEATURED), and the conditions of a country a third (expressDestinations.js):
+// a destination may be featured and stopped, or taken and not featured.
+//
 // Three different things: the page being shown (PAGES in i18n/routes.js), a lane taking inquiries (here), and HMV accepting a
 // parcel, which only a person does, never the page.
 
@@ -36,12 +39,27 @@ export const SEASON = {
  * service is not confirmed.
  * A lane that is offered and not closed also takes questions and requests for a quotation, whatever its schedule (season.js offerOf): a
  * person at HMV answers them, and nothing is accepted, booked or priced.
- * `listed`: whether the site offers the lane. One that is not listed is still there for a visitor whose link names it.
- * `unread` and `eventOff` are never written here: laneBoard.js sets them, while it cannot read what operations say and once they ended the event.
- * @type {Record<string, { listed: boolean, status: string, cutoff: string | null, yearRound: boolean, waitlist: boolean, updatedBy: string, updatedAt: string, unread?: boolean, eventOff?: boolean }>}
+ * `listed`: whether HMV advises and quotes on the lane without looking into the route first (the owner, 2027-01-01, for these nine). One that
+ * is not listed is a country like any other: HMV checks the route.
+ * `unread`, `eventOff` and `othersOff` are never written here: laneBoard.js sets them, while it cannot read what operations say, once they ended the event and
+ * once they stopped every other country.
+ * @type {Record<string, { listed: boolean, status: string, cutoff: string | null, yearRound: boolean, waitlist: boolean, updatedBy: string, updatedAt: string, unread?: boolean, eventOff?: boolean, othersOff?: boolean }>}
  */
 export const LANES = {
   US: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  GB: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  AU: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
   CA: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  AU: { listed: false, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  KR: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  JP: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  SG: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  DE: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  FR: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
 };
+
+/**
+ * Every other country and territory (destinations.js): HMV takes a request to look into the route, for the event and the year round, and
+ * promises none. A lane above that is not `listed` counts among them. `on: false` ends that alone;
+ * without a deployment: the row `Others` of the lanes tab, `closed`, or a row with the name of one country.
+ */
+export const ELSEWHERE = { on: true };

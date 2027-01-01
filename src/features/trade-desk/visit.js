@@ -7,7 +7,9 @@ let held = null;
 
 export function rememberVisit() {
   const params = new URLSearchParams(location.search);
-  const utm = { source: params.get('utm_source'), medium: params.get('utm_medium'), campaign: params.get('utm_campaign') };
+  // An advert of Google's own tagging names no campaign, only its click: without this it would be taken for a search.
+  const paid = params.has('gclid') && !params.has('utm_source') && !params.has('utm_medium');
+  const utm = paid ? { source: 'google', medium: 'cpc', campaign: params.get('utm_campaign') } : { source: params.get('utm_source'), medium: params.get('utm_medium'), campaign: params.get('utm_campaign'), ...(params.get('utm_content') && { content: params.get('utm_content') }) };
   try {
     const store = sessionStorage;
     if (store.getItem('hmv_landing')) return;

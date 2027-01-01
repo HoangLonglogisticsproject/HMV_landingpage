@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
 import { ENTRIES } from '@/features/gift-parcels/contract';
 import { namedOf, seasonAt } from '@/features/gift-parcels/season';
-import { ROLES, ROUTES } from '@/features/gift-parcels/rules';
+import { ASKS, ROLES } from '@/features/gift-parcels/rules';
+import { DESTINATION_IDS, OTHER } from '@/data/logistics/destinations';
 import { GIFTS_PATH } from '@/i18n/routes';
 import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
 import { giftsMeta } from '@/views/meta';
@@ -10,6 +11,7 @@ import { isIntakeOpen } from './inquiry/intake';
 import { giftLanes, hasLaneBoard } from './inquiry/laneBoard';
 import { giftPhoto } from './giftMedia';
 import { shareImage } from './media';
+import { openImports } from './openImports';
 import { isPageOpen, isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
@@ -45,13 +47,13 @@ async function situation(query: Query) {
   const live = Number.isNaN(at);
   const names = (value: Query[string]) => String(value ?? '').toUpperCase().split(',');
   const asked = (id: string) => Object.keys(TRIED).find(state => names(query[state]).includes(id));
-  const lanes = Object.fromEntries(Object.entries(confirmed).map(([id, lane]) => {
+  const lanes = Object.fromEntries(Object.entries(confirmed as Record<string, object>).map(([id, lane]) => {
     const state = asked(id);
     const also = { yearRound: names(query.regular).includes(id), waitlist: names(query.waitlist).includes(id) };
     if (!state && !also.yearRound) return [id, lane];
     return [id, { ...lane, ...said, ...TRIED[state ?? ''], ...also }];
   }));
-  return { now: live ? Date.now() : at, live, lanes, tried: ROUTES.some(id => asked(id) || names(query.regular).includes(id)) };
+  return { now: live ? Date.now() : at, live, lanes, tried: Object.keys(confirmed).some(id => asked(id) || names(query.regular).includes(id)) };
 }
 
 export function giftsRoute(lang: Lang) {
@@ -63,16 +65,16 @@ export function giftsRoute(lang: Lang) {
       const { season } = state;
       const meta = giftsMeta(lang, season, namedOf(state, lanes));
       // A shared link is kept by Facebook and Zalo as it was: the season's picture never stands for the rest of the year.
-      return pageMetadata({ lang, path: GIFTS_PATH, ...meta, image: shareImage(season ? 'gifts/share.jpg' : 'gifts/share-regular.jpg', meta.title) });
+      return pageMetadata({ lang, path: GIFTS_PATH, ...meta, image: shareImage(season ? 'gifts/share-tet.jpg' : 'gifts/share-regular.jpg', meta.title) });
     },
     Page: async ({ searchParams }: Props) => {
       const query = await searchParams;
       if (!isPageOpen(GIFTS_PATH)) notFound();
-      // What the visitor's link was about: beside the choice, and chosen for them only when they chose it on this site (GiftCheck.jsx).
-      const hint = { route: listed(query.to, ROUTES), role: listed(query.as, ROLES), from: listed(query.from, Object.keys(ENTRIES)) };
+      // What the visitor's link was about: chosen for them in the short form, where they see it first; beside the choice in the check of each item.
+      const hint = { route: listed(query.to, [...DESTINATION_IDS, OTHER]), role: listed(query.as, ROLES), ask: listed(query.ask, ASKS), from: listed(query.from, Object.keys(ENTRIES)) };
       const at = await situation(query);
       return (
-        <SiteShell lang={lang} desk={false}>
+        <SiteShell lang={lang} desk={false} imports={openImports()}>
           <GiftParcelsView lang={lang} {...at} hint={hint} trial={isTrial()} watch={hasLaneBoard(process.env)} intake={isIntakeOpen('gift', process.env)} photo={giftPhoto(seasonAt(at.now, { lanes: at.lanes }).season)} />
         </SiteShell>
       );

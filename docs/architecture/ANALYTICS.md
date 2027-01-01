@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Status | 2026-12-24. The site records events in the visitor's page and sends them **nowhere**: neither GA4 nor Google Tag Manager is installed. |
-| Code | `src/lib/analytics.js` (the only way in) · `tests/unit/lib/analytics.test.js` |
+| Status | 2027-01-01. The site records events in the visitor's page and sends them **nowhere**: GA4 and Meta Pixel are prepared (§4) and off, because no ID is set. What HMV can count today is in its own sheet (§5). |
+| Code | `src/lib/analytics.js` (the only way in) · `src/lib/measurementRules.js`, `src/next/Measurement.tsx` (GA4 and Meta, once there is an ID and a yes) · `tests/unit/lib/analytics.test.js`, `tests/unit/next/Measurement.test.js` |
 
 ## 1. What exists today
 
-`track(event, parameters)` appends an object to `window.dataLayer`, a list in the visitor's own tab. Nothing reads that list: the repository has no Google tag, no Tag Manager container, no other analytics script, no ID and no variable for one. The list is gone when the page is closed or reloaded; moving between pages of the site keeps it.
+`track(event, parameters)` appends an object to `window.dataLayer`, a list in the visitor's own tab. Nothing reads that list unless HMV has set an ID and the visitor has agreed (§4). Today no ID is set, and no script of a provider is loaded. The list is gone when the page is closed or reloaded; moving between pages of the site keeps it.
 
 Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by the test, not by the server) contact the site itself, Google Fonts and the Google map in the footer, and no analytics host.
 
@@ -25,14 +25,18 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 
 | Event | When | Parameters |
 |---|---|---|
-| `generate_lead` | The server has **accepted** an inquiry of any form. The one event that counts a lead | `product`, `locale`, `route`, `source`, `category` |
+| `generate_lead` | The server has **accepted** an inquiry of any form. The one event that counts a lead | `product`, `locale`, `route`, `source`, `category`; of a gift also `destination`, `role`, `campaign` |
+| `campaign_view` | Half of the homepage's campaign, or half a screen of it, was seen: once per page | `campaign`, `locale` |
+| `campaign_click` | One of its links; `source`: `hero`, `destination`, `family`, `status`, `business`; `destination` only when the visitor chose a country themselves, never the one the page suggests | `campaign`, `source`, `destination`, `locale` |
+| `destination_select` | A country is chosen, on the homepage or in the form (`source`: `home`, `gift_page`); its code or `other`, never what was typed | `destination`, `source`, `locale` |
+| `form_start` | The first answer in the short gift request | `product`, `locale` |
+| `parcel_status_request` | HMV has a question about a parcel. Support, never a lead | `locale` |
 | `quick_rfq_start` | First change in the Quick RFQ | `product`, `locale`, `step` |
 | `quick_rfq_requirement_complete` | Its first step passes | `product`, `locale`, `step` |
 | `quick_rfq_contact_start` | Its contact step is shown, once per form | `product`, `locale`, `step` |
 | `quick_rfq_submit` | It is sent | `product`, `locale`, `step` |
 | `quick_rfq_success` | It is accepted | `product`, `locale` |
 | `quick_rfq_error` | It is refused or unanswered | `product`, `locale`, `step`, `reason` |
-| `home_event_click` | One of the two links of the season's event on the homepage. It shows where people stop, not a result: a visit is not a request | `role`, `locale` |
 | `gift_check` | A gift parcel is checked, on the visitor's device. Not a lead | `destination`, `role`, `outcome`, `locale` |
 | `gift_draft` · `gift_copy` | The text of a gift inquiry is prepared, then copied. Neither is sent to HMV. Not a lead | `destination`, `role`, `locale` |
 | `home_supply_plan_click` | A button that leads to the Quick RFQ, on HMV Global AgriTrade and the product pages (the name dates from when the form was on the homepage) | `source`, `locale` |
@@ -56,23 +60,62 @@ Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade
    - a GA4 property with a web data stream for `https://www.hmv-global.com`, and its Measurement ID (it begins with `G-`). **Recommended:** the events are fixed in the code, and nobody can add a script to the site from outside it;
    - or a Tag Manager container ID (it begins with `GTM-`), if marketing has to run several tags. Whoever may publish in the container can then run any script on the site, so its access list is a security decision.
 2. **Who owns it:** a Google account of the company, not of a person, and the list of people with access.
-3. **Consent:** in which markets visitors are asked before anything is measured, and who approves the wording. Until HMV decides, the plan below measures nothing without a yes.
-4. **The privacy notice:** approval of a paragraph on Google Analytics (`src/data/company/privacy.js`, English and Vietnamese). Today's notice speaks of usage events only and names no analytics provider.
+3. **Consent:** in which markets visitors are asked before anything is measured, and who approves the wording. Until HMV decides otherwise, nothing is measured without a yes.
+4. **The privacy notice:** approval of a paragraph on Google Analytics (`src/data/company/privacy.js`, English and Vietnamese). The notice of 2027-01-01 has it, for both providers; it waits for the owner's approval.
 5. **Key event:** `generate_lead` is proposed as the only one. How long GA4 keeps event data (2 or 14 months), and whether it is linked to Google Ads (no by default).
 
-## 4. How it will be connected
+## 4. How it is connected
 
-Not built yet, on purpose: there is no confirmed ID, and no made-up one goes into the code, the tests or the documents.
+Built, and off. No ID is in the code, the tests or the documents.
 
-1. **One variable, off by default:** `NEXT_PUBLIC_HMV_GA_MEASUREMENT_ID`, set by the owner in the hosting, for Production only. It is read when the site is built, so a change needs a new deployment. Missing, empty or not of the form `G-` plus capitals and digits: no script, no cookie, no request, the same page as today. A Preview and a local build stay off even if the variable is set there (the rule of `src/next/indexability.js`).
-2. **Where:** one small component in `src/next/Document.tsx`, the document all four root layouts share, loading Google's script with `next/script` after the page has become usable.
-3. **Consent first:** `ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` are `denied` by default, set before any other command; the visitor's answer updates `analytics_storage` only.
-4. **The events:** `track()` keeps its lists and its filter, and hands the filtered event to `gtag('event', name, parameters)`: the Google tag alone does not take the objects written today, which are in Tag Manager's format. With a Tag Manager container they stay as they are, and each becomes a Custom Event trigger.
-5. **In GA4:** keep page views on browser history changes (moving between pages does not reload them); switch off **Form interactions** in enhanced measurement: it counts every press of a send button, while `generate_lead` counts accepted inquiries only.
-6. **Tests to add with it:** without the variable, and with a malformed one, nothing is rendered and no analytics host is contacted; `scripts/build-for-e2e.mjs` clears the variable like the commercial channels; no event before consent.
-7. **Proof that it works:** on production, with Google's Tag Assistant, `trade_desk_open` and `home_supply_plan_click` show in GA4's DebugView with their `source`. Only then may anyone say that events reach GA4.
-8. **Off again:** delete the variable and deploy.
+1. **Two variables, each off by default:** `NEXT_PUBLIC_HMV_GA_MEASUREMENT_ID` (`G-…`) and `NEXT_PUBLIC_HMV_META_PIXEL_ID` (digits only), set by the owner in the hosting. They are read when the site is built, so a change needs a new deployment. Missing, of another form, on a Preview or on a computer: no script, no cookie, no request, no question; the same page as today.
+2. **The visitor is asked first** (`src/next/Measurement.tsx`). Before a yes nothing is loaded; after a no nothing is, on that device, until they change it on the privacy page. What happened before the yes is not sent afterwards.
+3. **GA4** gets the events of §2, as `track()` has filtered them, and one `page_view` a page. The address is sent without anything but the campaign tags (`utm_*`) and the click of an advert (`gclid`, `gbraid`, `wbraid`), and a tag whose value holds an email address, a phone number, a parcel's code or a request's reference is left out (`src/lib/personalData.js`), however it is encoded. Everything about advertising stays denied.
+4. **Meta Pixel** gets page views and `Lead` (with the service's id only). Its automatic events, which read buttons and forms, are off. Meta's script reads the page's address and the page before by itself at every event, and has no option for another. So before each event the site first cleans both where they are read (`isReadable` in `Measurement.tsx`): the address keeps the campaign tags, the advert's click (`fbclid` too) and the site's own choices (`?to=jp`), each under the same rule; the page before is reduced to its site. On a page whose path holds personal data nothing is measured.
+5. **In GA4, before the ID is used:** switch **Enhanced measurement** off as a whole. The site sends its own page views; *Form interactions* reads forms, and *Outbound clicks* would send the address of a link, which for the Trade Desk's WhatsApp link holds the inquiry's reference. Then mark `generate_lead` as the key event; register `destination`, `role`, `campaign`, `source`, `locale` as custom dimensions.
+6. **Proof that it works:** on production, Tag Assistant and GA4's DebugView show `campaign_view` after a yes and nothing after a no; Meta's Test events shows one `Lead` for one accepted request. Only then may anyone say that events reach them.
+7. **Off again:** delete the variable and deploy.
 
 The site sends no Content-Security-Policy today. If one is added, it has to allow Google's hosts.
+
+## 5. The Tết campaign: what to count, and where
+
+**The funnel.** `campaign_view` → `campaign_click` → `destination_select` → `form_start` → `generate_lead` → Qualified → Quotation → Converted. The first four exist only while GA4 is on (§4). From the lead on, the logistics sheet is the record, with or without GA4: Sales writes `Qualified`, `Quotation`, `Converted` or `Lost` in its `Status` column.
+
+**A valid lead** is a row of the logistics sheet with `Service Category` = `International Gift Parcels`, `Record Type` not `TEST`, `Status` not beginning with `DUPLICATE`, counted once per `Reference`. A `Parcel Status Request` is not one.
+
+**Links to share.** One link per post or advert. The words after `utm_` are lowercase without accents; `utm_content` names the picture or the text. Use words, never a person's name (a bare name cannot be told from a campaign's) nor a number of 9 to 14 digits, which is taken for a phone number and not passed on. The long number of a Meta advert passes.
+
+| Where | Link |
+|---|---|
+| Facebook post, for the sender | `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?as=sender&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027&utm_content=me_va_con#request` |
+| Facebook post, for family abroad | `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?as=family&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027&utm_content=nguoi_than_o_xa#request` |
+| Zalo message, for the sender | `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?as=sender&utm_source=zalo&utm_medium=message&utm_campaign=tet_2027&utm_content=me_va_con#request` |
+| Zalo message, for family abroad | `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?as=family&utm_source=zalo&utm_medium=message&utm_campaign=tet_2027&utm_content=nguoi_than_o_xa#request` |
+| Paid Facebook, once approved | the same, with `utm_medium=cpc` |
+| HMV's own staff | `utm_source=internal&utm_medium=test`, left out of every report |
+
+**One country.** Add `to=` when the post is about one country: the form opens with it. The nine: `us`, `gb`, `au`, `ca`, `kr`, `jp`, `sg`, `de`, `fr`. The shortest link is `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?to=jp`; a post for families in Japan is `https://www.hmv-global.com/vi/gui-qua-tu-viet-nam?to=jp&as=family&utm_source=facebook&utm_medium=social&utm_campaign=tet_2027&utm_content=nguoi_than_o_xa#request`. `ask=advice` chooses advice instead of a quotation. For English, `/send-gifts-from-vietnam`. A country HMV has stopped stays stopped, whatever the link says.
+
+**Paid, organic, internal.** `Traffic Type` says it (§ optional columns, `docs/inbound/TRADE_DESK_DELIVERY.md`): `Paid social` is a paid `utm_medium` (`cpc`, `paid_social`…) on a social network, `Paid` the same anywhere else; a paid link without such a medium counts as `Organic social`. An advert Google tagged by itself (`gclid`, no `utm_source`) is recorded as `google / cpc`, so `Paid`. Out of every count: `Record Type` = `TEST`, `DUPLICATE`, a `Parcel Status Request`, and a request that failed, which has no row and no `generate_lead`.
+
+**Two formulas.**
+
+- Conversion = sessions with a valid lead ÷ eligible sessions (sessions that saw the campaign or the gift page, without staff). Its lower half needs GA4: **until GA4 is on, write "no data", not a number.**
+- Cost per lead = what was spent on the campaign ÷ its unique valid leads. The spend comes from Meta or Google, by hand.
+
+**In the sheet**, on a tab of its own. Replace the letters by the columns of your sheet: `R` Reference, `S` Service Category, `T` Record Type, `U` Status, `C` UTM Campaign, `N` UTM Content, `D` Destination Code. With a sheet in Vietnamese the separator is `;`.
+
+```
+Valid leads of the campaign
+=COUNTUNIQUE(IFERROR(FILTER(Leads!R2:R, Leads!S2:S="International Gift Parcels", Leads!T2:T<>"TEST", NOT(REGEXMATCH(Leads!U2:U&"", "^DUPLICATE")), Leads!C2:C="tet_2027")))
+The same for one picture: add  , Leads!N2:N="me_va_con"     for one country: add  , Leads!D2:D="JP"
+Cost per lead (spend typed in B1, the leads above in B2)
+=IF(B2=0, "no lead yet", IF(B1="", "spend not entered", B1/B2))
+Conversion (eligible sessions of GA4 typed in B3)
+=IF(B3="", "no data: GA4 is off", B2/B3)
+```
+
+No name, phone number, email address, item, tracking number or reference goes to GA4 or Meta. There is no public dashboard, and none is planned.
 
 References: [events with the Google tag](https://developers.google.com/analytics/devguides/collection/ga4/events?client_type=gtag) · [the data layer](https://developers.google.com/tag-platform/tag-manager/datalayer) · [consent mode](https://developers.google.com/tag-platform/security/guides/consent) · [enhanced measurement](https://support.google.com/analytics/answer/9216061) · [keeping personal data out](https://support.google.com/analytics/answer/6366371)

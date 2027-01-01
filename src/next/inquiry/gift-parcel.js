@@ -1,4 +1,5 @@
 import { giftRecord, validateGift } from '@/features/gift-parcels/contract';
+import { SHORT, requestRecord, validateRequest } from '@/features/gift-parcels/request';
 import { LANES } from '@/data/logistics/giftSeason';
 import { intakeMode, intakeService } from './intake';
 import { SENDING_MS, giftLanes } from './laneBoard';
@@ -24,7 +25,8 @@ export function giftService(env, { now = Date.now, config, lanes = giftLanes } =
   };
   const validate = async body => {
     const at = config ?? await situation();
-    return validateGift(body, now(), at);
+    return (body?.form === SHORT ? validateRequest : validateGift)(body, now(), at);
   };
-  return intakeService('gift', env, { now: () => new Date(now()), validate, record: giftRecord });
+  const record = (value, meta) => (value.form === SHORT ? requestRecord : giftRecord)(value, meta);
+  return intakeService('gift', env, { now: () => new Date(now()), validate, record });
 }

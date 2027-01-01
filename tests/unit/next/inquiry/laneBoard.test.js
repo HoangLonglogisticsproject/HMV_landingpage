@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { seasonAt } from '@/features/gift-parcels/season.js';
-import { FRESH_MS, SENDING_MS, STALE_MS, hasLaneBoard, laneSource } from '@/next/inquiry/laneBoard.js';
+import { readFileSync } from 'node:fs';
+import { FEATURED, destinationName } from '@/data/logistics/destinations.js';
+import { requestOf, seasonAt } from '@/features/gift-parcels/season.js';
+import { FRESH_MS, SENDING_MS, STALE_MS, boardState, hasLaneBoard, laneSource } from '@/next/inquiry/laneBoard.js';
 
 const NOW = Date.parse('2027-01-04T09:00:00+07:00');
 const OPEN = { listed: true, status: 'open', cutoff: '2027-01-31T17:00:00+07:00', yearRound: true, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
@@ -81,9 +83,24 @@ test('people write a lane as they say it; a row that stops a lane nobody knows b
   for (const name of ['US', 'us', 'USA', 'U.S.', 'United States', 'Mỹ', 'mỹ ', 'Hoa Kỳ']) assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), [name, 'closed']]), ['closed', 'season', 'season'], name);
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['Úc', 'full'], ['Ca-na-đa', 'closed']].filter(([lane]) => lane !== 'Ca-na-đa')), ['season', 'full', 'season']);
   // "Closed", for a lane that could be any of them: what is open waits, what is stopped stays stopped.
-  for (const name of ['UK', 'tuyến Mỹ', '', 'constructor']) assert.deepEqual(await states([...board({ US: 'open', AU: 'full', CA: 'open' }), [name, 'closed']]), ['pending', 'full', 'pending'], name);
-  // A note, or a lane that is not one of ours, stops nothing.
+  for (const name of ['tuyến X', '', 'constructor']) assert.deepEqual(await states([...board({ US: 'open', AU: 'full', CA: 'open' }), [name, 'closed']]), ['pending', 'full', 'pending'], name);
+  // A country without a lane of its own stops alone; one name that can be two countries ("My") stops both.
+  assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['UK', 'closed']]), ['season', 'season', 'season', 'closed']);
+  assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['My', 'closed']]), ['closed', 'season', 'season', 'closed']);
+  // A note, or a word that stops nothing.
   assert.deepEqual(await states([...board({ US: 'open', AU: 'open', CA: 'open' }), ['UK', 'open'], ['Tuyến do Ms A phụ trách'], []]), ['season', 'season', 'season']);
+});
+
+test('each of the nine stops alone, by its code or its name in either language, with or without accents; Malaysia is not Mỹ', async () => {
+  const lanesOf = rows => laneSource(ON, { read: async () => [HEAD, ...rows], now: () => NOW })();
+  const stopped = async name => {
+    const now = seasonAt(NOW, { lanes: await lanesOf([[name, 'closed', 'Tester', '2027-01-04 08:00']]) });
+    return [...FEATURED, 'MY', 'TW'].filter(id => requestOf(now, id) === null);
+  };
+  for (const id of FEATURED) for (const name of [id, id.toLowerCase(), destinationName(id, 'en'), destinationName(id, 'vi'), destinationName(id, 'vi').normalize('NFD')]) assert.deepEqual(await stopped(name), [id], name);
+  for (const [name, id] of [['Anh', 'GB'], ['Han Quoc', 'KR'], ['Nhat Ban', 'JP'], ['Duc', 'DE'], ['Phap', 'FR'], ['Uc', 'AU'], ['USA', 'US'], ['Hoa Ky', 'US'], ['Mỹ', 'US'], ['MỸ', 'US'], [' US ', 'US'], ['MY', 'MY'], [' MY ', 'MY'], ['Malaysia', 'MY'], ['malaysia', 'MY'], ['Mã Lai', 'MY']]) assert.deepEqual(await stopped(name), [id], name);
+  // Without its accent, and not in a code's capitals: nobody can tell which was meant, so neither goes on.
+  for (const name of ['My', 'my']) assert.deepEqual(await stopped(name), ['US', 'MY'], name);
 });
 
 test('the tab narrows only: it opens no lane the site has not confirmed or has closed, and ends the Tết offer of any other', async () => {
@@ -97,13 +114,24 @@ test('“full” on every lane ends the Tết offer and keeps the ordinary servi
   const now = async (word, signed = true) => {
     const rows = signed ? board({ US: word, CA: word }) : [HEAD, ['US', word], ['CA', word]];
     const at = seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => rows, lanes: { US: OPEN, CA: { ...OPEN, yearRound: false } }, now: () => NOW })() });
-    return [at.season, at.taking, at.terms.US.regular, at.terms.CA.regular];
+    return [at.season, ['US', 'CA'].some(id => requestOf(at, id)), at.terms.US.regular, at.terms.CA.regular];
   };
   assert.deepEqual(await now('open'), [true, true, true, false]);
   assert.deepEqual(await now('full'), [false, true, true, false]);
   assert.deepEqual(await now('closed'), [false, false, false, false]);
   // Not signed: the Tết offer ends all the same, and no parcel is taken on nobody's word; a question still is.
   assert.deepEqual(await now('full', false), [false, true, false, false]);
+});
+
+test('the row “Others” stops every country without a lane of its own, and no lane; an unreadable row that stops something stops them too', async () => {
+  const seen = async rows => seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => [...board({ US: 'open', AU: 'open', CA: 'open' }), ...rows], lanes, now: () => NOW })() });
+  for (const name of ['Others', 'Nước khác', 'nơi khác']) {
+    const now = await seen([[name, 'closed']]);
+    assert.deepEqual([requestOf(now, 'TW'), requestOf(now, 'OTHER'), requestOf(now, 'US'), now.elsewhere], [null, null, 'lane', 'closed'], name);
+  }
+  const one = await seen([['Đài Loan', 'closed'], ['Others', 'open']]);
+  assert.deepEqual([requestOf(one, 'TW'), requestOf(one, 'NZ')], [null, 'check']);
+  assert.equal(requestOf(await seen([['tuyến X', 'closed']]), 'NZ'), null);
 });
 
 test('read once for the pages of a quarter of a minute, and again for a request being sent', async () => {
@@ -162,6 +190,82 @@ test('a tab without its columns, or a sheet that is not configured, confirms no 
   assert.deepEqual(await states([['US', 'open']]), ['pending', 'pending', 'pending']);
   assert.deepEqual(await states([]), ['pending', 'pending', 'pending']);
   assert.deepEqual(await statesOf(laneSource(ON, { lanes, now: () => NOW })), ['pending', 'pending', 'pending']);
+});
+
+test('what the guide says of “full” and of a misspelt name: “full” still takes questions, only “closed” stops; a misspelt “closed” stops no lane, but every other country', async () => {
+  const all = Object.fromEntries(FEATURED.map(id => [id, 'open']));
+  const seen = async (said, more = []) => {
+    const now = await laneSource(ON, { read: async () => [...board({ ...all, ...said }), ...more], now: () => NOW })();
+    const at = seasonAt(NOW, { lanes: now });
+    return { tab: boardState(ON, now), stopped: [...FEATURED, 'MY', 'TW'].filter(id => requestOf(at, id) === null), states: FEATURED.map(id => at.lanes[id]) };
+  };
+  assert.deepEqual((await seen({ JP: 'full' })).stopped, []);
+  assert.deepEqual((await seen({}, [['JP', 'full']])).stopped, [], 'not signed');
+  assert.deepEqual((await seen({ MY: 'full' })).stopped, []);
+  assert.deepEqual((await seen({ JP: 'closed' })).stopped, ['JP']);
+  for (const word of ['closed', 'full']) {
+    assert.deepEqual((await seen({ Others: word })).stopped, ['MY', 'TW'], word);
+    const slip = await seen({}, [['Jappan', word]]);
+    assert.deepEqual([slip.tab, slip.stopped, new Set(slip.states)], ['check', ['MY', 'TW'], new Set(['pending'])], word);
+  }
+  assert.equal((await seen({}, [['Jappan', 'open']])).tab, 'on');
+});
+
+test('the US and Malaysia, each with a row: one word on either never touches the other', async () => {
+  const seen = async (us, my) => {
+    const now = seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => [...board({ AU: 'open', CA: 'open' }), us, my], lanes, now: () => NOW })() });
+    return [requestOf(now, 'US'), requestOf(now, 'MY')];
+  };
+  for (const us of ['US', 'Mỹ']) for (const my of ['MY', 'Malaysia']) {
+    assert.deepEqual(await seen([us, 'closed'], [my, 'open']), [null, 'check'], `${us} ${my}`);
+    assert.deepEqual(await seen([us, 'open'], [my, 'closed']), ['lane', null], `${us} ${my}`);
+  }
+});
+
+test('what operations check from outside: no tab, in service, a row to correct, not readable; it is in no way more than one word', async () => {
+  const stateOf = async (read, env = ON) => boardState(env, await laneSource(env, { read, lanes, now: () => NOW })());
+  const good = board({ US: 'open', AU: 'closed', CA: 'full' });
+  assert.equal(await stateOf(async () => good, {}), 'off');
+  assert.equal(await stateOf(async () => good, { ...ON, VERCEL_ENV: 'preview' }), 'off');
+  assert.equal(await stateOf(async () => good), 'on');
+  assert.equal(await stateOf(async () => [...good, ['MY', 'closed'], ['Others', 'closed'], ['My', 'open']]), 'on');
+  for (const name of ['tuyến X', 'My']) assert.equal(await stateOf(async () => [...good, [name, 'closed']]), 'check', name);
+  assert.equal(await stateOf(async () => { throw new Error('no such tab'); }), 'error');
+  assert.equal(await stateOf(async () => [['US', 'open']]), 'error');
+});
+
+test('unreadable after every lane was closed by hand: still an error, and no other country is taken', async () => {
+  let clock = NOW;
+  const read = vi.fn(async () => board({ US: 'closed', AU: 'closed', CA: 'closed' }));
+  const source = laneSource(ON, { read, lanes, now: () => clock });
+  await source();
+  read.mockRejectedValue(new Error('503'));
+  clock += STALE_MS;
+  const now = await source();
+  assert.equal(boardState(ON, now), 'error');
+  assert.equal(seasonAt(clock, { lanes: now }).elsewhere, 'closed');
+});
+
+test('the template as it is handed over, nobody\'s name and no time on it: in service, every country answers questions, and no schedule is confirmed by it', async () => {
+  const [head, ...rows] = readFileSync('docs/inbound/TRADE_DESK_DELIVERY.md', 'utf8').replaceAll('\r', '').split('```csv\n')[1].split('\n```')[0].split('\n').map(line => line.split(','));
+  const at = async (body, over = {}) => {
+    const now = await laneSource(ON, { read: async () => [head, ...body], now: () => NOW, ...over })();
+    return { ...seasonAt(NOW, { lanes: now }), tab: boardState(ON, now) };
+  };
+  const now = await at(rows);
+  assert.deepEqual([now.tab, now.season, now.elsewhere, Object.keys(now.lanes)], ['on', true, 'check', FEATURED]);
+  for (const id of FEATURED) assert.deepEqual([now.lanes[id], now.terms[id].advice, now.terms[id].cutoff, requestOf(now, id)], ['pending', true, null, 'lane'], id);
+  assert.equal(requestOf(now, 'MY'), 'check');
+  // Each row stops its own country and no other.
+  for (const [name] of rows.slice(0, 10)) {
+    const id = name === 'Malaysia' ? 'MY' : name;
+    const one = await at(rows.map(([lane, word, ...rest]) => [lane, lane === name ? 'closed' : word, ...rest]));
+    assert.deepEqual([...FEATURED, 'MY', 'TW'].filter(place => requestOf(one, place) === null), [id], name);
+  }
+  // Once HMV has confirmed a schedule on the site, the row must be signed for it to show; until then the lane still advises.
+  const confirmed = { lanes: { US: OPEN } };
+  assert.deepEqual([(await at(rows, confirmed)).lanes.US, requestOf(await at(rows, confirmed), 'US')], ['pending', 'lane']);
+  assert.equal((await at([['US', 'open', 'Tester', '2027-01-04 08:00']], confirmed)).lanes.US, 'season');
 });
 
 test('without the variable, and on a Vercel Preview whatever it was given, nothing is read', async () => {

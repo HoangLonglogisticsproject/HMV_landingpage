@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-export const CHANNEL_VARIABLES = ['NEXT_PUBLIC_HMV_SALES_EMAIL', 'NEXT_PUBLIC_HMV_WHATSAPP', 'NEXT_PUBLIC_HMV_ZALO_URL'];
+export const CHANNEL_VARIABLES = ['NEXT_PUBLIC_HMV_SALES_EMAIL', 'NEXT_PUBLIC_HMV_WHATSAPP', 'NEXT_PUBLIC_HMV_ZALO_URL', 'NEXT_PUBLIC_HMV_GA_MEASUREMENT_ID', 'NEXT_PUBLIC_HMV_META_PIXEL_ID'];
 
 /** `env` with the commercial channel variables set to the empty string. */
 export const e2eEnv = env => ({ ...env, ...Object.fromEntries(CHANNEL_VARIABLES.map(name => [name, ''])) });

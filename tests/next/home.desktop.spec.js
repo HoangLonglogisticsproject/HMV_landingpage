@@ -5,12 +5,15 @@ import { test, expect } from '../support/e2e.js';
  * The homepage hero (collected only by the chromium-desktop project; the phone tests open their own viewports): the parent
  * brand, its statement and both ways on are whole on the first screen, beside the photograph; the photograph is the page's
  * one eager image and its LCP element; and every kind of phone downloads its 640 px file, whatever its density (PhotoHero).
+ * In season the gift campaign stands above it (home.event.desktop.spec.js), and leads: its photograph is then the eager one.
  */
 const hero = page => page.locator('section[aria-labelledby="page-title"]');
 
 for (const [path, first, second] of [['/', 'Explore our brands', 'About HMV Global'], ['/vi', 'Khám phá các thương hiệu', 'Về HMV Global']]) {
   test(`${path}: the first screen has the brand, its statement and both links; the photograph is beside the text, never under it`, async ({ page }) => {
     await page.goto(path, { waitUntil: 'networkidle' });
+    // As for the rest of the year.
+    await page.addStyleTag({ content: '[data-home-event] { display: none }' });
     await expect(hero(page).locator('h1')).toBeInViewport({ ratio: 1 });
     for (const name of [first, second]) await expect(hero(page).getByRole('link', { name })).toBeInViewport({ ratio: 1 });
     // The text column is on the pale sky: at its right edge the photograph is still faded.
@@ -20,9 +23,10 @@ for (const [path, first, second] of [['/', 'Explore our brands', 'About HMV Glob
   });
 }
 
-test('the photograph is the one eager image of the page, asked for first, and the LCP element', async ({ page }) => {
+test('the first photograph is the one eager image of the page, asked for first, and the LCP element', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  const photo = hero(page).locator('img');
+  const lead = page.locator('main section').first();
+  const photo = lead.locator('img');
   await expect(photo).toHaveCount(1);
   await expect(photo).toHaveAttribute('fetchpriority', 'high');
   await expect(page.locator('main img[loading="eager"]')).toHaveCount(1);
@@ -32,7 +36,7 @@ test('the photograph is the one eager image of the page, asked for first, and th
       resolve(last.element?.closest('section')?.getAttribute('aria-labelledby') ?? '');
     }).observe({ type: 'largest-contentful-paint', buffered: true });
   }));
-  expect(lcp).toBe('page-title');
+  expect(lcp).toBe(await lead.getAttribute('aria-labelledby'));
 });
 
 test('a browser never keeps the homepage for its next visit, whoever serves it', async ({ request }) => {

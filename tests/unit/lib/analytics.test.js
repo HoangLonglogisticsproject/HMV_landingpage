@@ -3,7 +3,8 @@ import { afterEach, test } from 'vitest';
 import assert from 'node:assert/strict';
 import { SOURCING_CATEGORIES } from '@/features/trade-desk/rules.js';
 import { products } from '@/data/hmv.js';
-import { track } from '@/lib/analytics.js';
+import { onTrack, track, trackLead } from '@/lib/analytics.js';
+import { cleanAddress, measurementIds } from '@/lib/measurementRules.js';
 
 afterEach(() => {
   delete window.dataLayer;
@@ -70,4 +71,32 @@ test('a phone number does not pass in an allowed parameter either, however it is
   for (const product of ids) track('generate_lead', { product });
   for (const category of Object.keys(SOURCING_CATEGORIES)) track('trade_product_selected', { category });
   assert.deepEqual(window.dataLayer.map(e => e.product ?? e.category), [...ids, ...Object.keys(SOURCING_CATEGORIES)]);
+});
+
+test('a lead is what the server accepted: once per reference, never a TEST record, a missing or a made-up reference', () => {
+  const lead = { product: 'gift-parcel-review', locale: 'vi', route: 'gift_route', destination: 'jp', role: 'sender', campaign: 'tet_2027', name: 'Nguyen Van A', reference: 'HMV-2027-ABCDEF' };
+  trackLead({ reference: 'HMV-2027-ABCDEF', test: false }, lead);
+  trackLead({ reference: 'HMV-2027-ABCDEF', test: false }, lead);
+  trackLead({ reference: 'HMV-2027-ABCDEG', test: true }, lead);
+  for (const none of [null, {}, { reference: '' }, { reference: 'TEST-0001' }]) trackLead(none, lead);
+  assert.deepEqual(window.dataLayer, [{ event: 'generate_lead', product: 'gift-parcel-review', locale: 'vi', route: 'gift_route', destination: 'jp', role: 'sender', campaign: 'tet_2027' }]);
+});
+
+test('a measurement the visitor agreed to hears the filtered event only, and stops when it is told to', () => {
+  const heard = [];
+  const stop = onTrack((event, params) => heard.push([event, params]));
+  track('campaign_click', { campaign: 'tet_2027', source: 'destination', destination: 'jp', locale: 'vi', email: 'a@example.com' });
+  stop();
+  track('campaign_view', { campaign: 'tet_2027', locale: 'vi' });
+  assert.deepEqual(heard, [['campaign_click', { campaign: 'tet_2027', source: 'destination', destination: 'jp', locale: 'vi' }]]);
+});
+
+test('GA4 and Meta: on Vercel Production with an ID of the right form, nowhere else; the address without anything but campaign tags', () => {
+  const live = { VERCEL_ENV: 'production' };
+  assert.deepEqual(measurementIds(live, 'G-ABC1234567', '123456789012345'), { ga: 'G-ABC1234567', pixel: '123456789012345' });
+  for (const [env, ga, pixel] of [[{}, 'G-ABC1234567', '123456789012345'], [{ VERCEL_ENV: 'preview' }, 'G-ABC1234567', '123456789012345'], [live, undefined, undefined], [live, 'GTM-ABC123', 'abc'], [live, "G-ABC1234'+x", '12']]) {
+    assert.deepEqual(measurementIds(env, ga, pixel), { ga: '', pixel: '' });
+  }
+  assert.equal(cleanAddress('https://www.hmv-global.com/vi?utm_source=facebook&utm_content=me_va_con&email=a@b.c&to=jp#request'), 'https://www.hmv-global.com/vi?utm_source=facebook&utm_content=me_va_con');
+  assert.equal(cleanAddress('https://www.hmv-global.com/vi?ref=HMV-2027-ABCDEF'), 'https://www.hmv-global.com/vi');
 });

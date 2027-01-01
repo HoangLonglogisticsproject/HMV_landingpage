@@ -29,8 +29,10 @@ export const CATEGORY_SLUG_VI = {
  * is in Vietnamese. Published on 2026-12-31.
  */
 export const GIFTS_PATH = '/send-gifts-from-vietnam';
+/** Asking where a parcel is, for whoever has handed one to HMV. */
+export const STATUS_PATH = '/parcel-status';
 /** The other pages whose Vietnamese address is a slug of its own, by English key path. @type {Record<string, string>} */
-export const PAGE_SLUG_VI = { [GIFTS_PATH]: '/gui-qua-tu-viet-nam' };
+export const PAGE_SLUG_VI = { [GIFTS_PATH]: '/gui-qua-tu-viet-nam', [STATUS_PATH]: '/tinh-trang-kien-hang' };
 const PAGE_OF_SLUG = Object.fromEntries(Object.entries(PAGE_SLUG_VI).map(([path, slug]) => [slug, path]));
 /** The catalogue of HMV Global AgriTrade, under its brand. */
 export const CATALOGUE_PATH = '/ecosystem/agri-trade/products';
@@ -47,7 +49,7 @@ export const PAGES = ['/', '/about', '/supply-chain', '/trade-solutions', '/acti
   '/regulations', '/logistics', '/logistics/vietnam-cambodia-consolidation', '/packaging-logistics', '/privacy',
   '/ecosystem', '/ecosystem/agri-trade', '/ecosystem/commerce-network', '/about/strategic-projects',
   '/corridors', '/corridors/us-vietnam', '/corridors/vietnam-cambodia-global', '/corridors/vietnam-cambodia',
-  GIFTS_PATH, '/ecosystem/agri-trade/imports/us',
+  GIFTS_PATH, STATUS_PATH, '/ecosystem/agri-trade/imports/us',
   CATALOGUE_PATH, ...Object.keys(CATEGORY_SLUG_VI).map(id => `/products/${id}`)];
 
 // Buyer-segment pages under a product (English segment → Vietnamese slug): /products/<id>/<segment>. The product's own
