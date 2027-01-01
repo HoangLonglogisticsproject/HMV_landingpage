@@ -129,6 +129,8 @@ rates by zone, **its own volume divisor** and the day its rates end. The rows of
 
 - A package whose rates have ended is gone that minute, whatever the version says. When none is left, HMV quotes.
 - A package without a price (`onRequest`) is shown as one HMV quotes: choosing it makes the order a request.
+- A lane lists its packages from the simplest to the best. One that costs no less than a better one is not offered, and the page says so: two carriers count a light, large box for different weights, so
+  the "saving" one may be the dearer.
 - A time in transit is shown only when the version has it, and a version has it only once somebody has confirmed it.
 - Before any price the server looks at the lane, the purpose, the goods, the size, the address and the words of the items. The log names the lane and the version, never a figure.
 
@@ -207,8 +209,10 @@ This repository is public: no real tariff, cost or margin may ever be in it, in 
    A sheet is no store for orders: one request reads it five or six times (`src/next/inquiry/sheets.js`), and Google allows 60 reads a minute, so some ten orders in the same minute are its end.
 2. **The privacy notice and the agreements**, in both languages. The draft is on the privacy page of a review copy and in the form (`order.data` in `src/data/logistics/parcels.js`). Once it is approved: move it into `src/data/company/privacy.js`, take a new date for `PARCEL_CONSENT`.
 3. **Where a parcel is handed over:** `HANDOVER`, above. Without it the customer still waits for a call, which is the step this page is to save.
-4. The row and the message below, once HMV has agreed to them.
-5. The path in `PAGES` (`src/i18n/routes.js`), which opens the page, its links and its place in the sitemap.
+4. **The lane is confirmed by operations**, with who and when (`giftSeason.js` from Vietnam: `yearRound: true`, or `status: 'open'` with its last handover; `parcelLanes.js` to it). On a real version a lane that
+   is not makes every parcel wait for a person (`laneCheck`), whatever its prices. All nine are unconfirmed on 2027-01-01.
+5. The row and the message below, once HMV has agreed to them.
+6. The path in `PAGES` (`src/i18n/routes.js`), which opens the page, its links and its place in the sitemap.
 
 ## Who holds what, later
 

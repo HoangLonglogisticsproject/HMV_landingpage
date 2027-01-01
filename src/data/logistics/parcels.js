@@ -151,6 +151,7 @@ const content = {
       kind: t(name => `${name} does not take these goods.`, name => `${name} không nhận nhóm hàng này.`),
       size: t(name => `${name} does not take a box of this size.`, name => `${name} không nhận thùng cỡ này.`),
       heavy: t(name => `${name} does not take a parcel this heavy.`, name => `${name} không nhận kiện nặng như vậy.`),
+      dearer: t(name => `${name} would cost no less for this parcel.`, name => `${name} không rẻ hơn cho kiện này.`),
     },
     noDays: t('The delivery time of this route is not published yet. HMV tells you the schedule when it takes the parcel.', 'Tuyến này chưa công bố thời gian giao. HMV báo lịch gửi khi nhận kiện.'),
     packageAsked: t(name => `HMV quotes ${name} for each parcel, then you decide. To register now, choose a package with a price.`, name => `Gói ${name} do HMV báo giá theo từng kiện, rồi bạn quyết định. Muốn đăng ký ngay, bạn chọn gói đã có giá.`),

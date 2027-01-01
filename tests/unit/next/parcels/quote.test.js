@@ -232,6 +232,17 @@ test('rates that have ended are gone that minute, whatever the version says; the
   vi.restoreAllMocks();
 });
 
+test('a package that costs no less than a better one is not offered, and the page says why', () => {
+  const offered = economy => {
+    const { packages, left } = ask(PARCEL, { tariffs: [tariff({ packages: [{ ...ECONOMY, rates: { '*': [[10, 1_500_000]] }, ...economy }, PRIORITY, PREMIUM] })] });
+    return [packages.map(({ id }) => id), left];
+  };
+  assert.deepEqual(offered({}), [['priority', 'premium'], [{ id: 'economy', why: 'dearer' }]]);
+  assert.deepEqual(offered({ rates: { '*': [[10, 1_499_000]] } }), [['economy', 'priority', 'premium'], []]);
+  // It includes what the other one does not: that is worth its price.
+  assert.deepEqual(offered({ includes: ['packing'] }), [['economy', 'priority', 'premium'], []]);
+});
+
 test('a quote is of its own day: the version in force then, and never longer than that version', () => {
   const next = { ...tariff({}), version: 'SAMPLE-2027-02', from: '2027-01-10T12:00:00+07:00' };
   const before = { ...SAMPLE, until: '2027-01-10T12:00:00+07:00' };

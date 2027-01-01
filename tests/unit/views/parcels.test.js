@@ -43,16 +43,18 @@ test('the first step in the page’s own HTML, in both languages: the direction,
   }
 });
 
-test('the charged weight is the chosen package’s; where packages weigh the parcel differently, the page says whose it is', () => {
+test('the charged weight is the chosen package’s; where packages weigh the parcel differently, the page says whose it is, and which saves nothing', () => {
   const pack = (id, billed, divisor) => ({ id, price: 1_000_000, days: [7, 10], includes: [], suggested: false, limits: { kg: 20, longest: null }, weight: { actual: 2, volume: 12_000 / divisor, billed, divisor } });
-  const step = (packages, pkg = '') => renderToStaticMarkup(h(ServiceStep, {
+  const step = (packages, pkg = '', left = []) => renderToStaticMarkup(h(ServiceStep, {
     c: parcelWords('vi'), lang: 'vi', parcel: { ...EMPTY_PARCEL, country: 'US', vn: 'tp-ho-chi-minh', region: 'CA', kg: '2', l: '30', w: '20', h: '20' },
-    quote: { status: 'priced', reasons: [], at: 0, until: 86_400_000, packages, left: [], surcharges: [], addOns: [], fees: [] }, choice: { ...EMPTY_CHOICE, pkg }, summary: button => button,
+    quote: { status: 'priced', reasons: [], at: 0, until: 86_400_000, packages, left, surcharges: [], addOns: [], fees: [] }, choice: { ...EMPTY_CHOICE, pkg }, summary: button => button,
   }));
   assert.match(step([pack('economy', 2, 6000), pack('priority', 2, 6000)]), />Cước tính cho 2 kg</);
   const differ = [pack('economy', 2.4, 5000), pack('priority', 2.5, 5500)];
   assert.match(step(differ), />Economy: Cước tính cho 2,4 kg<.*÷ 5\.000 = 2,4 kg/);
   assert.match(step(differ, 'priority'), />Priority: Cước tính cho 2,5 kg<.*÷ 5\.500 = 2,18 kg/);
+  // One that would cost more than a better one is not among them, and the page says so.
+  assert.match(step([pack('priority', 2, 6000)], '', [{ id: 'economy', why: 'dearer' }]), /data-left="economy">Economy không rẻ hơn cho kiện này\.</);
 });
 
 test('a link without a direction is one from Vietnam; the link’s source never sets it', () => {

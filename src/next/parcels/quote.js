@@ -107,7 +107,14 @@ function whyNot({ kinds, longest = Number.POSITIVE_INFINITY, sides = Number.POSI
   return weight?.billed === null ? 'heavy' : '';
 }
 /**
- * The packages of a lane for a parcel at `at`. `offered`: those that take it, each with its price, or null where HMV quotes it parcel by parcel; `left`:
+ * Whether a package saves nobody anything: a better one, which stands after it, has all it includes for no more. Two carriers count a light, large box
+ * for different weights, so the saving one may be the dearer.
+ */
+const isDearer = ({ price, includes }, betters) =>
+  price !== null && betters.some(better => better.price !== null && better.price <= price && includes.every(id => better.includes.includes(id)));
+
+/**
+ * The packages of a lane, listed from the simplest to the best, for a parcel at `at`. `offered`: those that take it, each with its price, or null where HMV quotes it parcel by parcel; `left`:
  * those that do not, and why; `ends`: when the first of these prices does. One whose rates are over, or that does not go there, is not spoken of.
  */
 export function packagesOf({ zones = [], packages }, parcel, at) {
@@ -127,7 +134,8 @@ export function packagesOf({ zones = [], packages }, parcel, at) {
     found.ends = Math.min(found.ends, ends);
     found.offered.push({ id, price, days, includes, suggested, limits: onRequest ? null : { kg: rows.at(-1)[0], longest: takes.longest ?? null }, weight });
   }
-  return found;
+  const dearer = found.offered.filter((pack, i) => isDearer(pack, found.offered.slice(i + 1)));
+  return { ...found, offered: found.offered.filter(pack => !dearer.includes(pack)), left: [...found.left, ...dearer.map(({ id }) => ({ id, why: 'dearer' }))] };
 }
 /** What HMV has to look at when no package with a price takes the parcel. */
 const LOOKS_AT = { kind: 'kind', size: 'sizeCheck', heavy: 'heavy' };
