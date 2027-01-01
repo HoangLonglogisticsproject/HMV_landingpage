@@ -15,7 +15,7 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
  *   page (their CJK and Hangul text in the image's system fonts);
  * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page;
  * - the site header's Our Services in both languages, open, then with the pages of AgriTrade.
- * Stabilized, not masked: reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
+ * Stabilized, not masked: the year of the copyright line, reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
  * The homepage is taken as it is for the rest of the year, without the season's campaign; the campaign has pictures of its own, on a day of
  * the season (below). What it does is in tests/next/home.event.desktop.spec.js.
  * The gift parcel page follows the calendar, so it is taken as on one day of the season (`?at=`, which a review copy accepts).
@@ -42,6 +42,10 @@ test.beforeEach(async ({ page }) => {
 
 async function settle(page, campaign = false) {
   await page.evaluate(async shown => {
+    // The copyright line names the current year (tests/next/site.spec.js): written as in the baselines, or every picture would change each 1 January.
+    for (const line of document.querySelectorAll('footer :is(span, p)')) {
+      if (line.textContent?.startsWith('© ')) for (const text of line.childNodes) if (/^\d{4}$/.test(text.nodeValue ?? '')) text.nodeValue = '2026';
+    }
     if (!shown) for (const event of document.querySelectorAll('[data-home-event]')) /** @type {HTMLElement} */ (event).hidden = true;
     for (const img of document.images) img.loading = 'eager';
     await Promise.all([...document.images].map(img => img.decode().catch(() => {})));
