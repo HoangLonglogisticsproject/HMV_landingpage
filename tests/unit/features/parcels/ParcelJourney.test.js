@@ -142,6 +142,7 @@ test('from Vietnam, to the end: each step says what it still needs, and nobody a
   assert.match(text(), /chưa công bố thời gian giao/);
   assert.match(text(), /Đóng lại thùng không đủ chắc, chỉ khi phát sinh: 80\.000/);
   await press($(PRIORITY));
+  assert.match(text('[data-addon=pickup]'), /HMV đến lấy kiện tại .*50\.000/);
   await press($('[data-addon=pickup] [role=checkbox]'));
   await press($('[data-addon=giftWrap] [role=checkbox]'));
   await press($('[data-addon=packing] [role=checkbox]'));
@@ -243,6 +244,7 @@ test('to Vietnam: no price of the other direction; one request, with no more tha
   assert.equal(all('[data-package]').length, 0);
   assert.match(text('section[aria-labelledby=why-title]'), /prices of their own.*still missing/);
   await press(radio('A faster delivery'));
+  assert.match(text('[data-addon=pickup]'), /checks whether it can collect/);
   await press($('[data-addon=pickup] [role=checkbox]'));
   await press(button('Request a quotation'));
   assert.equal($('#parcel-order details').open, false);
@@ -372,6 +374,11 @@ test('another size is another price, another direction another tariff: what no l
   await press(radio('Gửi từ Việt Nam'));
   await toServices();
   assert.equal(all('[data-package] [role=radio][aria-checked=true]').length, 0);
+  // Collecting has a price in one area of the example: anywhere else the page does not say that HMV comes.
+  await edit();
+  await pick('parcel-vn', 'da nang');
+  await toServices();
+  assert.match(text('[data-addon=pickup]'), /HMV kiểm tra khả năng lấy hàng.*HMV báo giá/);
 });
 
 test('no answer about the price: what was filled in stays, and trying again is one press', async () => {
@@ -450,6 +457,7 @@ test('HMV’s scale says more than was agreed: the parcel waits, and the custome
   await weigh({ kg: '2,4' }, 'repack');
   await until(() => $('[data-weighed]'));
   assert.equal(state(), 'AWAITING_CUSTOMER_APPROVAL');
+  assert.match(text('#step-title'), /Cước đã tăng/);
   assert.match(text('[data-weighed]'), /2,4 kg.*1\.500\.000.*1\.730\.000.*Đóng lại thùng.*80\.000/);
   assert.match(text('[data-registration]'), /Tổng tạm tính1\.730\.000/);
   failing = () => Response.json({ error: 'conflict' }, { status: 409 });

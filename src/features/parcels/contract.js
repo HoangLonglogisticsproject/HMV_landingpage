@@ -178,10 +178,9 @@ export function registrationOf(value, { reference, createdAt, recordType }) {
   };
 }
 
-/** What the link to a registration shows to whoever holds it: never a name, a number, an address or a word the customer wrote. `weighed`: what HMV's scale changed. */
-export const viewOf = ({ reference, createdAt, recordType, state, parcel, choice, total, open, weight, price, weighed = null }) => ({
-  reference, createdAt, state, test: recordType === 'TEST', total, open, choice, weight, fees: price.fees, weighed,
-  parcel: { way: parcel.way, country: parcel.country, vn: parcel.vn, region: parcel.region, kinds: [...new Set(parcel.items.map(({ kind }) => kind))] },
+/** What the link to a registration shows to whoever holds it: never a name, a number, an address, the goods or a word the customer wrote. `weighed`: what HMV's scale changed. */
+export const viewOf = ({ reference, createdAt, recordType, state, parcel: { way, country, vn, region }, choice, total, open, price, weighed = null }) => ({
+  reference, createdAt, state, test: recordType === 'TEST', total, open, choice, fees: price.fees, weighed, parcel: { way, country, vn, region },
 });
 
 const KINDS_EN = {

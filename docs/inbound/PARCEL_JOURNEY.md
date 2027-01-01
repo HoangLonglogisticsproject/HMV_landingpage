@@ -86,7 +86,7 @@ manifest (19 CFR 10.153(d)). That is work for operations, and the reason why the
 `/parcel-status` tells them apart (`src/features/parcel-status/contract.js`).
 
 The link to a registration is `…/gui-hang-quoc-te?to=us#<code>.<key>`. The key is behind the `#`, which browsers send to nobody; the page sends it in a header, so it is in no log of addresses.
-Whoever holds the link sees the state, the two places and the total, never a name, a number, an address or a word the customer wrote (`contract.js viewOf`).
+Whoever holds the link sees the state, the two places, the services, the total and what the scale said, never a name, a number, an address, the goods or a word the customer wrote (`contract.js viewOf`).
 
 ## The words of an address
 

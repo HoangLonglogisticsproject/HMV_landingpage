@@ -42,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 test('an ordinary parcel to the U.S. is registered without anyone at HMV: its own kind of code, and the price the server made', async () => {
@@ -137,7 +138,16 @@ test('the link shows the registration to whoever holds its key, and nothing of a
   assert.equal(answer.headers.get('cache-control'), 'no-store');
   const view = await answer.json();
   assert.deepEqual([view.reference, view.state, view.total, view.test, view.parcel.vn], [reference, STATES.registered, 1_700_000, true, 'binh-duong']);
-  assert.doesNotMatch(JSON.stringify(view), /Nguyen|Tran|714|900 000|Test Street|Westminster|Áo dài|view-key/);
+  assert.doesNotMatch(JSON.stringify(view), /Nguyen|Tran|714|900 000|Test Street|Westminster|Áo dài|clothes|view-key/);
+});
+
+test('a review copy forgets a registration after a day, as the form says, whether or not another one comes', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout'] });
+  await service()(firm, { recordType: 'TEST' });
+  vi.advanceTimersByTime(DAY - 1);
+  assert.equal(kept().length, 1);
+  vi.advanceTimersByTime(1);
+  assert.equal(kept().length, 0);
 });
 
 test('a package HMV quotes: registered as a request, with no total; the price of another is never taken for it', async () => {

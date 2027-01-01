@@ -10,7 +10,7 @@ import { isTrial } from '../pageOpen';
 
 const KEPT_MS = 24 * 3_600_000;
 const MOST = 500;
-/** One for every route of the process: each has a copy of this module. @type {Map<string, { record: any, content: string, at: number }>} */
+/** One for every route of the process: each has a copy of this module. @type {Map<string, { record: any, content: string }>} */
 const held = (globalThis.hmvTrialParcels ??= new Map());
 
 /** A request without what each attempt may send anew: what a key is compared by. */
@@ -29,8 +29,10 @@ export const trialStore = {
     return prior.content === contentOf(request) ? { status: 'accepted', reference: prior.record.reference } : { status: 'conflict' };
   },
   async deliver(record, { idempotencyKey, request }) {
-    held.set(idempotencyKey, { record, content: contentOf(request), at: Date.now() });
-    for (const [key, { at }] of held) if (held.size > MOST || Date.now() - at > KEPT_MS) held.delete(key); else break;
+    held.set(idempotencyKey, { record, content: contentOf(request) });
+    // Gone after a day, as the form says, whether or not anybody registers another one.
+    setTimeout(() => held.delete(idempotencyKey), KEPT_MS).unref?.();
+    if (held.size > MOST) held.delete(held.keys().next().value);
     return { reference: record.reference };
   },
   /** The registration of a code, for whoever holds its key; null alike when there is none and when the key is another's. */

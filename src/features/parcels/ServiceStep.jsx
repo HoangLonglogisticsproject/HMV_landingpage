@@ -109,7 +109,7 @@ function AddOns({ c, lang, title, parcel, quote, chosen, value, onChange }) {
           const Icon = ADDON_ICONS[id];
           const isIncluded = chosen?.includes.includes(id);
           const place = localityLine('VN', parcel.vn, lang);
-          const text = id === 'pickup' && parcel.way === 'in' ? c.pickup.abroad : c[id].text;
+          const text = id === 'pickup' && price === null ? c.pickup.unsure : c[id].text;
           const rest = (
             <>
               <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl max-[429px]:hidden', id === 'giftWrap' ? 'bg-[#fdecee] text-[#b3192e]' : 'bg-sky text-brand')}><Icon className="size-5.5" strokeWidth={1.8} aria-hidden="true" /></span>

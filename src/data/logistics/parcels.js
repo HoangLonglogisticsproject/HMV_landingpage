@@ -127,7 +127,7 @@ const content = {
     wish: t('Preference', 'Ưu tiên'),
     plus: t(names => `plus ${names}, quoted by HMV`, names => `chưa gồm ${names}, HMV báo sau`),
     waits: t('Waiting for HMV’s quotation', 'Chờ HMV báo giá'),
-    note: t('HMV weighs and measures the parcel again when it arrives. If the price changes, HMV asks you before sending it.', 'HMV cân đo lại khi nhận kiện. Nếu cước thay đổi, HMV hỏi bạn trước khi gửi đi.'),
+    note: t('HMV weighs and measures the parcel again when it arrives. If the price goes up, HMV asks you before sending it.', 'HMV cân đo lại khi nhận kiện. Nếu cước tăng, HMV hỏi bạn trước khi gửi đi.'),
     example: t('Example price, not HMV’s tariff.', 'Giá ví dụ, không phải biểu giá của HMV.'),
     unpaid: t('Nothing is charged on this page.', 'Trang này không thu tiền.'),
   },
@@ -172,8 +172,8 @@ const content = {
       optional: t('Optional', 'Tùy chọn'),
       pickup: {
         name: t('Pickup at your address', 'Lấy hàng tận nhà'), short: t('pickup', 'phí lấy hàng'), text: t(place => `HMV collects the parcel in ${place}.`, place => `HMV đến lấy kiện tại ${place}.`),
-        /** Abroad HMV has confirmed no pickup: it is asked about, never promised. */
-        abroad: t('HMV checks whether a pickup is possible where you live.', 'HMV kiểm tra khả năng lấy hàng tại nơi bạn ở.'),
+        /** Where HMV has no price for it, abroad or in Vietnam, it has confirmed no pickup: it is asked about, never promised. */
+        unsure: t('HMV checks whether it can collect at the sender’s address.', 'HMV kiểm tra khả năng lấy hàng tại địa chỉ người gửi.'),
       },
       packing: { name: t('Professional packing', 'Đóng gói chuyên nghiệp'), short: t('professional packing', 'đóng gói chuyên nghiệp'), text: t('Padding, reinforcement and a carton.', 'Bọc chống sốc, gia cố và đóng thùng carton.') },
       giftWrap: { name: t('Tết gift wrapping', 'Gói quà Tết'), short: t('Tết gift wrapping', 'gói quà Tết'), text: t('A gift box, a Tết card and outer wrapping.', 'Hộp quà, thiệp chúc Tết và bao bì bên ngoài.') },
@@ -310,7 +310,7 @@ const content = {
       page: t('When you register an international parcel', 'Khi bạn đăng ký gửi kiện quốc tế'),
       draft: t('Draft text, waiting for HMV’s approval.', 'Bản nháp, chờ HMV duyệt.'),
       items: [
-        t('Kept: names, phone numbers and addresses of whoever registers, sends and receives, the goods, their purpose, origin and value.', 'Lưu: tên, số điện thoại, địa chỉ của người đăng ký, người gửi, người nhận, hàng trong kiện, mục đích gửi, nơi sản xuất và giá trị hàng.'),
+        t('Kept: names, phone numbers, email and street addresses of whoever registers, sends and receives, the goods, their purpose, origin and value.', 'Lưu: tên, số điện thoại, email, địa chỉ của người đăng ký, người gửi, người nhận, hàng trong kiện, mục đích gửi, nơi sản xuất và giá trị hàng.'),
         t('Used: to quote, collect and deliver the parcel, declare it to customs and contact you about it. Reminders of sending dates only if you tick that box.', 'Dùng để: báo giá, lấy và giao kiện, khai hải quan và liên hệ với bạn về đơn. Chỉ nhắc lịch gửi khi bạn đánh dấu ô đó.'),
         t('Shared: with the carrier, the delivery company and customs, in Vietnam and abroad, and only what each needs.', 'Chia sẻ: với hãng vận chuyển, đơn vị giao hàng và hải quan trong, ngoài nước, chỉ phần mỗi bên cần.'),
         t('Kept for as long as the parcel, its payment and any claim need, unless the law requires otherwise.', 'Thời gian lưu: trong lúc cần để giao kiện, thanh toán và giải quyết khiếu nại, trừ khi pháp luật có yêu cầu khác.'),
@@ -329,7 +329,7 @@ const content = {
   done: {
     title: {
       REGISTERED_AWAITING_HANDOVER: t('Your parcel is registered', 'Đã đăng ký gửi kiện'), AWAITING_HMV_PRICE: t('HMV has your request', 'HMV đã nhận yêu cầu báo giá'),
-      AWAITING_CUSTOMER_APPROVAL: t('The price has changed: you decide', 'Cước đã thay đổi, chờ bạn quyết định'), PRICE_CONFIRMED: t('The price is final', 'Cước đã chốt'),
+      AWAITING_CUSTOMER_APPROVAL: t('The price has gone up: you decide', 'Cước đã tăng, chờ bạn quyết định'), PRICE_CONFIRMED: t('The price is final', 'Cước đã chốt'),
       DECLINED_BY_CUSTOMER: t('This parcel will not be sent', 'Kiện này dừng gửi'),
     },
     state: {
@@ -351,7 +351,7 @@ const content = {
         pickup: t('HMV makes contact to agree on the pickup time.', 'HMV liên hệ để hẹn giờ lấy hàng.'),
         bring: t('HMV makes contact to agree on where and when it takes the parcel.', 'HMV liên hệ để hẹn nơi và giờ nhận kiện.'),
         come: t('Bring the parcel to one of the points below, or send it there. The code is all they need.', 'Mang kiện tới một trong các điểm dưới đây, hoặc gửi tới đó. Chỉ cần đọc mã đăng ký.'),
-        weigh: t('HMV opens, weighs and measures it. If the price changes, you decide before it leaves.', 'HMV kiểm tra, cân và đo kiện. Nếu cước thay đổi, bạn quyết định trước khi kiện đi.'),
+        weigh: t('HMV opens, weighs and measures it. If the price goes up, you decide before it leaves.', 'HMV kiểm tra, cân và đo kiện. Nếu cước tăng, bạn quyết định trước khi kiện đi.'),
         pay: t('The price is paid as HMV instructs. The tracking number comes once the parcel has left.', 'Thanh toán theo hướng dẫn của HMV. Mã vận đơn có khi kiện khởi hành.'),
       },
       AWAITING_HMV_PRICE: {
@@ -390,7 +390,9 @@ const content = {
       failed: t('This did not work. Check the figures.', 'Chưa thực hiện được. Kiểm tra lại số đo.'),
     },
     link: t('Link to see this again', 'Liên kết xem lại đơn'),
-    linkNote: t('You can share it with the sender and the recipient. It shows the status and the route, never a name, a phone number or an address.', 'Bạn có thể gửi cho người gửi và người nhận. Liên kết chỉ hiện trạng thái và tuyến, không hiện tên, số điện thoại hay địa chỉ.'),
+    /** Also on the privacy notice's page: it says of itself which link it is. */
+    linkNote: t('Whoever has the link to a registration sees its status, route, services, weight and price, never a name, a phone number, an address or what is in the parcel. You can share it with the sender and the recipient.',
+      'Ai có liên kết xem lại đơn đều thấy trạng thái, tuyến, dịch vụ, cân nặng và cước, không thấy tên, số điện thoại, địa chỉ hay món hàng. Bạn có thể gửi liên kết cho người gửi và người nhận.'),
     copy: t('Copy the link', 'Chép liên kết'),
     copied: t('Copied', 'Đã chép'),
     again: t('Register another parcel', 'Đăng ký thêm kiện'),
