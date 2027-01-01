@@ -37,9 +37,8 @@ export function cleanAddress(href) {
 export function publicAddress(href) {
   const url = new URL(href);
   if (!hasSafePath(url)) return null;
-  for (const [name, value] of [...url.searchParams]) {
-    if (!(CAMPAIGN.test(name) || CLICK.test(name) || CHOICE.test(name)) || !isSafe(name, value)) url.searchParams.delete(name);
-  }
+  const refused = [...url.searchParams].filter(([name, value]) => !(CAMPAIGN.test(name) || CLICK.test(name) || CHOICE.test(name)) || !isSafe(name, value));
+  for (const [name] of refused) url.searchParams.delete(name);
   if (!/^#[a-z][a-z\d_-]{0,60}$/i.test(url.hash) || holdsPersonalData(url.hash)) url.hash = '';
   return url.href;
 }
