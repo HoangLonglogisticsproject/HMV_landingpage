@@ -92,7 +92,7 @@ export function Footer({ lang }) {
           <iframe title={t.map} src={MAP} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="h-[190px] w-full rounded-2xl border border-sky-deep" />
         </div>
         <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-sky-deep pt-6 text-[13px] text-ink-muted max-sm:pr-16">
-          <span>© {new Date().getFullYear()} {legalName[lang]}. {copy[lang].rights}</span>
+          <span suppressHydrationWarning>© {new Date().getFullYear()} {legalName[lang]}. {copy[lang].rights}</span>
           <Link to="/privacy" className={cn(LINK, 'text-[13px]')}>{t.privacy}</Link>
         </div>
       </div>

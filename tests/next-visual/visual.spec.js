@@ -43,6 +43,7 @@ test.beforeEach(async ({ page }) => {
 async function settle(page, campaign = false) {
   await page.evaluate(async shown => {
     // The copyright line names the current year (tests/next/site.spec.js): written as in the baselines, or every picture would change each 1 January.
+    // Its elements carry suppressHydrationWarning, so React keeps what is written here even when it starts after this.
     for (const line of document.querySelectorAll('footer :is(span, p)')) {
       if (line.textContent?.startsWith('© ')) for (const text of line.childNodes) if (/^\d{4}$/.test(text.nodeValue ?? '')) text.nodeValue = '2026';
     }
