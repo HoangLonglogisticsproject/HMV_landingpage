@@ -224,7 +224,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
             <>
               {quote?.status !== 'stopped' && <RouteCard c={c} lang={lang} parcel={parcel} onEdit={edit} />}
               {quote && !answer.isFetching
-                ? <ServiceStep c={c} lang={lang} parcel={parcel} quote={quote} choice={choice} notice={notice} trial={trial} heading={heading} onChoice={pick} onEdit={edit} onNext={() => go('confirm')} total={<Total c={c} lang={lang} quote={quote} choice={choice} className="text-[21px] leading-tight" />} summary={button => summary(<>{button}{note}</>, 'max-lg:hidden')} />
+                ? <ServiceStep c={c} lang={lang} parcel={parcel} quote={quote} choice={choice} notice={notice} trial={trial} heading={heading} onChoice={pick} onEdit={edit} onNext={() => go('confirm')} total={<Total c={c} lang={lang} quote={quote} choice={choice} className="text-[clamp(19px,5.6vw,21px)] leading-tight" />} summary={button => summary(<>{button}{note}</>, 'max-lg:hidden')} />
                 : <Waiting c={c.service} heading={heading} isError={answer.isError && !answer.isFetching} onRetry={() => void answer.refetch()} />}
             </>
           )}

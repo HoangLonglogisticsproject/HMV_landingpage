@@ -164,13 +164,16 @@ const Reasons = ({ items }) => (
   </ul>
 );
 
-/** The total and the way on, always in sight on a phone: part of the page's flow, so that it covers nothing at the end of the step. */
+/**
+ * The total and the way on, always in sight on a phone: part of the page's flow, so that it covers nothing at the end of the step. Where the two do not fit side by
+ * side the words of the total break first, then those of the button: a phone's own letters may be wider than a computer's.
+ */
 function Bar({ label, total, next, note, error }) {
   return (
     <div data-bar className="sticky bottom-0 z-30 -mx-5 grid gap-1.5 border-t border-border bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_28px_-22px_rgb(0_29_89/0.5)] sm:-mx-6 sm:px-6 lg:hidden">
       {error && <p className="text-[13px] font-semibold text-destructive">{error}</p>}
-      <div className="flex items-center justify-between gap-3">
-        <div className="grid min-w-0 leading-tight"><p className="text-[13px] text-ink-muted">{label}</p>{total}</div>
+      <div className="grid grid-cols-[minmax(min-content,1fr)_auto] items-center gap-3">
+        <div className="grid leading-tight"><p className="text-[13px] text-ink-muted">{label}</p>{total}</div>
         {next}
       </div>
       {note && <p className="text-center text-[12px] leading-snug text-ink-muted">{note}</p>}
@@ -252,7 +255,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
         {isPriced && <Covers c={c.covers} lang={lang} fees={quote.fees} until={quote.until} />}
       </div>
       {summary(button('min-h-13 w-full text-[16px]'))}
-      <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 shrink-0 px-5 whitespace-nowrap max-[379px]:px-4 max-[379px]:[&_svg]:hidden')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
+      <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 px-5 max-[379px]:px-4 max-[379px]:[&_svg]:hidden')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
     </div>
   );
 }
