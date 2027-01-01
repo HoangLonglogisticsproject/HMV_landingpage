@@ -70,8 +70,8 @@ Built, and off. No ID is in the code, the tests or the documents.
 
 1. **Two variables, each off by default:** `NEXT_PUBLIC_HMV_GA_MEASUREMENT_ID` (`G-…`) and `NEXT_PUBLIC_HMV_META_PIXEL_ID` (digits only), set by the owner in the hosting. They are read when the site is built, so a change needs a new deployment. Missing, of another form, on a Preview or on a computer: no script, no cookie, no request, no question; the same page as today.
 2. **The visitor is asked first** (`src/next/Measurement.tsx`). Before a yes nothing is loaded; after a no nothing is, on that device, until they change it on the privacy page. What happened before the yes is not sent afterwards.
-3. **GA4** gets the events of §2, as `track()` has filtered them, and one `page_view` a page. The address is sent without anything but the campaign tags. Everything about advertising stays denied.
-4. **Meta Pixel** gets page views and `Lead` (with the service's id only). Its automatic events, which read buttons and forms, are off. Meta reads the page's own address, `?to=jp` included; no address of the site carries anything personal.
+3. **GA4** gets the events of §2, as `track()` has filtered them, and one `page_view` a page. The address is sent without anything but the campaign tags (`utm_*`) and the click of an advert (`gclid`, `gbraid`, `wbraid`), and a tag whose value holds an email address, a phone number, a parcel's code or a request's reference is left out (`src/lib/personalData.js`), however it is encoded. Everything about advertising stays denied.
+4. **Meta Pixel** gets page views and `Lead` (with the service's id only). Its automatic events, which read buttons and forms, are off. Meta's script reads the page's address and the page before by itself at every event, and has no option for another. So before each event the site first cleans both where they are read (`isReadable` in `Measurement.tsx`): the address keeps the campaign tags, the advert's click (`fbclid` too) and the site's own choices (`?to=jp`), each under the same rule; the page before is reduced to its site. On a page whose path holds personal data nothing is measured.
 5. **In GA4, before the ID is used:** switch **Enhanced measurement** off as a whole. The site sends its own page views; *Form interactions* reads forms, and *Outbound clicks* would send the address of a link, which for the Trade Desk's WhatsApp link holds the inquiry's reference. Then mark `generate_lead` as the key event; register `destination`, `role`, `campaign`, `source`, `locale` as custom dimensions.
 6. **Proof that it works:** on production, Tag Assistant and GA4's DebugView show `campaign_view` after a yes and nothing after a no; Meta's Test events shows one `Lead` for one accepted request. Only then may anyone say that events reach them.
 7. **Off again:** delete the variable and deploy.
@@ -84,7 +84,7 @@ The site sends no Content-Security-Policy today. If one is added, it has to allo
 
 **A valid lead** is a row of the logistics sheet with `Service Category` = `International Gift Parcels`, `Record Type` not `TEST`, `Status` not beginning with `DUPLICATE`, counted once per `Reference`. A `Parcel Status Request` is not one.
 
-**Links to share.** One link per post or advert. The words after `utm_` are lowercase without accents; `utm_content` names the picture or the text.
+**Links to share.** One link per post or advert. The words after `utm_` are lowercase without accents; `utm_content` names the picture or the text. Use words, never a person's name (a bare name cannot be told from a campaign's) nor a number of 9 to 14 digits, which is taken for a phone number and not passed on. The long number of a Meta advert passes.
 
 | Where | Link |
 |---|---|

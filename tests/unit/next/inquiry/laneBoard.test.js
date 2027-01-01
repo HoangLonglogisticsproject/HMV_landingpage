@@ -192,6 +192,25 @@ test('a tab without its columns, or a sheet that is not configured, confirms no 
   assert.deepEqual(await statesOf(laneSource(ON, { lanes, now: () => NOW })), ['pending', 'pending', 'pending']);
 });
 
+test('what the guide says of “full” and of a misspelt name: “full” still takes questions, only “closed” stops; a misspelt “closed” stops no lane, but every other country', async () => {
+  const all = Object.fromEntries(FEATURED.map(id => [id, 'open']));
+  const seen = async (said, more = []) => {
+    const now = await laneSource(ON, { read: async () => [...board({ ...all, ...said }), ...more], now: () => NOW })();
+    const at = seasonAt(NOW, { lanes: now });
+    return { tab: boardState(ON, now), stopped: [...FEATURED, 'MY', 'TW'].filter(id => requestOf(at, id) === null), states: FEATURED.map(id => at.lanes[id]) };
+  };
+  assert.deepEqual((await seen({ JP: 'full' })).stopped, []);
+  assert.deepEqual((await seen({}, [['JP', 'full']])).stopped, [], 'not signed');
+  assert.deepEqual((await seen({ MY: 'full' })).stopped, []);
+  assert.deepEqual((await seen({ JP: 'closed' })).stopped, ['JP']);
+  for (const word of ['closed', 'full']) {
+    assert.deepEqual((await seen({ Others: word })).stopped, ['MY', 'TW'], word);
+    const slip = await seen({}, [['Jappan', word]]);
+    assert.deepEqual([slip.tab, slip.stopped, new Set(slip.states)], ['check', ['MY', 'TW'], new Set(['pending'])], word);
+  }
+  assert.equal((await seen({}, [['Jappan', 'open']])).tab, 'on');
+});
+
 test('the US and Malaysia, each with a row: one word on either never touches the other', async () => {
   const seen = async (us, my) => {
     const now = seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => [...board({ AU: 'open', CA: 'open' }), us, my], lanes, now: () => NOW })() });

@@ -43,6 +43,46 @@ test('before an answer and after a no: the question or nothing, no script and no
   assert.match(container.textContent, /Bạn đã từ chối\./);
 });
 
+test('what the providers’ own scripts read is clean before they are loaded and at every event: the address, and the page before', async () => {
+  const before = Object.getOwnPropertyDescriptor(Document.prototype, 'referrer');
+  Object.defineProperty(document, 'referrer', { configurable: true, get: () => 'https://mail.example.com/u/buyer@example.com' });
+  const seen = [];
+  const append = document.head.append.bind(document.head);
+  const read = () => seen.push([location.href, document.referrer]);
+  const loads = vi.spyOn(document.head, 'append').mockImplementation((...nodes) => { read(); append(...nodes); });
+  const dirty = '/vi?to=jp&utm_source=facebook&utm_content=buyer%2540example.com&utm_term=%2B84912345678&name=Nguyen+Van+Test#request';
+  history.replaceState({ kept: true }, '', dirty);
+  try {
+    await mount();
+    assert.ok(location.href.endsWith(dirty), 'nothing is touched before a yes');
+    await act(() => button('Đồng ý').click());
+    assert.equal(loads.mock.calls.length, 2);
+    // A later address with the same mistake, then an accepted request.
+    history.replaceState(history.state, '', dirty);
+    const fbq = window.fbq;
+    window.fbq = Object.assign((...args) => { read(); fbq(...args); }, { queue: fbq.queue });
+    track('generate_lead', { product: 'gift-parcel-review', locale: 'vi' });
+    assert.deepEqual(seen, Array(3).fill([`${location.origin}/vi?to=jp&utm_source=facebook#request`, 'https://mail.example.com/']));
+    assert.deepEqual(history.state, { kept: true });
+    assert.ok(!/buyer|8491|Nguyen|mail\.example\.com\/u/.test(JSON.stringify([window.gaLayer.map(args => [...args]), window.fbq.queue])));
+    assert.equal(google('generate_lead').length, 1);
+  } finally {
+    loads.mockRestore();
+    delete document.referrer;
+    assert.ok(before);
+    history.replaceState(null, '', '/');
+  }
+});
+
+test('a page whose own path holds personal data is not measured', async () => {
+  history.replaceState(null, '', '/vi/buyer%40example.com');
+  await mount();
+  await act(() => button('Đồng ý').click());
+  track('generate_lead', { product: 'gift-parcel-review' });
+  assert.deepEqual([scripts(), window.gaLayer, window.fbq], [[], undefined, undefined]);
+  history.replaceState(null, '', '/');
+});
+
 test('after a yes: one page view a page, every event to GA4, only page views and leads to Meta, nothing twice', async () => {
   await mount();
   await act(() => button('Đồng ý').click());
@@ -57,4 +97,5 @@ test('after a yes: one page view a page, every event to GA4, only page views and
   path.now = '/vi/gui-qua-tu-viet-nam';
   await mount();
   assert.deepEqual([google('page_view').length, scripts().length], [2, 2]);
+  assert.equal(window.fbq.allowDuplicatePageViews, true, 'else the script drops every page view after the first');
 });

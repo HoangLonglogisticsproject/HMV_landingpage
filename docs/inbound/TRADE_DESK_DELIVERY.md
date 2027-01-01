@@ -822,7 +822,7 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 
 | To do | In the tab, at once | In `giftSeason.js`, with a deployment |
 | --- | --- | --- |
-| No more room before Tết on one lane; its ordinary service goes on | `full`, with name and time | `status: 'full'` |
+| No more room before Tết on one lane; advice, quotations and its confirmed ordinary service go on | `full`, with name and time | `status: 'full'` |
 | **End the event early; every lane stays as it is** | a row `TET` with `off` (any word but `open`), no name needed; delete the row or write `open` to have it back | `SEASON.on: false` |
 | Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
 | Stop requests to one other country | a row with its name or code, `closed` | not possible |
@@ -845,7 +845,7 @@ tab, no header or no access, every country stops within a minute, on purpose.
    | --- | --- | --- |
    | `"off"` | No tab is read: the variable is missing, or the deployment is older than it | step 3 |
    | `"on"` | The tab is read and every row is understood | nothing |
-   | `"check"` | The tab is read, and a row that stops something has a name that is no country's, or two countries' (`My`) | correct that row's `Lane` |
+   | `"check"` | The tab is read, and a row with a word other than `open` has a name that is no country's (the country meant is **not** stopped; every country outside the nine is) or two countries' (`My`: both follow the word) | correct that row's `Lane` at once |
    | `"error"` | The tab cannot be read: nothing is taken for any country | the tab's name, its first row, the service account's access; or delete the variable and redeploy |
 5. Going back: delete the variable and redeploy. `giftSeason.js` decides alone again.
 
@@ -875,10 +875,10 @@ TET,open,,,Chiến dịch Tết (không phải nước)
   **every** request of that lane. Once no lane is left for Tết, the invitations go too (homepage, gift page), whatever the clock says.
 - **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
   without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
-  still to come counts when it comes. An unsigned `full` ends the Tết offer and takes nothing else either.
+  still to come counts when it comes. An unsigned `full` ends the Tết offer and holds back the ordinary service and the waiting list; questions are still taken.
 - A country is written as people say it, in either language, or by its code: `US`, `USA`, `Mỹ`, `Hoa Kỳ`; `Japan`, `Nhật Bản`, `JP` (`src/data/logistics/destinations.js`).
-  Two capital letters are always a country's code: `MY` is Malaysia, `US` the U.S.; `Mỹ`, with its accent, is the U.S. Only `My` or `my`, which can be either, stops both, and `lanesTab` says `check`. A row that stops something under a name nobody knows
-  could mean any of them: until it is corrected no lane and no other country takes anything. Any other word closes its lane; of two rows
+  Two capital letters are always a country's code: `MY` is Malaysia, `US` the U.S.; `Mỹ`, with its accent, is the U.S. Only `My` or `my`, which can be either, stops both, and `lanesTab` says `check`. A row that stops something under a name nobody knows (`Jappan`)
+  **does not stop the country it was meant for**: until it is corrected `lanesTab` says `check`, every country outside the nine is stopped, and the nine go back to advice and quotations, without a schedule. To stop one of them, correct the name. Any other word closes its lane; of two rows
   for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
 - A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page follows a last handover at its moment, and asks every 30 seconds
   (`GET /api/gift-lanes`) and shows the change within a minute, or as soon as its visitor comes back to the tab; the customers of the other
@@ -894,6 +894,8 @@ TET,open,,,Chiến dịch Tết (không phải nước)
 - **Taking questions is not a confirmed schedule.** Under `lanes`, `"pending"` is a country HMV advises and quotes on, with no schedule confirmed: this is how all nine are today, and
   `open` in the tab changes nothing of it. `"season"`, with a `cutoff` under `terms`, is a schedule HMV confirmed in `giftSeason.js` **and** a signed row: from that day on, a row without
   `Updated By` and `Updated At` holds the schedule back (the country returns to `"pending"`), so sign the country's row when its schedule is published. `"closed"` takes nothing.
+- **`full` is not a stop.** It ends the Tết offer of a country, which still takes requests for advice and quotations; on a country outside the nine it changes nothing. Only `closed` stops every request of that country. In the rows `Others`
+  and `TET` any word but `open` stops: `full` there is the same as `closed`.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
 ### A lane without a schedule: advice and quotations

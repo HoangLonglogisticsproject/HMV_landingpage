@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { onTrack } from '@/lib/analytics';
-import { cleanAddress } from '@/lib/measurementRules';
+import { cleanAddress, cleanReferrer, publicAddress } from '@/lib/measurementRules';
 import type { PageLang } from './seo';
 
 const KEY = 'hmv_measurement';
@@ -29,21 +29,34 @@ function gtag(..._args: unknown[]) {
 }
 /* eslint-enable prefer-rest-params */
 
+/**
+ * Before anything is handed to a provider: their scripts read the address and the page before by themselves, Meta's at every event. So both
+ * are made clean where they are read. False on a page whose own path holds personal data: nothing is handed over there.
+ */
+function isReadable() {
+  const address = publicAddress(location.href);
+  if (!address) return false;
+  // With the router's own state: the page stays as it is, and so does Back.
+  if (address !== location.href) history.replaceState(history.state, '', address);
+  const referrer = cleanReferrer(document.referrer, location.origin);
+  if (referrer !== document.referrer) Object.defineProperty(document, 'referrer', { configurable: true, get: () => referrer });
+  return true;
+}
 /** Google's tag, on a list of its own: `window.dataLayer` holds the events of visitors who never agreed. Ads features stay denied. */
 function startGoogle(id: string) {
   gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
   gtag('js', new Date());
-  gtag('config', id, { send_page_view: false, page_location: cleanAddress(location.href), allow_google_signals: false });
+  gtag('config', id, { send_page_view: false, page_location: cleanAddress(location.href), page_referrer: document.referrer, allow_google_signals: false });
   load(`https://www.googletagmanager.com/gtag/js?id=${id}&l=gaLayer`);
 }
-/** Meta's pixel, without its automatic events: those read buttons and forms. */
+/** Meta's pixel, without its automatic events: those read buttons and forms. It drops every page view after the first unless told that they are meant. */
 function startMeta(id: string) {
   const w = window as Providers;
   const queue: unknown[] = [];
   const fbq = Object.assign((...args: unknown[]) => {
     if (typeof fbq.callMethod === 'function') fbq.callMethod(...args);
     else queue.push(args);
-  }, { queue, loaded: true, version: '2.0', disablePushState: true }) as unknown as Queue;
+  }, { queue, loaded: true, version: '2.0', disablePushState: true, allowDuplicatePageViews: true }) as unknown as Queue;
   fbq.push = fbq;
   w.fbq = w._fbq = fbq;
   fbq('set', 'autoConfig', false, id);
@@ -74,16 +87,17 @@ export function Measurement({ lang, ga, pixel }: Readonly<{ lang: PageLang; ga: 
   const agreed = answer === 'yes';
 
   useEffect(() => {
-    if (!agreed) return undefined;
+    if (!agreed || !isReadable()) return undefined;
     if (ga) startGoogle(ga);
     if (pixel) startMeta(pixel);
     return onTrack((event: string, params: Record<string, string>) => {
+      if (!isReadable()) return;
       if (ga) gtag('event', event, params);
       if (pixel && event === 'generate_lead') (window as Providers).fbq?.('track', 'Lead', { content_category: params.product });
     });
   }, [agreed, ga, pixel]);
   useEffect(() => {
-    if (!agreed) return;
+    if (!agreed || !isReadable()) return;
     if (ga) {
       gtag('set', { page_location: cleanAddress(location.href) });
       gtag('event', 'page_view', {});
