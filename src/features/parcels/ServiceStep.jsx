@@ -96,7 +96,7 @@ function Weight({ c, lang, parcel, packages, chosen }) {
   );
 }
 
-/** The services offered with the parcel; none is ticked for the customer, and one the package already has is not for sale again. */
+/** The services offered with the parcel; none is ticked for the customer, and one the package already has is not for sale again. A price that has no room beside its service goes under it. */
 function AddOns({ c, lang, title, parcel, quote, chosen, value, onChange }) {
   return (
     <section aria-labelledby="addons-title" className="grid gap-3.5">
@@ -113,7 +113,7 @@ function AddOns({ c, lang, title, parcel, quote, chosen, value, onChange }) {
           const rest = (
             <>
               <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl max-[429px]:hidden', id === 'giftWrap' ? 'bg-[#fdecee] text-[#b3192e]' : 'bg-sky text-brand')}><Icon className="size-5.5" strokeWidth={1.8} aria-hidden="true" /></span>
-              <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="grid w-min grow gap-0.5">
                 <strong className="text-[15.5px] leading-snug font-semibold text-navy">{c[id].name}</strong>
                 <span className="text-[13.5px] leading-snug text-ink-muted">{typeof text === 'function' ? text(place) : text}</span>
               </span>
@@ -122,12 +122,12 @@ function AddOns({ c, lang, title, parcel, quote, chosen, value, onChange }) {
           return (
             <li key={id} data-addon={id}>
               {isIncluded ? (
-                <p className="flex items-center gap-3.5 py-4"><Check className="size-5 shrink-0 text-brand" aria-hidden="true" />{rest}<span className="text-right text-[14px] font-semibold text-brand-dark">{c.included(chosen.name)}</span></p>
+                <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1 py-4"><Check className="size-5 shrink-0 text-brand" aria-hidden="true" />{rest}<span className="ml-auto text-right text-[14px] font-semibold text-brand-dark">{c.included(chosen.name)}</span></p>
               ) : (
-                <label className="flex cursor-pointer items-center gap-3.5 py-4">
+                <label className="flex cursor-pointer flex-wrap items-center gap-x-3.5 gap-y-1 py-4">
                   <Checkbox checked={value.includes(id)} onCheckedChange={on => onChange(id, on === true)} />
                   {rest}
-                  <span className="text-right text-[15px] font-semibold text-navy tabular-nums">{price === null ? c.quoted : `+ ${money(price, lang)}`}</span>
+                  <span className="ml-auto text-right text-[15px] font-semibold text-navy tabular-nums">{price === null ? c.quoted : `+ ${money(price, lang)}`}</span>
                 </label>
               )}
             </li>
@@ -166,14 +166,14 @@ const Reasons = ({ items }) => (
 
 /**
  * The total and the way on, always in sight on a phone: part of the page's flow, so that it covers nothing at the end of the step. Where the two do not fit side by
- * side the words of the total break first, then those of the button: a phone's own letters may be wider than a computer's.
+ * side the words of the total break first, then the button goes under them: a phone's own letters may be wider than a computer's.
  */
 function Bar({ label, total, next, note, error }) {
   return (
     <div data-bar className="sticky bottom-0 z-30 -mx-5 grid gap-1.5 border-t border-border bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-12px_28px_-22px_rgb(0_29_89/0.5)] sm:-mx-6 sm:px-6 lg:hidden">
       {error && <p className="text-[13px] font-semibold text-destructive">{error}</p>}
-      <div className="grid grid-cols-[minmax(min-content,1fr)_auto] items-center gap-3">
-        <div className="grid leading-tight"><p className="text-[13px] text-ink-muted">{label}</p>{total}</div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="grid w-min grow-[999] leading-tight"><p className="text-[13px] text-ink-muted">{label}</p>{total}</div>
         {next}
       </div>
       {note && <p className="text-center text-[12px] leading-snug text-ink-muted">{note}</p>}
@@ -255,7 +255,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
         {isPriced && !isQuoted && <Covers c={c.covers} lang={lang} fees={quote.fees} until={quote.until} />}
       </div>
       {summary(button('min-h-13 w-full text-[16px]'))}
-      <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 px-5 max-[379px]:px-4 max-[379px]:[&_svg]:hidden')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
+      <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 grow px-5 max-[379px]:px-4 max-[379px]:[&_svg]:hidden')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
     </div>
   );
 }

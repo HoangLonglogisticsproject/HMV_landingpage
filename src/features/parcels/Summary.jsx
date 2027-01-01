@@ -14,15 +14,15 @@ export const COLUMNS = 'grid items-start gap-x-8 gap-y-7 lg:grid-cols-[minmax(0,
 /** The two ends and the way between them, with their flags where the site has them. */
 export function Route({ c, lang, parcel }) {
   const [from, to] = endsOf(parcel, lang, c.vietnam);
-  // Where it is narrow the other country's name is the one that wraps.
+  // Where it is narrow the other country's name is the one that wraps; where that is not enough the second end has a line of its own.
   const end = ({ id, name }) => (
-    <span className={cn('flex items-center gap-2.5 text-[15.5px] font-semibold text-navy', id === 'VN' ? 'shrink-0' : 'min-w-0')}>
+    <span className={cn('flex items-center gap-2.5 text-[15.5px] font-semibold text-navy', id === 'VN' ? 'shrink-0' : 'w-min max-w-max min-w-0 grow-[999]')}>
       {FLAGGED.has(id) ? <LaneFlag id={id} className="w-7" /> : <Globe className="size-5 shrink-0 text-brand" aria-hidden="true" />}
       <span className={cn('min-w-0 break-words', !name && 'font-normal text-ink-muted')}>{name || c.summary.toChoose}</span>
     </span>
   );
   return (
-    <p className="flex items-center gap-3">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
       {end(from)}
       <span aria-hidden="true" className="flex min-w-5 flex-1 items-center justify-center gap-1.5 text-brand max-[379px]:before:hidden max-[379px]:after:hidden min-[380px]:min-w-10 before:flex-1 before:border-t before:border-dashed before:border-brand/50 after:flex-1 after:border-t after:border-dashed after:border-brand/50">
         <Plane className="size-4.5 rotate-45" />
@@ -100,7 +100,7 @@ export function Summary({ c, lang, parcel, quote, choice, onEdit, className, chi
         {quote && quote.status !== 'stopped' && (
           <div className={cn('flex flex-wrap items-baseline justify-between gap-x-4', quote.status === 'priced' && 'border-t border-dashed border-border pt-4')}>
             <p className="font-semibold text-navy">{quote.status === 'priced' ? c.summary.total : c.summary.price}</p>
-            <Total c={c} lang={lang} quote={quote} choice={choice} className="ml-auto text-right text-[28px] leading-tight" />
+            <Total c={c} lang={lang} quote={quote} choice={choice} className="ml-auto text-right text-[clamp(24px,7.5vw,28px)] leading-tight" />
           </div>
         )}
         {!quote && <div className="grid gap-1.5"><p className="font-semibold text-navy">{c.summary.price}</p><p className="text-[14.5px] leading-relaxed text-ink-muted">{c.summary.priceNote}</p></div>}

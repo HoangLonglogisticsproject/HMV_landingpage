@@ -487,8 +487,8 @@ for (const [lang, words] of Object.entries(WORDS)) {
     };
     const see = page.locator('main form button[type=submit]');
     await page.goto(`${words.page}?${SEASON}&to=us`, { waitUntil: 'networkidle' });
-    // Letters a hair wider than this computer's, as another phone may draw them: what only just fits here runs out there.
-    await page.addStyleTag({ content: '* { letter-spacing: 0.02em !important }' });
+    // Letters and words as far apart as a reader may set them (WCAG 1.4.12); another phone's own letters are wider than this computer's too.
+    await page.addStyleTag({ content: '* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important }' });
     await check('empty');
     await see.click();
     await check('with its errors');
