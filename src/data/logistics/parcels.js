@@ -340,6 +340,7 @@ const content = {
     status: t('Status', 'Trạng thái'),
     services: t('Services', 'Dịch vụ'),
     created: t('Registered at', 'Thời điểm ghi nhận'),
+    total: t('Total', 'Tổng cước'),
     code: t('Registration code', 'Mã đăng ký'),
     codeNote: t('Give this code whenever you ask HMV about the parcel. It is not a tracking number: that one comes once the parcel has been handed over.', 'Bạn đọc mã này khi trao đổi với HMV về kiện. Đây chưa phải mã vận đơn: mã vận đơn chỉ có sau khi kiện đã được giao cho HMV.'),
     test: t('Test record: HMV will not contact you.', 'Bản ghi thử: HMV sẽ không liên hệ.'),

@@ -359,9 +359,11 @@ test('another size is another price, another direction another tariff: what no l
   assert.equal(all('[data-package] [role=radio][aria-checked=true]').length, 0);
   await press($(PRIORITY));
   assert.match(text('details'), /Cước tính cho 6,5 kg.*61 × 30 × 20 cm ÷ 6\.000 = 6,1 kg/);
-  // Premium has no price here: the order becomes a request, and the page says how to register now.
+  // Premium has no price here: the order becomes a request, and the page says how to register now, not until when a price holds.
+  assert.match(text(), /Giá này giữ đến/);
   await press($('[data-package=premium] [role=radio]'));
   assert.match(text('[data-asks]'), /Premium do HMV báo giá/);
+  assert.doesNotMatch(text(), /Giá này giữ đến|Giá đã gồm/);
   assert.ok(button('Yêu cầu báo giá'));
   await press(radio('Gửi về Việt Nam'));
   assert.equal(step(), 'Thông tin kiện hàng');
@@ -449,12 +451,15 @@ test('HMV’s scale says more than was agreed: the parcel waits, and the custome
   await until(() => $('[data-weighed]'));
   assert.equal(state(), 'AWAITING_CUSTOMER_APPROVAL');
   assert.match(text('[data-weighed]'), /2,4 kg.*1\.500\.000.*1\.730\.000.*Đóng lại thùng.*80\.000/);
+  assert.match(text('[data-registration]'), /Tổng tạm tính1\.730\.000/);
   failing = () => Response.json({ error: 'conflict' }, { status: 409 });
   await press(button('Đồng ý cước mới'));
   await until(() => /Chưa gửi được câu trả lời/.test(text('[data-weighed]')));
   failing = null;
   await press(button('Đồng ý cước mới'));
   await until(() => state() === 'PRICE_CONFIRMED');
+  // Final is no longer "estimated".
+  assert.match(text('[data-registration]'), /Tổng cước1\.730\.000/);
   assert.equal($('[data-try]'), null);
 
   await toOrder();

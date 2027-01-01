@@ -126,7 +126,7 @@ function Recorded({ c: words, lang, view, handover, children }) {
         <Fact label={words.summary.to}>{to}</Fact>
         {service.length > 0 && <Fact label={c.services}>{service.join(', ')}</Fact>}
         {choice.speed && <Fact label={words.summary.wish}>{words.confirm.speeds[choice.speed]}</Fact>}
-        <Fact label={words.summary.total}>{total === null ? words.summary.waits : money(total, lang)}{open.length > 0 && total !== null && `, ${words.summary.plus(listed(open.map(id => words.service.addOns[id].short), lang))}`}</Fact>
+        <Fact label={view.state === STATES.confirmed ? c.total : words.summary.total}>{total === null ? words.summary.waits : money(total, lang)}{open.length > 0 && total !== null && `, ${words.summary.plus(listed(open.map(id => words.service.addOns[id].short), lang))}`}</Fact>
       </dl>
       {children}
       <section aria-labelledby="next-title" className="grid gap-3.5 border-t border-border pt-6">

@@ -252,7 +252,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
         )}
         {quote.addOns.length > 0 && <AddOns c={{ ...c.addOns, quoted: words.summary.later }} lang={lang} title={isPriced ? c.addOns.title : words.confirm.wishes} parcel={parcel} quote={quote} chosen={chosen && { ...chosen, name: c.packages[chosen.id].name }} value={choice.addOns} onChange={toggle} />}
         {isPriced && asks && <output data-asks className="-mt-3 flex gap-2.5 rounded-xl bg-sky px-4 py-3 text-[14.5px] leading-snug text-navy"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />{isQuoted ? c.packageAsked(c.packages[chosen.id].name) : c.addOns.asked}</output>}
-        {isPriced && <Covers c={c.covers} lang={lang} fees={quote.fees} until={quote.until} />}
+        {isPriced && !isQuoted && <Covers c={c.covers} lang={lang} fees={quote.fees} until={quote.until} />}
       </div>
       {summary(button('min-h-13 w-full text-[16px]'))}
       <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 px-5 max-[379px]:px-4 max-[379px]:[&_svg]:hidden')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
