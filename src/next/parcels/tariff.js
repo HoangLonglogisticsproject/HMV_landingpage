@@ -45,4 +45,4 @@ export const tariffAt = (tariffs, at) => tariffs.find(({ from, until }) => Date.
 
 /** The ways that have a price in force at `at`, as the page may name them ("out-US"): no figure, no word on what they are. */
 export const waysPriced = (tariffs, at) => Object.entries(tariffAt(tariffs, at)?.lanes ?? {})
-  .filter(([, { packages }]) => packages.some(({ rates, until }) => rates && !(at >= Date.parse(until)))).map(([way]) => way);
+  .filter(([, { packages }]) => packages.some(({ rates, until }) => rates && (!until || at < Date.parse(until)))).map(([way]) => way);

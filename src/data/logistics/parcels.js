@@ -142,7 +142,10 @@ const content = {
       priority: { name: 'Priority', benefit: t('By air, on HMV’s own line', 'Đường hàng không, chuyên tuyến của HMV') },
       premium: { name: 'Premium', benefit: t('Express courier of an international carrier', 'Chuyển phát nhanh của hãng quốc tế') },
     },
-    limits: t((kg, side) => `Up to ${kg} kg${side ? `, no side over ${side} cm` : ''}`, (kg, side) => `Kiện tới ${kg} kg${side ? `, mỗi cạnh tới ${side} cm` : ''}`),
+    limits: t(
+      (kg, side) => [`Up to ${kg} kg`, side && `no side over ${side} cm`].filter(Boolean).join(', '),
+      (kg, side) => [`Kiện tới ${kg} kg`, side && `mỗi cạnh tới ${side} cm`].filter(Boolean).join(', '),
+    ),
     onRequest: t('HMV quotes the price and the delivery time', 'HMV báo cước và thời gian giao'),
     left: {
       kind: t(name => `${name} does not take these goods.`, name => `${name} không nhận nhóm hàng này.`),

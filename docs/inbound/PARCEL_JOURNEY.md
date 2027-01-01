@@ -204,6 +204,7 @@ This repository is public: no real tariff, cost or margin may ever be in it, in 
 ### Before real registrations
 
 1. **A database** with the idempotency key unique, in place of `trialStore` (`storeOf` in `store.js`): the trial's memory is lost with the server, and two servers do not share it. Until then Production answers 503, never a code.
+   A sheet is no store for orders: one request reads it five or six times (`src/next/inquiry/sheets.js`), and Google allows 60 reads a minute, so some ten orders in the same minute are its end.
 2. **The privacy notice and the agreements**, in both languages. The draft is on the privacy page of a review copy and in the form (`order.data` in `src/data/logistics/parcels.js`). Once it is approved: move it into `src/data/company/privacy.js`, take a new date for `PARCEL_CONSENT`.
 3. **Where a parcel is handed over:** `HANDOVER`, above. Without it the customer still waits for a call, which is the step this page is to save.
 4. The row and the message below, once HMV has agreed to them.

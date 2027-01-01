@@ -52,15 +52,12 @@ export const orderTurned = (order, way) => ({
 });
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
-/** An order from anywhere, like rules.js readParcel: texts, the values line by line, and ticks; nothing else. */
+/** What a field may hold, by the type of its empty value: a tick, a text, or the values line by line. */
+const READ = { boolean: value => value === true, string: text, object: value => (Array.isArray(value) ? value.slice(0, MAX_ITEMS).map(text) : []) };
+/** An order from anywhere, like rules.js readParcel: the fields of this form, and nothing else. */
 export function readOrder(input) {
   const body = input && typeof input === 'object' ? input : {};
-  const read = (empty, value) => {
-    if (typeof empty === 'boolean') return value === true;
-    if (!Array.isArray(empty)) return text(value);
-    return Array.isArray(value) ? value.slice(0, MAX_ITEMS).map(text) : [];
-  };
-  return Object.fromEntries(Object.entries(EMPTY_ORDER).map(([field, empty]) => [field, read(empty, body[field])]));
+  return Object.fromEntries(Object.entries(EMPTY_ORDER).map(([field, empty]) => [field, READ[typeof empty](body[field])]));
 }
 /** The name of the value of line `i`, as the form, its errors and the server's answer call it. */
 export const amountField = i => `amount${i}`;

@@ -88,10 +88,10 @@ function doubtsOf(parcel, lane, tariff) {
 const isPrice = price => Number.isFinite(price) && price > 0;
 
 /** Whether the parcel's postal code starts with one of `zips`. */
-const isAt = (zips = [], { country, zip }) => zips.some(first => (postalCode(country, zip) || zip).startsWith(first));
+const isAt = ({ country, zip }, zips = []) => zips.some(first => (postalCode(country, zip) || zip).startsWith(first));
 /** The part of the country the parcel goes to, or leaves from, as the lane's rates divide it: the first zone that names it. */
 const zoneOf = (zones, parcel) =>
-  zones.find(({ zips, regions = [], areas = [] }) => isAt(zips, parcel) || regions.includes(parcel.region) || areas.includes(parcel.vn))?.id ?? '*';
+  zones.find(({ zips, regions = [], areas = [] }) => isAt(parcel, zips) || regions.includes(parcel.region) || areas.includes(parcel.vn))?.id ?? '*';
 /** The rates of a package in a zone at `at`, those of a promotion while it runs, and when they end; no rows where it does not go. */
 function ratesAt({ rates = {}, until, promo }, zone, at) {
   const isOn = promo !== undefined && Date.parse(promo.from) <= at && at < Date.parse(promo.until);
@@ -165,7 +165,7 @@ export function quoteOf(parcel, { at, tariffs, state, season }) {
   // Every reason at once, so that the customer is asked once; of a parcel nobody has measured, only what is in it says anything.
   const looks = isOffered ? [] : left.map(({ why }) => LOOKS_AT[why]).filter(reason => reason === 'kind' || isMeasured(parcel));
   if (doubts.length || looks.length) return ask([...doubts, ...looks]);
-  const surcharges = lane.surcharges.filter(({ zips }) => isAt(zips, parcel));
+  const surcharges = lane.surcharges.filter(({ zips }) => isAt(parcel, zips));
   if (!isOffered || !surcharges.every(({ price }) => isPrice(price))) {
     // The cause without its figures: a log is read by more people than a tariff.
     console.warn(`parcel quote: no price in force on ${way}-${country} (${tariff.version})`);
