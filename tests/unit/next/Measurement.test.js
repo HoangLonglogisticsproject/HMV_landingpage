@@ -79,13 +79,20 @@ test('what the providers’ own scripts read is clean before they are loaded and
   }
 });
 
-test('a page that does not exist is not measured: its address is whatever somebody typed', async () => {
+test('a page that does not exist is not measured, its address is whatever somebody typed; the next page of the visit is', async () => {
   document.head.append(Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' }));
   history.replaceState(null, '', '/vi/buyer%40example.com');
   await mount();
   await act(() => button('Đồng ý').click());
   track('generate_lead', { product: 'gift-parcel-review' });
   assert.deepEqual([scripts(), window.gaLayer, window.fbq], [[], undefined, undefined]);
+  document.head.replaceChildren();
+  history.replaceState(null, '', '/vi/insights');
+  path.now = '/vi/insights';
+  await mount();
+  track('generate_lead', { product: 'gift-parcel-review' });
+  assert.deepEqual([scripts().length, google('page_view').length, google('generate_lead').length], [2, 1, 1]);
+  assert.ok(!JSON.stringify(window.gaLayer.map(args => [...args])).includes('buyer'));
   history.replaceState(null, '', '/');
 });
 

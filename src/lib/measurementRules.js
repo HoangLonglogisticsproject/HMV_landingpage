@@ -27,7 +27,10 @@ function campaignOf(params, tags) {
   });
 }
 const clicksOf = (params, names) => names.flatMap(name => (isClick(params.get(name) ?? '') ? [[name, params.get(name)]] : []));
-const addressOf = (url, entries) => `${url.origin}${url.pathname}${entries.length ? `?${new URLSearchParams(entries)}` : ''}`;
+const addressOf = (url, entries) => {
+  const query = new URLSearchParams(entries).toString();
+  return url.origin + url.pathname + (query && `?${query}`);
+};
 
 /** The address of a page as GA4 is given it: the page, its campaign and its advert's click. */
 export function cleanAddress(href, { tags }) {

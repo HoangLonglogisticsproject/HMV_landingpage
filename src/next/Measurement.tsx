@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { CAMPAIGN_TAGS, LINK_CHOICES } from '@/data/linkTags';
@@ -91,24 +91,34 @@ export function Measurement({ lang, ga, pixel }: Readonly<{ lang: PageLang; ga: 
   const answer = given ?? before;
   const agreed = answer === 'yes';
 
+  const started = useRef(false);
+  /** Whether this page may be measured. The providers start on the first that may: a visit can begin on one that may not. */
+  const ready = useCallback(() => {
+    if (!isReadable()) return false;
+    if (!started.current) {
+      started.current = true;
+      if (ga) startGoogle(ga);
+      if (pixel) startMeta(pixel);
+    }
+    return true;
+  }, [ga, pixel]);
+
   useEffect(() => {
-    if (!agreed || !isReadable()) return undefined;
-    if (ga) startGoogle(ga);
-    if (pixel) startMeta(pixel);
+    if (!agreed) return undefined;
     return onTrack((event: string, params: Record<string, string>) => {
-      if (!isReadable()) return;
+      if (!ready()) return;
       if (ga) gtag('event', event, params);
       if (pixel && event === 'generate_lead') (window as Providers).fbq?.('track', 'Lead', { content_category: params.product });
     });
-  }, [agreed, ga, pixel]);
+  }, [agreed, ga, pixel, ready]);
   useEffect(() => {
-    if (!agreed || !isReadable()) return;
+    if (!agreed || !ready()) return;
     if (ga) {
       gtag('set', { page_location: pageAddress() });
       gtag('event', 'page_view', {});
     }
     if (pixel) (window as Providers).fbq?.('track', 'PageView');
-  }, [agreed, pathname, ga, pixel]);
+  }, [agreed, pathname, ga, pixel, ready]);
 
   const privacy = pathname.endsWith('/privacy');
   if (answer && !privacy) return null;
