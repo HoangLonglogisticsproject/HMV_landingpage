@@ -4,7 +4,7 @@ import { giftEvent } from '@/data/logistics/giftCampaign';
 import { LANES, SEASON } from '@/data/logistics/giftSeason';
 import { HomeEvent } from '@/features/gift-parcels/HomeEvent';
 import { instant, isCampaign, seasonAt } from '@/features/gift-parcels/season';
-import { GIFTS_PATH } from '@/i18n/routes';
+import { GIFTS_PATH, PARCELS_PATH } from '@/i18n/routes';
 import { giftLanes } from './inquiry/laneBoard';
 import { giftPhoto } from './giftMedia';
 import { isPageOpen } from './pageOpen';
@@ -22,5 +22,5 @@ export async function SeasonEvent({ lang, children }: Readonly<{ lang: Lang; chi
   if (!isPageOpen(GIFTS_PATH) || !isCampaign(seasonAt(Date.now()))) return children(false);
   const lanes = await recentLanes();
   const state = seasonAt(Date.now(), { lanes });
-  return isCampaign(state) ? <HomeEvent lang={lang} c={giftEvent(lang)} ends={instant(SEASON.endsAt)} state={state} photo={giftPhoto(true)}>{children(true)}</HomeEvent> : children(false);
+  return isCampaign(state) ? <HomeEvent lang={lang} c={giftEvent(lang)} ends={instant(SEASON.endsAt)} state={state} photo={giftPhoto(true)} parcels={isPageOpen(PARCELS_PATH)}>{children(true)}</HomeEvent> : children(false);
 }

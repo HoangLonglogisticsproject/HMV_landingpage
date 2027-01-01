@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils';
 
 // Where a customer asks for a parcel already handed to HMV: the question beside what HMV does with it, the two codes people mix up, and what to
 // do when a parcel is slow. No status is shown, because the site has no source of any (data/logistics/parcelStatus.js).
-export function ParcelStatusView({ lang, intake, trial }) {
+// `parcels`: a parcel can be registered on the site (src/next/pageOpen.ts), which gives it a third code.
+export function ParcelStatusView({ lang, intake, trial, parcels }) {
   const c = statusCopy(lang);
   const brand = architecture(lang).brands.find(({ id }) => id === 'border-trade');
   return (
@@ -28,8 +29,8 @@ export function ParcelStatusView({ lang, intake, trial }) {
         </div>
       </section>
       <Section id="codes" title={c.codes.title}>
-        <dl className="grid gap-x-12 gap-y-6 sm:grid-cols-2">
-          {c.codes.items.map(({ term, text }) => (
+        <dl className={cn('grid gap-x-12 gap-y-6 sm:grid-cols-2', parcels && 'lg:grid-cols-3')}>
+          {c.codes.items.filter(({ id }) => parcels || !id).map(({ term, text }) => (
             <div key={term} className="grid content-start gap-1.5 border-t-2 border-border pt-4">
               <dt className={H3}>{term}</dt>
               <dd className={TEXT}>{text}</dd>

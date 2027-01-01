@@ -7,11 +7,12 @@ import jpFlag from 'flag-icons/flags/4x3/jp.svg';
 import krFlag from 'flag-icons/flags/4x3/kr.svg';
 import sgFlag from 'flag-icons/flags/4x3/sg.svg';
 import usFlag from 'flag-icons/flags/4x3/us.svg';
+import vnFlag from 'flag-icons/flags/4x3/vn.svg';
 import { assetSrc, cn } from '@/lib/utils';
 
-const FLAGS = { US: usFlag, GB: gbFlag, AU: auFlag, CA: caFlag, KR: krFlag, JP: jpFlag, SG: sgFlag, DE: deFlag, FR: frFlag };
+const FLAGS = { US: usFlag, GB: gbFlag, AU: auFlag, CA: caFlag, KR: krFlag, JP: jpFlag, SG: sgFlag, DE: deFlag, FR: frFlag, VN: vnFlag };
 
-/** The flag of a featured destination (destinations.js FEATURED), beside its name: decorative. */
+/** The flag of a featured destination (destinations.js FEATURED), or Vietnam's, beside its name: decorative. */
 export function LaneFlag({ id, className }) {
   return <img src={assetSrc(FLAGS[id])} alt="" width="32" height="24" className={cn('h-auto shrink-0 rounded-[3px] ring-1 ring-black/10', className)} />;
 }

@@ -7,13 +7,14 @@ import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuPortal, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { PARENT, architecture, importMenu } from '@/data/ecosystem/architecture';
+import { PARENT, architecture, importMenu, parcelMenu } from '@/data/ecosystem/architecture';
 import { Link, useRoutePath } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 // The site header: Home | Our Ecosystems | Our Services ▾ (exactly the four business brands) | About Us | Insights | Contact |
 // language | the partnership call to action. HMV Global AgriTrade opens a list of its own pages there (its catalogue, and
-// its imports once their page is open: `imports`), so no page of the brand carries a second menu. The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
+// its imports once their page is open: `imports`), so no page of the brand carries a second menu; HMV Global Logistics does once the page of
+// personal parcels is open (`parcels`). The brands are one short list, chosen by the owner on 2026-12-31: shadcn's
 // Dropdown Menu in the full row, Collapsible in the drawer (40-header-navigation.css). The shared supply-chain capability, the
 // corridors and the packaging page belong to Our Ecosystems. Sticky on scroll; a drawer up to the tablet width. The HMV Trade
 // Desk has its own launcher (TradeDeskLauncher).
@@ -24,7 +25,7 @@ const LABELS = {
 
 // The header entry a page belongs to, by its English key path; the first match wins (/ecosystem/<brand> is a service).
 const SECTIONS = [
-  ['services', ['/ecosystem/', '/products', '/logistics', '/trade-solutions']],
+  ['services', ['/ecosystem/', '/products', '/logistics', '/trade-solutions', '/international-parcels']],
   ['ecosystem', ['/ecosystem', '/corridors', '/supply-chain', '/packaging-logistics']],
   ['about', ['/about', '/activities']],
   ['insights', ['/insights', '/blog']],
@@ -62,21 +63,57 @@ function BrandLabel({ brand, label }) {
 }
 
 function MenuLink({ to, className, ...props }) {
-  const current = useRoutePath() === to;
+  const current = useRoutePath() === to.split('?')[0];
   return <Link to={to} aria-current={current ? 'page' : undefined} className={cn('nav-item', className)} {...props} />;
 }
 
-/** "Our Services" in the full row. AgriTrade's pages open beside the brands; only choosing a page leads anywhere. */
+/** A brand whose pages open beside it, in the full row. `item`: one of them. */
+function BrandPages({ brand, label, open, onOpen, item }) {
+  const trigger = useRef(/** @type {HTMLDivElement | null} */ (null));
+  return (
+    <DropdownMenuSub open={open} onOpenChange={onOpen}>
+      <DropdownMenuSubTrigger ref={trigger} className="nav-item">
+        <BrandLabel brand={brand} label={label} />
+      </DropdownMenuSubTrigger>
+      <DropdownMenuPortal>
+        <DropdownMenuSubContent
+          sideOffset={7}
+          alignOffset={-5}
+          collisionPadding={12}
+          loop
+          className="nav-menu nav-menu-pages"
+          // Escape closes the innermost list only.
+          onEscapeKeyDown={event => {
+            event.preventDefault();
+            onOpen(false);
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        >
+          {brand.menu.map(entry => (entry.pages ? (
+            <DropdownMenuGroup key={entry.title} aria-label={entry.title} className="nav-group">
+              <DropdownMenuLabel className="nav-group-title">{entry.title}</DropdownMenuLabel>
+              {entry.pages.map(item)}
+            </DropdownMenuGroup>
+          ) : item(entry)))}
+        </DropdownMenuSubContent>
+      </DropdownMenuPortal>
+    </DropdownMenuSub>
+  );
+}
+
+/** One brand's pages are open at a time: `setPages` holds its id, or false. */
+const turnPages = (setPages, id) => open => setPages(held => (open ? id : held !== id && held));
+
+/** "Our Services" in the full row. A brand's pages open beside the brands; only choosing a page leads anywhere. */
 function ServicesDropdown({ label, brands, active }) {
   const [open, setOpen] = useState(false);
-  const [pages, setPages] = useState(false);
+  const [pages, setPages] = useState(/** @type {string | false} */ (false));
   const timer = useRef(/** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined));
   // Opened by the mouse passing over: the element that had the focus, which gets it back when the mouse leaves.
   const hovered = useRef(/** @type {Element | null} */ (null));
   // Closed by a press elsewhere, which keeps the focus it took.
   const pressed = useRef(false);
   const toggle = useRef(/** @type {HTMLButtonElement | null} */ (null));
-  const brandItem = useRef(/** @type {HTMLElement | null} */ (null));
 
   const change = useCallback(next => {
     clearTimeout(timer.current);
@@ -162,33 +199,7 @@ function ServicesDropdown({ label, brands, active }) {
           }}
         >
           {brands.map(brand => (brand.menu ? (
-            <DropdownMenuSub key={brand.id} open={pages} onOpenChange={setPages}>
-              <DropdownMenuSubTrigger ref={brandItem} className="nav-item">
-                <BrandLabel brand={brand} label={label} />
-              </DropdownMenuSubTrigger>
-              <DropdownMenuPortal>
-                <DropdownMenuSubContent
-                  sideOffset={7}
-                  alignOffset={-5}
-                  collisionPadding={12}
-                  loop
-                  className="nav-menu nav-menu-pages"
-                  // Escape closes the innermost list only.
-                  onEscapeKeyDown={event => {
-                    event.preventDefault();
-                    setPages(false);
-                    brandItem.current?.focus({ preventScroll: true });
-                  }}
-                >
-                  {brand.menu.map(entry => (entry.pages ? (
-                    <DropdownMenuGroup key={entry.title} aria-label={entry.title} className="nav-group">
-                      <DropdownMenuLabel className="nav-group-title">{entry.title}</DropdownMenuLabel>
-                      {entry.pages.map(item)}
-                    </DropdownMenuGroup>
-                  ) : item(entry)))}
-                </DropdownMenuSubContent>
-              </DropdownMenuPortal>
-            </DropdownMenuSub>
+            <BrandPages key={brand.id} brand={brand} label={label} open={pages === brand.id} onOpen={turnPages(setPages, brand.id)} item={item} />
           ) : (
             <DropdownMenuItem key={brand.id} asChild>
               <MenuLink to={brand.path}><BrandLabel brand={brand} label={label} /></MenuLink>
@@ -217,12 +228,12 @@ function ServicesDrawer({ label, brands, active, open, setOpen, pages, setPages,
         <ul>
           {brands.map(brand => (brand.menu ? (
             <li key={brand.id}>
-              <Collapsible open={pages} onOpenChange={setPages}>
-                <CollapsibleTrigger className="nav-item nav-brand-toggle" aria-controls="brand-menu">
+              <Collapsible open={pages === brand.id} onOpenChange={turnPages(setPages, brand.id)}>
+                <CollapsibleTrigger className="nav-item nav-brand-toggle" aria-controls={`${brand.id}-menu`}>
                   <BrandLabel brand={brand} label={label} />
                   <ChevronDown className="nav-chevron ml-auto size-4" aria-hidden="true" />
                 </CollapsibleTrigger>
-                <CollapsibleContent id="brand-menu" forceMount hidden={!pages} className="nav-drawer-pages">
+                <CollapsibleContent id={`${brand.id}-menu`} forceMount hidden={pages !== brand.id} className="nav-drawer-pages">
                   <ul>
                     {brand.menu.map(entry => (entry.pages ? (
                       <li key={entry.title} className="nav-group">
@@ -245,16 +256,19 @@ function ServicesDrawer({ label, brands, active, open, setOpen, pages, setPages,
   );
 }
 
-/** @param {{ lang?: 'en' | 'vi', imports?: string[] }} props `imports`: the markets whose import page may be shown (src/next/openImports.ts) */
-export function Navigation({ lang = 'en', imports = [] }) {
+/** @param {{ lang?: 'en' | 'vi', imports?: string[], parcels?: boolean }} props `imports`: the markets whose import page may be shown; `parcels`: the page of personal parcels may (src/next/openImports.ts openMenu) */
+export function Navigation({ lang = 'en', imports = [], parcels = false }) {
   const label = LABELS[lang];
   const [menu, setMenu] = useState(false);
   const [services, setServicesOpen] = useState(false);
-  const [pages, setPages] = useState(false);
+  const [pages, setPages] = useState(/** @type {string | false} */ (false));
   const header = useRef(/** @type {HTMLElement | null} */ (null));
   const section = sectionOf(useRoutePath());
   const fullRow = useFullRow();
-  const brands = architecture(lang).brands.map(brand => (brand.menu ? { ...brand, menu: [...brand.menu, ...importMenu(lang, imports)] } : brand));
+  const brands = architecture(lang).brands.map(brand => {
+    if (brand.menu) return { ...brand, menu: [...brand.menu, ...importMenu(lang, imports)] };
+    return parcels && brand.id === 'border-trade' ? { ...brand, menu: parcelMenu(lang) } : brand;
+  });
 
   // The brand's list belongs to the services': it is closed with them, and closed when they open again.
   const setServices = useCallback(open => {
@@ -274,7 +288,7 @@ export function Navigation({ lang = 'en', imports = [] }) {
     const onKey = event => {
       // Prevented: the language menu was open and took it.
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      const [shut, button] = [[pages, setPages, '.nav-brand-toggle'], [services, setServices, '.nav-toggle'], [menu, setMenu, '.mobile-toggle']].find(([open]) => open).slice(1);
+      const [shut, button] = [[pages, setPages, '.nav-brand-toggle[aria-expanded=true]'], [services, setServices, '.nav-toggle'], [menu, setMenu, '.mobile-toggle']].find(([open]) => open).slice(1);
       shut(false);
       header.current?.querySelector(button)?.focus();
     };

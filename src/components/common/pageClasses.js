@@ -15,6 +15,8 @@ export const CARD = 'rounded-2xl border border-border/70 bg-white';
 /** The heroes' ground: a pale sky, brighter to the upper right, that fades into the page. */
 export const HERO_SKY = 'bg-[radial-gradient(90%_120%_at_100%_0%,var(--sky-deep)_0%,transparent_62%),linear-gradient(to_bottom,var(--sky),#ffffff)]';
 export const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+/** An option of a form, its radio or checkbox inside: a whole finger wide, and blue once it is chosen. */
+export const PILL = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 text-[15px] leading-snug text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
 // A link that acts as a button takes the look of the shadcn Button (components/ui/button-variants.js): the main action, the
 // outlined one beside it, and a link in words. An element that is a button is a <Button>.
 export const BUTTON = cn(buttonVariants({ size: 'pill' }));

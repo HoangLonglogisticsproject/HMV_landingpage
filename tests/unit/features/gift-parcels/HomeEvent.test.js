@@ -74,6 +74,29 @@ test('the campaign for a first-time visitor, in both languages: the headline, wh
   }
 });
 
+test('both ways, once the page of parcels may be shown: the visitor says which way theirs goes, and the link says it apart from where it was pressed', async () => {
+  const now = T('2027-01-04T09:00:00');
+  vi.setSystemTime(now);
+  const lanes = { ...LANES, AU: { ...OPEN, status: 'closed' } };
+  vi.stubGlobal('fetch', server(lanes));
+  await mount(event('vi', now, lanes, { parcels: true }));
+  const card = container.querySelector('#home-destinations');
+  const links = () => [...card.querySelectorAll('a')].map(a => a.getAttribute('href'));
+  const press = el => act(() => el.click());
+  assert.deepEqual(links(), ['/vi/gui-hang-quoc-te?from=home_destination&to=us', '/vi/gui-hang-quoc-te?from=home_family&as=family', '/vi/tinh-trang-kien-hang']);
+  await press(card.querySelector('input[value=in]'));
+  assert.deepEqual(links(), ['/vi/gui-hang-quoc-te?from=home_destination&way=in&to=us', '/vi/tinh-trang-kien-hang']);
+  assert.match(card.textContent, /Kiện gửi từ nước nào\?.*Chiều về Việt Nam có giá riêng/);
+  // What is stopped on the way out is said of the way out alone.
+  const australia = [...card.querySelectorAll('button')].find(button => button.textContent === 'Úc');
+  await press(australia);
+  assert.deepEqual([links()[0], card.querySelector('a').textContent], ['/vi/gui-hang-quoc-te?from=home_destination&way=in&to=au', 'Khai kiện hàng']);
+  await press(card.querySelector('input[value=out]'));
+  assert.deepEqual([links()[0], card.querySelector('a').textContent], ['/vi/gui-hang-quoc-te?from=home_destination&to=au', 'Xem chi tiết']);
+  // The campaign's own button goes where it went.
+  assert.equal(strip().querySelector('a').getAttribute('href'), '/vi/gui-qua-tu-viet-nam?from=home&to=au#request');
+});
+
 test('the page the server keeps is the same however often it is made, until what HMV says of a lane changes', () => {
   const at = (time, lanes) => {
     vi.setSystemTime(T(time));

@@ -42,10 +42,10 @@ for (const c of LANGS) {
       const open = async () => {
         if (phone) await nav.locator('.mobile-toggle').click();
         await nav.locator('.nav-toggle').click();
-        await page.locator('.nav-item[aria-expanded]:visible').click();
+        await page.locator('.nav-item[aria-expanded]:visible').filter({ hasText: 'AgriTrade' }).click();
       };
       await open();
-      const pages = phone ? nav.locator('#brand-menu') : page.getByRole('menu', { name: 'AgriTrade' });
+      const pages = phone ? nav.locator('#agri-trade-menu') : page.getByRole('menu', { name: 'AgriTrade' });
       await expect(pages.locator(`a[href="${c.brand}/products"]`)).toBeVisible();
       await pages.locator(`a[href="${c.path}"]`).click();
       await expect(page).toHaveURL(new RegExp(`${c.path}$`));

@@ -3,13 +3,13 @@ import { useContext, useEffect, useEffectEvent, useImperativeHandle, useRef, use
 import { flushSync } from 'react-dom';
 import { ChevronDown, CircleCheck } from 'lucide-react';
 import { ConsentField, FormField } from '@/components/common/FormField';
+import { OneOf } from '@/components/common/OneOf';
 import { QueryProvider } from '@/components/common/QueryProvider';
-import { CARD, H3, TEXT, TEXT_LINK } from '@/components/common/pageClasses';
+import { CARD, H3, PILL, TEXT, TEXT_LINK } from '@/components/common/pageClasses';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { DESTINATION_IDS, OTHER, isDestination } from '@/data/logistics/destinations';
 import { quotePath } from '@/data/logistics/freight';
@@ -49,7 +49,6 @@ function keepInAddress({ to, role }) {
   if (role) url.searchParams.set('as', role);
   if (url.href !== location.href) history.replaceState(history.state, '', url);
 }
-const PILL = 'flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border border-border bg-white px-3.5 py-2 text-[15px] leading-snug text-ink transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:text-navy';
 
 /** What the form holds, as the request the server takes (request.js). */
 const requestFrom = ({ name, channel, reach, consent, messaging, ...form }, { lang, from }) => {
@@ -61,24 +60,6 @@ const requestFrom = ({ name, channel, reach, consent, messaging, ...form }, { la
     context: visitContext(),
   };
 };
-
-/** A few options as pills, one of them chosen. */
-function OneOf({ field, legend, options, value, error, onChange, className }) {
-  return (
-    <div className="grid gap-2">
-      <p id={domId(`${field}-legend`)} className="text-sm font-semibold text-ink">{legend}</p>
-      <RadioGroup value={value} onValueChange={onChange} aria-labelledby={domId(`${field}-legend`)} className={cn('gap-2', className)}>
-        {options.map(([id, label], i) => (
-          <label key={id} className={PILL}>
-            <RadioGroupItem value={id} id={i === 0 ? domId(field) : undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? domId(`${field}-error`) : undefined} />
-            {label}
-          </label>
-        ))}
-      </RadioGroup>
-      {error && <FieldError id={domId(`${field}-error`)}>{error}</FieldError>}
-    </div>
-  );
-}
 
 /** What the gift is: any of the groups; the one the chosen destination does not take says so at once. */
 function Kinds({ c, value, to, error, onChange }) {
@@ -246,8 +227,8 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
         {form.to && <DestinationState state={state} id={form.to} lang={lang} className={cn('-mt-1 rounded-lg px-3.5 py-2.5 text-[14.5px] leading-snug', kind ? 'bg-sky text-navy' : 'bg-amber-50 font-semibold text-amber-900')} />}
         {form.to === OTHER && input('place', c.place)}
       </div>
-      {kind === 'lane' && <OneOf field="ask" legend={c.ask} options={['quote', 'advice'].map(id => [id, c.asks[id]])} value={form.ask} onChange={ask => change({ ask })} className="grid-cols-2" />}
-      <OneOf field="role" legend={c.role} options={ROLES.map(id => [id, c.roles[id]])} value={form.role} error={message('role')} onChange={role => change({ role })} className="sm:grid-cols-2" />
+      {kind === 'lane' && <OneOf id={domId('ask')} legend={c.ask} options={['quote', 'advice'].map(id => [id, c.asks[id]])} value={form.ask} onChange={ask => change({ ask })} className="grid-cols-2" />}
+      <OneOf id={domId('role')} legend={c.role} options={ROLES.map(id => [id, c.roles[id]])} value={form.role} error={message('role')} onChange={role => change({ role })} className="sm:grid-cols-2" />
       <Kinds c={c} value={form.kinds} to={form.to} error={message('kinds')} onChange={kinds => change({ kinds })} />
       <details className="group rounded-xl border border-border px-4 open:pb-4">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold text-brand [&::-webkit-details-marker]:hidden">{c.more}<ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" /></summary>
@@ -263,7 +244,7 @@ function InquiryForm({ lang, now, live, lanes, hint, trial, intake }) {
       </details>
       <div className="grid gap-5 border-t border-border pt-5">
         {input('name', c.name, { autoComplete: 'name', maxLength: 100 })}
-        <OneOf field="channel" legend={c.channel} options={CHANNELS.map(id => [id, c.channels[id]])} value={form.channel} error={message('channel')} onChange={channel => change({ channel, messaging: false, ...((channel === 'email') !== (form.channel === 'email') && { reach: '' }) })} className="grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4" />
+        <OneOf id={domId('channel')} legend={c.channel} options={CHANNELS.map(id => [id, c.channels[id]])} value={form.channel} error={message('channel')} onChange={channel => change({ channel, messaging: false, ...((channel === 'email') !== (form.channel === 'email') && { reach: '' }) })} className="grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4" />
         {form.channel && input('reach', c.reach[form.channel === 'email' ? 'email' : 'phone'], form.channel === 'email' ? { type: 'email', autoComplete: 'email', maxLength: 254 } : { type: 'tel', autoComplete: 'tel', maxLength: 40, placeholder: '+84…' })}
         <div>
           <ConsentField id={domId('consent')} checked={form.consent} onChange={consent => change({ consent })} error={message('consent')}>{c.consent} <PrivacyLink lang={lang} /></ConsentField>

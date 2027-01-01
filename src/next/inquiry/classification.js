@@ -34,7 +34,11 @@ const SERVICES = new Map([
   ['gift-parcel-review', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Review')],
   // A customer who asks where a parcel is (features/parcel-status): for the logistics team, never a sales lead.
   ['parcel-status-request', lead('Logistics', 'HMV Global Logistics', 'Customer Support', 'Parcel Status Request')],
+  // A parcel its customer registered without anyone's help (features/parcels). Prepared, not connected: no such record is sent to a sheet or a channel yet.
+  ['parcel-registration', lead('Logistics', 'HMV Global Logistics', 'International Parcels', 'Parcel Registration')],
 ]);
+/** The same form where HMV has to price the parcel first: a person answers it, as they answer any quotation. */
+const PARCEL_QUOTATION = lead('Logistics', 'HMV Global Logistics', 'International Parcels', 'Parcel Quotation');
 /** A general logistics inquiry by what the customer chose, checked against the list by the server (data/logistics/freight.js NEEDS). */
 const LOGISTICS_NEEDS = new Map([
   ['sea', lead('Logistics', 'HMV Border Trade', 'Ocean Freight', 'Freight Quotation')],
@@ -72,6 +76,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 export function classify(record) {
   if (record.service?.id === 'general-logistics-inquiry' && LOGISTICS_NEEDS.has(record.service.need)) return LOGISTICS_NEEDS.get(record.service.need);
   if (record.service?.id === 'gift-parcel-review' && GIFT_REQUESTS.has(record.service.request)) return GIFT_REQUESTS.get(record.service.request);
+  if (record.service?.id === 'parcel-registration' && record.service.request === 'quotation') return PARCEL_QUOTATION;
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
   if (record.kind === 'agri-import') return importLead(record);
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;

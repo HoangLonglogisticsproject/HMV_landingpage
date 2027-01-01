@@ -51,6 +51,7 @@ Checked in the browser on 2026-12-24: 15 pages and one Quick RFQ (answered by th
 | `import_open` | A product or a side of the trade is opened on an import page. Not a lead | `market`, `product`, `role`, `locale` |
 | `import_status` | Non-GMO, GMO or neither yet is chosen there. Not a lead | `market`, `product`, `role`, `status`, `locale` |
 | `import_print` | The checklist is printed. Not a lead | `market`, `product`, `role`, `locale` |
+| `parcel_price_view` · `parcel_package_select` · `parcel_service_add` · `parcel_service_remove` · `parcel_registration` | The two-way parcel page, which the public site does not show yet. A registration the customer completed alone is no lead; one HMV has to price is a `generate_lead`. `docs/inbound/PARCEL_JOURNEY.md`, "What is counted" | `way`, `country`, `outcome`, `package`, `service`, `locale` |
 
 Sent from `features/inquiries/QuickRfq.jsx` and `RfqButton.jsx`, `features/trade-desk/TradeDesk.jsx` and `TradeDeskHost.jsx`, `features/inquiries/CommercialInquiry.jsx` (the Contact page, `source` `contact_<service>`: `generate_lead` only) and `features/route-assessment/RouteAssessmentForm.jsx` (the Vietnam–Cambodia route, the partnership assessment: `generate_lead` only), and `features/gift-parcels` (the gift page and the homepage's event).
 

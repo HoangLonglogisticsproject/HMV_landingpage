@@ -21,4 +21,13 @@ const copy = {
       text: t('Gifts, personal belongings and documents from Vietnam to family abroad.', 'Gửi quà, đồ cá nhân, tài liệu từ Việt Nam cho người thân ở nước ngoài.'), link: t('Send a parcel', 'Gửi bưu kiện') },
   ],
 };
-export const logisticsServices = lang => resolve(copy, lang);
+/** The parcels of individuals, once the page of both directions may be shown (src/next/pageOpen.ts). */
+const twoWay = {
+  text: t('From Vietnam or to Vietnam: describe the parcel, see how it is charged, register it yourself.', 'Gửi từ Việt Nam hoặc về Việt Nam: tự khai kiện, xem cách tính cước và đăng ký.'),
+  link: t('Send a parcel', 'Gửi hàng quốc tế'),
+};
+/** @param {string} lang @param {boolean} [parcels] that page is open */
+export function logisticsServices(lang, parcels = false) {
+  const { title, items } = resolve(copy, lang);
+  return { title, items: parcels ? items.map(item => (item.id === EXPRESS ? { ...item, ...resolve(twoWay, lang) } : item)) : items };
+}

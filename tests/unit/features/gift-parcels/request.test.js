@@ -127,12 +127,13 @@ const status = over => ({
 test('where is my parcel: a question for the logistics team, never a sales lead; an inquiry reference is not taken for a tracking number', async () => {
   const { adapter, messages, rowsOf } = standIns(EXTRA);
   const submit = createInquiryService({ adapter, now: () => new Date(NOW), validate: validateStatus, record: statusRecord });
-  for (const [i, over] of [{}, { code: 'hmv-2027-abcdef' }, { code: '', detail: 'Giao ngày 2/1 tại Đà Nẵng, đi Mỹ' }].entries()) assert.equal((await submit(status({ ...over, idempotencyKey: `parcel-status-key-${i}` }))).status, 'accepted');
+  for (const [i, over] of [{}, { code: 'hmv-2027-abcdef' }, { code: '', detail: 'Giao ngày 2/1 tại Đà Nẵng, đi Mỹ' }, { code: 'hmv-p-2027-ab12cd' }].entries()) assert.equal((await submit(status({ ...over, idempotencyKey: `parcel-status-key-${i}` }))).status, 'accepted');
   for (const row of rowsOf('consol')) expect(row).toMatchObject({ 'Lead Group': 'Logistics', 'Brand': 'HMV Global Logistics', 'Service Category': 'Customer Support', 'Inquiry Type': 'Parcel Status Request', 'Campaign': '' });
   const cargo = rowsOf('consol').map(row => `${row.Requirements} ${row.Notes}`);
   assert.match(cargo[0], /Tracking number or receipt code: HMV123456VN/);
   assert.match(cargo[1], /Inquiry reference \(not a tracking number\): hmv-2027-abcdef/);
   assert.match(cargo[2], /No code given[\s\S]*Giao ngày 2\/1/);
+  assert.match(cargo[3], /Parcel registration code \(not a tracking number\): hmv-p-2027-ab12cd/);
   assert.ok(messages.every(m => m.chat_id === CHATS.consol && /NOT A SALES LEAD/.test(m.text)));
   assert.equal(rowsOf('leads').length, 0);
   for (const [over, code] of [[{ code: '' }, 'code'], [{ code: '<b>' }, 'code'], [{ code: 12 }, 'code'], [{ contact: { name: 'Test' } }, 'contact.reach'], [{ consent: {} }, 'consent.contact']]) assert.ok((await submit(status(over))).errors.includes(code), JSON.stringify(over));

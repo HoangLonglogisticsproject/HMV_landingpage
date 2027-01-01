@@ -46,6 +46,14 @@ const event = {
   need: t('To ask for a price, HMV only needs the country and the kind of gift.', 'Để hỏi giá, bạn chỉ cần nơi nhận và loại quà.'),
   go: { lane: t('Advice and quotation', 'Tư vấn & báo giá'), check: t('Check this route', 'Kiểm tra tuyến'), closed: t('See details', 'Xem chi tiết') },
   family: t('Living abroad? Ask your family to send', 'Bạn ở nước ngoài? Nhờ người thân gửi'),
+  /** Both ways, once the page of parcels from and to Vietnam may be shown (src/next/homeEvent.tsx). */
+  parcels: {
+    way: { legend: t('Direction', 'Chiều gửi'), out: t('From Vietnam', 'Gửi từ Việt Nam'), in: t('To Vietnam', 'Gửi về Việt Nam') },
+    sender: t('Which country does the parcel leave from?', 'Kiện gửi từ nước nào?'),
+    go: t('Describe the parcel', 'Khai kiện hàng'),
+    need: t('You see how it is charged before leaving any contact details.', 'Bạn xem cách tính cước trước khi để lại thông tin liên hệ.'),
+    inbound: t('Parcels to Vietnam have a price of their own. The next page says whether HMV takes them from this country now.', 'Chiều về Việt Nam có giá riêng. Trang tiếp theo cho biết HMV có đang nhận từ nước này không.'),
+  },
 };
 /** The season's campaign on the homepage. */
 export const giftEvent = lang => resolve(event, lang);

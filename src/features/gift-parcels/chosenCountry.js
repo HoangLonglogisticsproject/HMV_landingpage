@@ -24,6 +24,9 @@ const subscribe = changed => {
 /** Their choice, or '' until there is one, as in the server's page. */
 export const useChosenCountry = () => useSyncExternalStore(subscribe, read, () => '');
 
+/** The same once, outside a component. */
+export const keptCountry = read;
+
 export function keepCountry(code) {
   try {
     sessionStorage.setItem(KEY, code);

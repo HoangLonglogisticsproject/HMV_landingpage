@@ -31,8 +31,13 @@ export const CATEGORY_SLUG_VI = {
 export const GIFTS_PATH = '/send-gifts-from-vietnam';
 /** Asking where a parcel is, for whoever has handed one to HMV. */
 export const STATUS_PATH = '/parcel-status';
+/**
+ * Parcels of individuals from Vietnam and to it, priced and registered on the page. A prepared page: it has its route and is not in PAGES, so the
+ * public site answers 404 and links to it nowhere (next/pageOpen.ts) until HMV approves it.
+ */
+export const PARCELS_PATH = '/international-parcels';
 /** The other pages whose Vietnamese address is a slug of its own, by English key path. @type {Record<string, string>} */
-export const PAGE_SLUG_VI = { [GIFTS_PATH]: '/gui-qua-tu-viet-nam', [STATUS_PATH]: '/tinh-trang-kien-hang' };
+export const PAGE_SLUG_VI = { [GIFTS_PATH]: '/gui-qua-tu-viet-nam', [STATUS_PATH]: '/tinh-trang-kien-hang', [PARCELS_PATH]: '/gui-hang-quoc-te' };
 const PAGE_OF_SLUG = Object.fromEntries(Object.entries(PAGE_SLUG_VI).map(([path, slug]) => [slug, path]));
 /** The catalogue of HMV Global AgriTrade, under its brand. */
 export const CATALOGUE_PATH = '/ecosystem/agri-trade/products';

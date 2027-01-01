@@ -123,7 +123,7 @@ for (const lang of LOCALES) {
     const nav = page.locator('.site-nav');
     if (await nav.locator('.mobile-toggle').isVisible()) await nav.locator('.mobile-toggle').click();
     await nav.locator('.nav-toggle').click();
-    const agriTrade = page.locator('.nav-item[aria-expanded]:visible');
+    const agriTrade = page.locator('.nav-item[aria-expanded]:visible').filter({ hasText: 'AgriTrade' });
     await expect(agriTrade).toHaveText('AgriTrade');
     await settle(page);
     await expect(page, 'the brands').toHaveScreenshot(`${lang}-menu-services.png`);

@@ -69,10 +69,10 @@ test('the header leads to Our Ecosystems and, under Our Services, to exactly the
   await open();
   await expect(nav.locator('.nav-center > a, .nav-toggle')).toHaveText(['Trang chủ', 'Hệ sinh thái', 'Dịch vụ', 'Về HMV', 'Góc nhìn', 'Liên hệ']);
   const links = phone ? menu.locator('> ul > li').locator('> a, > div > button') : menu.locator('> *');
-  // AgriTrade opens its own pages, its page first; the others are links.
-  expect(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual([null, ...BRANDS.slice(1).map(brand => `/vi${brand.path}`)]);
+  // AgriTrade opens its own pages, its page first, and so does Logistics where the page of personal parcels may be shown, as in this build; the others are links.
+  expect(await links.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual([null, null, ...BRANDS.slice(2).map(brand => `/vi${brand.path}`)]);
   await links.first().click();
-  const pages = phone ? menu.locator('#brand-menu a') : page.locator('[role=menu]').nth(1).locator('a');
+  const pages = phone ? menu.locator('#agri-trade-menu a') : page.locator('[role=menu]').nth(1).locator('a');
   await expect(pages.first()).toBeInViewport({ ratio: 1 });
   expect(await pages.evaluateAll(all => all.map(a => a.getAttribute('href')))).toEqual(['/vi/ecosystem/agri-trade', '/vi/ecosystem/agri-trade/products', '/vi/san-pham/trai-cay-tuoi', '/vi/san-pham/gia-vi-hat-dieu', '/vi/san-pham/san-tinh-bot-san', '/vi/ecosystem/agri-trade/imports/us']);
   // Past the 100 ms after which a mouse over AgriTrade opens its pages: a visitor's Escape comes later than a script's.

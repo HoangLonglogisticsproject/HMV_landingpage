@@ -1,0 +1,166 @@
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { ChevronDown, Info } from 'lucide-react';
+import { ConsentField, FormField } from '@/components/common/FormField';
+import { OneOf } from '@/components/common/OneOf';
+import { CARD, H2, H3 } from '@/components/common/pageClasses';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
+import { PrivacyLink } from '@/features/inquiries/IntakeAnswer';
+import { own } from '@/lib/own';
+import { cn } from '@/lib/utils';
+import { CHANNELS, ORDER_LIMITS, PAYERS, ROLES, currenciesOf, fieldsOf, namesOthers, orderErrors } from './contract';
+import { endsOf } from './words';
+
+const domId = field => `order-${field}`;
+/** What to say of each field that has to be corrected; a field of the other people is asked for like the visitor's own. */
+const MESSAGE = {
+  role: 'role', name: 'person', senderName: 'person', recipientName: 'person', phone: 'phone', senderPhone: 'phone', recipientPhone: 'phone', email: 'email', pickupStreet: 'street', street: 'street',
+  pickupWard: 'ward', amount: 'amount', currency: 'currency', note: 'long', agree: 'consent', people: 'consent', goods: 'consent', messaging: 'messaging',
+};
+const APPS = { zalo: 'Zalo', whatsapp: 'WhatsApp' };
+/** How a phone number begins where the person is. */
+const DIAL = { VN: '+84', US: '+1', GB: '+44', AU: '+61', CA: '+1', KR: '+82', JP: '+81', SG: '+65', DE: '+49', FR: '+33' };
+const dialAt = ({ id }) => `${DIAL[id] ?? '+'} …`;
+
+const Group = ({ title, note, children }) => (
+  <section className="grid gap-4 border-t border-border pt-6">
+    <div className="grid gap-1"><h3 className={cn(H3, 'text-[18px]')}>{title}</h3>{note && <p className="text-[14px] leading-snug text-ink-muted">{note}</p>}</div>
+    {children}
+  </section>
+);
+
+/** How HMV uses what is asked here, beside the question: a draft until HMV approves it (data/company/privacy.js is the notice in force). */
+const DataNote = ({ c, trial }) => (
+  <details className="group rounded-xl border border-border bg-white px-4 open:pb-4">
+    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">{c.title}<ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" /></summary>
+    <ul className="grid list-disc gap-1.5 pl-5 text-[14px] leading-relaxed text-ink">{c.items.map(item => <li key={item}>{item}</li>)}</ul>
+    {trial && <p className="pt-3 text-[13.5px] font-medium text-amber-800">{c.draft} {c.trial}</p>}
+  </details>
+);
+
+/** The people and the addresses the parcel travels with, each field under its heading: only those this order needs (contract.js fieldsOf). */
+function Travel({ c, lang, vietnam, parcel, order, addOns, input }) {
+  const [from, to] = endsOf(parcel, lang, vietnam);
+  const needed = new Set(fieldsOf(order.role, parcel, addOns));
+  const withPlace = ({ name, place }) => place || name;
+  const person = who => needed.has(`${who}Name`) && (
+    <>
+      {input(`${who}Name`, c[`${who}Name`], { autoComplete: 'off' })}
+      {input(`${who}Phone`, c[`${who}Phone`], { type: 'tel', autoComplete: 'off', placeholder: dialAt(who === 'sender' ? from : to) })}
+    </>
+  );
+  const pair = 'grid gap-4 sm:grid-cols-2';
+  const isCollected = needed.has('pickupStreet');
+  return (
+    <>
+      <Group title={c.sender} note={!isCollected && c.handover[parcel.way]}>
+        {needed.has('senderName') && <div className={pair}>{person('sender')}</div>}
+        {isCollected && (
+          <fieldset className="grid min-w-0 gap-3">
+            <legend className="float-left text-[15px] font-semibold text-navy">{c.pickup(withPlace(from))}</legend>
+            <div className={cn(pair, 'clear-both pt-2')}>{input('pickupStreet', c.street)}{input('pickupWard', c.ward)}</div>
+          </fieldset>
+        )}
+      </Group>
+      <Group title={c.recipient}>
+        {needed.has('recipientName') && <div className={pair}>{person('recipient')}</div>}
+        <fieldset className="grid min-w-0 gap-3">
+          <legend className="float-left text-[15px] font-semibold text-navy">{c.delivery(withPlace(to))}</legend>
+          <div className={cn(pair, 'clear-both pt-2')}>{input('street', c.street)}{needed.has('town') && input('town', parcel.way === 'in' ? c.ward : c.town)}</div>
+        </fieldset>
+      </Group>
+    </>
+  );
+}
+
+/**
+ * The third step: who registers, who sends, who receives and who pays are four questions, because they may be four people. `firm`: the order is
+ * complete with this form; otherwise HMV prices it first, and everything but the way to answer may wait. `refused`: fields the server sent back.
+ */
+export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused, trial, heading, onChange, onSend, children }) {
+  const c = words.order;
+  const [isTried, setTried] = useState(false);
+  const form = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const at = { parcel, addOns, firm };
+  const errors = { ...(isTried && orderErrors(order, at)), ...Object.fromEntries(refused.map(field => [field, field])) };
+  const message = field => {
+    if (!errors[field]) return undefined;
+    return words.errors[field === 'town' && parcel.way === 'in' ? 'ward' : (MESSAGE[field] ?? field)];
+  };
+  const [from, to] = endsOf(parcel, lang, words.vietnam);
+  const abroad = (from.id === 'VN' ? to : from).name || words.abroad;
+  const input = (field, label, props) => (
+    <FormField key={field} id={domId(field)} label={label} error={message(field)}>
+      {aria => <Input id={domId(field)} value={order[field]} maxLength={ORDER_LIMITS[field]} onChange={event => onChange({ [field]: event.target.value })} {...props} {...aria} />}
+    </FormField>
+  );
+  const consent = (field, text, props) => <ConsentField id={domId(field)} checked={order[field]} onChange={on => onChange({ [field]: on })} error={message(field)} {...props}>{text}</ConsentField>;
+  const send = event => {
+    event.preventDefault();
+    if (!Object.keys(orderErrors(order, at)).length) {
+      void onSend();
+      return;
+    }
+    flushSync(() => setTried(true));
+    // A field that waits behind a closed block opens it first.
+    const first = /** @type {HTMLElement | null | undefined} */ (form.current?.querySelector('[aria-invalid="true"]'));
+    const block = first?.closest('details');
+    if (block) block.open = true;
+    first?.focus();
+  };
+  const app = own(APPS, order.channel);
+  const hasTravel = ['senderName', 'recipientName', 'street', 'town', 'pickupStreet', 'amount'].some(field => order[field]);
+  const travel = (
+    <>
+      <Travel c={c} lang={lang} vietnam={words.vietnam} parcel={parcel} order={order} addOns={addOns} input={input} />
+      <Group title={c.customs} note={[c.amountNote, parcel.way === 'out' && own(c.duty, parcel.country)].filter(Boolean).join(' ')}>
+        <div className="grid grid-cols-[minmax(0,1fr)_6.25rem] items-start gap-3 sm:max-w-[26rem]">
+          {input('amount', c.amount, { inputMode: 'decimal' })}
+          <FormField id={domId('currency')} label={c.currency} error={message('currency')}>
+            {aria => <NativeSelect id={domId('currency')} value={order.currency} onChange={event => onChange({ currency: event.target.value })} {...aria}>{currenciesOf(parcel).map(code => <option key={code}>{code}</option>)}</NativeSelect>}
+          </FormField>
+        </div>
+      </Group>
+    </>
+  );
+  return (
+    <form ref={form} id="parcel-order" noValidate onSubmit={send} aria-labelledby="step-title" className={cn(CARD, 'grid min-w-0 gap-6 border-border p-5 sm:p-7 [&_button]:scroll-mb-24 [&_input]:scroll-mb-24')}>
+      <h2 ref={heading} id="step-title" tabIndex={-1} className={cn(H2, 'outline-none')}>{c.title[firm ? 'firm' : 'ask']}</h2>
+      <OneOf id={domId('role')} legend={c.role} options={ROLES.map(role => [role, c.roles[parcel.way][role](abroad)])} value={order.role} error={message('role')} onChange={role => onChange({ role })} />
+      <Group title={c.you}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {input('name', c.name, { autoComplete: 'name' })}
+          {input('phone', c.phone, { type: 'tel', autoComplete: 'tel', placeholder: dialAt({ sender: from, recipient: to }[order.role] ?? { id: 'VN' }) })}
+        </div>
+        <OneOf id={domId('channel')} legend={c.channel} options={CHANNELS.map(id => [id, c.channels[id]])} value={order.channel} onChange={channel => onChange({ channel, messaging: false })} className="grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4" />
+        {order.channel === 'email' && <div className="sm:max-w-[26rem]">{input('email', c.email, { type: 'email', autoComplete: 'email' })}</div>}
+      </Group>
+      {firm ? travel : (
+        <details className="group rounded-xl border border-border px-4 open:pb-5" open={hasTravel || undefined}>
+          <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[15px] leading-snug font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">{c.early}<ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" /></summary>
+          <div className="grid gap-6">{travel}</div>
+        </details>
+      )}
+      <Group title={c.payer} note={words.summary.unpaid}>
+        <OneOf id={domId('payer')} legend={<span className="sr-only">{c.payer}</span>} options={PAYERS.filter(who => who !== order.role).map(who => [who, c.payers[who]])} value={order.payer === order.role ? 'registrant' : order.payer} onChange={payer => onChange({ payer })} className="grid-cols-2 sm:grid-cols-3" />
+        <FormField id={domId('note')} label={c.note} note={words.parcel.optional} error={message('note')}>
+          {aria => <Textarea id={domId('note')} rows={2} value={order.note} maxLength={ORDER_LIMITS.note} placeholder={c.noteHint} onChange={event => onChange({ note: event.target.value })} className="min-h-20" {...aria} />}
+        </FormField>
+      </Group>
+      <Group title={c.consents}>
+        <div>
+          {consent('agree', <>{c.agree} <PrivacyLink lang={lang} /></>)}
+          {namesOthers(order, parcel, addOns, firm) && consent('people', c.people)}
+          {firm && consent('goods', c.goods)}
+          {app && consent('messaging', c.messaging(app))}
+          {consent('reminders', c.reminders, { required: false })}
+        </div>
+        <DataNote c={c.data} trial={trial} />
+      </Group>
+      <p className="flex gap-2.5 text-[14px] leading-relaxed text-ink-muted"><Info className="mt-1 size-4 shrink-0" aria-hidden="true" />{c.notBooking[firm ? 'firm' : 'ask']}</p>
+      {children}
+    </form>
+  );
+}

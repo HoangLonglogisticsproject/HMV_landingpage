@@ -10,7 +10,7 @@
 // answers for (P01 Agriculture & Agro Trade, P02 Global Sourcing & International Trade, P03 Supply Chain & Logistics,
 // P04 Commerce Logistics). They organise CRM, permissions, reporting and lead routing and are never rendered.
 import { resolve } from '@/data/localized.js';
-import { CATALOGUE_PATH, PAGES } from '../../i18n/routes.js';
+import { CATALOGUE_PATH, PAGES, PARCELS_PATH } from '../../i18n/routes.js';
 
 const t = (en, vi) => lang => ({ en, vi })[lang];
 
@@ -116,6 +116,13 @@ export const CORRIDOR_IDS = CORRIDORS.map(corridor => corridor.id);
 const IMPORTS = { us: { path: '/ecosystem/agri-trade/imports/us', name: t('U.S. corn & soybeans', 'Ngô & đậu nành Mỹ') } };
 /** `markets`: those whose import page may be shown (src/next/openImports.ts); none, no group. */
 export const importMenu = (lang, markets) => (markets.length ? [resolve({ title: t('Import into Vietnam', 'Nhập khẩu về Việt Nam'), pages: markets.map(id => IMPORTS[id]) }, lang)] : []);
+
+/** HMV Global Logistics' list in the header, once the page of personal parcels may be shown (src/next/openImports.ts openMenu); until then the brand is a link. */
+const PARCELS = [
+  { path: '/logistics', name: t('About Logistics', 'Giới thiệu Logistics') },
+  { title: t('Personal parcels', 'Kiện hàng cá nhân'), pages: [{ path: `${PARCELS_PATH}?from=menu`, name: t('International parcels', 'Gửi hàng quốc tế') }] },
+];
+export const parcelMenu = lang => resolve(PARCELS, lang);
 
 /** A brand's full name, the same in every language. */
 export const brandName = id => BRANDS.find(brand => brand.id === id).name;

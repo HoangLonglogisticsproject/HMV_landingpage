@@ -37,7 +37,7 @@ const click = el => act(() => el.click());
 // The full row's lists, drawn outside the header; the drawer's, in its HTML at all times.
 const [menu, pages] = [0, 1].map(level => () => document.querySelectorAll('[role=menu]')[level]);
 const services = () => $('#services-menu');
-const agri = () => $('#brand-menu');
+const agri = () => $('#agri-trade-menu');
 const texts = els => [...els].map(el => el.textContent);
 const hrefs = els => [...els].map(a => a.getAttribute('href'));
 const toggle = () => $('button.nav-toggle');
@@ -116,6 +116,27 @@ test('the imports are named only where their page may be shown, in the full row 
       const list = wide ? pages() : agri();
       assert.deepEqual(texts(list.querySelectorAll('.nav-group-title')), titles);
       assert.equal(list.querySelectorAll('a[href="/ecosystem/agri-trade/imports/us"]').length, imports ? 1 : 0);
+    }
+  }
+});
+
+test('HMV Global Logistics is a link until the page of personal parcels may be shown; then it opens its own list, one brand at a time', async () => {
+  for (wide of [true, false]) {
+    for (const lang of ['en', 'vi']) {
+      await act(() => root.render(h(TestRouter, { key: `${wide} ${lang}`, path: localizePath('/international-parcels', lang) }, h(Navigation, { lang, parcels: true }))));
+      if (wide) await press(toggle(), 'touch');
+      else await click(toggle());
+      const entries = () => (wide ? [...menu().children] : [...services().querySelectorAll('.nav-brand-toggle')]);
+      const [agriTrade, logistics] = entries();
+      const list = () => (wide ? pages() : $('#border-trade-menu'));
+      await click(agriTrade);
+      await click(logistics);
+      assert.equal(logistics.getAttribute('aria-expanded'), 'true');
+      assert.equal(agriTrade.getAttribute('aria-expanded'), 'false', 'one list at a time');
+      assert.deepEqual(hrefs(list().querySelectorAll('a')), [localizePath('/logistics', lang), `${localizePath('/international-parcels', lang)}?from=menu`], lang);
+      // The page being read is marked by its address alone, whichever link led to it.
+      assert.deepEqual(texts(list().querySelectorAll('[aria-current=page]')), [lang === 'vi' ? 'Gửi hàng quốc tế' : 'International parcels']);
+      assert.ok(toggle().classList.contains('nav-active'));
     }
   }
 });

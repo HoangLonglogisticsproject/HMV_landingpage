@@ -4,14 +4,14 @@ import { ENTRIES } from '@/features/gift-parcels/contract';
 import { namedOf, seasonAt } from '@/features/gift-parcels/season';
 import { ASKS, ROLES } from '@/features/gift-parcels/rules';
 import { DESTINATION_IDS, OTHER } from '@/data/logistics/destinations';
-import { GIFTS_PATH } from '@/i18n/routes';
+import { GIFTS_PATH, PARCELS_PATH } from '@/i18n/routes';
 import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView';
 import { giftsMeta } from '@/views/meta';
 import { isIntakeOpen } from './inquiry/intake';
 import { giftLanes, hasLaneBoard } from './inquiry/laneBoard';
 import { giftPhoto } from './giftMedia';
 import { shareImage } from './media';
-import { openImports } from './openImports';
+import { openMenu } from './openImports';
 import { isPageOpen, isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
@@ -74,8 +74,8 @@ export function giftsRoute(lang: Lang) {
       const hint = { route: listed(query.to, [...DESTINATION_IDS, OTHER]), role: listed(query.as, ROLES), ask: listed(query.ask, ASKS), from: listed(query.from, Object.keys(ENTRIES)) };
       const at = await situation(query);
       return (
-        <SiteShell lang={lang} desk={false} imports={openImports()}>
-          <GiftParcelsView lang={lang} {...at} hint={hint} trial={isTrial()} watch={hasLaneBoard(process.env)} intake={isIntakeOpen('gift', process.env)} photo={giftPhoto(seasonAt(at.now, { lanes: at.lanes }).season)} />
+        <SiteShell lang={lang} desk={false} {...openMenu()}>
+          <GiftParcelsView lang={lang} {...at} hint={hint} trial={isTrial()} watch={hasLaneBoard(process.env)} intake={isIntakeOpen('gift', process.env)} photo={giftPhoto(seasonAt(at.now, { lanes: at.lanes }).season)} parcels={isPageOpen(PARCELS_PATH)} />
         </SiteShell>
       );
     },

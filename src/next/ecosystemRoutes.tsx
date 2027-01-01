@@ -16,7 +16,7 @@ import { ProductView } from '@/views/products/ProductView';
 import { publishedArticleSlugs } from './content';
 import { isIntakeOpen } from './inquiry/intake';
 import { hasMedia, shareImage } from './media';
-import { openImports } from './openImports';
+import { openImports, openMenu } from './openImports';
 import { isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
@@ -62,7 +62,7 @@ export const brandRoute = (lang: Lang) =>
 // What HMV Global AgriTrade prepares to import, one page per market of origin. Its own chrome, without the HMV Trade Desk.
 const heldPhotos = () => Object.entries(importPhotos).filter(([, { src }]) => hasMedia([src.replace('/media/', '')])).map(([id]) => id);
 const ImportPage = ({ lang, id }: PageProps) => (
-  <SiteShell lang={lang} desk={false} imports={openImports()}>
+  <SiteShell lang={lang} desk={false} {...openMenu()}>
     <AgriImportView lang={lang} id={id} trial={isTrial()} intake={isIntakeOpen('import', process.env)} photos={heldPhotos()} />
   </SiteShell>
 );
