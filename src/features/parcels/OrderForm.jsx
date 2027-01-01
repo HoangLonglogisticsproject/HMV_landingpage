@@ -149,7 +149,8 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
     first?.focus();
   };
   const app = own(APPS, order.channel);
-  const hasTravel = ['senderName', 'recipientName', 'street', 'town', 'pickupStreet', 'origin'].some(field => order[field]) || order.amounts.some(Boolean);
+  // Open from the start where something is in it already; from then on it is the reader's to open and close.
+  const [hasTravel] = useState(() => ['senderName', 'recipientName', 'street', 'town', 'pickupStreet', 'origin'].some(field => order[field]) || order.amounts.some(Boolean));
   const travel = (
     <>
       <Travel c={c} lang={lang} vietnam={words.vietnam} parcel={parcel} order={order} addOns={addOns} input={input} handover={{ c: words.handover, trial, ...handover }} />

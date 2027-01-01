@@ -249,6 +249,11 @@ test('to Vietnam: no price of the other direction; one request, with no more tha
   await press(button('Request a quotation'));
   assert.equal($('#parcel-order details').open, false);
   await press(radio('I am sending it'));
+  // What may wait stays open once the reader has opened it, also when they take back the only word they wrote there.
+  $('#parcel-order details').open = true;
+  await write('order-recipientName', 'N');
+  await write('order-recipientName', '');
+  assert.equal($('#parcel-order details').open, true);
   await press(radio('WhatsApp'));
   await writeAll({ 'order-name': 'Nguoi Thu Mot', 'order-phone': '+1 5550100001' });
   await press($('#order-agree'));
