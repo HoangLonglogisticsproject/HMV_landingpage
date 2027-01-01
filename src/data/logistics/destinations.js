@@ -300,7 +300,7 @@ export function searchDestinations(query, lang) {
 
 /**
  * The places a whole text names: by its accents when it has the right ones ("Áo" is Austria), otherwise all it may mean ("MY" is the United
- * States without its accent, and Malaysia's code): whoever stops a lane by such a word stops both.
+ * States without its accent, and Malaysia's code): whoever stops a lane by such a word stops both (the lanes tab reads a code in capitals first: laneBoard.js).
  */
 export function destinationsNamed(text) {
   const exact = accented(text);

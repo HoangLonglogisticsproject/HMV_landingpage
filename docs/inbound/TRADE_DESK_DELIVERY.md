@@ -832,13 +832,40 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 **To put the tab in service** (read on Production alone, never on a Preview). The tab comes first and the variable last: with the variable set and no
 tab, no header or no access, every country stops within a minute, on purpose.
 
-1. In the logistics sheet (`GOOGLE_SHEETS_CONSOL_ID`), add a tab, e.g. `Gift Lanes`; the service account that writes the leads already reads the whole file.
-2. Row 1, exactly: `Lane`, `Status`, `Updated By`, `Updated At`. Then eleven rows with `open`: `US`, `GB`, `AU`, `CA`, `KR`, `JP`, `SG`, `DE`, `FR`, `Others`, `TET`.
-   Give `Status` a drop-down (`open`, `full`, `closed`) and leave column A alone: codes there are never confused. For Malaysia add a row `Malaysia`, not `MY`.
+1. In the logistics sheet (`GOOGLE_SHEETS_CONSOL_ID`), save the template below as a `.csv` file (UTF-8), then File → Import → Upload → **Insert new sheet(s)**. Never *Replace spreadsheet* or *Replace current sheet*: they
+   overwrite the leads. Rename the new tab `Gift Lanes`. The service account that writes the leads already reads the whole file.
+2. The tab has, in row 1, `Lane`, `Status`, `Updated By`, `Updated At`, and
+   twelve rows with `open`. The last column, `Country`, is for people: the site does not read it. Give `Status` a drop-down (`open`, `full`, `closed`) and leave column A alone.
+   `Updated By` and `Updated At` may stay empty while no schedule is confirmed (below).
 3. In Vercel, `GIFT_LANES_TAB` = the tab's name, environment **Production** only; redeploy.
-4. Open `https://www.hmv-global.com/api/gift-lanes`: `watch` is `true` and no country is `closed`. Then write `closed` for one country, see only that one change within a
-   minute, and write `open` again.
+4. Open `https://www.hmv-global.com/api/gift-lanes` and read `lanesTab`, near the beginning: it must be `"on"`. Then write `closed` for one country, open the address again after a
+   minute, see `"closed"` beside that one code only (under `lanes`), and write `open` again.
+
+   | `lanesTab` | Meaning | What to do |
+   | --- | --- | --- |
+   | `"off"` | No tab is read: the variable is missing, or the deployment is older than it | step 3 |
+   | `"on"` | The tab is read and every row is understood | nothing |
+   | `"check"` | The tab is read, and a row that stops something has a name that is no country's, or two countries' (`My`) | correct that row's `Lane` |
+   | `"error"` | The tab cannot be read: nothing is taken for any country | the tab's name, its first row, the service account's access; or delete the variable and redeploy |
 5. Going back: delete the variable and redeploy. `giftSeason.js` decides alone again.
+
+The template (`tests/unit/next/inquiry/laneBoard.test.js` reads it from here):
+
+```csv
+Lane,Status,Updated By,Updated At,Country
+US,open,,,Mỹ (United States)
+GB,open,,,Anh (United Kingdom)
+AU,open,,,Úc (Australia)
+CA,open,,,Canada
+KR,open,,,Hàn Quốc (South Korea)
+JP,open,,,Nhật Bản (Japan)
+SG,open,,,Singapore
+DE,open,,,Đức (Germany)
+FR,open,,,Pháp (France)
+Malaysia,open,,,Malaysia (không phải Mỹ)
+Others,open,,,Mọi nước không có dòng riêng
+TET,open,,,Chiến dịch Tết (không phải nước)
+```
 
 - **The row `TET` is the event, not a lane** (`Tết`, `Event` and `Sự kiện` too). It takes the invitations, the clock and every word and picture of
   Tết off the site and changes no lane: one that is `closed` stays closed, an ordinary service that is confirmed goes on. Never write `full` over
@@ -850,7 +877,7 @@ tab, no header or no access, every country stops within a minute, on purpose.
   without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
   still to come counts when it comes. An unsigned `full` ends the Tết offer and takes nothing else either.
 - A country is written as people say it, in either language, or by its code: `US`, `USA`, `Mỹ`, `Hoa Kỳ`; `Japan`, `Nhật Bản`, `JP` (`src/data/logistics/destinations.js`).
-  A name that can be two (`MY`: the U.S. without its accent, Malaysia by its code) stops both. A row that stops something under a name nobody knows
+  Two capital letters are always a country's code: `MY` is Malaysia, `US` the U.S.; `Mỹ`, with its accent, is the U.S. Only `My` or `my`, which can be either, stops both, and `lanesTab` says `check`. A row that stops something under a name nobody knows
   could mean any of them: until it is corrected no lane and no other country takes anything. Any other word closes its lane; of two rows
   for one lane the stricter counts; a lane without a row is not confirmed. Every row of the tab counts, however far down.
 - A request is judged by what the tab said at most 3 seconds before, on every server instance. An open gift page follows a last handover at its moment, and asks every 30 seconds
@@ -863,7 +890,10 @@ tab, no header or no access, every country stops within a minute, on purpose.
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
   and at most one more for each request that is sent.
 - The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
-- To check: open `/api/gift-lanes` on the site. It shows the server's time and what the site says of each lane, nothing else.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time, `lanesTab` and what the site says of each lane, nothing else.
+- **Taking questions is not a confirmed schedule.** Under `lanes`, `"pending"` is a country HMV advises and quotes on, with no schedule confirmed: this is how all nine are today, and
+  `open` in the tab changes nothing of it. `"season"`, with a `cutoff` under `terms`, is a schedule HMV confirmed in `giftSeason.js` **and** a signed row: from that day on, a row without
+  `Updated By` and `Updated At` holds the schedule back (the country returns to `"pending"`), so sign the country's row when its schedule is published. `"closed"` takes nothing.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
 ### A lane without a schedule: advice and quotations

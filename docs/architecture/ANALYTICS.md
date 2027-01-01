@@ -72,7 +72,7 @@ Built, and off. No ID is in the code, the tests or the documents.
 2. **The visitor is asked first** (`src/next/Measurement.tsx`). Before a yes nothing is loaded; after a no nothing is, on that device, until they change it on the privacy page. What happened before the yes is not sent afterwards.
 3. **GA4** gets the events of §2, as `track()` has filtered them, and one `page_view` a page. The address is sent without anything but the campaign tags. Everything about advertising stays denied.
 4. **Meta Pixel** gets page views and `Lead` (with the service's id only). Its automatic events, which read buttons and forms, are off. Meta reads the page's own address, `?to=jp` included; no address of the site carries anything personal.
-5. **In GA4, before the ID is used:** Enhanced measurement → switch off **Page changes based on browser history events** (the site sends its own page views) and **Form interactions**; mark `generate_lead` as the key event; register `destination`, `role`, `campaign`, `source`, `locale` as custom dimensions.
+5. **In GA4, before the ID is used:** switch **Enhanced measurement** off as a whole. The site sends its own page views; *Form interactions* reads forms, and *Outbound clicks* would send the address of a link, which for the Trade Desk's WhatsApp link holds the inquiry's reference. Then mark `generate_lead` as the key event; register `destination`, `role`, `campaign`, `source`, `locale` as custom dimensions.
 6. **Proof that it works:** on production, Tag Assistant and GA4's DebugView show `campaign_view` after a yes and nothing after a no; Meta's Test events shows one `Lead` for one accepted request. Only then may anyone say that events reach them.
 7. **Off again:** delete the variable and deploy.
 

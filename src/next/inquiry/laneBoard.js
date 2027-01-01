@@ -1,5 +1,5 @@
 /* global process -- the server environment: GIFT_LANES_TAB and the sheet's service account */
-import { DESTINATION_IDS, destinationsNamed } from '@/data/logistics/destinations';
+import { DESTINATION_IDS, destinationsNamed, isDestination } from '@/data/logistics/destinations';
 import { LANES } from '@/data/logistics/giftSeason';
 import { instant } from '@/features/gift-parcels/season';
 import { own } from '@/lib/own';
@@ -24,12 +24,19 @@ const plain = cell => String(cell ?? '').normalize('NFD').toLowerCase().replaceA
 /** The two rows that are no lane: the Tết event as a whole, and every country without a lane of its own. */
 const EVENT = 'TET';
 const OTHERS = 'OTHERS';
+/** Asked of the board like a row: whether one of its rows stops something under a name that is no country's, or two countries'. */
+const DOUBT = 'DOUBT';
 /** What people write for these two, as `plain` leaves it. */
 const ROW_NAMES = { tet: EVENT, event: EVENT, sukien: EVENT, sukientet: EVENT, tetevent: EVENT, other: OTHERS, others: OTHERS, othercountries: OTHERS, elsewhere: OTHERS, khac: OTHERS, noikhac: OTHERS, nuockhac: OTHERS, cacnuockhac: OTHERS };
-/** The rows' subjects a cell names: more than one when it can be read as two countries ("MY"), so that a stop stops both. */
+/**
+ * The rows' subjects a cell names. Two capital letters are a country's code, as in the tab's own rows: `MY` is Malaysia, `US` the United
+ * States, and "Mỹ" with its accent the United States. "My", neither, can be read as two countries: a stop then stops both.
+ */
 function subjectsOf(cell) {
   const row = own(ROW_NAMES, plain(cell));
   if (row) return [row];
+  const code = String(cell ?? '').trim();
+  if (/^[A-Z]{2}$/.test(code) && isDestination(code)) return [code];
   const named = destinationsNamed(cell);
   return named.length ? named : destinationsNamed(plain(cell));
 }
@@ -59,7 +66,9 @@ export function wordsOf(rows, now) {
     signed: String(row[byAt] ?? '').trim() !== '' && timeOf(row[whenAt]) <= now,
   }));
   const unclear = said.some(({ ids, word }) => !ids.length && word !== '' && word !== 'open');
+  const doubtful = unclear || said.some(({ ids, word }) => ids.length > 1 && word !== 'open');
   return id => {
+    if (id === DOUBT) return { word: doubtful ? 'closed' : '', signed: false };
     // The country nobody can read may be one of these: they wait until the row is corrected.
     if (id === OTHERS && unclear) return { word: 'closed', signed: false };
     const mine = said.filter(row => row.ids.includes(id));
@@ -83,7 +92,7 @@ const namedElsewhere = (wordFor, lanes) => Object.fromEntries(DESTINATION_IDS.fi
 
 /** One lane after the board's word. `unread`: the board cannot be read now, and `word` is the last it said. */
 function narrowed(lane, { word, signed }, unread) {
-  if (word === 'closed') return { ...lane, status: 'closed' };
+  if (word === 'closed') return { ...lane, status: 'closed', unread };
   // Not signed: the lane is not confirmed, and takes nothing.
   const held = signed && !unread ? lane : { ...lane, updatedBy: '' };
   const status = word === 'full' && ['pending', 'open'].includes(lane.status) ? 'full' : lane.status;
@@ -99,6 +108,18 @@ function readerFrom(env) {
 
 /** Whether operations' tab is read on this deployment: never on a Vercel Preview. */
 export const hasLaneBoard = env => Boolean(env.GIFT_LANES_TAB) && !isPreview(env);
+
+/**
+ * What operations can check from outside (GET /api/gift-lanes), in one word and nothing else of the configuration: 'off', no tab is read and
+ * giftSeason.js decides alone; 'on', the tab is read; 'check', it is read and one of its rows stops something under a name that is no
+ * country's or two countries'; 'error', it cannot be read and nothing is taken.
+ */
+export function boardState(env, lanes) {
+  if (!hasLaneBoard(env)) return 'off';
+  const some = flag => Object.values(lanes).some(lane => lane[flag] === true);
+  if (some('unread')) return 'error';
+  return some('doubt') ? 'check' : 'on';
+}
 
 /**
  * The lanes now, as `(maxAge) => Promise<lanes>`: an answer read less than `maxAge` ago is shared by the requests of this server
@@ -137,7 +158,8 @@ export function laneSource(env, { now = Date.now, read = readerFrom(env), lanes 
     const unread = now() - held.at >= STALE_MS;
     const eventOff = isEventOff(held.wordFor);
     const othersOff = isElsewhereOff(held.wordFor);
-    const known = Object.entries(lanes).map(([id, lane]) => [id, { ...narrowed(lane, held.wordFor(id), unread), ...(eventOff && { eventOff }), ...(othersOff && { othersOff }) }]);
+    const doubt = held.wordFor(DOUBT).word !== '';
+    const known = Object.entries(lanes).map(([id, lane]) => [id, { ...narrowed(lane, held.wordFor(id), unread), ...(eventOff && { eventOff }), ...(othersOff && { othersOff }), ...(doubt && { doubt }) }]);
     return { ...Object.fromEntries(known), ...namedElsewhere(held.wordFor, lanes) };
   };
 }
