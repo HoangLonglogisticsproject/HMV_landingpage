@@ -7,7 +7,7 @@ import { own } from '@/lib/own';
 import { tariffAt } from './tariff';
 
 // The answer to a parcel: `priced`, packages with their prices; `confirm`, a person at HMV prices it, and why; `stopped`, HMV does not take it, and
-// why. Never a price it does not know: one that is missing, below its floor or without its margin is no price, and the parcel is asked about instead.
+// why. Never a price it does not know: a missing one, or one whose time is over, is no price, and the parcel is asked about instead.
 
 /**
  * Words of goods that an ordinary group of this form may hide: batteries, liquids, medicine, food, valuables. They stop nothing ("pin" is also a
@@ -48,11 +48,13 @@ function laneOf({ country }, { state }) {
 
 /** Why HMV does not take the parcel, if it does not. The rules of the U.S. service are of parcels to the U.S. alone. */
 function stopsOf(parcel, lane) {
-  const { way, country, zip, address, items } = parcel;
+  const { way, country, zip, address, purpose, items } = parcel;
   const toUS = way === 'out' && country === 'US';
   const isHeld = kind => items.some(item => item.kind === kind);
   return [
     lane === 'closed' && 'laneClosed',
+    // Goods for sale are cargo: another declaration, another tax, another desk.
+    purpose === 'sale' && 'commercial',
     isHeld('excluded') && 'excluded',
     way === 'out' && items.some(({ kind }) => isRefusedKind(kind, country)) && 'animalUS',
     address === 'box' && 'box',
@@ -61,15 +63,18 @@ function stopsOf(parcel, lane) {
   ].filter(Boolean);
 }
 
+const isMeasured = parcel => ['kg', 'l', 'w', 'h'].every(field => parcel[field]);
 /** What a person has to look at before the parcel has a price, whatever the prices are. */
 function doubtsOf(parcel, lane, tariff) {
-  const { way, country, region, zip, address, items } = parcel;
+  const { way, country, region, zip, address, purpose, items } = parcel;
   const toUS = way === 'out' && country === 'US';
-  const isSized = ['kg', 'l', 'w', 'h'].every(field => parcel[field]);
+  const isSized = isMeasured(parcel);
   const state = regionOfPostal(country, postalCode(country, zip));
   return [
     // The example's lane is as if confirmed: nothing in a review copy is a booking.
     lane !== 'open' && !tariff?.sample && 'laneCheck',
+    // Bought goods have an invoice, and no exemption of a gift.
+    purpose === 'bought' && 'purpose',
     !isSized && 'size',
     toUS && isSized && ['check', 'extra'].includes(sizeOf('US', parcel)) && 'sizeCheck',
     address === 'unsure' && 'address',
@@ -79,26 +84,58 @@ function doubtsOf(parcel, lane, tariff) {
   ].filter(Boolean);
 }
 
-/** A price HMV may show: known, not below its floor, and above its cost by the margin asked. */
-const isSound = ({ price, cost, floor = 0 }, margin = 0) => [price, cost, floor].every(Number.isFinite) && price > 0 && price >= floor && price - cost >= price * margin;
+/** A version is checked before it is published (scripts/publish-parcel-tariff.mjs); nothing is ever shown as free because its price is missing. */
+const isPrice = price => Number.isFinite(price) && price > 0;
 
-/** The packages that have a sound price for this parcel and place, with what the page may know of each; `isHeavy`: one goes there, but not with so much. */
-function packagesOf({ packages, addOns, margin }, parcel) {
-  const carried = ids => addOns.filter(({ id }) => ids.includes(id)).reduce((total, { cost }) => total + cost, 0);
-  const found = { packages: [], isHeavy: false };
-  for (const { id, days, includes, floor, divisor, rates, suggested = false } of packages) {
-    const rows = own(rates, parcel.region) ?? rates['*'] ?? [];
-    const weight = chargeable(parcel, divisor, rows);
-    const [, price, cost] = rows.find(([upTo]) => upTo === weight.billed) ?? [];
-    if (isSound({ price, cost: cost + carried(includes), floor }, margin)) found.packages.push({ id, price, days, includes, suggested, weight });
-    else if (rows.length && weight.billed === null) found.isHeavy = true;
+/** Whether the parcel's postal code starts with one of `zips`. */
+const isAt = (zips = [], { country, zip }) => zips.some(first => (postalCode(country, zip) || zip).startsWith(first));
+/** The part of the country the parcel goes to, or leaves from, as the lane's rates divide it: the first zone that names it. */
+const zoneOf = (zones, parcel) =>
+  zones.find(({ zips, regions = [], areas = [] }) => isAt(zips, parcel) || regions.includes(parcel.region) || areas.includes(parcel.vn))?.id ?? '*';
+/** The rates of a package in a zone at `at`, those of a promotion while it runs, and when they end; no rows where it does not go. */
+function ratesAt({ rates = {}, until, promo }, zone, at) {
+  const isOn = promo !== undefined && Date.parse(promo.from) <= at && at < Date.parse(promo.until);
+  const table = isOn ? promo.rates : rates;
+  const ends = [until, isOn && promo.until].filter(Boolean).map(time => Date.parse(time));
+  return { rows: own(table, zone) ?? table['*'] ?? [], ends: Math.min(...ends) };
+}
+/** Why a package does not take a parcel: what is in it, its size or its weight; '' when it does. */
+function whyNot({ kinds, longest = Number.POSITIVE_INFINITY, sides = Number.POSITIVE_INFINITY }, parcel, weight) {
+  const [l, w, h] = ['l', 'w', 'h'].map(side => measure(parcel[side]));
+  if (parcel.items.some(({ kind }) => !kinds.includes(kind))) return 'kind';
+  if (Math.max(l, w, h) > longest || l + w + h > sides) return 'size';
+  return weight?.billed === null ? 'heavy' : '';
+}
+/**
+ * The packages of a lane for a parcel at `at`. `offered`: those that take it, each with its price, or null where HMV quotes it parcel by parcel; `left`:
+ * those that do not, and why; `ends`: when the first of these prices does. One whose rates are over, or that does not go there, is not spoken of.
+ */
+export function packagesOf({ zones = [], packages }, parcel, at) {
+  const zone = zoneOf(zones, parcel);
+  const found = { offered: [], left: [], ends: Number.POSITIVE_INFINITY };
+  for (const { id, days = null, includes = [], takes, divisor, suggested = false, onRequest = false, ...rates } of packages) {
+    const { rows, ends } = ratesAt(rates, zone, at);
+    if (at >= ends || (!onRequest && !rows.length)) continue;
+    const weight = onRequest ? null : chargeable(parcel, divisor, rows);
+    const why = whyNot(takes, parcel, weight);
+    if (why) {
+      found.left.push({ id, why });
+      continue;
+    }
+    const price = onRequest ? null : rows.find(([upTo]) => upTo === weight.billed)[1];
+    if (!onRequest && !isPrice(price)) continue;
+    found.ends = Math.min(found.ends, ends);
+    found.offered.push({ id, price, days, includes, suggested, limits: onRequest ? null : { kg: rows.at(-1)[0], longest: takes.longest ?? null }, weight });
   }
   return found;
 }
+/** What HMV has to look at when no package with a price takes the parcel. */
+const LOOKS_AT = { kind: 'kind', size: 'sizeCheck', heavy: 'heavy' };
+
 /** The services offered with the parcel; `price` null: HMV prices it where this parcel is collected, or does not know it yet. */
 function addOnsOf(lane, { vn }, season) {
   return (lane?.addOns ?? []).filter(addOn => !addOn.season || season)
-    .map(({ id, areas, ...line }) => ({ id, price: (!areas || areas.includes(vn)) && isSound(line) ? line.price : null }));
+    .map(({ id, areas, price }) => ({ id, price: (!areas || areas.includes(vn)) && isPrice(price) ? price : null }));
 }
 /** Without a tariff for the way: what the customer may ask HMV to price with the rest. */
 const WISHES = { out: [{ id: 'pickup' }, { id: 'packing' }, { id: 'giftWrap', season: true }], in: [{ id: 'pickup' }] };
@@ -112,30 +149,31 @@ export function quoteOf(parcel, { at, tariffs, state, season }) {
   const { way, country } = parcel;
   const known = laneOf(parcel, { state });
   const stops = stopsOf(parcel, known);
-  const nothing = { packages: [], surcharges: [], addOns: [] };
+  const nothing = { packages: [], left: [], surcharges: [], addOns: [], fees: [] };
   if (stops.length) return { status: 'stopped', reasons: stops, ...nothing };
 
   const tariff = tariffAt(tariffs, at);
   const lane = tariff && own(tariff.lanes, `${way}-${country}`);
   const wishes = addOnsOf({ addOns: WISHES[way] }, parcel, season);
-  const ask = reasons => ({ status: 'confirm', reasons, ...nothing, addOns: wishes });
+  const ask = reasons => ({ status: 'confirm', reasons: [...new Set(reasons)], ...nothing, addOns: wishes });
   const doubts = doubtsOf(parcel, known, lane && tariff);
   // A way without prices says so, and that is all there is to say of its lane.
   if (!lane) return ask(['noPrice', ...doubts.filter(reason => reason !== 'laneCheck')]);
-  if (parcel.items.some(({ kind }) => !lane.kinds.includes(kind))) doubts.push('kind');
-  if (doubts.length) return ask(doubts);
 
-  const { packages, isHeavy } = packagesOf(lane, parcel);
-  if (!packages.length && isHeavy) return ask(['heavy']);
-  const surcharges = lane.surcharges.filter(({ zips }) => zips.some(zip => parcel.zip.startsWith(zip)));
-  if (!packages.length || !surcharges.every(line => isSound(line))) {
+  const { offered, left, ends } = packagesOf(lane, parcel, at);
+  const isOffered = offered.some(({ price }) => price !== null);
+  // Every reason at once, so that the customer is asked once; of a parcel nobody has measured, only what is in it says anything.
+  const looks = isOffered ? [] : left.map(({ why }) => LOOKS_AT[why]).filter(reason => reason === 'kind' || isMeasured(parcel));
+  if (doubts.length || looks.length) return ask([...doubts, ...looks]);
+  const surcharges = lane.surcharges.filter(({ zips }) => isAt(zips, parcel));
+  if (!isOffered || !surcharges.every(({ price }) => isPrice(price))) {
     // The cause without its figures: a log is read by more people than a tariff.
-    console.warn(`parcel quote: no sound price on ${way}-${country} (${tariff.version})`);
+    console.warn(`parcel quote: no price in force on ${way}-${country} (${tariff.version})`);
     return ask(['noPrice']);
   }
-  const until = Math.min(at + tariff.holds * 3_600_000, Date.parse(tariff.until));
+  const line = ({ id, price }) => ({ id, price });
   return {
-    status: 'priced', reasons: [], version: tariff.version, sample: tariff.sample === true, at, until, packages,
-    surcharges: surcharges.map(({ id, price }) => ({ id, price })), addOns: addOnsOf(lane, parcel, season),
+    status: 'priced', reasons: [], version: tariff.version, sample: tariff.sample === true, at, until: Math.min(at + tariff.holds * 3_600_000, Date.parse(tariff.until), ends),
+    packages: offered, left, surcharges: surcharges.map(line), addOns: addOnsOf(lane, parcel, season), fees: lane.fees.map(line),
   };
 }

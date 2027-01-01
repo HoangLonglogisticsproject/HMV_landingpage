@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { EMPTY_ORDER, amountOf, currenciesOf, fieldsOf, namesOthers, orderErrors } from '@/features/parcels/contract';
+import { EMPTY_ORDER, amountOf, currenciesOf, declaredOf, fieldsOf, isOrderField, namesOthers, orderErrors, readOrder } from '@/features/parcels/contract';
 import { EMPTY_PARCEL, elsewhere, orderOf, parcelErrors, readParcel, standing, turned, wayOf } from '@/features/parcels/rules';
 
-const parcel = { ...EMPTY_PARCEL, country: 'US', vn: 'ha-noi', region: 'TX', zip: '77036', items: [{ kind: 'clothes', name: 'Áo dài', qty: '3' }], kg: '1,2', l: '30', w: '20', h: '5' };
+const parcel = { ...EMPTY_PARCEL, country: 'US', vn: 'ha-noi', region: 'TX', zip: '77036', purpose: 'gift', items: [{ kind: 'clothes', name: 'Áo dài', qty: '3' }], kg: '1,2', l: '30', w: '20', h: '5' };
 const errors = patch => parcelErrors({ ...parcel, ...patch });
 
 test('a link that names no direction is one from Vietnam', () => {
@@ -12,7 +12,9 @@ test('a link that names no direction is one from Vietnam', () => {
 
 test('nothing unknown passes for zero, and nothing missing for right', () => {
   assert.deepEqual(errors({}), {});
-  assert.deepEqual(Object.keys(parcelErrors(EMPTY_PARCEL)), ['country', 'vn', 'i0-kind', 'i0-name', 'kg', 'l']);
+  assert.deepEqual(Object.keys(parcelErrors(EMPTY_PARCEL)), ['country', 'vn', 'i0-kind', 'i0-name', 'purpose', 'kg', 'l']);
+  // Why it is sent is asked of every parcel, and never guessed.
+  for (const purpose of ['', 'present']) assert.deepEqual(errors({ purpose }), { purpose: 'purpose' });
   for (const kg of ['', '0', '-1', 'two', '1e3', '2.5555']) assert.deepEqual(errors({ kg }), { kg: 'kg' }, kg);
   assert.deepEqual(errors({ h: '0' }), { h: 'dims' });
   // Not measured yet, and said so: what is given is checked all the same.
@@ -78,8 +80,24 @@ test('an order HMV prices first needs who to answer and no more; what it gives i
   assert.deepEqual(orderErrors({ ...asked, channel: 'email' }, at), { email: 'email' });
   assert.deepEqual(orderErrors({ ...asked, currency: 'KRW' }, at), { currency: 'currency' });
   // Sixty dollars with the currency left at đồng, and a million and a half without its thousands: a slip, and a wrong declaration to customs.
-  for (const amount of ['60', '1.500']) assert.deepEqual(orderErrors({ ...asked, amount }, at), { amount: 'amount' }, amount);
-  assert.deepEqual(orderErrors({ ...asked, amount: '60', currency: 'USD' }, at), {});
+  for (const amount of ['60', '1.500', '1.500.000.000.000']) assert.deepEqual(orderErrors({ ...asked, amounts: [amount] }, at), { amount0: 'amount0' }, amount);
+  assert.deepEqual(orderErrors({ ...asked, amounts: ['60'], currency: 'USD' }, at), {});
+});
+
+test('customs reads the value of each line and where the goods were made; the whole is known once every line is', () => {
+  const two = { ...parcel, items: [...parcel.items, { kind: 'paper', name: 'Thiệp', qty: '1' }] };
+  const order = { ...EMPTY_ORDER, role: 'sender', name: 'An Test', phone: '+84 900 000 000', currency: 'USD', amounts: ['80'], origin: 'here', street: '1 Example St', town: 'Houston', recipientName: 'B Test', recipientPhone: '+1 5550100001', agree: true, people: true, goods: true };
+  const firm = { parcel: two, addOns: [], firm: true };
+  assert.deepEqual(orderErrors(order, firm), { amount1: 'amount1' });
+  assert.ok(Number.isNaN(declaredOf(two, order)));
+  const whole = { ...order, amounts: ['80', '20,5'] };
+  assert.deepEqual([orderErrors(whole, firm), declaredOf(two, whole)], [{}, 100.5]);
+  assert.deepEqual(orderErrors({ ...whole, origin: 'mixed', madeIn: '' }, firm), { madeIn: 'madeIn' });
+  assert.deepEqual(orderErrors({ ...whole, origin: 'Mars' }, firm), { origin: 'origin' });
+  // From anywhere: a list of texts, as long as a parcel can be, and nothing else.
+  assert.deepEqual(readOrder({ amounts: [' 5 ', 7, null], origin: ['here'] }).amounts, ['5', '', '']);
+  assert.deepEqual([readOrder({ amounts: 'x' }).amounts, readOrder(null).amounts, readOrder({ amounts: Array(40).fill('1') }).amounts.length], [[], [], 10]);
+  assert.deepEqual(['amount0', 'street', 'amount10', 'idempotencyKey', 'toString'].map(isOrderField), [true, true, false, false, false]);
 });
 
 test('a declared value as people write it', () => {

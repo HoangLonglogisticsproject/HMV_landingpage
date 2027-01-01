@@ -1,22 +1,89 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { CircleCheck, Copy, Hourglass, TriangleAlert } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CircleCheck, Copy, FlaskConical, Hourglass, TriangleAlert } from 'lucide-react';
 import { CARD, H2, H3 } from '@/components/common/pageClasses';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { localityLine } from '@/data/logistics/localities';
 import { vietnamTime } from '@/features/gift-parcels/season';
-import { readRegistration } from '@/lib/inquiry';
+import { amendRegistration, readRegistration } from '@/lib/inquiry';
 import { cn } from '@/lib/utils';
 import { STATES } from './contract';
+import { Handover } from './Handover';
 import { countryName, listed, money } from './words';
 import { Route } from './Summary';
 
+/** Whether the parcel is brought to one of HMV's points: nobody has to call to agree on a place. */
+const isBrought = ({ state, parcel, choice }, { points }) => state === STATES.registered && parcel.way === 'out' && !choice.addOns.includes('pickup') && points.length > 0;
 /** The steps that follow, by what was recorded: nothing here has happened yet. */
-function stepsOf(c, { state, choice }) {
-  const steps = c.steps[state];
-  if (state !== STATES.registered) return [steps.read, steps.answer, steps.decide];
-  return [steps.pack, choice.addOns.includes('pickup') ? steps.pickup : steps.bring, steps.weigh, steps.pay];
+function stepsOf(c, view, handover) {
+  const steps = c.steps[view.state];
+  if (view.state !== STATES.registered) return Object.values(steps);
+  const given = view.choice.addOns.includes('pickup') ? steps.pickup : steps.bring;
+  return [steps.pack, isBrought(view, handover) ? steps.come : given, steps.weigh, steps.pay];
+}
+
+/** What HMV's scale changed, and the customer's word where the price has gone up. */
+function Weighed({ c, lang, fees: names, view, change }) {
+  const { state, total, weighed: { kg, l, w, h, was, fees } } = view;
+  const isAsked = state === STATES.approval;
+  return (
+    <section aria-labelledby="weighed-title" data-weighed className="grid gap-4 rounded-2xl border border-border px-5 py-5">
+      <h3 id="weighed-title" className={cn(H3, 'text-[18px]')}>{c.title}</h3>
+      <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
+        <Fact label={`${l} × ${w} × ${h} cm`}>{kg} kg</Fact>
+        <Fact label={c.was}>{money(was, lang)}</Fact>
+        {total !== null && <Fact label={c.now}>{money(total, lang)}</Fact>}
+      </dl>
+      {fees.length > 0 && <ul className="grid gap-1 text-[14.5px] text-ink">{fees.map(({ id, price }) => <li key={id}>{names[id]}: {money(price, lang)}</li>)}</ul>}
+      {isAsked && (
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" size="pill" disabled={change.isPending} onClick={() => change.mutate({ answer: 'accept' })}>{c.yes}</Button>
+          <Button type="button" size="pill" variant="outline" disabled={change.isPending} onClick={() => change.mutate({ answer: 'decline' })}>{c.no}</Button>
+        </div>
+      )}
+      {state === STATES.awaiting && <p className="text-[15px] font-medium text-navy">{c.beyond}</p>}
+      {state === STATES.confirmed && total <= was && <p className="text-[15px] font-medium text-navy">{total < was ? c.less : c.fits}</p>}
+      {isAsked && change.isError && <FieldError>{c.failed}</FieldError>}
+    </section>
+  );
+}
+
+const SCALE = ['kg', 'l', 'w', 'h'];
+/** On a review copy alone: HMV's scale, played by whoever tries the page, to see what a difference or a later fee asks of the customer. */
+function TryScale({ c: words, lang, fees, change }) {
+  const c = words.done.try;
+  const [size, setSize] = useState({ kg: '', l: '', w: '', h: '' });
+  const [fee, setFee] = useState('');
+  const weigh = event => {
+    event.preventDefault();
+    change.mutate({ ...size, fees: fee ? [fee] : [] });
+  };
+  return (
+    <form data-try onSubmit={weigh} className="grid gap-4 rounded-2xl bg-amber-50 px-5 py-5 text-amber-900">
+      <div className="grid gap-1">
+        <h3 className={cn(H3, 'flex items-start gap-2 text-[16px] text-amber-900')}><FlaskConical className="mt-0.5 size-4.5 shrink-0" aria-hidden="true" />{c.title}</h3>
+        <p className="text-[14px] leading-snug">{c.text}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {SCALE.map(side => (
+          <label key={side} className="grid gap-1.5 text-[13.5px] font-medium">{words.parcel[side]}<Input id={`try-${side}`} value={size[side]} maxLength={8} inputMode="decimal" onChange={event => setSize({ ...size, [side]: event.target.value })} className="bg-white text-ink" /></label>
+        ))}
+      </div>
+      {fees.length > 0 && (
+        <label className="grid gap-1.5 text-[13.5px] font-medium sm:max-w-[24rem]">{c.fee}
+          <NativeSelect id="try-fee" value={fee} onChange={event => setFee(event.target.value)} className="bg-white text-ink">
+            <option value="">–</option>
+            {fees.map(({ id, price }) => <option key={id} value={id}>{words.service.covers.fees[id]}: {money(price, lang)}</option>)}
+          </NativeSelect>
+        </label>
+      )}
+      <Button type="submit" size="pill" variant="outline" disabled={change.isPending} className="justify-self-start">{c.send}</Button>
+      {change.isError && <FieldError>{c.failed}</FieldError>}
+    </form>
+  );
 }
 
 /**
@@ -41,8 +108,8 @@ function LinkBack({ c, held, parcel: { way, country } }) {
 
 const Fact = ({ label, children }) => <div className="grid gap-0.5"><dt className="text-[13.5px] text-ink-muted">{label}</dt><dd className="text-[15px] font-semibold text-navy">{children}</dd></div>;
 
-/** What was recorded, as the server tells it: the state, the way, the services and the price the customer agreed to. */
-function Recorded({ c: words, lang, view }) {
+/** What was recorded, as the server tells it: the state, the way, the services and the price the customer agreed to. `children`: what goes before the steps that follow. */
+function Recorded({ c: words, lang, view, handover, children }) {
   const c = words.done;
   const { parcel, choice, total, open } = view;
   const vietnam = localityLine('VN', parcel.vn, lang);
@@ -52,7 +119,7 @@ function Recorded({ c: words, lang, view }) {
   return (
     <>
       <Route c={words} lang={lang} parcel={{ ...parcel, place: words.parcel.other, city: '', zip: '' }} />
-      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-4 min-[360px]:grid-cols-2">
         <Fact label={c.status}>{c.state[view.state]}</Fact>
         <Fact label={c.created}>{vietnamTime(view.createdAt, lang, true)}</Fact>
         <Fact label={words.summary.from}>{from}</Fact>
@@ -61,26 +128,37 @@ function Recorded({ c: words, lang, view }) {
         {choice.speed && <Fact label={words.summary.wish}>{words.confirm.speeds[choice.speed]}</Fact>}
         <Fact label={words.summary.total}>{total === null ? words.summary.waits : money(total, lang)}{open.length > 0 && total !== null && `, ${words.summary.plus(listed(open.map(id => words.service.addOns[id].short), lang))}`}</Fact>
       </dl>
+      {children}
       <section aria-labelledby="next-title" className="grid gap-3.5 border-t border-border pt-6">
         <h3 id="next-title" className={cn(H3, 'text-[18px]')}>{c.next}</h3>
         <ol className="grid gap-3">
-          {stepsOf(c, view).map((text, i) => (
+          {stepsOf(c, view, handover).map((text, i) => (
             <li key={text} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-2.5 text-[15px] leading-relaxed text-ink"><span aria-hidden="true" className="font-display text-[18px] leading-snug font-bold text-brand">{i + 1}</span>{text}</li>
           ))}
         </ol>
       </section>
+      {isBrought(view, handover) && (
+        <section aria-labelledby="handover-title" className="grid gap-3.5 border-t border-border pt-6">
+          <h3 id="handover-title" className={cn(H3, 'text-[18px]')}>{words.handover.title}</h3>
+          <Handover {...handover} c={words.handover} lang={lang} area={parcel.vn} />
+        </section>
+      )}
     </>
   );
 }
 
 /**
  * The last step, and what the link to a registration opens: read from the server each time, by its code and key (`held`), so that what it says was
- * recorded is what is there. `onAgain`: another parcel; `isNew`: the one who registered it is still here, with the people they wrote.
+ * recorded is what is there. `onAgain`: another parcel; `isNew`: the one who registered it is still here, with the people they wrote; `handover`: where HMV
+ * takes parcels (Handover.jsx), and whether this is a review copy, which can play HMV's scale.
  */
-export function Registration({ c: words, lang, held, isNew, heading, onAgain }) {
+export function Registration({ c: words, lang, held, isNew, handover, heading, onAgain }) {
   const c = words.done;
   const [code] = held.split('.');
-  const { data: view, isPending, isError, refetch } = useQuery({ queryKey: ['parcel-registration', held], queryFn: () => readRegistration(held), retry: 1, staleTime: Infinity, networkMode: 'always' });
+  const queries = useQueryClient();
+  const queryKey = ['parcel-registration', held];
+  const { data: view, isPending, isError, refetch } = useQuery({ queryKey, queryFn: () => readRegistration(held), retry: 1, staleTime: Infinity, networkMode: 'always' });
+  const change = useMutation({ mutationFn: said => amendRegistration(held, said), onSuccess: after => queries.setQueryData(queryKey, after), networkMode: 'always' });
   const title = text => <h2 ref={heading} id="step-title" tabIndex={-1} className={cn(H2, 'outline-none')}>{text}</h2>;
   const box = cn(CARD, 'mx-auto grid w-full max-w-[52rem] gap-6 border-border p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-9');
   if (isPending) return <div className={box}>{title(c.loading)}</div>;
@@ -93,7 +171,7 @@ export function Registration({ c: words, lang, held, isNew, heading, onAgain }) 
       </div>
     );
   }
-  const Icon = view.state === STATES.registered ? CircleCheck : Hourglass;
+  const Icon = [STATES.registered, STATES.confirmed].includes(view.state) ? CircleCheck : Hourglass;
   return (
     <div data-registration={view.state} className={box}>
       <div className="flex gap-3.5">
@@ -105,10 +183,13 @@ export function Registration({ c: words, lang, held, isNew, heading, onAgain }) 
         <p data-code className="font-display text-[clamp(15px,4.9vw,30px)] leading-tight font-extrabold tracking-wide text-navy select-all">{view.reference}</p>
         <p className="text-[14px] leading-relaxed text-ink">{c.codeNote}</p>
       </div>
-      <Recorded c={words} lang={lang} view={view} />
+      <Recorded c={words} lang={lang} view={view} handover={handover}>
+        {view.weighed && <Weighed c={c.weighed} lang={lang} fees={words.service.covers.fees} view={view} change={change} />}
+      </Recorded>
+      {handover.trial && view.state === STATES.registered && <TryScale c={words} lang={lang} fees={view.fees} change={change} />}
       <LinkBack c={c} held={held} parcel={view.parcel} />
       <div className="grid justify-items-start gap-1.5 border-t border-border pt-6">
-        <Button type="button" size="pill" onClick={() => onAgain(view.parcel)}>{c.again}</Button>
+        <Button type="button" size="pill" variant={view.state === STATES.approval ? 'outline' : 'default'} onClick={() => onAgain(view.parcel)}>{c.again}</Button>
         {isNew && <p className="text-[13.5px] text-ink-muted">{c.againNote}</p>}
       </div>
     </div>

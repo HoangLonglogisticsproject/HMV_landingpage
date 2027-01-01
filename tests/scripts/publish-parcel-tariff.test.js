@@ -1,0 +1,129 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { LANES } from '@/data/logistics/giftSeason';
+import { seasonAt } from '@/features/gift-parcels/season';
+import { EMPTY_PARCEL } from '@/features/parcels/rules';
+import { packagesOf, quoteOf } from '@/next/parcels/quote';
+import { leastPrice, publishTariff, run } from '../../scripts/publish-parcel-tariff.mjs';
+
+// The rate card of the document (docs/inbound/PARCEL_JOURNEY.md): every figure of it is invented.
+const DOC = readFileSync('docs/inbound/PARCEL_JOURNEY.md', 'utf8').replaceAll('\r', '').split('```json\n')[1].split('\n```')[0];
+const card = () => JSON.parse(DOC);
+/** The faults of the example once `change` has been at it. */
+const faults = change => {
+  const draft = card();
+  const lane = draft.lanes['out-US'];
+  change({ draft, lane, economy: lane.packages[0], priority: lane.packages[1] });
+  const { faults: found, tariff } = publishTariff(draft);
+  assert.equal(tariff === null, found.length > 0);
+  return found.map(({ where, code }) => `${where}: ${code}`);
+};
+
+test('the least price pays for the cost, the tax and the payment, and leaves what HMV asks of an order', () => {
+  const rule = { vat: 0.1, fee: 0.02, part: 0.2, least: 100_000 };
+  for (const cost of [1_000, 90_000, 400_000, 3_700_000]) {
+    const price = leastPrice(cost, rule);
+    const left = asked => asked / 1.1 - cost - asked * 0.02;
+    const isEnough = asked => left(asked) >= 100_000 && left(asked) >= (asked / 1.1) * 0.2;
+    assert.equal(price % 1000, 0);
+    assert.ok(isEnough(price), `${cost}`);
+    assert.ok(!isEnough(price - 1000), `${cost}: a thousand đồng less is not enough`);
+  }
+  assert.equal(leastPrice(100_000, { ...rule, floor: 900_000 }), 900_000);
+  assert.equal(leastPrice(100_000, { ...rule, agent: 950_000, floor: 900_000 }), 950_000);
+  // No price leaves four fifths of itself once a quarter is paid away.
+  assert.equal(leastPrice(100_000, { ...rule, part: 0.8, fee: 0.25 }), Number.POSITIVE_INFINITY);
+});
+
+test('the example of the document is published without a cost, an agent price, a floor, a margin or a rate of exchange', () => {
+  const { faults: found, tariff } = publishTariff(card());
+  assert.deepEqual(found, []);
+  const names = new Set();
+  JSON.stringify(tariff, (name, value) => { if (name && !/^\d+$/.test(name)) names.add(name); return value; });
+  const PUBLIC = ['version', 'sample', 'from', 'until', 'holds', 'bears', 'lanes', 'out-US', 'zones', 'id', 'regions', 'packages', 'days', 'takes', 'kinds', 'longest', 'includes', 'suggested', 'divisor', 'rates', 'west', '*', 'promo', 'onRequest', 'surcharges', 'zips', 'price', 'addOns', 'areas', 'fees'];
+  assert.deepEqual([...names].filter(name => !PUBLIC.includes(name)), []);
+  const [economy, priority, premium] = tariff.lanes['out-US'].packages;
+  assert.deepEqual(economy.rates.west, [[1, 500_000], [2, 700_000]]);
+  // A price per kilogram becomes a row for each step: what is charged is what is listed.
+  assert.deepEqual(economy.rates['*'].slice(0, 3), [[1, 600_000], [2, 800_000], [3, 1_200_000]]);
+  assert.equal(economy.rates['*'].length, 10);
+  assert.deepEqual(economy.promo.rates.west, [[1, 450_000], [2, 630_000]]);
+  assert.deepEqual([priority.days, premium.days, premium.onRequest, premium.rates], [[7, 12], null, true, undefined]);
+  // The earliest end wins: the exchange rate's here, before the package's own and the version's.
+  assert.deepEqual([economy.until, priority.until], ['2027-02-20T00:00:00+07:00', '2027-03-01T00:00:00+07:00']);
+});
+
+test('the website reads it as it is: by zone, in a promotion, and never after its end', () => {
+  const { tariff } = publishTariff(card());
+  const lane = tariff.lanes['out-US'];
+  const parcel = { ...EMPTY_PARCEL, country: 'US', vn: 'ha-noi', region: 'CA', zip: '92683', purpose: 'gift', items: [{ kind: 'clothes', name: 'Áo', qty: '1' }], kg: '1,5', l: '20', w: '20', h: '10' };
+  const at = (day, over) => packagesOf(lane, { ...parcel, ...over }, Date.parse(`${day}T09:00:00+07:00`)).offered.map(({ id, price }) => [id, price]);
+  assert.deepEqual(at('2027-02-05'), [['economy', 700_000], ['priority', 1_000_000], ['premium', null]]);
+  assert.deepEqual(at('2027-02-05', { region: 'TX', zip: '77036' })[0], ['economy', 800_000]);
+  assert.deepEqual(at('2027-02-11')[0], ['economy', 630_000]);
+  // Its carrier's prices are over: it is gone, and nothing takes its place.
+  assert.deepEqual(at('2027-02-21').map(([id]) => id), ['priority', 'premium']);
+  // A quotation made in the promotion ends with it.
+  const now = Date.parse('2027-02-11T09:00:00+07:00');
+  const quote = quoteOf(parcel, { at: now, tariffs: [tariff], state: seasonAt(now, { lanes: LANES }), season: false });
+  assert.deepEqual([quote.status, quote.until], ['priced', Date.parse('2027-02-12T00:00:00+07:00')]);
+});
+
+test('one fault and nothing is published; it says where, and what would do', () => {
+  assert.deepEqual(faults(() => {}), []);
+  assert.deepEqual(faults(({ economy }) => { economy.rates.west[0].retail = 399_000; economy.promo = undefined; }), ['out-US economy west 1 kg: belowLeast']);
+  const { faults: [{ price, least }] } = (() => {
+    const draft = card();
+    draft.lanes['out-US'].packages[1].rates['*'][0].retail = 700_000;
+    return publishTariff(draft);
+  })();
+  assert.deepEqual([price, least], [700_000, 800_000]);
+  assert.deepEqual(faults(({ economy }) => { economy.promo.off = 0.3; }).filter(line => line.includes('west')), ['out-US economy west 1 kg: promotionBelowLeast', 'out-US economy west 2 kg: promotionBelowLeast']);
+  assert.deepEqual(faults(({ economy }) => { economy.rates['*'][0].retail = 900_000; economy.promo = undefined; }), ['out-US economy * 2 kg: falls']);
+  assert.deepEqual(faults(({ economy }) => { economy.promo = undefined; economy.rates.west[1].upTo = 1; }), ['out-US economy west 1 kg: badRow']);
+  for (const broken of [{ cost: undefined }, { cost: -1 }, { retail: 0 }, { retail: undefined }]) assert.ok(faults(({ priority }) => { Object.assign(priority.rates['*'][0], broken); }).includes('out-US priority * 5 kg: badRow'), JSON.stringify(broken));
+  assert.deepEqual(faults(({ priority }) => { priority.rates.east = priority.rates['*']; }), ['out-US priority east: unknownZone']);
+  assert.deepEqual(faults(({ draft }) => { draft.until = draft.from; }).includes('version: noPeriod'), true);
+});
+
+test('a price that is over, that has no exchange rate, or that is for goods that come back, is no price of a parcel somebody books', () => {
+  assert.deepEqual(faults(({ priority }) => { priority.rate = 'return'; }), ['out-US priority: notStandard']);
+  assert.deepEqual(faults(({ priority }) => { delete priority.rate; }), ['out-US priority: notStandard']);
+  assert.deepEqual(faults(({ priority }) => { priority.until = '2026-12-31T23:59:59+07:00'; }), ['out-US priority: expired']);
+  assert.ok(faults(({ draft }) => { draft.fx = {}; }).includes('out-US economy: noExchangeRate'));
+});
+
+test('nothing is promised that nobody stands behind: a time in transit, a payment for a loss', () => {
+  assert.deepEqual(faults(({ priority }) => { delete priority.days.confirmedBy; }), ['out-US priority: daysUnconfirmed']);
+  const protection = { id: 'protection', cost: 20_000, price: 50_000 };
+  assert.deepEqual(faults(({ lane }) => { lane.addOns.push(protection); }), ['out-US protection: noPolicy']);
+  assert.deepEqual(faults(({ lane }) => { lane.addOns.push({ ...protection, policy: 'PROTECT-2027-01' }); }), []);
+  assert.deepEqual(faults(({ lane }) => { lane.fees[0].cost = 60_000; }), ['out-US repack: belowLeast']);
+  // What a package includes is paid for by its price.
+  assert.deepEqual(faults(({ lane, priority }) => { lane.addOns.push({ id: 'packing', cost: 300_000, price: 500_000 }); priority.includes = ['packing']; }), ['out-US priority * 5 kg: belowLeast']);
+});
+
+test('the command: a real card stays outside this public repository, and a card with a fault writes nothing', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'hmv-card-'));
+  try {
+    const [source, target] = ['card.json', 'published.json'].map(name => path.join(folder, name));
+    writeFileSync(source, DOC);
+    assert.deepEqual(run([source, target]), { ok: true, lines: [`EXAMPLE-2027-02: no fault, written to ${target}`] });
+    assert.equal(JSON.parse(readFileSync(target, 'utf8')).version, 'EXAMPLE-2027-02');
+    writeFileSync(source, JSON.stringify({ ...card(), sample: false }));
+    assert.match(run([source, 'src/next/parcels/real.json']).lines[0], /public/);
+    assert.equal(run([source]).ok, true);
+    const broken = card();
+    broken.lanes['out-US'].packages[1].rates['*'][0].retail = 1000;
+    writeFileSync(source, JSON.stringify(broken));
+    rmSync(target);
+    assert.deepEqual(run([source, target]), { ok: false, lines: ['out-US priority * 5 kg: belowLeast (asked 1000, needs 800000)'] });
+    assert.throws(() => readFileSync(target));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+  assert.match(run([]).lines[0], /^Usage/);
+});

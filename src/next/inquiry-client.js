@@ -59,6 +59,12 @@ export async function readRegistration(held) {
   if (!answer.ok) throw new Error(`the registration was not read: ${answer.status}`);
   return answer.json();
 }
+/** On a review copy: what HMV's scale said of the parcel, or the customer's word on the price that followed; what the link shows then. Rejects when nothing was changed. */
+export async function amendRegistration(held, change) {
+  const answer = await fetch('/api/parcel-registration', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-hmv-registration': held }, body: JSON.stringify(change), signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+  if (!answer.ok) throw new Error(`the registration was not changed: ${answer.status}`);
+  return answer.json();
+}
 
 /** The server's clock and what the site says of the gift lanes now (app/api/gift-lanes: features/gift-parcels/season.js seasonAt), or null without an answer. */
 export const askGiftLanes = () =>

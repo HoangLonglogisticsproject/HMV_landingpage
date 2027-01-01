@@ -14,8 +14,9 @@ export const COLUMNS = 'grid items-start gap-x-8 gap-y-7 lg:grid-cols-[minmax(0,
 /** The two ends and the way between them, with their flags where the site has them. */
 export function Route({ c, lang, parcel }) {
   const [from, to] = endsOf(parcel, lang, c.vietnam);
+  // Where it is narrow the other country's name is the one that wraps.
   const end = ({ id, name }) => (
-    <span className="flex min-w-0 items-center gap-2.5 text-[15.5px] font-semibold text-navy">
+    <span className={cn('flex items-center gap-2.5 text-[15.5px] font-semibold text-navy', id === 'VN' ? 'shrink-0' : 'min-w-0')}>
       {FLAGGED.has(id) ? <LaneFlag id={id} className="w-7" /> : <Globe className="size-5 shrink-0 text-brand" aria-hidden="true" />}
       <span className={cn('min-w-0 break-words', !name && 'font-normal text-ink-muted')}>{name || c.summary.toChoose}</span>
     </span>
@@ -23,7 +24,7 @@ export function Route({ c, lang, parcel }) {
   return (
     <p className="flex items-center gap-3">
       {end(from)}
-      <span aria-hidden="true" className="flex min-w-10 flex-1 items-center gap-1.5 text-brand before:flex-1 before:border-t before:border-dashed before:border-brand/50 after:flex-1 after:border-t after:border-dashed after:border-brand/50">
+      <span aria-hidden="true" className="flex min-w-5 flex-1 items-center justify-center gap-1.5 text-brand max-[379px]:before:hidden max-[379px]:after:hidden min-[380px]:min-w-10 before:flex-1 before:border-t before:border-dashed before:border-brand/50 after:flex-1 after:border-t after:border-dashed after:border-brand/50">
         <Plane className="size-4.5 rotate-45" />
       </span>
       <span className="sr-only">→</span>
@@ -48,8 +49,8 @@ const Line = ({ label, value, strong = false }) => (
 
 /** What the order comes to, in words: its total and what is not in it yet, or that HMV answers with a price. */
 export function Total({ c, lang, quote, choice, className }) {
-  const { open, total } = orderOf(quote, choice);
-  if (quote.status !== 'priced') return <output className={cn(className, 'text-[15.5px] leading-snug font-bold text-navy')}>{c.summary.waits}</output>;
+  const { chosen, open, total } = orderOf(quote, choice);
+  if (quote.status !== 'priced' || chosen?.price === null) return <output className={cn(className, 'text-[15.5px] leading-snug font-bold text-navy')}>{c.summary.waits}</output>;
   return (
     <output className={cn('font-display font-extrabold text-brand tabular-nums', className)}>
       {total === null ? <span className="font-sans text-[15px] font-medium text-ink-muted">{c.summary.noTotal}</span> : money(total, lang)}
@@ -63,13 +64,14 @@ function Prices({ c, lang, quote, choice }) {
   const { chosen, extras } = orderOf(quote, choice);
   const isPriced = quote.status === 'priced';
   const pack = chosen && c.service.packages[chosen.id].name;
+  const priceOf = price => (price === null ? c.summary.later : money(price, lang));
   if (!isPriced && !choice.speed && !extras.length) return null;
   return (
     <dl className="grid gap-2.5 text-[15px]">
-      {isPriced && <Line label={pack ? c.summary.pack(pack) : c.summary.noPack} value={chosen ? money(chosen.price, lang) : c.summary.toChoose} strong={Boolean(chosen)} />}
+      {isPriced && <Line label={pack ? c.summary.pack(pack) : c.summary.noPack} value={chosen ? priceOf(chosen.price) : c.summary.toChoose} strong={Boolean(chosen)} />}
       {!isPriced && choice.speed && <Line label={c.summary.wish} value={c.confirm.speeds[choice.speed]} />}
       {quote.surcharges.map(({ id, price }) => <Line key={id} label={c.summary.surcharge[id]} value={money(price, lang)} />)}
-      {extras.map(({ id, price }) => <Line key={id} label={c.service.addOns[id].name} value={price === null ? c.summary.later : money(price, lang)} />)}
+      {extras.map(({ id, price }) => <Line key={id} label={c.service.addOns[id].name} value={priceOf(price)} />)}
     </dl>
   );
 }
@@ -96,9 +98,9 @@ export function Summary({ c, lang, parcel, quote, choice, onEdit, className, chi
       <div className="grid gap-4 border-t border-border pt-5">
         {quote && quote.status !== 'stopped' && <Prices c={c} lang={lang} quote={quote} choice={choice} />}
         {quote && quote.status !== 'stopped' && (
-          <div className={cn('flex items-baseline justify-between gap-4', quote.status === 'priced' && 'border-t border-dashed border-border pt-4')}>
+          <div className={cn('flex flex-wrap items-baseline justify-between gap-x-4', quote.status === 'priced' && 'border-t border-dashed border-border pt-4')}>
             <p className="font-semibold text-navy">{quote.status === 'priced' ? c.summary.total : c.summary.price}</p>
-            <Total c={c} lang={lang} quote={quote} choice={choice} className="text-right text-[28px] leading-tight" />
+            <Total c={c} lang={lang} quote={quote} choice={choice} className="ml-auto text-right text-[28px] leading-tight" />
           </div>
         )}
         {!quote && <div className="grid gap-1.5"><p className="font-semibold text-navy">{c.summary.price}</p><p className="text-[14.5px] leading-relaxed text-ink-muted">{c.summary.priceNote}</p></div>}

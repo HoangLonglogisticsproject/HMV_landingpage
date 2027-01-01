@@ -7,12 +7,12 @@ import { searchLocalities } from '@/data/logistics/localities';
 import { seasonAt } from '@/features/gift-parcels/season';
 import { EMPTY_PARCEL, orderOf, parcelErrors, turned } from '@/features/parcels/rules';
 import { chargeable, quoteOf } from '@/next/parcels/quote';
-import { SAMPLE } from '@/next/parcels/tariff';
+import { SAMPLE, waysPriced } from '@/next/parcels/tariff';
 
 const NOW = Date.parse('2027-01-10T10:00:00+07:00');
 const AFTER_TET = Date.parse('2027-02-10T10:00:00+07:00');
 /** The brief's parcel: clothes, 2 kg, 30 × 20 × 20 cm, to California. */
-const PARCEL = { ...EMPTY_PARCEL, country: 'US', vn: 'tp-ho-chi-minh', region: 'CA', zip: '92683', items: [{ kind: 'clothes', name: 'Áo dài', qty: '2' }], kg: '2', l: '30', w: '20', h: '20' };
+const PARCEL = { ...EMPTY_PARCEL, country: 'US', vn: 'tp-ho-chi-minh', region: 'CA', zip: '92683', purpose: 'gift', items: [{ kind: 'clothes', name: 'Áo dài', qty: '2' }], kg: '2', l: '30', w: '20', h: '20' };
 /** One of each country, with what its address needs. */
 const PLACE = {
   US: { region: 'CA', zip: '92683' }, GB: { region: 'england', zip: 'SE8 4PA' }, AU: { region: 'NSW', zip: '2166' }, CA: { region: 'ON', zip: 'M5V 2T6' }, KR: { region: 'seoul' },
@@ -24,11 +24,14 @@ const ask = (parcel, { at = NOW, now = at, tariffs = [SAMPLE], lanes, season = s
 };
 /** The example with one lane changed. */
 const tariff = lane => ({ ...SAMPLE, lanes: { 'out-US': { ...SAMPLE.lanes['out-US'], ...lane } } });
+const [ECONOMY, PRIORITY, PREMIUM] = SAMPLE.lanes['out-US'].packages;
+/** One package alone on the lane. */
+const only = change => [tariff({ packages: [{ ...ECONOMY, ...change }] })];
 
-test('the example: three packages, and Priority with a pickup and the Tết wrap is 1,750,000 đồng', () => {
+test('the example: two packages with a price and one HMV quotes, and Priority with a pickup and the Tết wrap is 1,750,000 đồng', () => {
   const quote = ask(PARCEL);
   assert.equal(quote.status, 'priced');
-  assert.deepEqual(quote.packages.map(({ id, price }) => [id, price]), [['economy', 1_000_000], ['priority', 1_500_000], ['premium', 2_000_000]]);
+  assert.deepEqual(quote.packages.map(({ id, price }) => [id, price]), [['economy', 1_000_000], ['priority', 1_500_000], ['premium', null]]);
   assert.deepEqual(quote.addOns, [{ id: 'pickup', price: 50_000 }, { id: 'packing', price: 100_000 }, { id: 'giftWrap', price: 200_000 }]);
   assert.equal(orderOf(quote, { pkg: 'priority', addOns: ['pickup', 'giftWrap'] }).total, 1_750_000);
   assert.equal(quote.sample, true);
@@ -54,19 +57,48 @@ test('the charged weight is the greater of the weight and the volume by the pack
 });
 
 test('packages of different carriers weigh the same box each its own way, and one that does not take so much leaves the others', () => {
-  const [economy, priority] = SAMPLE.lanes['out-US'].packages;
-  const tariffs = [tariff({ packages: [{ ...economy, divisor: 5000, rates: { '*': [[2, 900_000, 500_000], [2.4, 950_000, 500_000]] } }, priority] })];
+  const tariffs = [tariff({ packages: [{ ...ECONOMY, divisor: 5000, rates: { '*': [[2, 900_000], [2.4, 950_000]] } }, PRIORITY] })];
   assert.deepEqual(ask(PARCEL, { tariffs }).packages.map(({ price, weight }) => [price, weight.billed, weight.divisor]), [[950_000, 2.4, 5000], [1_500_000, 2, 6000]]);
   assert.deepEqual(ask({ ...PARCEL, kg: '3' }, { tariffs }).packages.map(({ id }) => id), ['priority']);
   assert.deepEqual(ask({ ...PARCEL, kg: '21' }, { tariffs }).reasons, ['heavy']);
 });
 
-test('what a package already has is not charged again, and comes back when the customer takes another', () => {
+test('a package takes what its carrier takes: one that does not says why, and the others stand', () => {
+  const offer = patch => {
+    const { status, packages, left } = ask({ ...PARCEL, ...patch });
+    return [status, packages.map(({ id }) => id), left];
+  };
+  assert.deepEqual(offer({}), ['priced', ['economy', 'priority', 'premium'], []]);
+  // A long box, then one whose three sides come to too much.
+  for (const size of [{ l: '61', w: '20', h: '10' }, { l: '40', w: '40', h: '21' }]) assert.deepEqual(offer(size), ['priced', ['priority', 'premium'], [{ id: 'economy', why: 'size' }]], JSON.stringify(size));
+  assert.deepEqual(offer({ kg: '10,5' }), ['priced', ['priority', 'premium'], [{ id: 'economy', why: 'heavy' }]]);
+  const tariffs = [tariff({ packages: [{ ...ECONOMY, takes: { kinds: ['paper'] } }, PRIORITY] })];
+  assert.deepEqual(ask(PARCEL, { tariffs }).left, [{ id: 'economy', why: 'kind' }]);
+  // None that has a price takes it: HMV looks at it, and the customer is told of every reason at once.
+  assert.deepEqual(ask({ ...PARCEL, l: '61' }, { tariffs: only({}) }).reasons, ['sizeCheck']);
+  assert.deepEqual(ask({ ...PARCEL, address: 'unsure', items: [{ kind: 'dry', name: 'Mứt dừa', qty: '1' }] }).reasons, ['address', 'kind']);
+});
+
+test('a package HMV quotes is no price on the page: choosing it makes the order a request, and alone it is not enough to go on', () => {
   const quote = ask(PARCEL);
+  const order = orderOf(quote, { pkg: 'premium', addOns: ['packing'] });
+  assert.deepEqual([order.total, order.asks, order.chosen.weight, order.chosen.limits], [null, true, null, null]);
+  assert.equal(orderOf(quote, { pkg: 'priority', addOns: ['packing'] }).asks, false);
+  const alone = ask(PARCEL, { tariffs: [tariff({ packages: [PREMIUM] })] });
+  assert.deepEqual([alone.status, alone.reasons], ['confirm', ['noPrice']]);
+});
+
+test('no time in transit is shown until somebody has confirmed one', () => {
+  assert.deepEqual(ask(PARCEL).packages.map(({ days }) => days), [null, null, null]);
+  assert.deepEqual(ask(PARCEL, { tariffs: only({ days: [7, 12] }) }).packages[0].days, [7, 12]);
+});
+
+test('what a package already has is not charged again, and comes back when the customer takes another', () => {
+  const quote = ask(PARCEL, { tariffs: [tariff({ packages: [ECONOMY, { ...PRIORITY, includes: ['packing'] }] })] });
   const of = pkg => orderOf(quote, { pkg, addOns: ['packing'] });
-  assert.equal(of('premium').total, 2_000_000);
-  assert.deepEqual(of('premium').extras, []);
-  assert.equal(of('priority').total, 1_600_000);
+  assert.equal(of('priority').total, 1_500_000);
+  assert.deepEqual(of('priority').extras, []);
+  assert.equal(of('economy').total, 1_100_000);
 });
 
 test('HMV collects at a known price in one area of Vietnam; anywhere else the fee is HMV’s to say, and the order waits for it', () => {
@@ -80,7 +112,8 @@ test('HMV collects at a known price in one area of Vietnam; anywhere else the fe
   assert.equal(orderOf(quote, { pkg: 'priority', addOns: [] }).asks, false);
 });
 
-test('a surcharge is part of the total and says what it is', () => {
+test('a surcharge is part of the total and says what it is; a fee that may come later is told, and is part of nothing', () => {
+  assert.deepEqual(ask(PARCEL).fees.map(({ id }) => id), ['repack', 'address', 'again', 'back']);
   const quote = ask({ ...PARCEL, region: 'WY', zip: '82190' });
   assert.deepEqual(quote.surcharges, [{ id: 'remote', price: 300_000 }]);
   assert.equal(orderOf(quote, { pkg: 'economy', addOns: [] }).total, 1_300_000);
@@ -126,6 +159,8 @@ test('any other country is asked about, both ways; one HMV stopped is not, each 
 test('what HMV does not take stops, in every country and under any name of it', () => {
   const reasons = patch => ask({ ...PARCEL, ...patch }).reasons;
   const held = kind => [{ kind, name: 'Món hàng', qty: '1' }];
+  // Goods for sale are cargo, on every route and both ways.
+  for (const patch of [{}, { way: 'in', zip: '' }, { country: 'DE', region: 'berlin', zip: '' }]) assert.deepEqual(reasons({ ...patch, purpose: 'sale' }), ['commercial']);
   assert.deepEqual(reasons({ items: [...PARCEL.items, ...held('excluded')] }), ['excluded']);
   assert.deepEqual(reasons({ country: 'OTHER', place: 'Sealand', city: 'Roughs', items: held('excluded') }), ['excluded']);
   assert.deepEqual(reasons({ items: held('animal') }), ['animalUS']);
@@ -143,7 +178,10 @@ test('a person looks at what the price does not know', () => {
   const named = name => ({ items: [{ kind: 'clothes', name, qty: '1' }] });
   assert.deepEqual(reasons({ unsized: true, l: '', w: '', h: '' }), ['size']);
   assert.deepEqual(reasons({ kg: '21' }), ['heavy']);
-  assert.deepEqual(reasons({ kg: '23' }), ['sizeCheck']);
+  assert.deepEqual(reasons({ kg: '23' }), ['sizeCheck', 'heavy']);
+  // Bought goods are no gift to customs, whatever they cost; the sender's or the recipient's own things are priced as gifts are.
+  assert.deepEqual(reasons({ purpose: 'bought' }), ['purpose']);
+  assert.equal(ask({ ...PARCEL, purpose: 'own' }).status, 'priced');
   assert.deepEqual(reasons({ address: 'unsure' }), ['address']);
   assert.deepEqual(reasons({ region: 'PR', zip: '00901' }), ['areaCheck']);
   assert.deepEqual(reasons({ region: 'TX' }), ['region']);
@@ -153,33 +191,45 @@ test('a person looks at what the price does not know', () => {
   for (const name of ['Áo vàng', 'Bìa sổ tay', 'Bộ ga gối', 'Áo đào', 'Khăn trùng màu']) assert.equal(ask({ ...PARCEL, ...named(name) }).status, 'priced', name);
 });
 
-test('no price is shown that is missing, below its floor or without its margin; the log gives no figure', () => {
+test('a price that is missing is no price, and never nothing to pay; the log gives no figure', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const [economy] = SAMPLE.lanes['out-US'].packages;
-  const sold = change => ask(PARCEL, { tariffs: [tariff({ packages: [{ ...economy, ...change }] })] });
-  assert.equal(sold({}).status, 'priced');
-  for (const change of [
-    { rates: { '*': [[2, 1_000_000, 900_001]] } }, // one đồng under the 10% the lane asks for
-    { rates: { '*': [[2, 1_000_000, undefined]] } },
-    { rates: { '*': [[2, undefined, 500_000]] } },
-    { rates: { '*': [[2, 0, 0]] } },
-    { rates: {} },
-    { floor: 1_000_001 },
-    { includes: ['packing'], rates: { '*': [[2, 1_000_000, 899_999]] } }, // the packing it carries takes the margin
-  ]) assert.deepEqual([sold(change).status, sold(change).reasons], ['confirm', ['noPrice']], JSON.stringify(change));
-  assert.equal(ask({ ...PARCEL, region: 'WY', zip: '82190' }, { tariffs: [tariff({ surcharges: [{ id: 'remote', zips: ['821'], price: 200_000, cost: 210_000 }] })] }).status, 'confirm');
-  // A service without a sound price is one HMV prices.
-  assert.deepEqual(ask(PARCEL, { tariffs: [tariff({ addOns: [{ id: 'packing', price: 100_000, cost: 120_000 }] })] }).addOns, [{ id: 'packing', price: null }]);
+  assert.equal(ask(PARCEL, { tariffs: only({}) }).status, 'priced');
+  for (const rates of [{ '*': [[2, undefined]] }, { '*': [[2, 0]] }, { '*': [[2, -5]] }, { '*': [[2, '900000']] }, {}]) {
+    const quote = ask(PARCEL, { tariffs: only({ rates }) });
+    assert.deepEqual([quote.status, quote.reasons], ['confirm', ['noPrice']], JSON.stringify(rates));
+  }
+  assert.equal(ask({ ...PARCEL, region: 'WY', zip: '82190' }, { tariffs: [tariff({ surcharges: [{ id: 'remote', zips: ['821'] }] })] }).status, 'confirm');
+  // A service without a price is one HMV prices.
+  assert.deepEqual(ask(PARCEL, { tariffs: [tariff({ addOns: [{ id: 'packing' }] })] }).addOns, [{ id: 'packing', price: null }]);
   assert.ok(warn.mock.calls.length > 0);
   for (const [line] of warn.mock.calls) expect(line).not.toMatch(/\d{3}[\d_.,]*\d{3}/);
   warn.mockRestore();
 });
 
-test('a rate may be of one region; the others take the common one', () => {
-  const [economy] = SAMPLE.lanes['out-US'].packages;
-  const tariffs = [tariff({ packages: [{ ...economy, rates: { CA: [[2, 900_000, 500_000]], '*': [[2, 950_000, 500_000]] } }] })];
-  assert.equal(ask(PARCEL, { tariffs }).packages[0].price, 900_000);
-  assert.equal(ask({ ...PARCEL, region: 'TX', zip: '77036' }, { tariffs }).packages[0].price, 950_000);
+test('rates by zone: the first that names the postal code, the region or the area of Vietnam; anywhere else the common ones', () => {
+  const rates = { near: [[2, 900_000]], far: [[2, 990_000]], '*': [[2, 950_000]] };
+  const zones = [{ id: 'far', zips: ['7703'] }, { id: 'near', regions: ['CA'], areas: ['hai-phong'] }];
+  const tariffs = [tariff({ zones, packages: [{ ...ECONOMY, rates }] })];
+  const price = patch => ask({ ...PARCEL, ...patch }, { tariffs }).packages[0].price;
+  assert.equal(price({}), 900_000);
+  assert.equal(price({ region: 'TX', zip: '77036' }), 990_000);
+  assert.equal(price({ region: 'TX', zip: '75001' }), 950_000);
+  assert.equal(price({ region: 'TX', zip: '75001', vn: 'hai-phong' }), 900_000);
+});
+
+test('rates that have ended are gone that minute, whatever the version says; the last ones gone, HMV quotes', () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const until = '2027-01-10T11:00:00+07:00';
+  const HOUR = 3_600_000;
+  const both = [tariff({ packages: [{ ...ECONOMY, until }, PRIORITY, PREMIUM] })];
+  const before = ask(PARCEL, { tariffs: both });
+  // The quotation holds as long as every price in it.
+  assert.deepEqual([before.packages.length, before.until], [3, Date.parse(until)]);
+  assert.deepEqual(ask(PARCEL, { tariffs: both, at: NOW + HOUR }).packages.map(({ id }) => id), ['priority', 'premium']);
+  const last = [tariff({ packages: [{ ...ECONOMY, until }, PREMIUM] })];
+  assert.deepEqual(ask(PARCEL, { tariffs: last, at: NOW + HOUR }).reasons, ['noPrice']);
+  assert.deepEqual([NOW, NOW + HOUR].map(at => waysPriced(last, at)), [['out-US'], []]);
+  vi.restoreAllMocks();
 });
 
 test('a quote is of its own day: the version in force then, and never longer than that version', () => {
@@ -198,8 +248,9 @@ test('on a real tariff the lane has to be confirmed by operations', () => {
   assert.equal(ask(PARCEL, { tariffs: real, lanes: open }).status, 'priced');
 });
 
-test('an answer holds these fields and no other: never a cost, a floor or a margin', () => {
-  const PUBLIC = new Set(['status', 'reasons', 'version', 'sample', 'at', 'until', 'weight', 'actual', 'volume', 'billed', 'divisor', 'packages', 'id', 'price', 'days', 'includes', 'suggested', 'surcharges', 'addOns']);
+test('neither the example nor an answer holds a cost, a floor or a margin: these fields and no other', () => {
+  assert.doesNotMatch(JSON.stringify(SAMPLE), /cost|agent|floor|margin|keeps|fuel|"fx"|"fee"/i);
+  const PUBLIC = new Set(['status', 'reasons', 'version', 'sample', 'at', 'until', 'weight', 'actual', 'volume', 'billed', 'divisor', 'packages', 'id', 'price', 'days', 'includes', 'suggested', 'limits', 'kg', 'longest', 'left', 'why', 'surcharges', 'addOns', 'fees']);
   for (const parcel of [PARCEL, { ...PARCEL, region: 'WY', zip: '82190' }, turned(PARCEL, 'in'), { ...PARCEL, address: 'box' }]) {
     const names = new Set();
     JSON.stringify(ask(parcel), (name, value) => { if (name && !/^\d+$/.test(name)) names.add(name); return value; });

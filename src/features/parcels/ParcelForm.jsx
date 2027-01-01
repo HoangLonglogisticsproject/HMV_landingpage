@@ -5,6 +5,7 @@ import { FormField } from '@/components/common/FormField';
 import { OneOf } from '@/components/common/OneOf';
 import { SearchPicker } from '@/components/common/SearchPicker';
 import { FOCUS, H2, H3, TEXT_LINK } from '@/components/common/pageClasses';
+import { quotePath } from '@/data/logistics/freight';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
@@ -18,16 +19,17 @@ import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
 import { isRefusedKind } from '@/features/gift-parcels/request';
 import { US_EXCLUDED } from '@/features/gift-parcels/rules';
 import { requestOf } from '@/features/gift-parcels/season';
+import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { ADDRESSES, EMPTY_ITEM, KINDS, LIMITS, MAX_ITEMS, needsPostal, parcelErrors, writesCity } from './rules';
+import { ADDRESSES, EMPTY_ITEM, KINDS, LIMITS, MAX_ITEMS, PURPOSES, needsPostal, parcelErrors, writesCity } from './rules';
 
 const domId = field => `parcel-${field}`;
 const Hint = ({ children, className }) => <p className={cn('text-[13px] leading-snug text-ink-muted', className)}>{children}</p>;
 const Warning = ({ children, ...props }) => <output {...props} className="block rounded-lg bg-amber-50 px-3.5 py-2.5 text-[14px] leading-snug text-amber-900">{children}</output>;
 
-/** An area of Vietnam, or a region of the country at the other end, searched by any name people use for it. */
-const LocalityPicker = ({ country, lang, ...props }) => (
-  <SearchPicker {...props} search={query => searchLocalities(country, query)} nameOf={id => localityLine(country, id, lang)} />
+/** An area of Vietnam, or a region of the country at the other end, searched by any name people use for it; a name of several places is the customer's to settle. */
+const LocalityPicker = ({ c, country, lang, ...props }) => (
+  <SearchPicker {...props} none={c.none} several={c.several} search={query => searchLocalities(country, query)} nameOf={id => localityLine(country, id, lang)} />
 );
 
 /** The nine countries HMV puts first, one press each, and the whole list behind "another country". */
@@ -43,12 +45,12 @@ function Countries({ c, lang, way, country, state, error, onChoose }) {
   const chips = [...FEATURED.map(id => ({ id, name: destinationName(id, lang), isClosed: requestOf(state, id) === null })), { id: OTHER, name: c.other, isClosed: false }];
   return (
     <div className="grid gap-3">
-      <fieldset aria-describedby={error ? domId('country-error') : undefined} className="grid min-w-0 gap-2">
+      <fieldset data-invalid={error && !isOther ? true : undefined} aria-describedby={error ? domId('country-error') : undefined} className="grid min-w-0 gap-2">
         <legend className="float-left text-sm font-semibold text-ink">{c.country[way]}</legend>
         <div className="clear-both grid grid-cols-2 gap-2 pt-2 min-[420px]:grid-cols-3 sm:grid-cols-5">
           {chips.map(({ id, name, isClosed }, i) => (
             <label key={id} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-border bg-white px-2.5 py-1.5 text-[14.5px] leading-tight text-ink transition-colors hover:border-brand/60 has-checked:border-brand has-checked:bg-sky has-checked:font-semibold has-checked:text-brand-dark has-checked:shadow-[inset_0_0_0_1px_var(--brand)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand">
-              <input type="radio" name="parcel-country" id={i === 0 ? domId('country') : undefined} aria-invalid={error ? true : undefined} checked={id === OTHER ? isOther : country === id} onChange={() => choose(id)} className="sr-only" />
+              <input type="radio" name="parcel-country" id={i === 0 ? domId('country') : undefined} checked={id === OTHER ? isOther : country === id} onChange={() => choose(id)} className="sr-only" />
               {id === OTHER ? <Globe className="size-4.5 shrink-0 text-brand" aria-hidden="true" /> : <LaneFlag id={id} className="w-6" />}
               <span className="min-w-0">{name}{isClosed && <span className="block text-[11.5px] font-medium text-amber-800">{c.paused}</span>}</span>
             </label>
@@ -89,7 +91,7 @@ function Abroad({ c, lang, parcel, outside, message, onChange }) {
   );
   const area = hasLocalities(country) && (
     <FormField key="region" id={domId('region')} label={c.region[country]} error={message('region')}>
-      {aria => <LocalityPicker id={domId('region')} country={country} lang={lang} value={region} onChange={id => onChange({ region: id })} placeholder={c.regionHint} none={c.none} {...aria} />}
+      {aria => <LocalityPicker c={c} id={domId('region')} country={country} lang={lang} value={region} onChange={id => onChange({ region: id })} placeholder={c.regionHint} {...aria} />}
     </FormField>
   );
   return (
@@ -187,6 +189,8 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
   const [isTried, setTried] = useState(false);
   const form = useRef(/** @type {HTMLFormElement | null} */ (null));
   const { way, country, items } = parcel;
+  // The lines have no identity of their own, and every control in one shows its state: a line is its place.
+  const lines = items.map((_, i) => `line ${i}`);
   const isClosed = country !== '' && requestOf(state, country) === null;
   const errors = isTried ? { ...parcelErrors(parcel), ...(isClosed && { country: 'laneClosed' }) } : {};
   const message = field => words.errors[errors[field]];
@@ -199,13 +203,13 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
       return;
     }
     flushSync(() => setTried(true));
-    /** @type {HTMLElement | null | undefined} */ (form.current?.querySelector('[aria-invalid="true"]'))?.focus();
+    /** @type {HTMLElement | null | undefined} */ (form.current?.querySelector('[aria-invalid="true"], [data-invalid] input'))?.focus();
   };
 
   const vietnam = (
     <Group key="vn" title={way === 'out' ? c.from : c.to}>
       <FormField id={domId('vn')} label={c.vn[way]} error={message('vn')} className="sm:max-w-[26rem]">
-        {aria => <LocalityPicker id={domId('vn')} country="VN" lang={lang} value={parcel.vn} onChange={vn => onChange({ vn })} placeholder={c.vnHint} none={c.none} {...aria} />}
+        {aria => <LocalityPicker c={c} id={domId('vn')} country="VN" lang={lang} value={parcel.vn} onChange={vn => onChange({ vn })} placeholder={c.vnHint} {...aria} />}
       </FormField>
       {way === 'in' && <AddressType c={c} parcel={parcel} message={message} onChange={onChange} />}
     </Group>
@@ -224,10 +228,7 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
       <div className="grid gap-7">{way === 'out' ? [vietnam, abroad] : [abroad, vietnam]}</div>
       <Group title={c.items} note={c.itemsNote}>
         <ul className="grid gap-4">
-          {items.map((item, i) => (
-            // The lines have no identity of their own, and every control in one shows its state.
-            <Item key={i} c={c} parcel={parcel} item={item} index={i} message={message} onChange={patch => setItem(i, patch)} onRemove={() => onChange({ items: items.filter((_, other) => other !== i) })} />
-          ))}
+          {lines.map((line, i) => <Item key={line} c={c} parcel={parcel} item={items[i]} index={i} message={message} onChange={patch => setItem(i, patch)} onRemove={() => onChange({ items: items.filter((_, other) => other !== i) })} />)}
         </ul>
         {items.length < MAX_ITEMS && (
           <button type="button" onClick={() => onChange({ items: [...items, EMPTY_ITEM] })} className={cn(TEXT_LINK, 'min-h-11 cursor-pointer')}>
@@ -235,6 +236,11 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
             {c.add}
           </button>
         )}
+      </Group>
+      <Group title={c.purpose} note={c.purposeNote}>
+        <OneOf id={domId('purpose')} legend={<span className="sr-only">{c.purpose}</span>} options={PURPOSES.map(id => [id, c.purposes[id]])} value={parcel.purpose} error={message('purpose')} onChange={purpose => onChange({ purpose })} className="sm:grid-cols-2" />
+        {parcel.purpose === 'bought' && <Hint className="text-[14px]">{c.bought}</Hint>}
+        {parcel.purpose === 'sale' && <Warning>{c.commercial} <Link to={quotePath({ need: 'unsure' })} className={cn(TEXT_LINK, 'text-[14px] underline')}>{c.commercialLink}</Link></Warning>}
       </Group>
       <Group title={c.size} note={c.sizeNote}>
         <Size c={c} parcel={parcel} message={message} onChange={onChange} />

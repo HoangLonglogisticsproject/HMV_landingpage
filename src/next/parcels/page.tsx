@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
+import { resolve } from '@/data/localized.js';
+import { HANDOVER, HANDOVER_SAMPLE } from '@/data/logistics/handover';
 import { PARCELS_PATH } from '@/i18n/routes';
 import { parcelsMeta } from '@/views/meta';
 import { ParcelsView } from '@/views/parcels/ParcelsView';
@@ -25,9 +27,10 @@ export function parcelsRoute(lang: Lang) {
       const query = await searchParams;
       if (!isPageOpen(PARCELS_PATH)) notFound();
       const { now, states } = await situationOf(query);
+      const handover = { ...resolve(isTrial() ? HANDOVER_SAMPLE : HANDOVER, lang), now };
       return (
         <SiteShell lang={lang} desk={false} {...openMenu()}>
-          <ParcelsView lang={lang} states={states} priced={waysPriced(tariffsOf(process.env), now)} trial={isTrial()} intake={storeOf(process.env) !== null} />
+          <ParcelsView lang={lang} states={states} priced={waysPriced(tariffsOf(process.env), now)} trial={isTrial()} intake={storeOf(process.env) !== null} handover={handover} />
         </SiteShell>
       );
     },

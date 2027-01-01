@@ -8,16 +8,16 @@ import { EMPTY_PARCEL, turned } from '@/features/parcels/rules';
 import { classify, destinationOf } from '@/next/inquiry/classification';
 import { cellOf } from '@/next/inquiry/sheets';
 import { leadMessage } from '@/next/inquiry/telegram';
-import { quoteResponse, registrationResponse, registrationService, viewResponse } from '@/next/parcels/service';
+import { amendResponse, quoteResponse, registrationResponse, registrationService, viewResponse } from '@/next/parcels/service';
 import { trialStore } from '@/next/parcels/store';
 import { SAMPLE } from '@/next/parcels/tariff';
 
 const NOW = Date.parse('2027-01-10T10:00:00+07:00');
 const DAY = 24 * 3_600_000;
-const parcel = { ...EMPTY_PARCEL, country: 'US', vn: 'binh-duong', region: 'CA', zip: '92683', items: [{ kind: 'clothes', name: 'Áo dài', qty: '2' }], kg: '2', l: '30', w: '20', h: '20' };
+const parcel = { ...EMPTY_PARCEL, country: 'US', vn: 'binh-duong', region: 'CA', zip: '92683', purpose: 'gift', items: [{ kind: 'clothes', name: 'Áo dài', qty: '2' }], kg: '2', l: '30', w: '20', h: '20' };
 const order = {
   ...EMPTY_ORDER, role: 'sender', name: 'Nguyen Van Test', phone: '+84 900 000 000', channel: 'zalo', messaging: true, recipientName: 'Tran Thi Test', recipientPhone: '+1 714 555 0100',
-  street: '123 Test Street', town: 'Westminster', amount: '1.500.000', currency: 'VND', agree: true, people: true, goods: true,
+  street: '123 Test Street', town: 'Westminster', amounts: ['1.500.000'], currency: 'VND', origin: 'here', agree: true, people: true, goods: true,
 };
 const PRIORITY = { pkg: 'priority', addOns: ['giftWrap'], speed: '' };
 /** An order as the page sends it: what the customer saw is 1,500,000 + 200,000. */
@@ -48,10 +48,12 @@ test('an ordinary parcel to the U.S. is registered without anyone at HMV: its ow
   assert.equal(answer.status, 'accepted');
   assert.match(answer.reference, /^HMV-P-\d{4}-[2-9A-HJ-NP-Z]{6}$/);
   const [record] = kept();
-  assert.deepEqual([record.state, record.total, record.priceVersion, record.recordType, record.source.cta], [STATES.registered, 1_700_000, 'SAMPLE-2027-01', 'TEST', 'home_event']);
+  assert.deepEqual([record.state, record.total, record.recordType, record.source.cta], [STATES.registered, 1_700_000, 'TEST', 'home_event']);
+  // The price as it was accepted, line by line, and the fees it was told of: what any later question is answered from.
+  assert.deepEqual([record.price.version, record.price.at, record.price.package, record.price.addOns, record.price.fees.length], ['SAMPLE-2027-01', NOW, 1_500_000, [{ id: 'giftWrap', price: 200_000 }], 4]);
   assert.deepEqual(record.people.recipient, { name: 'Tran Thi Test', phone: '+1 714 555 0100' });
   assert.deepEqual(record.addresses, { street: '123 Test Street', town: 'Westminster' });
-  assert.deepEqual(record.declared, { amount: 1_500_000, currency: 'VND' });
+  assert.deepEqual(record.declared, { currency: 'VND', lines: [{ name: 'Áo dài', amount: 1_500_000 }], origin: 'here', madeIn: '' });
   // By what the chosen package weighs it: what the difference on HMV's own scale is measured from.
   assert.deepEqual(record.weight, { actual: 2, volume: 2, billed: 2, divisor: 6000 });
 });
@@ -115,7 +117,8 @@ test('where HMV prices first, the request says so, has no total and asks only fo
 
 test('a firm order needs everything the parcel travels with; consent is asked for, each for itself', async () => {
   const fields = async patch => (await service()({ ...firm, order: { ...order, ...patch } }, {})).errors;
-  assert.deepEqual(await fields({ recipientPhone: '', street: '', amount: '0' }), ['recipientPhone', 'street', 'amount']);
+  assert.deepEqual(await fields({ recipientPhone: '', street: '', amounts: ['0'], origin: '' }), ['recipientPhone', 'street', 'amount0', 'origin']);
+  assert.deepEqual(await fields({ origin: 'mixed' }), ['madeIn']);
   assert.deepEqual(await fields({ agree: false, people: false, goods: false, messaging: false }), ['messaging', 'agree', 'people', 'goods']);
   assert.deepEqual(await fields({ role: '' }), ['role']);
   assert.deepEqual(await fields({ phone: '123' }), ['phone']);
@@ -134,6 +137,65 @@ test('the link shows the registration to whoever holds its key, and nothing of a
   const view = await answer.json();
   assert.deepEqual([view.reference, view.state, view.total, view.test, view.parcel.vn], [reference, STATES.registered, 1_700_000, true, 'binh-duong']);
   assert.doesNotMatch(JSON.stringify(view), /Nguyen|Tran|714|900 000|Test Street|Westminster|Áo dài|view-key/);
+});
+
+test('a package HMV quotes: registered as a request, with no total; the price of another is never taken for it', async () => {
+  const asked = { ...firm, choice: { pkg: 'premium', addOns: ['giftWrap'], speed: '' }, seen: { at: NOW, total: null } };
+  assert.equal((await service()(asked, {})).status, 'accepted');
+  assert.deepEqual([kept()[0].state, kept()[0].total, kept()[0].price.package], [STATES.awaiting, null, null]);
+  assert.deepEqual((await service()({ ...asked, idempotencyKey: 'parcel-key-0003', seen: { at: NOW, total: 1_700_000 } }, {})).errors, ['quoteChanged']);
+});
+
+/** The registration of `firm`, and what the trial panel's requests do to it. */
+async function weighing(body = firm) {
+  const { reference } = await service()(body, { recordType: 'TEST' });
+  const send = (change, env = {}, held = `${reference}.${firm.viewKey}`) => amendResponse(new Request('https://example.test/api/parcel-registration', { method: 'PATCH', headers: { 'content-type': 'application/json', 'x-hmv-registration': held }, body: JSON.stringify(change) }), env);
+  const read = async change => {
+    const answer = await send(change);
+    const { state, total, weighed } = await answer.json();
+    return [answer.status, state, total, weighed?.was];
+  };
+  return { send, read, reference };
+}
+const SIZE = { kg: '2', l: '30', w: '20', h: '20', fees: [] };
+
+test('HMV’s scale: less is the customer’s, a little more is HMV’s, and anything above waits for their word', async () => {
+  // As it was registered.
+  assert.deepEqual(await (await weighing()).read(SIZE), [200, STATES.confirmed, 1_700_000, 1_700_000]);
+  globalThis.hmvTrialParcels.clear();
+  // 3 kg registered, 2 kg on the scale.
+  const heavy = { ...firm, idempotencyKey: 'parcel-key-0011', parcel: { ...parcel, kg: '3' }, seen: { at: NOW, total: 2_000_000 } };
+  assert.deepEqual(await (await weighing(heavy)).read(SIZE), [200, STATES.confirmed, 1_700_000, 2_000_000]);
+  // Economy, half a kilogram more: 100,000 đồng, which HMV bears in the example.
+  const light = { ...firm, idempotencyKey: 'parcel-key-0012', choice: { ...PRIORITY, pkg: 'economy' }, seen: { at: NOW, total: 1_200_000 } };
+  assert.deepEqual(await (await weighing(light)).read({ ...SIZE, kg: '2,4' }), [200, STATES.confirmed, 1_200_000, 1_200_000]);
+  // Priority, the same half kilogram: 150,000. The customer decides, once.
+  const asked = await weighing({ ...firm, idempotencyKey: 'parcel-key-0013' });
+  assert.deepEqual(await asked.read({ ...SIZE, kg: '2,4' }), [200, STATES.approval, 1_850_000, 1_700_000]);
+  assert.equal((await asked.send(SIZE)).status, 409);
+  assert.deepEqual(await asked.read({ answer: 'accept' }), [200, STATES.confirmed, 1_850_000, 1_700_000]);
+  assert.equal((await asked.send({ answer: 'decline' })).status, 409);
+});
+
+test('a fee that came up is asked about too, if the customer was told of it; a parcel the package does not take goes back to a person', async () => {
+  const fee = await weighing();
+  assert.deepEqual(await fee.read({ ...SIZE, kg: '2,4', fees: ['repack', 'gold-plating'] }), [200, STATES.approval, 1_930_000, 1_700_000]);
+  assert.deepEqual(kept()[0].weighed.fees, [{ id: 'repack', price: 80_000 }]);
+  assert.deepEqual(await fee.read({ answer: 'decline' }), [200, STATES.declined, 1_930_000, 1_700_000]);
+  const beyond = await weighing({ ...firm, idempotencyKey: 'parcel-key-0014' });
+  assert.deepEqual(await beyond.read({ ...SIZE, kg: '20,5' }), [200, STATES.awaiting, null, 1_700_000]);
+  // A request HMV has to price has nothing to weigh against.
+  const open = await weighing({ ...inbound, viewKey: firm.viewKey });
+  assert.equal((await open.send(SIZE)).status, 409);
+});
+
+test('the scale is a review copy’s alone, for whoever holds the link, and takes figures only', async () => {
+  const { send, reference } = await weighing();
+  assert.equal((await send(SIZE, { VERCEL_ENV: 'production' })).status, 404);
+  assert.equal((await send(SIZE, {}, `${reference}.another-key`)).status, 404);
+  for (const body of [{}, null, { ...SIZE, kg: 'two' }, { ...SIZE, h: '' }, { ...SIZE, kg: 2 }]) assert.equal((await send(body)).status, 400, JSON.stringify(body));
+  assert.equal((await send({ answer: 'maybe' })).status, 409);
+  assert.equal(kept()[0].state, STATES.registered);
 });
 
 test('the endpoints are where the page is: none on the public site, and every record of a review copy a test', async () => {
@@ -178,6 +240,7 @@ test('the CRM’s row and message, prepared: who registered and what Logistics w
   assert.equal(row('Destination'), 'California, United States, 92683');
   assert.equal(row('Cargo'), '2 × Áo dài (Clothing)');
   assert.equal(row('Volume'), '2 kg, 30 × 20 × 20 cm');
+  assert.match(row('Requirements'), /Purpose: Gift, nobody pays for the goods/);
   assert.equal(row('CTA Source'), 'home_event');
   assert.equal(row('UTM Source'), 'facebook');
   assert.match(row('Notes'), /^PARCEL REGISTRATION · REGISTERED_AWAITING_HANDOVER · VN → US/);

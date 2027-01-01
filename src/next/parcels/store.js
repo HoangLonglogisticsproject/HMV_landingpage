@@ -38,6 +38,10 @@ export const trialStore = {
     const found = [...held.values()].find(({ record }) => record.reference === reference);
     return found && sameSecret(found.record.viewKey, viewKey) ? found.record : null;
   },
+  /** The same registration, changed. A database changes it only from the state it was read in. */
+  async amend(record, change) {
+    return Object.assign(record, change);
+  },
 };
 
 /** The store of this deployment, or null where there is none: the public site, whatever is switched on. */

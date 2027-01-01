@@ -43,6 +43,8 @@ const content = {
     vn: { out: t('Province or city in Vietnam', 'Tỉnh, thành phố gửi hàng'), in: t('Province or city in Vietnam', 'Tỉnh, thành phố nhận hàng') },
     vnHint: t('Old or new name, e.g. Binh Duong, Phu Quoc', 'Tên cũ hoặc mới, VD: Bình Dương, Phú Quốc'),
     none: t('No place by that name. Try the province or a larger city nearby.', 'Không tìm thấy. Bạn thử tên tỉnh hoặc thành phố lớn gần đó.'),
+    /** More than one place answers to what was typed: nobody chooses for the customer. */
+    several: t(n => `${n} places match. Choose the right one.`, n => `Có ${n} nơi phù hợp. Bạn chọn đúng nơi của mình.`),
     region: {
       US: t('State', 'Bang'), CA: t('Province or territory', 'Tỉnh bang'), AU: t('State or territory', 'Bang hoặc vùng lãnh thổ'), GB: t('Nation', 'Vùng (Anh, Scotland, Wales, Bắc Ireland)'),
       KR: t('Province or city', 'Tỉnh hoặc thành phố'), JP: t('Prefecture', 'Tỉnh'), DE: t('State', 'Bang'), FR: t('Region', 'Vùng'),
@@ -87,6 +89,15 @@ const content = {
     qty: t('Quantity', 'Số lượng'),
     add: t('Add another item', 'Thêm món khác'),
     remove: t(n => `Remove item ${n}`, n => `Bỏ món ${n}`),
+    purpose: t('Why is it sent?', 'Bạn gửi kiện này vì mục đích gì?'),
+    purposeNote: t('Customs treats each purpose differently. Choose the true one.', 'Hải quan xử lý mỗi mục đích một cách khác nhau. Bạn chọn đúng mục đích thật.'),
+    purposes: {
+      gift: t('A gift, nobody pays for it', 'Quà tặng, không ai trả tiền món hàng'), own: t('The sender’s or recipient’s own belongings', 'Đồ dùng của người gửi hoặc người nhận'),
+      bought: t('Goods the recipient has bought', 'Hàng người nhận đã mua'), sale: t('Goods for sale, samples or company goods', 'Hàng để bán, hàng mẫu, hàng công ty'),
+    },
+    bought: t('Bought goods need an invoice and have no gift exemption. HMV checks the papers before it quotes.', 'Hàng mua cần hóa đơn và không được miễn thuế như quà tặng. HMV xem hồ sơ trước khi báo giá.'),
+    commercial: t('Goods for sale travel as commercial cargo, with their own papers and quotation.', 'Hàng để bán đi theo hàng thương mại, có hồ sơ và báo giá riêng.'),
+    commercialLink: t('Ask for a freight quotation', 'Yêu cầu báo giá hàng thương mại'),
     size: t('Packed weight and size', 'Cân nặng và kích thước khi đã đóng gói'),
     sizeNote: t('Measure the outside of the closed box. One registration is for one parcel.', 'Đo mặt ngoài thùng đã đóng kín. Mỗi lần đăng ký là một kiện.'),
     kg: t('Weight (kg)', 'Cân nặng (kg)'),
@@ -125,11 +136,21 @@ const content = {
     title: t('Choose a package', 'Chọn gói vận chuyển'),
     estimate: t('Estimated delivery time', 'Thời gian giao dự kiến'),
     days: t(([from, to]) => `${from}–${to} days`, ([from, to]) => `${from}–${to} ngày`),
+    /** What each package is, never more than HMV can show for it: no time in transit and no benefit that its carrier has not confirmed. */
     packages: {
-      economy: { name: 'Economy', benefit: t('For parcels that can wait', 'Gửi hàng linh hoạt') },
-      priority: { name: 'Priority', benefit: t('Handled first at HMV', 'Ưu tiên xử lý tại kho') },
-      premium: { name: 'Premium', benefit: t('A contact person for your parcel', 'Hỗ trợ chuyên trách') },
+      economy: { name: 'Economy', benefit: t('The saving choice, for small parcels that can wait', 'Tiết kiệm, cho kiện nhỏ không cần gấp') },
+      priority: { name: 'Priority', benefit: t('By air, on HMV’s own line', 'Đường hàng không, chuyên tuyến của HMV') },
+      premium: { name: 'Premium', benefit: t('Express courier of an international carrier', 'Chuyển phát nhanh của hãng quốc tế') },
     },
+    limits: t((kg, side) => `Up to ${kg} kg${side ? `, no side over ${side} cm` : ''}`, (kg, side) => `Kiện tới ${kg} kg${side ? `, mỗi cạnh tới ${side} cm` : ''}`),
+    onRequest: t('HMV quotes the price and the delivery time', 'HMV báo cước và thời gian giao'),
+    left: {
+      kind: t(name => `${name} does not take these goods.`, name => `${name} không nhận nhóm hàng này.`),
+      size: t(name => `${name} does not take a box of this size.`, name => `${name} không nhận thùng cỡ này.`),
+      heavy: t(name => `${name} does not take a parcel this heavy.`, name => `${name} không nhận kiện nặng như vậy.`),
+    },
+    noDays: t('The delivery time of this route is not published yet. HMV tells you the schedule when it takes the parcel.', 'Tuyến này chưa công bố thời gian giao. HMV báo lịch gửi khi nhận kiện.'),
+    packageAsked: t(name => `HMV quotes ${name} for each parcel, then you decide. To register now, choose a package with a price.`, name => `Gói ${name} do HMV báo giá theo từng kiện, rồi bạn quyết định. Muốn đăng ký ngay, bạn chọn gói đã có giá.`),
     includes: t(names => `Includes ${names}`, names => `Đã gồm ${names}`),
     suggested: t('Suggested', 'Đề xuất'),
     faster: t((name, days) => `${days} days faster than ${name}`, (name, days) => `Nhanh hơn ${name} ${days} ngày`),
@@ -160,7 +181,10 @@ const content = {
       in: t('The price covers', 'Giá đã gồm'),
       inItems: [t('Transport from HMV to the delivery address', 'Vận chuyển từ HMV đến địa chỉ nhận'), t('The services you added', 'Các dịch vụ bạn đã chọn')],
       out: t('Not covered', 'Giá chưa gồm'),
-      outItems: [t('Import duty and taxes of the destination, if any', 'Thuế và lệ phí nhập khẩu tại nước nhận, nếu có'), t('Fees for a wrong address, a second delivery or a return', 'Phí khi sai địa chỉ, giao lại hoặc hoàn kiện')],
+      tax: t('Import duty and taxes of the destination, if any. Customs decides, not HMV', 'Thuế và lệ phí nhập khẩu tại nước nhận, nếu có. Hải quan quyết định, không phải HMV'),
+      later: t('Fees for a wrong address, a second delivery or a return', 'Phí khi sai địa chỉ, giao lại hoặc hoàn kiện'),
+      fees: { repack: t('Repacking a box that cannot travel', 'Đóng lại thùng không đủ chắc'), address: t('Correcting a wrong address', 'Sửa địa chỉ sai'), again: t('A second delivery', 'Giao lại lần hai'), back: t('Returning the parcel', 'Hoàn kiện') },
+      onlyIf: t((fee, price) => `${fee}, only if it happens: ${price}`, (fee, price) => `${fee}, chỉ khi phát sinh: ${price}`),
       until: t(time => `This price holds until ${time}, Vietnam time.`, time => `Giá này giữ đến ${time}, giờ Việt Nam.`),
     },
     next: t('Continue', 'Tiếp tục'),
@@ -181,8 +205,9 @@ const content = {
     reasons: {
       noPrice: { out: t('This route has no price on this page yet.', 'Tuyến này chưa có giá trên trang.'), in: t('Parcels to Vietnam have prices of their own, quoted one by one.', 'Chiều gửi về Việt Nam có giá riêng, HMV báo theo từng kiện.') },
       laneCheck: t('The schedule of this route.', 'Lịch gửi của tuyến này.'),
+      purpose: t('The papers of bought goods: customs treats them as a purchase, not as a gift.', 'Hồ sơ của hàng mua: hải quan coi là hàng mua bán, không phải quà tặng.'),
       size: t('The weight or the size, which is still missing.', 'Cân nặng hoặc kích thước còn thiếu.'),
-      sizeCheck: t('The size: a long or heavy box may cost a handling fee.', 'Kích thước: thùng dài hoặc nặng có thể có phí xử lý.'),
+      sizeCheck: t('The size: a large or heavy box may need another service or a handling fee.', 'Kích thước: thùng lớn hoặc nặng có thể cần dịch vụ khác hoặc phí xử lý.'),
       address: t('The type of address, which decides the delivery fee.', 'Loại địa chỉ nhận, vì phí giao phụ thuộc vào đó.'),
       areaCheck: t('Whether the carrier delivers to this postal code.', 'Khả năng giao tới mã bưu chính này.'),
       region: t('The postal code and the state, which do not match.', 'Mã bưu chính và bang chưa khớp nhau.'),
@@ -198,6 +223,7 @@ const content = {
     title: t('HMV cannot take this parcel', 'Kiện này chưa gửi được'),
     text: t('Change the details below to continue.', 'Bạn sửa thông tin sau để tiếp tục.'),
     reasons: {
+      commercial: t('Goods for sale, samples and company goods travel as commercial cargo. They have a quotation and customs papers of their own.', 'Hàng để bán, hàng mẫu và hàng công ty đi theo hàng thương mại, có báo giá và hồ sơ hải quan riêng.'),
       laneClosed: t('HMV is not taking parcels on this route at the moment. You can choose another country or come back later.', 'HMV đang tạm ngưng nhận hàng trên chiều này. Bạn có thể chọn nước khác hoặc quay lại sau.'),
       excluded: t('The parcel holds goods HMV does not take on any route. Remove them to send the rest.', 'Trong kiện có hàng HMV không nhận trên mọi tuyến. Bạn bỏ món đó để gửi phần còn lại.'),
       animalUS: t('The U.S. service does not take items with meat, egg, dairy or bird’s nest. Remove them to send the rest.', 'Tuyến đi Mỹ không nhận món có thịt, trứng, sữa hoặc yến. Bạn bỏ món đó để gửi phần còn lại.'),
@@ -235,6 +261,8 @@ const content = {
     handover: {
       /** Read by whoever registers, who may be the family abroad: it never says "you" of the one who hands the parcel over. */
       out: t('The parcel is brought to HMV, or sent there by a delivery service in Vietnam. HMV makes contact to agree on the place and the time.', 'Mang kiện tới HMV, hoặc gửi bằng chuyển phát trong nước. HMV liên hệ để hẹn nơi và giờ nhận.'),
+      /** Where the points are known: nobody has to be called. */
+      known: t('The parcel is brought to one of these points, or sent there by a delivery service in Vietnam. No appointment is needed.', 'Mang kiện tới một trong các điểm dưới đây, hoặc gửi tới đó bằng chuyển phát trong nước. Không cần hẹn trước.'),
       in: t('HMV tells you how to hand the parcel over abroad, together with the quotation.', 'HMV hướng dẫn cách giao kiện ở nước ngoài, gửi cùng báo giá.'),
     },
     early: t('Add the addresses now, so that you never fill them in again', 'Điền luôn địa chỉ để sau này không phải khai lại'),
@@ -242,19 +270,34 @@ const content = {
     payers: { registrant: t('I do', 'Tôi'), sender: t('The sender', 'Người gửi'), recipient: t('The recipient', 'Người nhận') },
     customs: t('For customs', 'Khai báo hải quan'),
     amount: t('Value of the goods', 'Giá trị hàng'),
-    amountNote: t('Give the real value of everything in the parcel.', 'Ghi đúng giá trị thật của toàn bộ hàng trong kiện.'),
+    amountNote: t('Give the real value, what the goods would cost in a shop, line by line.', 'Ghi đúng giá trị thật của từng món, như giá mua ở cửa hàng.'),
+    amountOf: t((name, qty) => (qty === '1' ? name : `${name} (all ${qty})`), (name, qty) => (qty === '1' ? name : `${name} (cả ${qty} món)`)),
+    declared: t((total, currency) => `Declared in all: ${total} ${currency}`, (total, currency) => `Tổng giá trị khai báo: ${total} ${currency}`),
+    origin: t('Where were the goods made?', 'Hàng được sản xuất ở đâu?'),
+    origins: { here: t(place => `All in ${place}`, place => `Tất cả tại ${place}`), mixed: t('Some in another country', 'Có món ở nước khác') },
+    madeIn: t('Which item, and made where?', 'Món nào, sản xuất ở nước nào?'),
+    madeInHint: t('e.g. toy: China', 'VD: đồ chơi: Trung Quốc'),
     /**
-     * What the country of arrival takes, where the rule itself was read: U.S. Customs, 91 FR 37789 of 2026-06-24. Its exemption of USD 800 is
-     * suspended, and the one for a gift of up to USD 100 stands.
+     * What the country of arrival takes, by the purpose of the parcel, where the rule itself was read on 2027-01-01. United States: 19 U.S.C. 1321(a)(2)(A) and
+     * 19 CFR 10.152-10.153 (a gift, up to USD 100 per recipient and day, stands; none of it when the gifts come to more), and the two interim final rules of
+     * 24 June 2026 (CBP Dec. 26-12 and 26-13) that suspend the exemption of USD 800. Never a promise that something is free of tax or will be cleared.
      */
-    duty: { US: t('A gift worth more than USD 100 is not duty-free in the U.S.: the recipient may have to pay import duty.', 'Quà trên 100 USD không được miễn thuế vào Mỹ: người nhận có thể phải trả thuế nhập khẩu.') },
+    duty: {
+      US: {
+        gift: t('The U.S. exempts true gifts of up to USD 100 for each recipient and day. Customs decides: HMV cannot promise an exemption.', 'Mỹ miễn thuế cho quà tặng thật sự, tới 100 USD mỗi người nhận mỗi ngày. Hải quan quyết định, HMV không bảo đảm miễn thuế.'),
+        own: t('Belongings sent separately are not duty-free by themselves in the U.S. Customs decides for each parcel, and may ask for papers.', 'Đồ dùng gửi riêng không mặc nhiên được miễn thuế vào Mỹ. Hải quan xét từng kiện và có thể yêu cầu giấy tờ.'),
+        bought: t('Bought goods may be taxed in the U.S. whatever they cost: its exemption of USD 800 is suspended.', 'Hàng mua có thể bị tính thuế vào Mỹ dù giá trị thấp: mức miễn 800 USD đang tạm ngưng.'),
+      },
+    },
+    /** A gift to the U.S. declared for more than USD 100. */
+    above: t('These gifts come to more than USD 100, so none of them is exempt: the recipient may have to pay duty on all.', 'Tổng giá trị quà trên 100 USD nên cả kiện không được miễn thuế quà tặng: người nhận có thể phải trả thuế cho toàn bộ.'),
     currency: t('Currency', 'Loại tiền'),
     note: t('Note for HMV', 'Ghi chú cho HMV'),
     noteHint: t('Leave out ID, card and account numbers.', 'Không ghi số giấy tờ, số thẻ hoặc số tài khoản.'),
     consents: t('Your agreement', 'Xác nhận của bạn'),
     agree: t('HMV may use these details to quote, send this parcel and contact me about it.', 'Tôi đồng ý để HMV dùng thông tin này để báo giá, gửi kiện và liên hệ với tôi về đơn.'),
     people: t('The other people named here have agreed that I give HMV their details for this parcel.', 'Người gửi, người nhận có tên trong đơn đã đồng ý để tôi cung cấp thông tin của họ cho HMV.'),
-    goods: t('I have listed everything in the parcel. It holds no medicine, nicotine, flammable, dangerous or counterfeit goods.', 'Tôi đã khai đủ hàng trong kiện. Kiện không có thuốc, nicotine, hàng dễ cháy, nguy hiểm hoặc hàng giả.'),
+    goods: t('I have listed everything in the parcel, with its true purpose, origin and value. It holds no medicine, nicotine, flammable, dangerous or counterfeit goods.', 'Tôi đã khai đủ hàng trong kiện, đúng mục đích gửi, nơi sản xuất và giá trị. Kiện không có thuốc, nicotine, hàng dễ cháy, nguy hiểm hoặc hàng giả.'),
     messaging: t(app => `HMV may contact me on ${app} about this order.`, app => `Tôi đồng ý để HMV liên hệ qua ${app} về đơn này.`),
     reminders: t('Remind me of the next sending dates, such as before Tết. Optional, and I can stop it at any time.', 'Nhắc tôi lịch gửi sắp tới, ví dụ trước Tết. Không bắt buộc, tôi có thể dừng bất cứ lúc nào.'),
     data: {
@@ -263,7 +306,7 @@ const content = {
       page: t('When you register an international parcel', 'Khi bạn đăng ký gửi kiện quốc tế'),
       draft: t('Draft text, waiting for HMV’s approval.', 'Bản nháp, chờ HMV duyệt.'),
       items: [
-        t('Kept: names, phone numbers and addresses of whoever registers, sends and receives, the goods and their value.', 'Lưu: tên, số điện thoại, địa chỉ của người đăng ký, người gửi, người nhận, hàng trong kiện và giá trị hàng.'),
+        t('Kept: names, phone numbers and addresses of whoever registers, sends and receives, the goods, their purpose, origin and value.', 'Lưu: tên, số điện thoại, địa chỉ của người đăng ký, người gửi, người nhận, hàng trong kiện, mục đích gửi, nơi sản xuất và giá trị hàng.'),
         t('Used: to quote, collect and deliver the parcel, declare it to customs and contact you about it. Reminders of sending dates only if you tick that box.', 'Dùng để: báo giá, lấy và giao kiện, khai hải quan và liên hệ với bạn về đơn. Chỉ nhắc lịch gửi khi bạn đánh dấu ô đó.'),
         t('Shared: with the carrier, the delivery company and customs, in Vietnam and abroad, and only what each needs.', 'Chia sẻ: với hãng vận chuyển, đơn vị giao hàng và hải quan trong, ngoài nước, chỉ phần mỗi bên cần.'),
         t('Kept for as long as the parcel, its payment and any claim need, unless the law requires otherwise.', 'Thời gian lưu: trong lúc cần để giao kiện, thanh toán và giải quyết khiếu nại, trừ khi pháp luật có yêu cầu khác.'),
@@ -274,14 +317,22 @@ const content = {
     },
     send: { firm: t('Register this parcel', 'Đăng ký gửi kiện'), ask: t('Send the request', 'Gửi yêu cầu báo giá') },
     sending: t('Sending…', 'Đang gửi…'),
-    notBooking: { firm: t('You pay nothing now. HMV confirms the schedule before you hand the parcel over.', 'Bạn chưa phải thanh toán. HMV xác nhận lịch trước khi bạn giao kiện.'), ask: t('A request is not a booking, and costs nothing.', 'Gửi yêu cầu chưa phải đặt chỗ và không mất phí.') },
+    notBooking: { firm: t('You pay nothing now. HMV tells you the schedule when it takes the parcel.', 'Bạn chưa phải thanh toán. HMV báo lịch gửi khi nhận kiện.'), ask: t('A request is not a booking, and costs nothing.', 'Gửi yêu cầu chưa phải đặt chỗ và không mất phí.') },
     off: t('Registration is not open at the moment.', 'Hiện chưa mở đăng ký.'),
     offLink: t('Write to HMV on the contact page', 'Gửi cho HMV tại trang liên hệ'),
   },
 
   done: {
-    title: { REGISTERED_AWAITING_HANDOVER: t('Your parcel is registered', 'Đã đăng ký gửi kiện'), AWAITING_HMV_PRICE: t('HMV has your request', 'HMV đã nhận yêu cầu báo giá') },
-    state: { REGISTERED_AWAITING_HANDOVER: t('Waiting for the parcel to reach HMV', 'Chờ giao kiện cho HMV'), AWAITING_HMV_PRICE: t('Waiting for HMV’s quotation', 'Chờ HMV báo giá') },
+    title: {
+      REGISTERED_AWAITING_HANDOVER: t('Your parcel is registered', 'Đã đăng ký gửi kiện'), AWAITING_HMV_PRICE: t('HMV has your request', 'HMV đã nhận yêu cầu báo giá'),
+      AWAITING_CUSTOMER_APPROVAL: t('The price has changed: you decide', 'Cước đã thay đổi, chờ bạn quyết định'), PRICE_CONFIRMED: t('The price is final', 'Cước đã chốt'),
+      DECLINED_BY_CUSTOMER: t('This parcel will not be sent', 'Kiện này dừng gửi'),
+    },
+    state: {
+      REGISTERED_AWAITING_HANDOVER: t('Waiting for the parcel to reach HMV', 'Chờ giao kiện cho HMV'), AWAITING_HMV_PRICE: t('Waiting for HMV’s quotation', 'Chờ HMV báo giá'),
+      AWAITING_CUSTOMER_APPROVAL: t('Weighed by HMV, waiting for your answer', 'HMV đã cân, chờ bạn trả lời'), PRICE_CONFIRMED: t('Weighed by HMV, price agreed', 'HMV đã cân, cước đã chốt'),
+      DECLINED_BY_CUSTOMER: t('Stopped by you after weighing', 'Bạn đã dừng sau khi cân'),
+    },
     status: t('Status', 'Trạng thái'),
     services: t('Services', 'Dịch vụ'),
     created: t('Registered at', 'Thời điểm ghi nhận'),
@@ -294,6 +345,7 @@ const content = {
         pack: t('Close the box, then write the registration code on it. If somebody else packs it, send them the code.', 'Đóng kín thùng và ghi mã đăng ký lên thùng. Nếu người khác đóng thùng, bạn gửi mã này cho họ.'),
         pickup: t('HMV makes contact to agree on the pickup time.', 'HMV liên hệ để hẹn giờ lấy hàng.'),
         bring: t('HMV makes contact to agree on where and when it takes the parcel.', 'HMV liên hệ để hẹn nơi và giờ nhận kiện.'),
+        come: t('Bring the parcel to one of the points below, or send it there. The code is all they need.', 'Mang kiện tới một trong các điểm dưới đây, hoặc gửi tới đó. Chỉ cần đọc mã đăng ký.'),
         weigh: t('HMV opens, weighs and measures it. If the price changes, you decide before it leaves.', 'HMV kiểm tra, cân và đo kiện. Nếu cước thay đổi, bạn quyết định trước khi kiện đi.'),
         pay: t('The price is paid as HMV instructs. The tracking number comes once the parcel has left.', 'Thanh toán theo hướng dẫn của HMV. Mã vận đơn có khi kiện khởi hành.'),
       },
@@ -302,6 +354,35 @@ const content = {
         answer: t('HMV sends you a quotation the way you chose, or asks for what is missing.', 'HMV gửi báo giá qua kênh bạn chọn, hoặc hỏi thêm điều còn thiếu.'),
         decide: t('You hand the parcel over only once you have agreed to the price.', 'Bạn chỉ giao kiện sau khi đã đồng ý với giá.'),
       },
+      AWAITING_CUSTOMER_APPROVAL: {
+        wait: t('The parcel stays at HMV until you answer.', 'Kiện nằm tại HMV cho tới khi bạn trả lời.'),
+        yes: t('If you agree, it leaves at the new price.', 'Nếu bạn đồng ý, kiện đi với mức cước mới.'),
+        no: t('If you do not, HMV makes contact to give it back. The transport is not charged.', 'Nếu không, HMV liên hệ để trả lại kiện. Bạn không mất cước vận chuyển.'),
+      },
+      PRICE_CONFIRMED: {
+        pay: t('The price is paid as HMV instructs. The tracking number comes once the parcel has left.', 'Thanh toán theo hướng dẫn của HMV. Mã vận đơn có khi kiện khởi hành.'),
+      },
+      DECLINED_BY_CUSTOMER: { back: t('HMV makes contact to give the parcel back.', 'HMV liên hệ để trả lại kiện.') },
+    },
+    /** What HMV's scale changed. */
+    weighed: {
+      title: t('HMV’s own weight and size', 'Cân và kích thước HMV đo lại'),
+      was: t('Price you agreed to', 'Cước bạn đã đồng ý'),
+      now: t('Price by HMV’s scale', 'Cước theo cân của HMV'),
+      fits: t('The price stays as you agreed.', 'Cước giữ nguyên như bạn đã đồng ý.'),
+      less: t('You pay less than you agreed to.', 'Bạn trả ít hơn mức đã đồng ý.'),
+      beyond: t('The package you chose does not take this weight or size. HMV offers another way, and you decide.', 'Gói bạn chọn không nhận cân nặng hoặc kích thước này. HMV đề xuất cách khác để bạn quyết định.'),
+      yes: t('Agree to the new price', 'Đồng ý cước mới'),
+      no: t('Do not send it', 'Không gửi nữa'),
+      failed: t('Your answer did not arrive. Please try again.', 'Chưa gửi được câu trả lời. Bạn thử lại.'),
+    },
+    /** On a review copy alone: what HMV's scale will say one day, said here by whoever tries the page. */
+    try: {
+      title: t('Trial: HMV weighs the parcel', 'Chạy thử: HMV cân lại kiện'),
+      text: t('Only on this trial copy. Enter what HMV’s scale would say, and see what the customer is asked.', 'Chỉ có ở bản chạy thử. Nhập số đo HMV có thể cân được để xem khách được hỏi gì.'),
+      fee: t('A fee that came up', 'Phí phát sinh'),
+      send: t('Weigh it', 'Cân thử'),
+      failed: t('This did not work. Check the figures.', 'Chưa thực hiện được. Kiểm tra lại số đo.'),
     },
     link: t('Link to see this again', 'Liên kết xem lại đơn'),
     linkNote: t('You can share it with the sender and the recipient. It shows the status and the route, never a name, a phone number or an address.', 'Bạn có thể gửi cho người gửi và người nhận. Liên kết chỉ hiện trạng thái và tuyến, không hiện tên, số điện thoại hay địa chỉ.'),
@@ -313,6 +394,18 @@ const content = {
     missing: t('There is no registration at this link, or it has been deleted.', 'Không tìm thấy đơn theo liên kết này, hoặc đơn đã bị xóa.'),
     failed: t('The details could not be loaded. Your code is still valid.', 'Chưa tải được chi tiết đơn. Mã của bạn vẫn có giá trị.'),
     start: t('Start a new parcel', 'Khai kiện mới'),
+  },
+
+  /** Where HMV takes parcels (handover.js). */
+  handover: {
+    title: t('Where to bring the parcel', 'Nơi giao kiện cho HMV'),
+    example: t('Example addresses, not HMV’s.', 'Địa chỉ ví dụ, không phải của HMV.'),
+    open: t(time => `Open now, until ${time}`, time => `Đang mở cửa, đến ${time}`),
+    next: t((time, day) => `Opens at ${time}, ${day}`, (time, day) => `Mở cửa lúc ${time}, ${day}`),
+    unknown: t('Ask HMV for the next opening', 'Hỏi HMV giờ mở cửa tiếp theo'),
+    hours: t((days, from, to) => `${days}: ${from}–${to}`, (days, from, to) => `${days}: ${from}–${to}`),
+    closed: t((from, to) => `Closed from ${from} to ${to}`, (from, to) => `Nghỉ từ ${from} đến ${to}`),
+    bring: t('Bring the closed box with the registration code written on it. HMV opens it to check the goods, then closes it again.', 'Mang thùng đã đóng, ghi mã đăng ký bên ngoài. HMV mở kiểm tra hàng rồi đóng lại.'),
   },
 
   before: {
@@ -342,6 +435,7 @@ const content = {
     qty: t('From 1 to 999.', 'Từ 1 đến 999.'),
     kg: t('Enter a weight above 0, e.g. 2.5.', 'Nhập cân nặng lớn hơn 0, VD: 2,5.'),
     dims: t('Enter all three sides, in centimetres.', 'Nhập đủ ba cạnh, tính bằng cm.'),
+    purpose: t('Choose why it is sent.', 'Chọn mục đích gửi.'),
     role: t('Choose who you are.', 'Chọn vai trò của bạn.'),
     person: t('Enter the full name.', 'Nhập họ và tên.'),
     phone: t('Check the phone number.', 'Kiểm tra lại số điện thoại.'),
@@ -351,6 +445,8 @@ const content = {
     town: t('Enter the city or town.', 'Nhập thành phố hoặc thị trấn.'),
     amount: t('Enter the value and check the currency, e.g. 1,500,000 VND.', 'Nhập giá trị và kiểm tra loại tiền, VD: 1.500.000 VND.'),
     currency: t('Choose a currency of the list.', 'Chọn loại tiền trong danh sách.'),
+    origin: t('Choose where the goods were made.', 'Chọn nơi sản xuất.'),
+    madeIn: t('Write the item and the country.', 'Ghi tên món và nước sản xuất.'),
     long: t('This text is too long.', 'Nội dung quá dài.'),
     consent: t('This is needed to continue.', 'Cần đánh dấu ô này để tiếp tục.'),
     messaging: t('Agree to be contacted on this app, or choose another way.', 'Đồng ý để HMV liên hệ qua ứng dụng này, hoặc chọn cách khác.'),

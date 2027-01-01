@@ -13,7 +13,7 @@ import { Link } from '@/lib/navigation';
 const WAYS_OUT = { gifts: GIFTS_PATH, freight: quotePath({ need: 'unsure' }) };
 
 // Parcels of individuals, from Vietnam and to it: the journey is the page; under it, what to know before the box is closed. `states`, `priced`,
-// `trial` and `intake`: features/parcels/ParcelJourney.jsx.
+// `trial`, `intake` and `handover`: features/parcels/ParcelJourney.jsx.
 export function ParcelsView({ lang, ...journey }) {
   const c = parcelWords(lang);
   return (

@@ -13,9 +13,10 @@ import { quoteOf } from './quote';
 import { REVIEW_NAMES, situationOf } from './situation';
 import { storeOf } from './store';
 import { SAMPLE } from './tariff';
+import { answered, readWeighing, weighed } from './weighing';
 
-// The two endpoints of the two-way journey: a price for a parcel (nobody has to say who they are) and the registration of one, with its view.
-// Both are 404 where the page is (pageOpen.ts). The prices, the lanes, the season and the clock are the server's at the moment of the request:
+// The two endpoints of the two-way journey: a price for a parcel (nobody has to say who they are) and the registration of one, with its view and what
+// follows its weighing. Both are 404 where the page is (pageOpen.ts). The prices, the lanes, the season and the clock are the server's at the moment of the request:
 // what the page shows is never read as true, only compared.
 
 /** The prices this deployment may show: the example on a review copy, none on the public site. */
@@ -52,7 +53,8 @@ const readSeen = seen => Object.fromEntries(['at', 'total'].map(name => [name, N
 function seenErrors(seen, now, quote, { total, held, choice }) {
   const isPriced = quote.status === 'priced';
   if (isPriced && seen.at !== null && (seen.at > now || now >= quote.until)) return ['quoteExpired'];
-  const isSame = seen.total === total && (seen.at !== null) === isPriced && (total !== null) === isPriced && held.addOns.length === choice.addOns.length;
+  // Where there are packages, one is chosen; one that HMV quotes has no total on the page either.
+  const isSame = seen.total === total && (seen.at !== null) === isPriced && (held.pkg !== '') === isPriced && held.addOns.length === choice.addOns.length;
   return isSame ? [] : ['quoteChanged'];
 }
 
@@ -68,7 +70,7 @@ export function registrationService({ store, tariffs, situation = situationOf })
     if (quote.status === 'stopped') return { ok: false, errors: ['stopped', ...quote.reasons] };
     const choice = readChoice(body.choice);
     const held = standing(quote, choice);
-    const { chosen, total, open, asks } = orderOf(quote, held);
+    const { chosen, extras, total, open, asks } = orderOf(quote, held);
     const order = readOrder(body.order);
     const key = text(body.idempotencyKey);
     const errors = [
@@ -84,7 +86,8 @@ export function registrationService({ store, tariffs, situation = situationOf })
       spam: text(body.website).trim() !== '',
       value: {
         kind: 'parcel', idempotencyKey: key, request: body, viewKey: body.viewKey, locale: body.locale === 'vi' ? 'vi' : 'en', service: PARCEL_SERVICE.id,
-        parcel, choice: held, order, state: asks ? STATES.awaiting : STATES.registered, total, open, version: quote.version ?? '', weight: chosen?.weight ?? null, reasons: quote.reasons,
+        parcel, choice: held, order, state: asks ? STATES.awaiting : STATES.registered, total, open, weight: chosen?.weight ?? null, reasons: quote.reasons,
+        price: { version: quote.version ?? '', at: quote.at ?? null, package: chosen?.price ?? null, surcharges: quote.surcharges, addOns: extras, fees: quote.fees },
         context: sourceContext(body.context), entry: own(ENTRIES, body.from) ?? 'parcels_page',
       },
     };
@@ -105,9 +108,32 @@ export const registrationResponse = (request, env = process.env) =>
 /** The code and the key of a link to a registration, as the page sends them: in a header, so in no address and no log of addresses. */
 export const VIEW_HEADER = 'x-hmv-registration';
 
+/** The registration a request holds the link of, or null: none there, another's key, or no page. */
+async function heldBy(request, env) {
+  const [reference = '', viewKey = ''] = (request.headers.get(VIEW_HEADER) ?? '').split('.');
+  return isPageOpen(PARCELS_PATH, env) ? await storeOf(env)?.find(reference, viewKey) ?? null : null;
+}
 /** GET /api/parcel-registration: what the link of a registration shows (contract.js viewOf) | 404. */
 export async function viewResponse(request, env = process.env) {
-  const [reference = '', viewKey = ''] = (request.headers.get(VIEW_HEADER) ?? '').split('.');
-  const record = isPageOpen(PARCELS_PATH, env) && await storeOf(env)?.find(reference, viewKey);
+  const record = await heldBy(request, env);
   return record ? Response.json(viewOf(record), NO_STORE) : notFound();
+}
+
+/**
+ * PATCH /api/parcel-registration: what HMV's scale said (`{ kg, l, w, h, fees }`), or the customer's word on the price that followed (`{ answer: 'accept' | 'decline' }`)
+ * → what the link shows then | 400 | 404 | 409, nothing to weigh or to answer.
+ *
+ * ponytail: on a review copy alone, where whoever holds the link plays both parts. With real parcels only operations weigh, signed in to their own
+ * system, and a yes to more money is given on the registrant's own phone or email: the link may have been passed on.
+ */
+export async function amendResponse(request, env = process.env) {
+  const record = isTrial(env) ? await heldBy(request, env) : null;
+  if (!record) return notFound();
+  const { body, refusal } = await readJson(request, env, 'quote');
+  if (refusal) return refusal;
+  const said = body?.answer === undefined ? readWeighing(body) : body;
+  if (!said) return Response.json({ error: 'invalid', fields: ['size'] }, { status: 400 });
+  const change = said === body ? answered(record, body.answer) : weighed(record, said, tariffsOf(env));
+  if (!change) return Response.json({ error: 'conflict' }, { status: 409 });
+  return Response.json(viewOf(await storeOf(env).amend(record, change)), NO_STORE);
 }

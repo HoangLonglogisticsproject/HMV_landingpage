@@ -17,7 +17,7 @@ import { track, trackAccepted } from '@/lib/analytics';
 import { askParcelQuote, registrationUrl } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { CONSENTS, EMPTY_ORDER, PARCEL_SERVICE, currenciesOf, orderTurned } from './contract';
+import { CONSENTS, PARCEL_SERVICE, UNDECLARED, currenciesOf, isOrderField, orderTurned } from './contract';
 import { go, keep, stay, useJourney } from './journey';
 import { OrderForm } from './OrderForm';
 import { ParcelForm } from './ParcelForm';
@@ -70,14 +70,22 @@ function Waiting({ c, heading, isError, onRetry }) {
   );
 }
 
+/** The way to send the order, or where to write instead while nothing can be recorded here. */
+function Submit({ c, intake, asks, isSending }) {
+  if (!intake) return <p className="text-[15px] font-semibold text-navy">{c.off} <Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{c.offLink}</Link></p>;
+  const label = c.send[asks ? 'ask' : 'firm'];
+  return <Button type="submit" form="parcel-order" size="pill" disabled={isSending} className="min-h-13 w-full text-[16px]">{isSending ? c.sending : label}</Button>;
+}
+
 /**
  * The two-way journey: the parcel, its price and its services, who it travels between, and the registration. `states`: what HMV says of the lanes
  * of each direction now; `priced`: the ways this deployment has prices for; `trial`: a review copy; `intake`: a registration can be recorded
- * here; `crumbs`: the page's trail, made by the server. The view draws the map's land (#world-land).
+ * here; `handover`: where HMV takes parcels, in the page's language, and the page's clock (Handover.jsx); `crumbs`: the page's trail, made by the server. The view draws
+ * the map's land (#world-land).
  */
 export const ParcelJourney = props => <QueryProvider><Journey {...props} /></QueryProvider>;
 
-function Journey({ lang, states, priced, trial, intake, crumbs }) {
+function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
   const c = parcelWords(lang);
   const { place, from, parcel, choice, order, viewKey, touched, notice } = useJourney();
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
@@ -127,8 +135,12 @@ function Journey({ lang, states, priced, trial, intake, crumbs }) {
   const change = patch => {
     if (!touched) track('form_start', { product: PARCEL_SERVICE.id, locale: lang });
     sending.clear();
-    // That everything is listed was said of the list as it was.
-    keep({ parcel: { ...parcel, ...patch }, touched: true, notice: choice.pkg ? 'changed' : '', order: patch.items ? { ...order, goods: false } : order });
+    const isOther = patch.items !== undefined || patch.purpose !== undefined;
+    keep({
+      parcel: { ...parcel, ...patch }, touched: true, notice: choice.pkg ? 'changed' : '',
+      // That everything is listed was said of the list as it was; so was the value of a line that is no longer where it stood.
+      order: { ...order, ...(isOther && { goods: false }), ...(patch.items && patch.items.length !== parcel.items.length && { amounts: [] }) },
+    });
   };
   // Another way is another tariff: what was chosen on this one goes with it.
   const afresh = { choice: EMPTY_CHOICE, notice: '' };
@@ -143,7 +155,7 @@ function Journey({ lang, states, priced, trial, intake, crumbs }) {
   const choose = country => {
     change(elsewhere(parcel, country));
     // Other money, and from Vietnam another address to deliver to.
-    keep({ ...afresh, order: { ...order, amount: '', currency: '', ...(parcel.way === 'out' && { street: '', town: '' }) } });
+    keep({ ...afresh, order: { ...order, ...UNDECLARED, ...(parcel.way === 'out' && { street: '', town: '' }) } });
     stay();
     if (!country) return;
     keepCountry(country);
@@ -173,8 +185,8 @@ function Journey({ lang, states, priced, trial, intake, crumbs }) {
   const isNew = viewKey !== '' && place.endsWith(viewKey);
   /** The next parcel, between the places of `last` and the same people: what is in it, how large it is and every agreement are asked again. */
   const following = (last = parcel) => ({
-    parcel: { ...last, items: [EMPTY_ITEM], kg: '', l: '', w: '', h: '', unsized: false }, viewKey: '',
-    order: { ...order, amount: '', note: '', ...Object.fromEntries(CONSENTS.map(name => [name, false])) },
+    parcel: { ...last, purpose: '', items: [EMPTY_ITEM], kg: '', l: '', w: '', h: '', unsized: false }, viewKey: '',
+    order: { ...order, ...UNDECLARED, note: '', ...Object.fromEntries(CONSENTS.map(name => [name, false])) },
   });
   /** `recorded`: the parcel on the screen, for whoever opened its link without the people of it. */
   const again = recorded => {
@@ -220,21 +232,19 @@ function Journey({ lang, states, priced, trial, intake, crumbs }) {
             <>
               <RouteCard c={c} lang={lang} parcel={parcel} onEdit={edit} />
               <div className={COLUMNS}>
-                <OrderForm c={c} lang={lang} parcel={parcel} addOns={standing(quote, choice).addOns} order={filled} firm={!orderOf(quote, choice).asks} refused={refused.filter(field => field in EMPTY_ORDER)} trial={trial} heading={heading} onChange={patch => { sending.clear(); keep({ order: { ...order, ...patch } }); }} onSend={send}>
+                <OrderForm c={c} lang={lang} parcel={parcel} addOns={standing(quote, choice).addOns} order={filled} firm={!orderOf(quote, choice).asks} refused={refused.filter(isOrderField)} trial={trial} handover={handover} heading={heading} onChange={patch => { sending.clear(); keep({ order: { ...order, ...patch } }); }} onSend={send}>
                   <IntakeAnswer lang={lang} result={sending.result} maybeStored={sending.maybeStored} />
                 </OrderForm>
                 {summary(
                   <>
-                    {intake
-                      ? <Button type="submit" form="parcel-order" size="pill" disabled={sending.sending} className="min-h-13 w-full text-[16px]">{sending.sending ? c.order.sending : c.order.send[orderOf(quote, choice).asks ? 'ask' : 'firm']}</Button>
-                      : <p className="text-[15px] font-semibold text-navy">{c.order.off} <Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{c.order.offLink}</Link></p>}
+                    <Submit c={c.order} intake={intake} asks={orderOf(quote, choice).asks} isSending={sending.sending} />
                     {note}
                   </>,
                 )}
               </div>
             </>
           )}
-          {step === 'done' && <Registration c={c} lang={lang} held={place} isNew={isNew} heading={heading} onAgain={again} />}
+          {step === 'done' && <Registration c={c} lang={lang} held={place} isNew={isNew} handover={{ ...handover, trial }} heading={heading} onAgain={again} />}
         </div>
       </div>
     </>

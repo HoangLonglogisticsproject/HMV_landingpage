@@ -22,22 +22,29 @@ const open = (page, query = '') => page.goto(`${VI}?${SEASON}${query && '&'}${qu
 const field = (page, name) => page.locator(`#parcel-${name}`);
 const order = (page, name) => page.locator(`#order-${name}`);
 const country = (page, name) => page.getByRole('radio', { name, exact: true });
+/** A country or a direction, pressed where a visitor presses it: on its name. */
+const choose = (page, name) => page.locator('label').filter({ has: page.getByRole('radio', { name, exact: true }) }).click();
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const step = page => page.locator('#step-title');
 /** Where the running total is: in a bar that stays in sight on a phone, in the summary beside the services on a wide screen. */
 const total = page => (isPhone(page) ? page.locator('[data-bar] output') : page.locator('section[aria-labelledby=summary-title] output'));
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+/** A place, as it is searched for: where several answer to a name, none is taken until it has been moved to. */
 const pick = async (page, name, query) => {
   await field(page, name).fill(query);
+  if (!await field(page, name).getAttribute('aria-activedescendant')) await field(page, name).press('ArrowDown');
   await field(page, name).press('Enter');
 };
-/** Áo dài, 2 kg in a box of 30 × 20 × 20 cm, from Ho Chi Minh City to California: the sample of the brief. */
-async function describeParcel(page, { vn = 'ho chi minh', zip = '92683', kind = 'clothes', name = 'Áo dài lụa', kg = '2', size = ['30', '20', '20'] } = {}) {
+const GIFT = 'Quà tặng, không ai trả tiền món hàng';
+const SALE = 'Hàng để bán, hàng mẫu, hàng công ty';
+/** Áo dài as a gift, 2 kg in a box of 30 × 20 × 20 cm, from Ho Chi Minh City to California: the sample of the brief. */
+async function describeParcel(page, { vn = 'ho chi minh', zip = '92683', kind = 'clothes', name = 'Áo dài lụa', purpose = GIFT, kg = '2', size = ['30', '20', '20'] } = {}) {
   await pick(page, 'vn', vn);
   if (zip) await field(page, 'zip').fill(zip);
   await field(page, 'i0-kind').selectOption(kind);
   await field(page, 'i0-name').fill(name);
+  await page.getByRole('radio', { name: purpose }).click();
   for (const [id, value] of [['kg', kg], ['l', size[0]], ['w', size[1]], ['h', size[2]]]) await field(page, id).fill(value);
 }
 const seePackages = async page => {
@@ -46,7 +53,7 @@ const seePackages = async page => {
 };
 /** To the order of the sample: Priority, pickup, the wrapping for Tết. */
 async function toOrder(page) {
-  await country(page, 'Mỹ').check({ force: true });
+  await choose(page, 'Mỹ');
   await describeParcel(page);
   await seePackages(page);
   await page.locator('[data-package=priority]').click();
@@ -56,20 +63,30 @@ async function toOrder(page) {
   await button(page, 'Tiếp tục').click();
   await expect(step(page)).toHaveText('Xác nhận đơn gửi');
 }
-async function fillOrder(page, values, ticks = ['agree', 'people', 'goods']) {
+/** `ticks`: `origin` is the first answer of its question, that everything was made where the parcel leaves from. */
+async function fillOrder(page, values, ticks = ['origin', 'agree', 'people', 'goods']) {
   for (const [name, value] of Object.entries(values)) await order(page, name).fill(value);
   for (const name of ticks) await order(page, name).click();
 }
-const SENDER = { name: 'Nguoi Thu Mot', phone: '+84 900000001', pickupStreet: '12 Duong Thu', pickupWard: 'Phuong Thu', recipientName: 'Nguoi Thu Hai', recipientPhone: '+1 5550100001', street: '1 Example St', town: 'Westminster', amount: '1.500.000' };
+const SENDER = { name: 'Nguoi Thu Mot', phone: '+84 900000001', pickupStreet: '12 Duong Thu', pickupWard: 'Phuong Thu', recipientName: 'Nguoi Thu Hai', recipientPhone: '+1 5550100001', street: '1 Example St', town: 'Westminster', amount0: '1.500.000' };
+/** The same, brought to HMV: nobody collects it. */
+const BROUGHT = Object.fromEntries(Object.entries(SENDER).filter(([name]) => !name.startsWith('pickup')));
 const registration = page => page.locator('[data-registration]');
+/** HMV's scale, played on a review copy: the same box, another weight, and a fee that came up. */
+async function weigh(page, kg, fee = '', name = 'Cân thử') {
+  for (const [side, value] of [['kg', kg], ['l', '30'], ['w', '20'], ['h', '20']]) await page.locator(`#try-${side}`).fill(value);
+  await page.locator('#try-fee').selectOption(fee);
+  await button(page, name).click();
+  await expect(page.locator('[data-weighed]')).toBeVisible();
+}
 
 test.describe('three journeys, to the end', () => {
   test('an ordinary parcel to the U.S., with what the customer added: registered without anybody at HMV, and seen again from its link', async ({ page, context }) => {
     await open(page, 'from=home_destination&utm_source=zalo');
     await toOrder(page);
     await page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' }).click();
-    // Said where the value is written, before the recipient is surprised by it.
-    await expect(page.getByText('Quà trên 100 USD không được miễn thuế vào Mỹ')).toBeVisible();
+    // Said where the value is written, before the recipient is surprised by it; and nowhere that a parcel is free of duty.
+    await expect(page.locator('[data-duty=gift]')).toContainText('tới 100 USD mỗi người nhận mỗi ngày. Hải quan quyết định');
     await fillOrder(page, SENDER);
     await button(page, 'Đăng ký gửi kiện').click();
     await expect(registration(page)).toHaveAttribute('data-registration', 'REGISTERED_AWAITING_HANDOVER');
@@ -110,10 +127,10 @@ test.describe('three journeys, to the end', () => {
     await expect(order(page, 'senderName')).toBeVisible();
     await expect(order(page, 'recipientName')).toHaveCount(0);
     await expect(page.getByText('Địa chỉ lấy hàng tại TP. Hồ Chí Minh')).toBeVisible();
-    await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001', senderName: 'Nguoi Thu Hai', senderPhone: '+84 900000001', pickupStreet: '12 Duong Thu', pickupWard: 'Phuong Thu', street: '1 Example St', town: 'Westminster', amount: '60' });
+    await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001', senderName: 'Nguoi Thu Hai', senderPhone: '+84 900000001', pickupStreet: '12 Duong Thu', pickupWard: 'Phuong Thu', street: '1 Example St', town: 'Westminster', amount0: '60' });
     // Sixty, with the currency still at đồng, is no value to declare.
     await button(page, 'Đăng ký gửi kiện').click();
-    await expect(order(page, 'amount')).toBeFocused();
+    await expect(order(page, 'amount0')).toBeFocused();
     await order(page, 'currency').selectOption('USD');
     await button(page, 'Đăng ký gửi kiện').click();
     await expect(page.locator('[data-code]')).toHaveText(CODE);
@@ -132,7 +149,8 @@ test.describe('three journeys, to the end', () => {
     await page.getByRole('radio', { name: 'Nhận hàng nhanh' }).click();
     await button(page, 'Yêu cầu báo giá').click();
     await page.getByRole('radio', { name: 'Tôi gửi, đang ở Mỹ' }).click();
-    await expect(page.locator('#parcel-order')).not.toContainText('miễn thuế vào Mỹ');
+    // What the United States takes is no word about a parcel that arrives in Vietnam.
+    await expect(page.locator('[data-duty]')).toHaveCount(0);
     await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001' }, ['agree']);
     await button(page, 'Gửi yêu cầu báo giá').click();
     await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_HMV_PRICE');
@@ -147,9 +165,9 @@ test('nine countries and any other, both ways: each asks for its own places; onl
   await open(page);
   const note = page.locator('[data-lane]');
   for (const way of ['Gửi từ Việt Nam', 'Gửi về Việt Nam']) {
-    await page.getByRole('radio', { name: way }).check({ force: true });
+    await choose(page, way);
     for (const [id, name] of NINE) {
-      await country(page, name).check({ force: true });
+      await choose(page, name);
       const isPriced = id === 'US' && way === 'Gửi từ Việt Nam';
       await expect(note).toHaveAttribute('data-lane', isPriced ? 'priced' : 'quoted');
       await expect(button(page, isPriced ? 'Xem gói vận chuyển' : 'Kiểm tra điều kiện')).toBeVisible();
@@ -158,7 +176,7 @@ test('nine countries and any other, both ways: each asks for its own places; onl
       await expect(field(page, 'vn')).toBeVisible();
     }
     // Any other country, by its name; one the list does not know is written.
-    await country(page, 'Nước khác').check({ force: true });
+    await choose(page, 'Nước khác');
     await pick(page, 'other', 'new zealand');
     await expect(note).toHaveAttribute('data-lane', 'quoted');
     await expect(field(page, 'city')).toBeVisible();
@@ -170,17 +188,18 @@ test('a lane HMV has stopped one way is stopped that way alone, on the page and 
   await open(page, 'closed=KR&closedIn=JP');
   const note = page.locator('[data-lane]');
   for (const [way, closed, taken] of [['Gửi từ Việt Nam', 'Hàn Quốc', 'Nhật Bản'], ['Gửi về Việt Nam', 'Nhật Bản', 'Hàn Quốc']]) {
-    await page.getByRole('radio', { name: way }).check({ force: true });
-    await country(page, taken).check({ force: true });
+    await choose(page, way);
+    await choose(page, taken);
     await expect(note).toHaveAttribute('data-lane', 'quoted');
     // Said on the choice itself, before it is made.
-    await country(page, `${closed} tạm ngưng`).check({ force: true });
+    await choose(page, `${closed} tạm ngưng`);
     await expect(note).toHaveAttribute('data-lane', 'closed');
   }
   await pick(page, 'vn', 'da nang');
   await pick(page, 'region', 'osaka');
   await field(page, 'i0-kind').selectOption('clothes');
   await field(page, 'i0-name').fill('Áo khoác');
+  await page.getByRole('radio', { name: GIFT }).click();
   for (const [id, value] of [['kg', '3'], ['l', '30'], ['w', '30'], ['h', '20']]) await field(page, id).fill(value);
   await button(page, 'Kiểm tra điều kiện').click();
   await expect(step(page)).toHaveText('Thông tin kiện hàng');
@@ -191,14 +210,83 @@ test('a lane HMV has stopped one way is stopped that way alone, on the page and 
   await expect(button(page, 'Yêu cầu báo giá')).toHaveCount(0);
 });
 
+test('goods for sale are cargo: said at the question, and the parcel goes no further than the way to the freight desk', async ({ page }) => {
+  await open(page, 'to=us');
+  await describeParcel(page, { purpose: SALE });
+  await expect(page.locator('main form')).toContainText('Hàng để bán đi theo hàng thương mại');
+  await button(page, 'Xem gói vận chuyển').click();
+  await expect(page.locator('[data-stopped]')).toBeVisible();
+  await expect(page.locator('[data-stopped]').getByRole('link', { name: 'Yêu cầu báo giá hàng thương mại' })).toHaveAttribute('href', /^\/vi\/contact\?/);
+  await expect(page.locator('[data-package]')).toHaveCount(0);
+});
+
+test('a package without a price of its own is asked for, and the others are still there to register now', async ({ page }) => {
+  await open(page, 'to=us');
+  await describeParcel(page);
+  await seePackages(page);
+  await page.locator('[data-package=premium]').click();
+  await expect(page.locator('[data-asks]')).toContainText('Muốn đăng ký ngay, bạn chọn gói đã có giá');
+  await expect(total(page)).toHaveText('Chờ HMV báo giá');
+  await button(page, 'Yêu cầu báo giá').click();
+  await page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' }).click();
+  await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+84 900000001' }, ['agree']);
+  await button(page, 'Gửi yêu cầu báo giá').click();
+  await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_HMV_PRICE');
+  await expect(registration(page)).toContainText('Gói Premium');
+});
+
+test('brought to HMV: the nearest point, its hours and its holidays are on the page, so that nobody has to call', async ({ page }) => {
+  await open(page, 'to=us');
+  await describeParcel(page, { vn: 'hai phong' });
+  await seePackages(page);
+  await page.locator('[data-package=priority]').click();
+  await button(page, 'Tiếp tục').click();
+  await expect(page.locator('[data-point]')).toHaveCount(2);
+  // 10 January 2027 is a Sunday: the next opening, not a promise that somebody is there.
+  await expect(page.locator('[data-point=north]')).toContainText('Mở cửa lúc 08:30');
+  await expect(page.locator('[data-handover]')).toContainText('Nghỉ từ 4/2/2027 đến 10/2/2027');
+  await expect(page.locator('[data-handover]')).toContainText('Địa chỉ ví dụ, không phải của HMV');
+  await page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' }).click();
+  await fillOrder(page, BROUGHT);
+  await button(page, 'Đăng ký gửi kiện').click();
+  await expect(registration(page)).toContainText('Mang kiện tới một trong các điểm dưới đây');
+  await expect(page.locator('[data-point]')).toHaveCount(2);
+});
+
+test('HMV’s scale says more than was agreed: the parcel waits for the customer, whoever holds the link sees where it stands, and a yes settles it', async ({ page, context }) => {
+  await open(page, 'to=us');
+  await describeParcel(page);
+  await seePackages(page);
+  await page.locator('[data-package=priority]').click();
+  // What may come later is there before the customer agrees to anything.
+  await expect(page.locator('main')).toContainText('Đóng lại thùng không đủ chắc, chỉ khi phát sinh: 80.000');
+  await button(page, 'Tiếp tục').click();
+  await page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' }).click();
+  await fillOrder(page, BROUGHT);
+  await button(page, 'Đăng ký gửi kiện').click();
+  const link = await page.getByRole('textbox', { name: 'Liên kết xem lại đơn' }).inputValue();
+  await weigh(page, '2,4', 'repack');
+  await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_CUSTOMER_APPROVAL');
+  await expect(page.locator('[data-weighed]')).toContainText('1.730.000');
+  const guest = await context.newPage();
+  await guest.goto(link, { waitUntil: 'networkidle' });
+  await expect(registration(guest)).toHaveAttribute('data-registration', 'AWAITING_CUSTOMER_APPROVAL');
+  await button(page, 'Đồng ý cước mới').click();
+  await expect(registration(page)).toHaveAttribute('data-registration', 'PRICE_CONFIRMED');
+  await guest.reload({ waitUntil: 'networkidle' });
+  await expect(registration(guest)).toHaveAttribute('data-registration', 'PRICE_CONFIRMED');
+  await expect(registration(guest)).toContainText('1.730.000');
+});
+
 test('goods HMV refuses stop the parcel, under any country, with the way to correct it', async ({ page }) => {
   await open(page);
-  await country(page, 'Nước khác').check({ force: true });
+  await choose(page, 'Nước khác');
   await pick(page, 'other', 'new zealand');
   await pick(page, 'vn', 'da nang');
   await field(page, 'city').fill('Auckland');
   await field(page, 'i0-kind').selectOption('excluded');
   await field(page, 'i0-name').fill('Thuốc cảm');
+  await page.getByRole('radio', { name: GIFT }).click();
   for (const [id, value] of [['kg', '1'], ['l', '20'], ['w', '20'], ['h', '10']]) await field(page, id).fill(value);
   await button(page, 'Kiểm tra điều kiện').click();
   await expect(page.locator('[data-stopped]')).toBeVisible();
@@ -210,10 +298,6 @@ test('a light parcel in a large box is charged by its size, and the page shows h
   await open(page, 'to=us');
   await describeParcel(page);
   await seePackages(page);
-  await page.locator('[data-package=premium]').click();
-  // Premium has the packing in it already: it cannot be paid for twice.
-  await expect(page.locator('[data-addon=packing] input, [data-addon=packing] [role=checkbox]')).toHaveCount(0);
-  await expect(page.locator('[data-addon=packing]')).toContainText('Đã gồm');
   await page.locator('[data-package=priority]').click();
   await button(page, 'Sửa').first().click();
   await expect(field(page, 'i0-name')).toHaveValue('Áo dài lụa');
@@ -243,7 +327,7 @@ test('the other direction is another price: the package, the services and the to
   await toOrder(page);
   await page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' }).click();
   await fillOrder(page, SENDER);
-  await page.getByRole('radio', { name: 'Gửi về Việt Nam' }).check({ force: true });
+  await choose(page, 'Gửi về Việt Nam');
   await expect(step(page)).toHaveText('Thông tin kiện hàng');
   await expect(country(page, 'Mỹ')).toBeChecked();
   await expect(field(page, 'i0-name')).toHaveValue('Áo dài lụa');
@@ -254,9 +338,9 @@ test('the other direction is another price: the package, the services and the to
   // Who sent from Vietnam receives there now, at the address HMV was to collect from; the address in the U.S. is no address in Vietnam.
   await button(page, 'Yêu cầu báo giá').click();
   await expect(page.getByRole('radio', { name: 'Tôi nhận, đang ở Việt Nam' })).toBeChecked();
-  for (const [name, value] of [['senderName', 'Nguoi Thu Hai'], ['street', '12 Duong Thu'], ['town', 'Phuong Thu'], ['amount', '']]) await expect(order(page, name)).toHaveValue(value);
+  for (const [name, value] of [['senderName', 'Nguoi Thu Hai'], ['street', '12 Duong Thu'], ['town', 'Phuong Thu'], ['amount0', '']]) await expect(order(page, name)).toHaveValue(value);
   // And back: nothing is chosen for the customer.
-  await page.getByRole('radio', { name: 'Gửi từ Việt Nam' }).check({ force: true });
+  await choose(page, 'Gửi từ Việt Nam');
   await seePackages(page);
   await expect(page.locator('[data-package] [role=radio][aria-checked=true], [data-package] input:checked')).toHaveCount(0);
   await expect(page.locator('[data-addon] [role=checkbox][aria-checked=true], [data-addon] input:checked')).toHaveCount(0);
@@ -386,38 +470,51 @@ test('a size that is not known is never taken for nothing: HMV looks first', asy
   await expect(total(page)).toHaveText('Chờ HMV báo giá');
 });
 
-test('every step at every width, and at twice the size of the text: nothing runs out of the page; on a phone the total stays in sight', async ({ page }) => {
-  test.setTimeout(90_000);
-  const check = async name => {
-    const size = page.viewportSize();
-    for (const width of [320, 390, 640, 768, 1024, 1440]) {
-      await page.setViewportSize({ width, height: 760 });
-      expect(await overflow(page), `${name} at ${width}px`).toBeLessThanOrEqual(0);
+const WORDS = {
+  vi: { page: VI, gift: GIFT, next: 'Tiếp tục', sender: 'Tôi gửi, đang ở Việt Nam', register: 'Đăng ký gửi kiện', weigh: 'Cân thử' },
+  en: { page: '/international-parcels', gift: 'A gift, nobody pays for it', next: 'Continue', sender: 'I am sending it, in Vietnam', register: 'Register this parcel', weigh: 'Weigh it' },
+};
+for (const [lang, words] of Object.entries(WORDS)) {
+  test(`every step at every width, in ${lang}: nothing runs out of the page; on a phone the total stays in sight`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const check = async name => {
+      const size = page.viewportSize();
+      for (const width of [320, 390, 640, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 760 });
+        expect(await overflow(page), `${name} at ${width}px`).toBeLessThanOrEqual(0);
+      }
+      await page.setViewportSize(size);
+    };
+    const see = page.locator('main form button[type=submit]');
+    await page.goto(`${words.page}?${SEASON}&to=us`, { waitUntil: 'networkidle' });
+    await check('empty');
+    await see.click();
+    await check('with its errors');
+    await describeParcel(page, { purpose: words.gift });
+    await see.click();
+    await page.locator('[data-package=premium]').click();
+    await check('a package HMV quotes');
+    await page.locator('[data-package=priority]').click();
+    await page.locator('[data-addon=pickup]').click();
+    await check('packages');
+    await page.locator('[data-addon=pickup]').click();
+    await page.setViewportSize({ width: 390, height: 760 });
+    for (const place of ['[data-package=economy]', '[data-addon=pickup]', '[data-addon=giftWrap]', '[data-bar]']) {
+      await page.locator(place).scrollIntoViewIfNeeded();
+      await expect(page.locator('[data-bar]')).toBeInViewport({ ratio: 1 });
     }
-    await page.setViewportSize(size);
-  };
-  await open(page, 'to=us');
-  await check('empty');
-  await button(page, 'Xem gói vận chuyển').click();
-  await check('with its errors');
-  await describeParcel(page);
-  await seePackages(page);
-  await page.locator('[data-package=priority]').click();
-  await check('packages');
-  await page.setViewportSize({ width: 390, height: 760 });
-  for (const place of ['[data-package=economy]', '[data-addon=pickup]', '[data-addon=giftWrap]', '[data-bar]']) {
-    await page.locator(place).scrollIntoViewIfNeeded();
-    await expect(page.locator('[data-bar]')).toBeInViewport({ ratio: 1 });
-  }
-  await button(page, 'Tiếp tục').click();
-  await button(page, 'Đăng ký gửi kiện').click();
-  await check('the order with its errors');
-  await page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' }).click();
-  await fillOrder(page, Object.fromEntries(Object.entries(SENDER).filter(([name]) => !name.startsWith('pickup'))));
-  await button(page, 'Đăng ký gửi kiện').click();
-  await expect(page.locator('[data-code]')).toBeVisible();
-  await check('registered');
-});
+    await button(page, words.next).click();
+    await button(page, words.register).click();
+    await check('the order with its errors');
+    await page.getByRole('radio', { name: words.sender }).click();
+    await fillOrder(page, BROUGHT);
+    await button(page, words.register).click();
+    await expect(page.locator('[data-code]')).toBeVisible();
+    await check('registered');
+    await weigh(page, '2,4', 'repack', words.weigh);
+    await check('weighed, with its question');
+  });
+}
 
 test('another parcel to the same people: they and their places are there, the goods and every agreement are asked again', async ({ page }) => {
   await open(page);
@@ -437,7 +534,7 @@ test('another parcel to the same people: they and their places are there, the go
   await button(page, 'Tiếp tục').click();
   await expect(order(page, 'recipientName')).toHaveValue('Nguoi Thu Hai');
   for (const name of ['agree', 'people', 'goods']) await expect(order(page, name)).not.toBeChecked();
-  await fillOrder(page, { amount: '500.000' });
+  await fillOrder(page, { amount0: '500.000' });
   await button(page, 'Đăng ký gửi kiện').click();
   await expect(page.locator('[data-code]')).toHaveText(CODE);
   await expect(page.locator('[data-code]')).not.toHaveText(first);
@@ -474,6 +571,10 @@ test('without a mouse: the first two steps by the keyboard alone, and what is wr
   await expect(field(page, 'vn')).toBeFocused();
   await expect(field(page, 'vn')).toHaveAttribute('aria-describedby', /error/);
   await page.keyboard.type('can tho');
+  // Three areas of today go by that name: Enter settles none of them, a choice does.
+  await page.keyboard.press('Enter');
+  await expect(field(page, 'vn')).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(field(page, 'vn')).toHaveValue('Cần Thơ');
   // To the other fields in the order they are read.
@@ -487,6 +588,8 @@ test('without a mouse: the first two steps by the keyboard alone, and what is wr
   await page.keyboard.type('Qu');
   await reach('i0-name');
   await page.keyboard.type('Áo dài');
+  await reach('purpose');
+  await page.keyboard.press('Space');
   for (const [name, value] of [['kg', '2'], ['l', '30'], ['w', '20'], ['h', '20']]) {
     await reach(name);
     await page.keyboard.type(value);

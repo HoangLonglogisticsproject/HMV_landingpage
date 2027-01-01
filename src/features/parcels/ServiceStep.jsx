@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, Box, Check, ChevronDown, CircleAlert, CircleCheck, Clock3, Gift, Info, Package, PlaneTakeoff, Truck, Zap } from 'lucide-react';
 import { OneOf } from '@/components/common/OneOf';
-import { CARD, H2, H3 } from '@/components/common/pageClasses';
+import { CARD, H2, H3, TEXT_LINK } from '@/components/common/pageClasses';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { FieldError } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { quotePath } from '@/data/logistics/freight';
 import { localityLine } from '@/data/logistics/localities';
 import { vietnamTime } from '@/features/gift-parcels/season';
+import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { SPEEDS, orderOf } from './rules';
 import { COLUMNS } from './Summary';
@@ -24,19 +26,23 @@ function daysAhead([from, to], [slowerFrom, slowerTo]) {
   return least === most ? `${least}` : `${least}–${most}`;
 }
 
-/** The packages HMV can offer this parcel, with what sets each apart; none is chosen for the customer. A row on a phone, a card on a wide screen. */
-function Packages({ c, lang, packages, value, error, onChange }) {
+const WIDE = { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3' };
+/**
+ * The packages HMV has for this parcel, with what sets each apart; none is chosen for the customer. A row on a phone, a card on a wide screen. `left`: those
+ * that do not take it, and why, so that a smaller box or another way of packing is the customer's own choice.
+ */
+function Packages({ c, lang, packages, left, value, error, onChange }) {
   const names = ids => listed(ids.map(id => c.addOns[id].name.toLowerCase()), lang);
   return (
     <div className="grid gap-2">
-      <RadioGroup value={value} onValueChange={onChange} aria-labelledby="step-title" className={cn('gap-3', packages.length > 1 && 'lg:grid-cols-3')}>
-        {packages.map(({ id, price, days, includes, suggested }, i) => {
+      <RadioGroup value={value} onValueChange={onChange} aria-labelledby="step-title" className={cn('gap-3', WIDE[packages.length])}>
+        {packages.map(({ id, price, days, includes, suggested, limits }, i) => {
           const Icon = PACKAGE_ICONS[id];
           const { name, benefit } = c.packages[id];
-          const slower = suggested && packages[i - 1];
+          const slower = suggested && days && packages[i - 1]?.days && packages[i - 1];
           return (
-            <label key={id} data-package={id} className="group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 rounded-2xl border border-border bg-white px-4 py-4 transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand)] lg:flex lg:flex-col lg:items-start lg:gap-3 lg:p-6">
-              <RadioGroupItem value={id} id={i === 0 ? 'service-package' : undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? 'service-package-error' : undefined} className="lg:absolute lg:top-6 lg:right-6" />
+            <label key={id} data-package={id} className="group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2 rounded-2xl min-[380px]:grid-cols-[auto_minmax(0,1fr)_auto] border border-border bg-white px-4 py-4 transition-colors hover:border-brand/60 has-data-[state=checked]:border-brand has-data-[state=checked]:bg-sky has-data-[state=checked]:shadow-[inset_0_0_0_1px_var(--brand)] lg:flex lg:flex-col lg:items-start lg:gap-3 lg:p-6">
+              <RadioGroupItem value={id} id={i === 0 ? 'service-package' : undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? 'service-package-error' : undefined} className="max-[379px]:row-span-2 lg:absolute lg:top-6 lg:right-6" />
               <span className="grid gap-1">
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 lg:min-h-7 lg:pr-8">
                   <Icon className="size-7 text-ink-muted group-has-data-[state=checked]:text-brand max-lg:hidden" strokeWidth={1.7} aria-hidden="true" />
@@ -44,27 +50,33 @@ function Packages({ c, lang, packages, value, error, onChange }) {
                   {suggested && <span className="rounded-md bg-sky-deep px-2 py-0.5 text-[12.5px] font-semibold text-brand-dark">{c.suggested}</span>}
                 </span>
                 <strong className="mt-2 font-display text-[21px] leading-tight font-bold text-navy group-has-data-[state=checked]:text-brand max-lg:hidden">{name}</strong>
-                <span className="text-[14.5px] font-semibold text-ink">{c.days(days)}</span>
-                <span className="text-[14px] leading-snug text-ink-muted">{includes.length ? c.includes(names(includes)) : benefit}</span>
+                {days && <span className="text-[14.5px] font-semibold text-ink">{c.days(days)}</span>}
+                <span className="text-[14px] leading-snug text-ink">{benefit}</span>
+                <span className="text-[13.5px] leading-snug text-ink-muted">{limits ? c.limits(figure(limits.kg, lang), limits.longest && figure(limits.longest, lang)) : c.onRequest}</span>
+                {includes.length > 0 && <span className="text-[13.5px] leading-snug text-ink-muted">{c.includes(names(includes))}</span>}
                 {slower && <span className="text-[13.5px] leading-snug font-medium text-brand-dark">{c.faster(c.packages[slower.id].name, daysAhead(days, slower.days))}</span>}
               </span>
-              <span className="font-display text-[18px] font-bold whitespace-nowrap text-navy tabular-nums group-has-data-[state=checked]:text-brand lg:mt-auto lg:text-[22px]">{money(price, lang)}</span>
+              <span className="font-display text-[18px] font-bold whitespace-nowrap text-navy tabular-nums group-has-data-[state=checked]:text-brand first-letter:uppercase lg:mt-auto lg:text-[22px]">{price === null ? c.addOns.quoted : money(price, lang)}</span>
             </label>
           );
         })}
       </RadioGroup>
       {error && <FieldError id="service-package-error">{error}</FieldError>}
+      {left.length > 0 && <ul className="grid gap-1 text-[14px] leading-snug text-ink-muted">{left.map(({ id, why }) => <li key={id} data-left={id}>{c.left[why](c.packages[id].name)}</li>)}</ul>}
     </div>
   );
 }
 
 /**
  * How the weight the price is for came about, with the figures of this parcel: never a surprise of the scale. It is the chosen package's, or the
- * first one's until there is a choice; where the packages weigh a parcel differently, the line says whose it is.
+ * first one's until there is a choice; where the packages weigh a parcel differently, the line says whose it is. One that HMV quotes has none.
  */
 function Weight({ c, lang, parcel, packages, chosen }) {
-  const { id, weight: { actual, volume, billed, divisor } } = chosen ?? packages[0];
-  const isOwn = packages.some(({ weight }) => weight.billed !== billed);
+  const weighed = packages.filter(({ weight }) => weight);
+  const { id, weight } = chosen ?? weighed[0];
+  if (!weight) return null;
+  const { actual, volume, billed, divisor } = weight;
+  const isOwn = weighed.some(other => other.weight.billed !== billed);
   const [kg, cm3, charged] = [actual, volume, billed].map(value => figure(value, lang));
   return (
     <div className="grid gap-2 text-[14.5px] leading-relaxed text-ink">
@@ -126,11 +138,12 @@ function AddOns({ c, lang, title, parcel, quote, chosen, value, onChange }) {
   );
 }
 
-/** What the price covers, what it does not, and until when it holds. */
-function Covers({ c, lang, until }) {
+/** What the price covers, what it does not, with what each later fee would be, and until when it holds. */
+function Covers({ c, lang, fees, until }) {
+  const later = fees.length ? fees.map(({ id, price }) => c.onlyIf(c.fees[id], money(price, lang))) : [c.later];
   const list = (title, items, Icon, tone) => (
     <div className="grid content-start gap-2">
-      <h3 className="text-[15px] font-semibold text-navy">{title}</h3>
+      <h3 className={cn(H3, 'text-[16px]')}>{title}</h3>
       <ul className="grid gap-1.5 text-[14px] leading-snug text-ink">
         {items.map(item => <li key={item} className="flex gap-2"><Icon className={cn('mt-0.5 size-4 shrink-0', tone)} aria-hidden="true" />{item}</li>)}
       </ul>
@@ -139,7 +152,7 @@ function Covers({ c, lang, until }) {
   return (
     <div className="grid gap-5 border-t border-border pt-6 sm:grid-cols-2">
       {list(c.in, c.inItems, CircleCheck, 'text-brand')}
-      {list(c.out, c.outItems, CircleAlert, 'text-amber-700')}
+      {list(c.out, [c.tax, ...later], CircleAlert, 'text-amber-700')}
       <p className="text-[14px] text-ink sm:col-span-2">{c.until(vietnamTime(until, lang, true))}</p>
     </div>
   );
@@ -188,6 +201,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
         <Alert data-stopped className="gap-4 rounded-2xl px-5 py-5 sm:px-6">
           <p className="text-[15px] font-semibold text-navy">{words.stopped.text}</p>
           <Reasons items={quote.reasons.map(reason => words.stopped.reasons[reason])} />
+          {quote.reasons.includes('commercial') && <Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{words.parcel.commercialLink}</Link>}
           <Button type="button" size="pill" onClick={onEdit}>{words.stopped.edit}</Button>
         </Alert>
       </div>
@@ -205,6 +219,8 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
     onNext();
   };
   const isMissing = isTried && isPriced && !chosen;
+  const isQuoted = chosen?.price === null;
+  const isTimed = quote.packages.some(({ days }) => days);
   const toggle = (id, on) => onChoice({ addOns: quote.addOns.map(addOn => addOn.id).filter(other => (other === id ? on : choice.addOns.includes(other))) }, id, on);
   const button = className => <Button type="button" size="pill" onClick={next} className={className}>{asks ? c.ask : c.next}<ArrowRight aria-hidden="true" /></Button>;
   return (
@@ -215,10 +231,10 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
           <div className="grid gap-4">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
               {title(c.title)}
-              <p className="flex items-center gap-2 text-[14px] text-ink-muted max-sm:hidden"><Clock3 className="size-4.5" aria-hidden="true" />{c.estimate}</p>
+              {isTimed && <p className="flex items-center gap-2 text-[14px] text-ink-muted max-sm:hidden"><Clock3 className="size-4.5" aria-hidden="true" />{c.estimate}</p>}
             </div>
-            <Packages c={c} lang={lang} packages={quote.packages} value={chosen?.id ?? ''} error={isMissing && c.choose} onChange={pkg => onChoice({ pkg }, pkg, true)} />
-            <p className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-muted"><Info className="mt-1 size-4 shrink-0" aria-hidden="true" />{c.from}</p>
+            <Packages c={{ ...c, addOns: { ...c.addOns, quoted: words.summary.later } }} lang={lang} packages={quote.packages} left={quote.left} value={chosen?.id ?? ''} error={isMissing && c.choose} onChange={pkg => onChoice({ pkg }, pkg, true)} />
+            <p className="flex gap-2.5 text-[13.5px] leading-relaxed text-ink-muted"><Info className="mt-1 size-4 shrink-0" aria-hidden="true" />{isTimed ? c.from : c.noDays}</p>
             <Weight c={c} lang={lang} parcel={parcel} packages={quote.packages} chosen={chosen} />
           </div>
         ) : (
@@ -232,11 +248,11 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
           </div>
         )}
         {quote.addOns.length > 0 && <AddOns c={{ ...c.addOns, quoted: words.summary.later }} lang={lang} title={isPriced ? c.addOns.title : words.confirm.wishes} parcel={parcel} quote={quote} chosen={chosen && { ...chosen, name: c.packages[chosen.id].name }} value={choice.addOns} onChange={toggle} />}
-        {isPriced && asks && <output className="-mt-3 flex gap-2.5 rounded-xl bg-sky px-4 py-3 text-[14.5px] leading-snug text-navy"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />{c.addOns.asked}</output>}
-        {isPriced && <Covers c={c.covers} lang={lang} until={quote.until} />}
+        {isPriced && asks && <output data-asks className="-mt-3 flex gap-2.5 rounded-xl bg-sky px-4 py-3 text-[14.5px] leading-snug text-navy"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />{isQuoted ? c.packageAsked(c.packages[chosen.id].name) : c.addOns.asked}</output>}
+        {isPriced && <Covers c={c.covers} lang={lang} fees={quote.fees} until={quote.until} />}
       </div>
       {summary(button('min-h-13 w-full text-[16px]'))}
-      <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 shrink-0 px-5 whitespace-nowrap')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
+      <Bar label={isPriced ? words.summary.total : words.summary.price} total={total} next={button('min-h-12 shrink-0 px-5 whitespace-nowrap max-[379px]:px-4 max-[379px]:[&_svg]:hidden')} error={isMissing && c.choose} note={trial && isPriced && words.summary.example} />
     </div>
   );
 }

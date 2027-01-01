@@ -6,7 +6,7 @@ import { localityLine } from '@/data/logistics/localities';
 import { checkPerson } from '@/features/gift-parcels/contract';
 import { errorList } from '@/features/trade-desk/validation';
 import { hasOwn, own } from '@/lib/own';
-import { writesCity } from './rules';
+import { MAX_ITEMS, writesCity } from './rules';
 
 export const PARCEL_SERVICE = { id: 'parcel-registration', name: 'International Parcels' };
 /** The words the customer agreed to on this form (data/logistics/parcels.js): a draft, until HMV approves them and the privacy notice says the same. */
@@ -24,32 +24,48 @@ export const currenciesOf = ({ way, country }) => [...new Set([way === 'out' && 
 
 export const EMPTY_ORDER = {
   role: '', name: '', phone: '', channel: 'phone', email: '', senderName: '', senderPhone: '', recipientName: '', recipientPhone: '',
-  pickupStreet: '', pickupWard: '', street: '', town: '', payer: 'registrant', amount: '', currency: '', note: '',
+  pickupStreet: '', pickupWard: '', street: '', town: '', payer: 'registrant', amounts: [], currency: '', origin: '', madeIn: '', note: '',
   agree: false, people: false, goods: false, messaging: false, reminders: false,
 };
+/** Where the goods were made: all of them where the parcel leaves from, or some elsewhere (`madeIn` says which). Customs asks for it, and the tax may hang on it. */
+export const ORIGINS = ['here', 'mixed'];
 /** What is ticked: asked again each time, never carried to another page. */
 export const CONSENTS = ['agree', 'people', 'goods', 'messaging', 'reminders'];
-export const ORDER_LIMITS = { name: 100, phone: 40, email: 254, senderName: 100, senderPhone: 40, recipientName: 100, recipientPhone: 40, pickupStreet: 160, pickupWard: 80, street: 160, town: 80, amount: 16, note: 300 };
+export const ORDER_LIMITS = { name: 100, phone: 40, email: 254, senderName: 100, senderPhone: 40, recipientName: 100, recipientPhone: 40, pickupStreet: 160, pickupWard: 80, street: 160, town: 80, madeIn: 200, note: 300 };
+/** The longest value of one line of goods. */
+export const MOST_DIGITS = 16;
+
+/** What customs is told of the goods, until the customer has said it: for another country or other goods it is asked again. */
+export const UNDECLARED = { amounts: [], currency: '', origin: '', madeIn: '' };
 
 const OPPOSITE = { sender: 'recipient', recipient: 'sender' };
 /**
  * The order of a parcel that goes the other way (`way`). Nobody has moved: who sent it receives it now, and the address in Vietnam is where it arrives,
- * no longer where it is collected, or the reverse. The address abroad and the value, in the money of the other end, are asked again.
+ * no longer where it is collected, or the reverse. The address abroad, the values, in the money of the other end, and where the goods were made are asked again.
  */
 export const orderTurned = (order, way) => ({
   ...order,
   role: OPPOSITE[order.role] ?? order.role, payer: OPPOSITE[order.payer] ?? order.payer,
   senderName: order.recipientName, senderPhone: order.recipientPhone, recipientName: order.senderName, recipientPhone: order.senderPhone,
   ...(way === 'in' ? { street: order.pickupStreet, town: order.pickupWard, pickupStreet: '', pickupWard: '' } : { pickupStreet: order.street, pickupWard: order.town, street: '', town: '' }),
-  amount: '', currency: '',
+  ...UNDECLARED,
 });
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
-/** An order from anywhere, like rules.js readParcel: texts and ticks, nothing else. */
+/** An order from anywhere, like rules.js readParcel: texts, the values line by line, and ticks; nothing else. */
 export function readOrder(input) {
   const body = input && typeof input === 'object' ? input : {};
-  return Object.fromEntries(Object.entries(EMPTY_ORDER).map(([field, empty]) => [field, typeof empty === 'boolean' ? body[field] === true : text(body[field])]));
+  const read = (empty, value) => {
+    if (typeof empty === 'boolean') return value === true;
+    if (!Array.isArray(empty)) return text(value);
+    return Array.isArray(value) ? value.slice(0, MAX_ITEMS).map(text) : [];
+  };
+  return Object.fromEntries(Object.entries(EMPTY_ORDER).map(([field, empty]) => [field, read(empty, body[field])]));
 }
+/** The name of the value of line `i`, as the form, its errors and the server's answer call it. */
+export const amountField = i => `amount${i}`;
+/** Whether a name is one of this form's fields. */
+export const isOrderField = name => hasOwn(EMPTY_ORDER, name) || /^amount\d$/.test(name);
 
 /**
  * The people and the addresses this order asks for, in the order of the form: only who is not the one who registers, and where HMV collects only
@@ -75,6 +91,9 @@ export function amountOf(value) {
 
 /** A value below this is a slip, in the moneys with large figures: dollars with the currency left at đồng, or "1.500" for a million and a half. */
 const LEAST = { VND: 10_000, KRW: 1_000, JPY: 100 };
+
+/** What the whole parcel is declared for, in the order's currency; NaN until every line has its value. */
+export const declaredOf = ({ items }, { amounts }) => items.reduce((total, _, i) => total + amountOf(amounts[i]), 0);
 
 /** The form's own names for what the shared contact rules find. */
 const CONTACT = { 'contact.name': 'name', 'contact.phone': 'phone', 'contact.reach': 'phone', 'contact.email': 'email', 'contact.messaging': 'phone', 'consent.contact': 'agree', 'consent.messaging': 'messaging' };
@@ -102,8 +121,13 @@ export function orderErrors(order, { parcel, addOns, firm }) {
   need('channel', CHANNELS.includes(order.channel));
   for (const field of fieldsOf(order.role, parcel, addOns)) need(field, order[field] || firm ? isGiven(field, order[field]) : true);
   need('payer', PAYERS.includes(order.payer));
-  need('amount', order.amount || firm ? amountOf(order.amount) >= (own(LEAST, order.currency) ?? 0) : true);
+  for (const [i] of parcel.items.entries()) {
+    const typed = order.amounts[i] ?? '';
+    need(amountField(i), typed || firm ? typed.length <= MOST_DIGITS && amountOf(typed) >= (own(LEAST, order.currency) ?? 0) : true);
+  }
   need('currency', currenciesOf(parcel).includes(order.currency));
+  need('origin', order.origin || firm ? ORIGINS.includes(order.origin) : true);
+  need('madeIn', order.origin !== 'mixed' || order.madeIn.length >= 2);
   for (const [field, limit] of Object.entries(ORDER_LIMITS)) need(field, order[field].length <= limit);
   need('people', order.people || !namesOthers(order, parcel, addOns, firm));
   need('goods', order.goods || !firm);
@@ -113,12 +137,26 @@ export function orderErrors(order, { parcel, addOns, firm }) {
 export const namesOthers = (order, parcel, addOns, firm) =>
   fieldsOf(order.role, parcel, addOns).some(field => /^(sender|recipient)/.test(field) && (firm || order[field] !== ''));
 
-/** `registered`: everything is there, and the customer hands the parcel over; `awaiting`: HMV prices it first. Nothing later is known here. */
-export const STATES = { registered: 'REGISTERED_AWAITING_HANDOVER', awaiting: 'AWAITING_HMV_PRICE' };
+/**
+ * `registered`: everything is there, and the customer hands the parcel over; `awaiting`: HMV prices it first. The others follow HMV's own scale: `approval`, the
+ * price has gone up and waits for the customer's yes; `confirmed`, the price is final; `declined`, the customer does not send it at that price.
+ * Nothing later is known here.
+ */
+export const STATES = {
+  registered: 'REGISTERED_AWAITING_HANDOVER', awaiting: 'AWAITING_HMV_PRICE', approval: 'AWAITING_CUSTOMER_APPROVAL', confirmed: 'PRICE_CONFIRMED', declined: 'DECLINED_BY_CUSTOMER',
+};
+
+/** What customs is told, line by line, or null while nothing of it is known: a request that HMV prices first may leave it for later. */
+function declarationOf({ items }, { amounts, currency, origin, madeIn }) {
+  if (!origin && !amounts.some(Boolean)) return null;
+  const lines = items.map(({ name }, i) => ({ name, amount: amounts[i] ? amountOf(amounts[i]) : null }));
+  return { currency, lines, origin, madeIn: origin === 'mixed' ? madeIn : '' };
+}
 
 /**
  * The transaction as it is stored, apart from the CRM: every field the order has, and none it does not. `value`: what the server validated, with its
- * own price (next/parcels/service.js).
+ * own price (next/parcels/service.js). `price`: that price as the customer accepted it, line by line, with the fees it was told of: what every later
+ * question about money is answered from, whatever the tariff has become.
  */
 export function registrationOf(value, { reference, createdAt, recordType }) {
   const { parcel, choice, order } = value;
@@ -126,14 +164,14 @@ export function registrationOf(value, { reference, createdAt, recordType }) {
   const { contact } = contactOf(order);
   return {
     reference, createdAt, recordType, state: value.state, locale: value.locale, viewKey: value.viewKey,
-    parcel, choice, total: value.total, open: value.open, priceVersion: value.version, weight: value.weight, reasons: value.reasons,
+    parcel, choice, total: value.total, open: value.open, price: value.price, weight: value.weight, reasons: value.reasons,
     people: {
       registrant: { ...contact, role: order.role },
       ...Object.fromEntries(['sender', 'recipient'].filter(who => who !== order.role).map(who => [who, { name: order[`${who}Name`], phone: order[`${who}Phone`] }])),
       payer: order.payer === order.role ? 'registrant' : order.payer,
     },
     addresses: Object.fromEntries(fieldsOf(order.role, parcel, choice.addOns).filter(field => !/^(sender|recipient)/.test(field)).map(field => [field, order[field]])),
-    declared: order.amount ? { amount: amountOf(order.amount), currency: order.currency } : null,
+    declared: declarationOf(parcel, order),
     note: order.note,
     consent: {
       version: PARCEL_CONSENT, receivedAt: createdAt, processing: 'Yes', othersInformed: isNamed ? 'Yes' : 'Not asked', goodsDeclared: order.goods ? 'Yes' : 'Not asked',
@@ -143,9 +181,9 @@ export function registrationOf(value, { reference, createdAt, recordType }) {
   };
 }
 
-/** What the link to a registration shows to whoever holds it: never a name, a number, an address or a word the customer wrote. */
-export const viewOf = ({ reference, createdAt, recordType, state, parcel, choice, total, open, weight }) => ({
-  reference, createdAt, state, test: recordType === 'TEST', total, open, choice, weight,
+/** What the link to a registration shows to whoever holds it: never a name, a number, an address or a word the customer wrote. `weighed`: what HMV's scale changed. */
+export const viewOf = ({ reference, createdAt, recordType, state, parcel, choice, total, open, weight, price, weighed = null }) => ({
+  reference, createdAt, state, test: recordType === 'TEST', total, open, choice, weight, fees: price.fees, weighed,
   parcel: { way: parcel.way, country: parcel.country, vn: parcel.vn, region: parcel.region, kinds: [...new Set(parcel.items.map(({ kind }) => kind))] },
 });
 
@@ -153,6 +191,7 @@ const KINDS_EN = {
   clothes: 'Clothing', paper: 'Cards and paper', personal: 'Personal effects', dry: 'Packaged dry food', animal: 'Contains meat, egg, dairy or bird’s nest', documents: 'Documents',
   cosmetics: 'Cosmetics', supplements: 'Food supplements', electronics: 'Electronics', other: 'Other, to be checked', excluded: 'Excluded',
 };
+const PURPOSE_EN = { gift: 'Gift, nobody pays for the goods', own: 'Own belongings', bought: 'Goods the recipient bought' };
 const placeLine = ({ country, place, region, city }) => [localityLine(country, region, 'en') || city, country === OTHER ? `${place} (written by the customer)` : destinationName(country, 'en')].filter(Boolean).join(', ');
 
 /**
@@ -176,6 +215,7 @@ export function leadOf(registration) {
     volume: size || 'size to follow',
     application: '', transport: '',
     requirements: [
+      { key: 'purpose', label: 'Purpose', value: PURPOSE_EN[parcel.purpose] },
       { key: 'cargo', label: 'Parcel', value: parcel.items.map(({ name, kind, qty }) => `${qty} × ${name} (${hasOwn(KINDS_EN, kind) ? KINDS_EN[kind] : ''})`).join('; ') },
       { key: 'package', label: 'Package', value: choice.pkg || (choice.speed && `Prefers: ${choice.speed}`) },
       { key: 'services', label: 'Added services', value: choice.addOns.join(', ') },

@@ -13,6 +13,11 @@ export const KINDS = {
   out: ['clothes', 'paper', 'personal', 'dry', 'animal', 'documents', 'other', 'excluded'],
   in: ['clothes', 'personal', 'cosmetics', 'supplements', 'dry', 'electronics', 'documents', 'other', 'excluded'],
 };
+/**
+ * Why it is sent, which customs asks before anything else: a gift, nobody pays for it; the sender's or the recipient's own things; goods the recipient has
+ * bought; goods for sale, or a company's. HMV never guesses it: no exemption, no tax and no clearance is ever promised from it.
+ */
+export const PURPOSES = ['gift', 'own', 'bought', 'sale'];
 /** The address the parcel is delivered to. A PO box is an American habit: nobody has one in Vietnam. */
 export const ADDRESSES = { out: ['home', 'business', 'box', 'unsure'], in: ['home', 'business', 'unsure'] };
 export const MAX_ITEMS = 10;
@@ -21,8 +26,8 @@ export const LIMITS = { place: 80, city: 80, zip: 12, name: 120, qty: 3, size: 8
 const PRICED_BY_CODE = new Set(['US', 'CA', 'AU', 'GB']);
 
 export const EMPTY_ITEM = { kind: '', name: '', qty: '1' };
-export const EMPTY_PARCEL = { way: 'out', country: '', place: '', vn: '', region: '', city: '', zip: '', address: 'home', items: [EMPTY_ITEM], kg: '', l: '', w: '', h: '', unsized: false };
-const TEXTS = ['country', 'place', 'vn', 'region', 'city', 'zip', 'address', 'kg', 'l', 'w', 'h'];
+export const EMPTY_PARCEL = { way: 'out', country: '', place: '', vn: '', region: '', city: '', zip: '', address: 'home', purpose: '', items: [EMPTY_ITEM], kg: '', l: '', w: '', h: '', unsized: false };
+const TEXTS = ['country', 'place', 'vn', 'region', 'city', 'zip', 'address', 'purpose', 'kg', 'l', 'w', 'h'];
 const SIDES = ['l', 'w', 'h'];
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
@@ -75,6 +80,7 @@ export const parcelErrors = parcel => ({
   ...(!isLocality('VN', parcel.vn) && { vn: 'vn' }),
   ...(!ADDRESSES[parcel.way].includes(parcel.address) && { address: 'address' }),
   ...itemErrors(parcel.items, parcel.way),
+  ...(!PURPOSES.includes(parcel.purpose) && { purpose: 'purpose' }),
   ...sizeErrors(parcel),
 });
 
@@ -102,13 +108,15 @@ export const standing = (quote, { pkg, addOns, speed }) => ({
 const sum = lines => lines.reduce((total, { price }) => total + price, 0);
 /**
  * The order as it stands: `total` in đồng, or null until there is a package with a price; `extras`, the services added to it, without those the
- * package already has; `open`, the ones among them HMV has to price first; `asks`, whether HMV has to answer before the customer can go on.
+ * package already has; `open`, the ones among them HMV has to price first; `asks`, whether HMV has to answer before the customer can go on: a lane, a
+ * service or the chosen package itself has no price on the page.
  */
 export function orderOf(quote, choice) {
   const { pkg, addOns } = standing(quote, choice);
   const chosen = quote.packages.find(({ id }) => id === pkg) ?? null;
   const extras = quote.addOns.filter(({ id }) => addOns.includes(id) && !chosen?.includes.includes(id));
   const open = extras.filter(({ price }) => price === null).map(({ id }) => id);
-  const total = chosen ? chosen.price + sum(quote.surcharges) + sum(extras.filter(({ price }) => price !== null)) : null;
-  return { chosen, extras, open, total, asks: quote.status === 'confirm' || open.length > 0 };
+  const isQuoted = chosen?.price === null;
+  const total = chosen && !isQuoted ? chosen.price + sum(quote.surcharges) + sum(extras.filter(({ price }) => price !== null)) : null;
+  return { chosen, extras, open, total, asks: quote.status === 'confirm' || isQuoted || open.length > 0 };
 }

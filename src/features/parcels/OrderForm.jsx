@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, Info } from 'lucide-react';
+import { ChevronDown, Info, TriangleAlert } from 'lucide-react';
 import { ConsentField, FormField } from '@/components/common/FormField';
 import { OneOf } from '@/components/common/OneOf';
 import { CARD, H2, H3 } from '@/components/common/pageClasses';
@@ -10,14 +10,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { PrivacyLink } from '@/features/inquiries/IntakeAnswer';
 import { own } from '@/lib/own';
 import { cn } from '@/lib/utils';
-import { CHANNELS, ORDER_LIMITS, PAYERS, ROLES, currenciesOf, fieldsOf, namesOthers, orderErrors } from './contract';
-import { endsOf } from './words';
+import { CHANNELS, MOST_DIGITS, ORDER_LIMITS, ORIGINS, PAYERS, ROLES, amountField, currenciesOf, declaredOf, fieldsOf, namesOthers, orderErrors } from './contract';
+import { Handover } from './Handover';
+import { endsOf, figure } from './words';
 
 const domId = field => `order-${field}`;
 /** What to say of each field that has to be corrected; a field of the other people is asked for like the visitor's own. */
 const MESSAGE = {
   role: 'role', name: 'person', senderName: 'person', recipientName: 'person', phone: 'phone', senderPhone: 'phone', recipientPhone: 'phone', email: 'email', pickupStreet: 'street', street: 'street',
-  pickupWard: 'ward', amount: 'amount', currency: 'currency', note: 'long', agree: 'consent', people: 'consent', goods: 'consent', messaging: 'messaging',
+  pickupWard: 'ward', currency: 'currency', note: 'long', agree: 'consent', people: 'consent', goods: 'consent', messaging: 'messaging',
 };
 const APPS = { zalo: 'Zalo', whatsapp: 'WhatsApp' };
 /** How a phone number begins where the person is. */
@@ -40,8 +41,8 @@ const DataNote = ({ c, trial }) => (
   </details>
 );
 
-/** The people and the addresses the parcel travels with, each field under its heading: only those this order needs (contract.js fieldsOf). */
-function Travel({ c, lang, vietnam, parcel, order, addOns, input }) {
+/** The people and the addresses the parcel travels with, each field under its heading: only those this order needs (contract.js fieldsOf). `handover`: where HMV takes parcels. */
+function Travel({ c, lang, vietnam, parcel, order, addOns, input, handover }) {
   const [from, to] = endsOf(parcel, lang, vietnam);
   const needed = new Set(fieldsOf(order.role, parcel, addOns));
   const withPlace = ({ name, place }) => place || name;
@@ -53,10 +54,12 @@ function Travel({ c, lang, vietnam, parcel, order, addOns, input }) {
   );
   const pair = 'grid gap-4 sm:grid-cols-2';
   const isCollected = needed.has('pickupStreet');
+  const isBrought = !isCollected && parcel.way === 'out' && handover.points.length > 0;
   return (
     <>
-      <Group title={c.sender} note={!isCollected && c.handover[parcel.way]}>
+      <Group title={c.sender} note={!isCollected && (isBrought ? c.handover.known : c.handover[parcel.way])}>
         {needed.has('senderName') && <div className={pair}>{person('sender')}</div>}
+        {isBrought && <Handover {...handover} area={parcel.vn} lang={lang} />}
         {isCollected && (
           <fieldset className="grid min-w-0 gap-3">
             <legend className="float-left text-[15px] font-semibold text-navy">{c.pickup(withPlace(from))}</legend>
@@ -76,10 +79,44 @@ function Travel({ c, lang, vietnam, parcel, order, addOns, input }) {
 }
 
 /**
+ * What customs asks of the goods: the value of each line, for the whole of it, and where they were made. `duty`: what the country of arrival takes for a parcel of
+ * this purpose, where its rule was read; what it comes to is never said, because customs decides.
+ */
+function Customs({ c, lang, parcel, order, place, message, input, onChange }) {
+  const { items, purpose, way, country } = parcel;
+  const isSingle = items.length === 1;
+  const total = declaredOf(parcel, order);
+  const duty = way === 'out' && own(own(c.duty, country) ?? {}, purpose);
+  const isAbove = duty && country === 'US' && purpose === 'gift' && order.currency === 'USD' && total > 100;
+  const setAmount = (index, value) => onChange({ amounts: items.map((_, i) => (i === index ? value : order.amounts[i] ?? '')) });
+  const amounts = items.map(({ name, qty }, i) => (
+    <FormField key={amountField(i)} id={domId(amountField(i))} label={isSingle ? c.amount : c.amountOf(name, qty)} error={message(amountField(i))}>
+      {aria => <Input id={domId(amountField(i))} value={order.amounts[i] ?? ''} maxLength={MOST_DIGITS} inputMode="decimal" onChange={event => setAmount(i, event.target.value)} {...aria} />}
+    </FormField>
+  ));
+  const currency = (
+    <FormField key="currency" id={domId('currency')} label={c.currency} error={message('currency')} className={cn(!isSingle && 'max-w-[7.5rem]')}>
+      {aria => <NativeSelect id={domId('currency')} value={order.currency} onChange={event => onChange({ currency: event.target.value })} {...aria}>{currenciesOf(parcel).map(code => <option key={code}>{code}</option>)}</NativeSelect>}
+    </FormField>
+  );
+  return (
+    <Group title={c.customs} note={c.amountNote}>
+      {/* Beside the one value, or before several: a name of any length may stand over each. */}
+      <div className={cn('grid items-start gap-3 sm:max-w-[30rem]', isSingle && 'grid-cols-[minmax(0,1fr)_6.25rem]')}>{isSingle ? [amounts, currency] : [currency, amounts]}</div>
+      {!isSingle && total > 0 && <output className="text-[15px] font-semibold text-navy">{c.declared(figure(total, lang), order.currency)}</output>}
+      <OneOf id={domId('origin')} legend={c.origin} options={ORIGINS.map(id => [id, id === 'here' ? c.origins.here(place) : c.origins.mixed])} value={order.origin} error={message('origin')} onChange={origin => onChange({ origin })} className="sm:grid-cols-2" />
+      {order.origin === 'mixed' && input('madeIn', c.madeIn, { placeholder: c.madeInHint })}
+      {duty && <p data-duty={purpose} className="flex gap-2.5 rounded-lg bg-sky px-3.5 py-2.5 text-[14px] leading-snug text-navy"><Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />{duty}</p>}
+      {isAbove && <output data-above className="flex gap-2.5 rounded-lg bg-amber-50 px-3.5 py-2.5 text-[14px] leading-snug text-amber-900"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{c.above}</output>}
+    </Group>
+  );
+}
+
+/**
  * The third step: who registers, who sends, who receives and who pays are four questions, because they may be four people. `firm`: the order is
  * complete with this form; otherwise HMV prices it first, and everything but the way to answer may wait. `refused`: fields the server sent back.
  */
-export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused, trial, heading, onChange, onSend, children }) {
+export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused, trial, handover, heading, onChange, onSend, children }) {
   const c = words.order;
   const [isTried, setTried] = useState(false);
   const form = useRef(/** @type {HTMLFormElement | null} */ (null));
@@ -87,6 +124,7 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
   const errors = { ...(isTried && orderErrors(order, at)), ...Object.fromEntries(refused.map(field => [field, field])) };
   const message = field => {
     if (!errors[field]) return undefined;
+    if (field.startsWith('amount')) return words.errors.amount;
     return words.errors[field === 'town' && parcel.way === 'in' ? 'ward' : (MESSAGE[field] ?? field)];
   };
   const [from, to] = endsOf(parcel, lang, words.vietnam);
@@ -111,18 +149,11 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
     first?.focus();
   };
   const app = own(APPS, order.channel);
-  const hasTravel = ['senderName', 'recipientName', 'street', 'town', 'pickupStreet', 'amount'].some(field => order[field]);
+  const hasTravel = ['senderName', 'recipientName', 'street', 'town', 'pickupStreet', 'origin'].some(field => order[field]) || order.amounts.some(Boolean);
   const travel = (
     <>
-      <Travel c={c} lang={lang} vietnam={words.vietnam} parcel={parcel} order={order} addOns={addOns} input={input} />
-      <Group title={c.customs} note={[c.amountNote, parcel.way === 'out' && own(c.duty, parcel.country)].filter(Boolean).join(' ')}>
-        <div className="grid grid-cols-[minmax(0,1fr)_6.25rem] items-start gap-3 sm:max-w-[26rem]">
-          {input('amount', c.amount, { inputMode: 'decimal' })}
-          <FormField id={domId('currency')} label={c.currency} error={message('currency')}>
-            {aria => <NativeSelect id={domId('currency')} value={order.currency} onChange={event => onChange({ currency: event.target.value })} {...aria}>{currenciesOf(parcel).map(code => <option key={code}>{code}</option>)}</NativeSelect>}
-          </FormField>
-        </div>
-      </Group>
+      <Travel c={c} lang={lang} vietnam={words.vietnam} parcel={parcel} order={order} addOns={addOns} input={input} handover={{ c: words.handover, trial, ...handover }} />
+      <Customs c={c} lang={lang} parcel={parcel} order={order} place={from.name || words.abroad} message={message} input={input} onChange={onChange} />
     </>
   );
   return (
