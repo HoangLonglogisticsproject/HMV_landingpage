@@ -46,11 +46,13 @@ test('before an answer and after a no: the question or nothing, no script and no
 test('what the providers’ own scripts read is clean before they are loaded and at every event: the address, and the page before', async () => {
   const before = Object.getOwnPropertyDescriptor(Document.prototype, 'referrer');
   Object.defineProperty(document, 'referrer', { configurable: true, get: () => 'https://mail.example.com/u/buyer@example.com' });
+  const place = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'request' }));
+  sessionStorage.clear();
   const seen = [];
   const append = document.head.append.bind(document.head);
   const read = () => seen.push([location.href, document.referrer]);
   const loads = vi.spyOn(document.head, 'append').mockImplementation((...nodes) => { read(); append(...nodes); });
-  const dirty = '/vi?to=jp&utm_source=facebook&utm_content=buyer%2540example.com&utm_term=%2B84912345678&name=Nguyen+Van+Test#request';
+  const dirty = '/vi?to=jp&utm_source=facebook&utm_campaign=12345678&utm_content=1234567890123456789012&utm_term=buyer%2540example.com&name=Nguyen+Van+Test#request';
   history.replaceState({ kept: true }, '', dirty);
   try {
     await mount();
@@ -62,11 +64,14 @@ test('what the providers’ own scripts read is clean before they are loaded and
     const fbq = window.fbq;
     window.fbq = Object.assign((...args) => { read(); fbq(...args); }, { queue: fbq.queue });
     track('generate_lead', { product: 'gift-parcel-review', locale: 'vi' });
-    assert.deepEqual(seen, Array(3).fill([`${location.origin}/vi?to=jp&utm_source=facebook#request`, 'https://mail.example.com/']));
+    assert.deepEqual(seen, Array(3).fill([`${location.origin}/vi?to=jp&utm_source=facebook&utm_campaign=unlisted#request`, 'https://mail.example.com/']));
     assert.deepEqual(history.state, { kept: true });
-    assert.ok(!/buyer|8491|Nguyen|mail\.example\.com\/u/.test(JSON.stringify([window.gaLayer.map(args => [...args]), window.fbq.queue])));
+    assert.ok(!/buyer|12345678(?!9012345)|123456789012345678|Nguyen|mail\.example\.com\/u/.test(JSON.stringify([window.gaLayer.map(args => [...args]), window.fbq.queue])));
     assert.equal(google('generate_lead').length, 1);
+    // HMV's own record of the visit still has the link's words.
+    assert.equal(JSON.parse(sessionStorage.getItem('hmv_utm')).campaign, '12345678');
   } finally {
+    place.remove();
     loads.mockRestore();
     delete document.referrer;
     assert.ok(before);
@@ -74,7 +79,8 @@ test('what the providers’ own scripts read is clean before they are loaded and
   }
 });
 
-test('a page whose own path holds personal data is not measured', async () => {
+test('a page that does not exist is not measured: its address is whatever somebody typed', async () => {
+  document.head.append(Object.assign(document.createElement('meta'), { name: 'robots', content: 'noindex' }));
   history.replaceState(null, '', '/vi/buyer%40example.com');
   await mount();
   await act(() => button('Đồng ý').click());

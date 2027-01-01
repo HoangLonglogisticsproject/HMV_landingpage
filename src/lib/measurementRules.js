@@ -1,5 +1,4 @@
 // What a measurement provider may be given, once HMV has set one up and the visitor has agreed (src/next/Measurement.tsx). Pure.
-import { holdsPersonalData } from './personalData.js';
 
 /** The two providers, by the form of the ID each gives: anything else is no ID, and nothing is loaded. */
 const GA4 = /^G-[A-Z0-9]{6,12}$/;
@@ -11,41 +10,46 @@ export const measurementIds = (env, ga, pixel) => {
   return { ga: live && GA4.test(ga ?? '') ? ga : '', pixel: live && PIXEL.test(pixel ?? '') ? pixel : '' };
 };
 
-const CAMPAIGN = /^utm_(source|medium|campaign|content|term)$/;
-/** The click of an advert, as Google or Meta writes it: one long word with a letter in it. */
-const CLICK = /^(gclid|gbraid|wbraid|fbclid)$/;
-const isClick = value => /^(?=.*[a-z])[\w.-]{10,500}$/i.test(value);
-/** The site's own parameters: the choices a link opens a form with. */
-const CHOICE = /^(to|as|ask|from|service|product|need|market)$/;
+/**
+ * The click of an advert, in the form Google and Meta write it: one long word of small and capital letters and digits. A parcel's code, a
+ * phone number and an address of somebody are none.
+ */
+const CLICKS = ['gclid', 'gbraid', 'wbraid'];
+const isClick = value => /^[\w-]{20,500}$/.test(value) && [/[a-z]/, /[A-Z]/, /\d/].every(kind => kind.test(value)) && !/\d{8}/.test(value.replace(/[-_]/g, ''));
 
-const isSafe = (name, value) => value.length <= 200 && !holdsPersonalData(value) && (!CLICK.test(name) || isClick(value));
-const hasSafePath = url => !holdsPersonalData(url.pathname);
+/** The campaign of a link in HMV's own words (data/linkTags.js CAMPAIGN_TAGS): a word outside the list is `unlisted`, in `utm_content` nothing. */
+function campaignOf(params, tags) {
+  return Object.entries(tags).flatMap(([name, words]) => {
+    const said = params.get(name)?.trim().toLowerCase();
+    if (!said) return [];
+    if (words.includes(said)) return [[name, said]];
+    return name === 'utm_content' ? [] : [[name, 'unlisted']];
+  });
+}
+const clicksOf = (params, names) => names.flatMap(name => (isClick(params.get(name) ?? '') ? [[name, params.get(name)]] : []));
+const addressOf = (url, entries) => `${url.origin}${url.pathname}${entries.length ? `?${new URLSearchParams(entries)}` : ''}`;
 
-/** The address of a page as GA4 is given it: the page, its campaign tags and its advert's click, each only when it holds no personal data. */
-export function cleanAddress(href) {
+/** The address of a page as GA4 is given it: the page, its campaign and its advert's click. */
+export function cleanAddress(href, { tags }) {
   const url = new URL(href);
-  const kept = new URLSearchParams([...url.searchParams].filter(([name, value]) => (CAMPAIGN.test(name) || (CLICK.test(name) && name !== 'fbclid')) && isSafe(name, value)));
-  const page = `${url.origin}${hasSafePath(url) ? url.pathname : '/'}`;
-  return kept.size ? `${page}?${kept}` : page;
+  return addressOf(url, [...campaignOf(url.searchParams, tags), ...clicksOf(url.searchParams, CLICKS)]);
 }
 
 /**
  * The address to leave in the browser's bar before a provider's script reads it there, as Meta's does at every event, with no option to
- * give it another: the same page with its campaign, its click and the site's own choices. Any other parameter, and one that holds personal
- * data, is taken out. Null for a page whose path itself holds some: nothing is measured there.
+ * give it another: the page, its campaign, its click, the site's own choices (a country's code, or a word of `choices`) and the place on
+ * the page when it has one by that name. Nothing else stays.
  */
-export function publicAddress(href) {
+export function publicAddress(href, { tags, choices, hasPlace }) {
   const url = new URL(href);
-  if (!hasSafePath(url)) return null;
-  const refused = [...url.searchParams].filter(([name, value]) => !(CAMPAIGN.test(name) || CLICK.test(name) || CHOICE.test(name)) || !isSafe(name, value));
-  for (const [name] of refused) url.searchParams.delete(name);
-  if (!/^#[a-z][a-z\d_-]{0,60}$/i.test(url.hash) || holdsPersonalData(url.hash)) url.hash = '';
-  return url.href;
+  const chosen = [...url.searchParams].filter(([name, value]) => (name === 'to' ? /^([a-z]{2}|other)$/i.test(value) : Object.hasOwn(choices, name) && choices[name].includes(value)));
+  const clean = addressOf(url, [...chosen, ...campaignOf(url.searchParams, tags), ...clicksOf(url.searchParams, [...CLICKS, 'fbclid'])]);
+  return hasPlace(url.hash.slice(1)) ? clean + url.hash : clean;
 }
 
-/** The page before, as a provider may read it: of another site, its name alone; of this one, its clean address. */
-export function cleanReferrer(referrer, origin) {
+/** The page before, as a provider may read it: the name of its site alone. */
+export function cleanReferrer(referrer) {
   if (!URL.canParse(referrer)) return '';
   const url = new URL(referrer);
-  return url.origin === origin ? cleanAddress(referrer) : `${url.protocol}//${url.host}/`;
+  return `${url.protocol}//${url.host}/`;
 }

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SOURCING_CATEGORIES } from '@/features/trade-desk/rules.js';
 import { products } from '@/data/hmv.js';
 import { onTrack, track, trackLead } from '@/lib/analytics.js';
-import { cleanAddress, measurementIds } from '@/lib/measurementRules.js';
+import { measurementIds } from '@/lib/measurementRules.js';
 
 afterEach(() => {
   delete window.dataLayer;
@@ -91,12 +91,10 @@ test('a measurement the visitor agreed to hears the filtered event only, and sto
   assert.deepEqual(heard, [['campaign_click', { campaign: 'tet_2027', source: 'destination', destination: 'jp', locale: 'vi' }]]);
 });
 
-test('GA4 and Meta: on Vercel Production with an ID of the right form, nowhere else; the address without anything but campaign tags', () => {
+test('GA4 and Meta: on Vercel Production with an ID of the right form, nowhere else', () => {
   const live = { VERCEL_ENV: 'production' };
   assert.deepEqual(measurementIds(live, 'G-ABC1234567', '123456789012345'), { ga: 'G-ABC1234567', pixel: '123456789012345' });
   for (const [env, ga, pixel] of [[{}, 'G-ABC1234567', '123456789012345'], [{ VERCEL_ENV: 'preview' }, 'G-ABC1234567', '123456789012345'], [live, undefined, undefined], [live, 'GTM-ABC123', 'abc'], [live, "G-ABC1234'+x", '12']]) {
     assert.deepEqual(measurementIds(env, ga, pixel), { ga: '', pixel: '' });
   }
-  assert.equal(cleanAddress('https://www.hmv-global.com/vi?utm_source=facebook&utm_content=me_va_con&email=a@b.c&to=jp#request'), 'https://www.hmv-global.com/vi?utm_source=facebook&utm_content=me_va_con');
-  assert.equal(cleanAddress('https://www.hmv-global.com/vi?ref=HMV-2027-ABCDEF'), 'https://www.hmv-global.com/vi');
 });
