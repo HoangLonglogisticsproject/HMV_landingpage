@@ -14,7 +14,8 @@ import { LOCALES, PAGES, PAGE_LOCALES, SCOPED_CONTENT_PAGES, localizePath } from
  * - the page-scoped Simplified Chinese and Korean pages and the standalone Korean market page, first viewport and full
  *   page (their CJK and Hangul text in the image's system fonts);
  * - the cassava supply-evidence preview, open; the page-scoped header's language menu, open on the Korean page;
- * - the site header's Our Services in both languages, open, then with the pages of AgriTrade.
+ * - the site header's Our Services in both languages, open, then with the pages of AgriTrade;
+ * - a parcel of an individual, from Vietnam and to it, in the ten states a customer meets it, in both languages.
  * Stabilized, not masked: the year of the copyright line, reduced motion (the site's CSS then stops every animation and transition), every image loaded and decoded, every declared web font face loaded.
  * The homepage is taken as it is for the rest of the year, without the season's campaign; the campaign has pictures of its own, on a day of
  * the season (below). What it does is in tests/next/home.event.desktop.spec.js.
@@ -79,10 +80,10 @@ const SCOPED_PAGES = [
   ...Object.values(PAGE_LOCALES).flatMap(Object.entries),
   ...SCOPED_CONTENT_PAGES.map(page => [page.locale, page.path]),
 ];
-/** One part of a page, without what stays on the screen while it scrolls and would lie across it. */
+/** One part of a page, without what stays on the screen while it scrolls and would lie across it. Soft: a test of several pictures takes them all, whichever differ. */
 async function expectPart(page, part, name) {
   await page.addStyleTag({ content: '.site-nav, .skip-link, [class*="launcher"] { visibility: hidden !important }' });
-  await expect(part).toHaveScreenshot(name);
+  await expect.soft(part).toHaveScreenshot(name);
 }
 
 for (const [lang, path] of SCOPED_PAGES) {
@@ -144,6 +145,7 @@ const NO_TERMS = { cutoff: null, regular: false, waitlist: false, advice: true }
 const ANSWER = { event: NINE, season: true, until: TET, invites: {}, taking: true, elsewhere: 'check', lanes: each('pending'), terms: each(NO_TERMS), changesAt: TET };
 const STATES = {
   'no-schedule': ['2027-01-10T09:00:00+07:00', {}],
+  'to-vietnam': ['2027-01-10T09:00:00+07:00', {}],
   'us-confirmed': ['2027-01-10T09:00:00+07:00', { until: Date.parse(HANDOVER), invites: { US: Date.parse(HANDOVER) }, lanes: { ...ANSWER.lanes, US: 'season' }, terms: { ...ANSWER.terms, US: { ...NO_TERMS, cutoff: HANDOVER } } }],
   late: ['2027-01-29T09:00:00+07:00', { season: false, until: null, lanes: each('late') }],
   'after-tet': ['2027-02-06T00:00:01+07:00', { event: null, season: false, until: null }],
@@ -155,7 +157,9 @@ for (const lang of LOCALES) {
       const now = Date.parse(at);
       const home = localizePath('/', lang);
       await page.clock.setFixedTime(now);
-      await page.route('**/api/gift-lanes', route => route.fulfill({ json: { now, ...ANSWER, ...over } }));
+      // To Vietnam no lane has a schedule; the campaign, and everything stopped by hand, are of both directions.
+      const inbound = { ...ANSWER, ...(over.event === null && over) };
+      await page.route('**/api/gift-lanes', route => route.fulfill({ json: { now, ...ANSWER, ...over, inbound } }));
       const answered = page.waitForResponse('**/api/gift-lanes');
       await page.goto(home);
       await answered;
@@ -167,6 +171,10 @@ for (const lang of LOCALES) {
         await expectFullPage(page, `${lang}-home.png`);
       } else {
         await expect(event).toHaveAttribute('data-phase', state === 'late' ? 'after' : 'season');
+        if (state === 'to-vietnam') {
+          await event.locator('input[name=home-way][value=in]').check({ force: true });
+          await event.locator('button').filter({ hasText: /^(Japan|Nhật Bản)$/ }).click();
+        }
         await settle(page, true);
         await expectPart(page, event, `${lang}-campaign-${state}.png`);
       }
@@ -180,3 +188,104 @@ for (const lang of LOCALES) {
     await expectPart(page, page.locator('#countries'), `${lang}-express-destinations.png`);
   });
 }
+
+// A parcel of an individual, both ways, on one day of the season and one after it (`?at=`). The server of this build answers as a review copy's
+// does: example prices, and registrations in its own memory. Their code, key and time, new each time, are written over.
+test.describe('a parcel both ways', () => {
+  test.use({ simulated: ['/api/parcel-registration'] });
+  const SAY = {
+    en: { item: 'Silk scarf', worth: '1,500,000', kg: '2.4', next: 'Continue', register: 'Register this parcel', weigh: 'Weigh it' },
+    vi: { item: 'Khăn lụa', worth: '1.500.000', kg: '2,4', next: 'Tiếp tục', register: 'Đăng ký gửi kiện', weigh: 'Cân thử' },
+  };
+  const SEASONAL = 'at=2027-01-10T09:00';
+  const open = (page, lang, query) => page.goto(`${localizePath('/international-parcels', lang)}?${query}`, { waitUntil: 'networkidle' });
+  const press = (page, name) => page.getByRole('button', { name, exact: true }).click();
+  const fill = async (page, form, values) => { for (const [id, value] of Object.entries(values)) await page.locator(`#${form}-${id}`).fill(value); };
+  /** A place by its name, and the first of those that answer to it. */
+  const pick = async (page, id, name) => {
+    await page.locator(`#parcel-${id}`).fill(name);
+    await page.locator(`#parcel-${id}`).press('ArrowDown');
+    await page.locator(`#parcel-${id}`).press('Enter');
+  };
+  /** A gift of clothing, 2 kg in a box of 30 × 20 × 20 cm. */
+  async function describeParcel(page, lang, places) {
+    await places();
+    await page.locator('#parcel-i0-kind').selectOption('clothes');
+    await page.locator('#parcel-purpose').click();
+    await fill(page, 'parcel', { 'i0-name': SAY[lang].item, kg: '2', l: '30', w: '20', h: '20' });
+  }
+  const toServices = async page => {
+    await page.locator('main form button[type=submit]').click();
+    await expect(page.locator('[data-quote=loading]')).toHaveCount(0);
+    await expect(page.locator('main form button[type=submit]')).toHaveCount(0);
+  };
+  async function look(page, name) {
+    await page.evaluate(() => {
+      const code = document.querySelector('[data-code]')?.firstChild;
+      if (code) code.nodeValue = 'HMV-P-2027-ABC234';
+      for (const time of document.querySelectorAll('[data-registration] time')) time.textContent = '10:00';
+      for (const link of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('section[aria-labelledby=link-title] input'))) link.value = 'https://www.hmv-global.com/#HMV-P-2027-ABC234';
+      /** @type {HTMLElement} */ (document.activeElement).blur();
+    });
+    // What follows the reader is where it belongs in the page: on a phone the total, beside the steps the summary.
+    await page.addStyleTag({ content: '[data-bar], [class*="lg:sticky"] { position: static !important }' });
+    await settle(page);
+    await expectPart(page, page.locator('main'), `${name}.png`);
+  }
+
+  for (const lang of LOCALES) {
+    const say = SAY[lang];
+    const toTheUnitedStates = page => async () => {
+      await pick(page, 'vn', 'ho chi minh');
+      await page.locator('#parcel-zip').fill('92683');
+    };
+
+    test(`${lang} from Vietnam: the parcel, its two prices, its services, the order, the code, and a price that has changed`, async ({ page }) => {
+      await open(page, lang, `${SEASONAL}&way=out&to=us&as=sender`);
+      await describeParcel(page, lang, toTheUnitedStates(page));
+      await look(page, `${lang}-parcel-1-from-vietnam`);
+      await toServices(page);
+      await expect(page.locator('[data-package]')).toHaveCount(3);
+      await look(page, `${lang}-parcel-3-prices`);
+      for (const choice of ['[data-package=priority]', '[data-addon=pickup]', '[data-addon=giftWrap]']) await page.locator(choice).click();
+      await look(page, `${lang}-parcel-4-services`);
+      await press(page, say.next);
+      await fill(page, 'order', { name: 'Nguyen Van Test', phone: '+84 900000001', pickupStreet: '12 Test', pickupWard: 'Test', recipientName: 'Tran Thi Test', recipientPhone: '+1 5550100001', street: '1 Example St', town: 'Westminster', amount0: say.worth });
+      for (const tick of ['origin', 'agree', 'people', 'goods']) await page.locator(`#order-${tick}`).click();
+      await look(page, `${lang}-parcel-6-order`);
+      await press(page, say.register);
+      await expect(page.locator('[data-registration=REGISTERED_AWAITING_HANDOVER]')).toBeVisible();
+      await look(page, `${lang}-parcel-7-code`);
+      await fill(page, 'try', { kg: say.kg, l: '30', w: '20', h: '20' });
+      await page.locator('#try-fee').selectOption('repack');
+      await press(page, say.weigh);
+      await expect(page.locator('[data-registration=AWAITING_CUSTOMER_APPROVAL]')).toBeVisible();
+      await look(page, `${lang}-parcel-8-price-changed`);
+    });
+
+    test(`${lang} to Vietnam: the parcel, and a quotation by hand`, async ({ page }) => {
+      await open(page, lang, `${SEASONAL}&way=in&to=jp&as=sender`);
+      await describeParcel(page, lang, async () => { for (const [id, name] of [['vn', 'da nang'], ['region', 'tokyo']]) await pick(page, id, name); });
+      await look(page, `${lang}-parcel-2-to-vietnam`);
+      await toServices(page);
+      await expect(page.locator('#why-title')).toBeVisible();
+      await look(page, `${lang}-parcel-5-by-hand`);
+    });
+
+    test(`${lang} a lane that is stopped`, async ({ page }) => {
+      await open(page, lang, `${SEASONAL}&way=out&to=kr&closed=KR`);
+      await describeParcel(page, lang, async () => { for (const [id, name] of [['vn', 'ho chi minh'], ['region', 'busan']]) await pick(page, id, name); });
+      await page.locator('main form button[type=submit]').click();
+      await expect(page.locator('#parcel-country-error')).toBeVisible();
+      await look(page, `${lang}-parcel-9-stopped`);
+    });
+
+    test(`${lang} after Tết`, async ({ page }) => {
+      await open(page, lang, 'at=2027-02-20T09:00&way=out&to=us&as=sender');
+      await describeParcel(page, lang, toTheUnitedStates(page));
+      await toServices(page);
+      await expect(page.locator('[data-addon]')).toHaveCount(2);
+      await look(page, `${lang}-parcel-10-after-tet`);
+    });
+  }
+});
