@@ -1,7 +1,9 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { CAMPAIGN_TAGS, LINK_CHOICES } from '@/data/linkTags';
+import { rememberVisit } from '@/features/trade-desk/visit';
 import { onTrack } from '@/lib/analytics';
 import { cleanAddress, cleanReferrer, publicAddress } from '@/lib/measurementRules';
 import type { PageLang } from './seo';
@@ -31,22 +33,25 @@ function gtag(..._args: unknown[]) {
 
 /**
  * Before anything is handed to a provider: their scripts read the address and the page before by themselves, Meta's at every event. So both
- * are made clean where they are read. False on a page whose own path holds personal data: nothing is handed over there.
+ * are made clean where they are read, once HMV's own record of the visit has its words. False on a page that is not one of the site's (404,
+ * `noindex`): its address is whatever somebody typed.
  */
 function isReadable() {
-  const address = publicAddress(location.href);
-  if (!address) return false;
+  if (document.querySelector('meta[name="robots"][content*="noindex"]')) return false;
+  rememberVisit();
+  const address = publicAddress(location.href, { tags: CAMPAIGN_TAGS, choices: LINK_CHOICES, hasPlace: (id: string) => id !== '' && document.getElementById(id) !== null });
   // With the router's own state: the page stays as it is, and so does Back.
   if (address !== location.href) history.replaceState(history.state, '', address);
-  const referrer = cleanReferrer(document.referrer, location.origin);
+  const referrer = cleanReferrer(document.referrer);
   if (referrer !== document.referrer) Object.defineProperty(document, 'referrer', { configurable: true, get: () => referrer });
   return true;
 }
+const pageAddress = () => cleanAddress(location.href, { tags: CAMPAIGN_TAGS });
 /** Google's tag, on a list of its own: `window.dataLayer` holds the events of visitors who never agreed. Ads features stay denied. */
 function startGoogle(id: string) {
   gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
   gtag('js', new Date());
-  gtag('config', id, { send_page_view: false, page_location: cleanAddress(location.href), page_referrer: document.referrer, allow_google_signals: false });
+  gtag('config', id, { send_page_view: false, page_location: pageAddress(), page_referrer: document.referrer, allow_google_signals: false });
   load(`https://www.googletagmanager.com/gtag/js?id=${id}&l=gaLayer`);
 }
 /** Meta's pixel, without its automatic events: those read buttons and forms. It drops every page view after the first unless told that they are meant. */
@@ -86,24 +91,34 @@ export function Measurement({ lang, ga, pixel }: Readonly<{ lang: PageLang; ga: 
   const answer = given ?? before;
   const agreed = answer === 'yes';
 
+  const started = useRef(false);
+  /** Whether this page may be measured. The providers start on the first that may: a visit can begin on one that may not. */
+  const ready = useCallback(() => {
+    if (!isReadable()) return false;
+    if (!started.current) {
+      started.current = true;
+      if (ga) startGoogle(ga);
+      if (pixel) startMeta(pixel);
+    }
+    return true;
+  }, [ga, pixel]);
+
   useEffect(() => {
-    if (!agreed || !isReadable()) return undefined;
-    if (ga) startGoogle(ga);
-    if (pixel) startMeta(pixel);
+    if (!agreed) return undefined;
     return onTrack((event: string, params: Record<string, string>) => {
-      if (!isReadable()) return;
+      if (!ready()) return;
       if (ga) gtag('event', event, params);
       if (pixel && event === 'generate_lead') (window as Providers).fbq?.('track', 'Lead', { content_category: params.product });
     });
-  }, [agreed, ga, pixel]);
+  }, [agreed, ga, pixel, ready]);
   useEffect(() => {
-    if (!agreed || !isReadable()) return;
+    if (!agreed || !ready()) return;
     if (ga) {
-      gtag('set', { page_location: cleanAddress(location.href) });
+      gtag('set', { page_location: pageAddress() });
       gtag('event', 'page_view', {});
     }
     if (pixel) (window as Providers).fbq?.('track', 'PageView');
-  }, [agreed, pathname, ga, pixel]);
+  }, [agreed, pathname, ga, pixel, ready]);
 
   const privacy = pathname.endsWith('/privacy');
   if (answer && !privacy) return null;
