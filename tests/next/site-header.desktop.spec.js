@@ -54,6 +54,8 @@ for (const [lang, width] of [['en', 1240], ['vi', 1240], ['en', 1440], ['vi', 14
     const menu = page.getByRole('menu', { name: lang === 'vi' ? 'Dịch vụ' : 'Our Services' });
     const pages = page.getByRole('menu', { name: 'AgriTrade' });
     const agri = menu.getByRole('menuitem', { name: 'AgriTrade' });
+    const logistics = menu.getByRole('menuitem', { name: 'Logistics' });
+    const parcels = page.getByRole('menu', { name: 'Logistics' });
     const cta = page.locator('.site-nav .nav-cta');
     await expect(menu).toBeHidden();
     await expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -63,7 +65,8 @@ for (const [lang, width] of [['en', 1240], ['vi', 1240], ['en', 1440], ['vi', 14
     await expect(menu).toBeVisible();
     await expect(menu.getByRole('menuitem')).toHaveCount(4);
     for (const item of await menu.getByRole('menuitem').all()) await expect(item).toBeInViewport({ ratio: 1 });
-    expect(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/logistics', '/trade-solutions', '/ecosystem/commerce-network'].map(path => root + path));
+    // AgriTrade has pages of its own, and Logistics where the page of personal parcels may be shown, as in this build; the unit tests have it where it may not.
+    expect(await menu.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href')))).toEqual(['/trade-solutions', '/ecosystem/commerce-network'].map(path => root + path));
     await expect(menu.locator('[data-status="proposed"]')).toHaveCount(1);
     // AgriTrade opens its own pages beside the brands and leads nowhere itself; the mouse reaches them without losing either list.
     await agri.hover();
@@ -77,6 +80,14 @@ for (const [lang, width] of [['en', 1240], ['vi', 1240], ['en', 1440], ['vi', 14
     expect(second?.x).toBeGreaterThanOrEqual((first?.x ?? 0) + (first?.width ?? 0));
     expect(Math.min(first?.y ?? 0, second?.y ?? 0), 'below the call to action').toBeGreaterThanOrEqual((action?.y ?? 0) + (action?.height ?? 0));
     expect(await overflow(page)).toBeLessThanOrEqual(0);
+    // One brand's list at a time. The menu waits a moment for a mouse on its way to the open list; one that stays on another brand opens that one's.
+    await logistics.hover();
+    await page.waitForTimeout(400);
+    await logistics.hover({ position: { x: 30, y: 15 } });
+    await expect(parcels.getByRole('menuitem')).toHaveText(lang === 'vi' ? ['Giới thiệu Logistics', 'Gửi hàng quốc tế'] : ['About Logistics', 'International parcels']);
+    for (const link of await parcels.getByRole('menuitem').all()) await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(pages).toBeHidden();
+    await agri.hover();
     await pages.getByRole('menuitem').last().hover();
     await page.waitForTimeout(400);
     await expect(pages).toBeVisible();
@@ -117,11 +128,13 @@ for (const [lang, width] of [['en', 1240], ['vi', 1240], ['en', 1440], ['vi', 14
     await expect(menu).toBeHidden();
     await expect(button).toBeFocused();
 
-    // A brand takes the visitor to its page, and the entry stays marked there.
+    // A brand takes the visitor to its page, the first of its list, and the entry stays marked there.
     await page.keyboard.press('Enter');
     await expect(agri).toBeFocused();
     await page.keyboard.press('ArrowDown');
-    await expect(menu.getByRole('menuitem', { name: 'Logistics' })).toBeFocused();
+    await expect(logistics).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(parcels.getByRole('menuitem').first()).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new RegExp(`${root}/logistics$`));
     await expect(menu).toBeHidden();
@@ -136,15 +149,15 @@ for (const [lang, width] of [['en', 375], ['vi', 375], ['en', 1239], ['vi', 1239
     await page.goto(root || '/', { waitUntil: 'networkidle' });
     const nav = page.locator('.site-nav');
     await nav.locator('.mobile-toggle').click();
-    const [button, agri] = [nav.locator('.nav-toggle'), nav.locator('.nav-brand-toggle')];
-    const [menu, pages] = [nav.locator('#services-menu'), nav.locator('#brand-menu')];
+    const [button, agri] = [nav.locator('.nav-toggle'), nav.locator('.nav-brand-toggle[aria-controls=agri-trade-menu]')];
+    const [menu, pages] = [nav.locator('#services-menu'), nav.locator('#agri-trade-menu')];
     for (let time = 0; time < 2; time++) {
       await button.click();
       await expect(menu.locator('> ul > li')).toHaveCount(4);
       await expect(pages).toBeHidden();
       await agri.click();
       await expect(pages.locator('a')).toHaveCount(6);
-      for (const link of await menu.locator('a, button').all()) {
+      for (const link of await menu.locator('a:visible, button:visible').all()) {
         const box = await link.boundingBox();
         expect(box?.height, 'a finger').toBeGreaterThanOrEqual(44);
         expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= width).toBe(true);

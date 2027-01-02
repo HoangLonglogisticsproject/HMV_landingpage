@@ -3,7 +3,7 @@
 // promises a route, an arrival before Tết, a price or a flight: HMV answers each request.
 import { LANES, SEASON } from './giftSeason';
 import { resolve } from '@/data/localized.js';
-import { destinationName, placesIn } from './destinations';
+import { destinationName, placeIn, placesIn } from './destinations';
 
 const t = (en, vi) => lang => (lang === 'vi' ? vi : en);
 
@@ -20,6 +20,13 @@ export const familyPhoto = lang => ({ alt: photoAlt(lang), note: photoNote(lang)
 /** What the campaign offers, naming the first destinations HMV takes a request for now (`ids`): one that is stopped is never named. */
 export const campaignText = (lang, ids) => t(`Gifts and personal parcels from Vietnam to ${placesIn(ids, lang, 'many other countries')}. HMV advises and quotes first.`,
   `Gửi quà, đồ cá nhân từ Việt Nam đến ${placesIn(ids, lang, 'nhiều nước khác')}. HMV tư vấn và báo giá trước.`)(lang);
+/** The same where the site takes parcels both ways, in the owner's words (2027-01-02); `ids`: countries HMV takes requests for in both directions. */
+export function twoWayText(lang, ids) {
+  const named = ids.map(id => placeIn(id, 'vi')).join(', ');
+  const abroad = named ? `${named} cùng nhiều quốc gia khác` : 'nhiều quốc gia';
+  return t(`Send gifts and personal parcels both ways between Vietnam and ${placesIn(ids, 'en', 'many other countries')}.`,
+    `Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và ${abroad}.`)(lang);
+}
 
 const event = {
   brand: 'HMV Global Logistics',
@@ -46,6 +53,16 @@ const event = {
   need: t('To ask for a price, HMV only needs the country and the kind of gift.', 'Để hỏi giá, bạn chỉ cần nơi nhận và loại quà.'),
   go: { lane: t('Advice and quotation', 'Tư vấn & báo giá'), check: t('Check this route', 'Kiểm tra tuyến'), closed: t('See details', 'Xem chi tiết') },
   family: t('Living abroad? Ask your family to send', 'Bạn ở nước ngoài? Nhờ người thân gửi'),
+  /** Both ways, once the page of parcels from and to Vietnam may be shown (src/next/homeEvent.tsx). */
+  parcels: {
+    way: { legend: t('Direction', 'Chiều gửi'), out: t('From Vietnam', 'Gửi từ Việt Nam'), in: t('To Vietnam', 'Gửi về Việt Nam') },
+    sender: t('Which country is it sent from?', 'Kiện gửi từ nước nào?'),
+    go: t('Describe the parcel', 'Khai kiện hàng'),
+    need: t('You see how it is charged before leaving any contact details.', 'Bạn xem cách tính cước trước khi để lại thông tin liên hệ.'),
+    /** On a phone, where both questions are further down. */
+    choose: t('Choose a route', 'Chọn tuyến gửi'),
+    family: t('In Vietnam? Ask your family abroad to send', 'Bạn ở Việt Nam? Nhờ người thân gửi về'),
+  },
 };
 /** The season's campaign on the homepage. */
 export const giftEvent = lang => resolve(event, lang);
@@ -55,6 +72,8 @@ const states = {
   lane: t('HMV takes requests for advice and quotations.', 'HMV đang nhận tư vấn và báo giá.'),
   check: t('HMV checks whether this route can be served, then contacts you.', 'HMV kiểm tra khả năng vận chuyển của tuyến này rồi liên hệ với bạn.'),
   closed: t('HMV is not taking requests for this destination at the moment.', 'HMV đang tạm ngưng nhận yêu cầu cho điểm đến này.'),
+  /** The same of parcels to Vietnam, where the country is the one they leave from. */
+  closedIn: t('HMV is not taking parcels from this country to Vietnam at the moment.', 'HMV đang tạm ngưng nhận hàng từ nước này về Việt Nam.'),
   pending: t('Schedule and last handover to be confirmed.', 'Lịch và hạn giao kiện chờ xác nhận.'),
   season: t(time => `Last handover for Tết: ${time}, Vietnam time.`, time => `Hạn giao kiện trước Tết: ${time}, giờ Việt Nam.`),
   late: t('The last handover for Tết has passed. A gift would arrive after Tết.', 'Đã qua hạn giao kiện trước Tết. Quà sẽ đến sau Tết.'),

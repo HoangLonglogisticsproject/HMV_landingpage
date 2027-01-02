@@ -45,6 +45,20 @@ test('each situation, as HMV sees it in the logistics sheet: a lane’s advice o
   assert.match(messages[3].text, /Gift Parcel Route Inquiry[\s\S]*UTM Content: me_va_con/);
 });
 
+test('a sheet with the columns of both directions: this form always sends from Vietnam, and its record is the one it was, so a request sent before is still the same one', async () => {
+  const WAY = ['Shipping Direction', 'Origin Country Code', 'Destination Country Code', 'International Market', 'Requester Role', 'Payer Role'];
+  const { adapter, rowsOf } = standIns([...EXTRA, ...WAY.filter(name => !EXTRA.includes(name))]);
+  assert.equal((await service(adapter)(request({ to: 'JP' }))).status, 'accepted');
+  const [row] = rowsOf('consol');
+  // Who pays is not asked here: the cell stays empty.
+  assert.deepEqual(WAY.map(name => row[name]), ['OUTBOUND_FROM_VN', 'VN', 'JP', 'JP', 'VN_SENDER', '']);
+  assert.equal(row['Destination Code'], 'JP');
+  assert.deepEqual(JSON.parse(row['Raw Payload']).facts, { destination: 'JP', role: 'VN_SENDER', campaign: 'TET_2027' });
+  // The same key again, as after a lost answer: one row.
+  assert.equal((await service(adapter)(request({ to: 'JP' }))).status, 'accepted');
+  assert.equal(rowsOf('consol').length, 1);
+});
+
 test('the nine featured destinations: advice and a quotation for either side of the family, in season, past the handover and after Tết; stopped, each takes nothing', async () => {
   const { adapter, messages, rowsOf } = standIns(EXTRA);
   let sent = 0;
@@ -127,12 +141,13 @@ const status = over => ({
 test('where is my parcel: a question for the logistics team, never a sales lead; an inquiry reference is not taken for a tracking number', async () => {
   const { adapter, messages, rowsOf } = standIns(EXTRA);
   const submit = createInquiryService({ adapter, now: () => new Date(NOW), validate: validateStatus, record: statusRecord });
-  for (const [i, over] of [{}, { code: 'hmv-2027-abcdef' }, { code: '', detail: 'Giao ngày 2/1 tại Đà Nẵng, đi Mỹ' }].entries()) assert.equal((await submit(status({ ...over, idempotencyKey: `parcel-status-key-${i}` }))).status, 'accepted');
+  for (const [i, over] of [{}, { code: 'hmv-2027-abcdef' }, { code: '', detail: 'Giao ngày 2/1 tại Đà Nẵng, đi Mỹ' }, { code: 'hmv-p-2027-ab12cd' }].entries()) assert.equal((await submit(status({ ...over, idempotencyKey: `parcel-status-key-${i}` }))).status, 'accepted');
   for (const row of rowsOf('consol')) expect(row).toMatchObject({ 'Lead Group': 'Logistics', 'Brand': 'HMV Global Logistics', 'Service Category': 'Customer Support', 'Inquiry Type': 'Parcel Status Request', 'Campaign': '' });
   const cargo = rowsOf('consol').map(row => `${row.Requirements} ${row.Notes}`);
   assert.match(cargo[0], /Tracking number or receipt code: HMV123456VN/);
   assert.match(cargo[1], /Inquiry reference \(not a tracking number\): hmv-2027-abcdef/);
   assert.match(cargo[2], /No code given[\s\S]*Giao ngày 2\/1/);
+  assert.match(cargo[3], /Parcel registration code \(not a tracking number\): hmv-p-2027-ab12cd/);
   assert.ok(messages.every(m => m.chat_id === CHATS.consol && /NOT A SALES LEAD/.test(m.text)));
   assert.equal(rowsOf('leads').length, 0);
   for (const [over, code] of [[{ code: '' }, 'code'], [{ code: '<b>' }, 'code'], [{ code: 12 }, 'code'], [{ contact: { name: 'Test' } }, 'contact.reach'], [{ consent: {} }, 'consent.contact']]) assert.ok((await submit(status(over))).errors.includes(code), JSON.stringify(over));

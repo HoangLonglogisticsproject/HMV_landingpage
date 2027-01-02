@@ -17,7 +17,7 @@ import { track } from '@/lib/analytics';
 import { Link } from '@/lib/navigation';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
-import { STATUS_LIMITS, STATUS_SERVICE, isInquiryReference, validateStatus } from './contract';
+import { STATUS_LIMITS, STATUS_SERVICE, isInquiryReference, isRegistrationCode, validateStatus } from './contract';
 
 const LIMITS = { ...STATUS_LIMITS, name: 100, phone: 40, email: 254 };
 const EMPTY = { code: '', detail: '', name: '', phone: '', email: '', consent: false };
@@ -90,7 +90,7 @@ function StatusForm({ lang, intake, trial }) {
       <h2 className={cn(H2, 'text-[21px] sm:text-[24px]')}>{c.title}</h2>
       {input('code', { spellCheck: false, autoComplete: 'off', autoCapitalize: 'characters' })}
       <p className="-mt-3 text-[13px] leading-relaxed text-ink-muted">{c.codeHint}</p>
-      <p aria-live="polite" className="-mt-2 text-sm leading-relaxed text-navy empty:hidden">{isInquiryReference(form.code) && c.reference}</p>
+      <p aria-live="polite" className="-mt-2 text-sm leading-relaxed text-navy empty:hidden">{isInquiryReference(form.code) && c.reference}{isRegistrationCode(form.code) && c.registration}</p>
       <FormField id={domId('detail')} label={c.detail}>
         {() => <Textarea id={domId('detail')} rows={2} value={form.detail} maxLength={LIMITS.detail} onChange={event => change('detail', event.target.value)} />}
       </FormField>

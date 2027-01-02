@@ -20,6 +20,7 @@ const content = {
     code: t('Tracking number or receipt code', 'Mã vận đơn hoặc mã biên nhận'),
     codeHint: t('You find it on the receipt or in HMV’s message.', 'Mã có trên biên nhận hoặc trong tin nhắn của HMV.'),
     reference: t('This is an inquiry reference, not a tracking number: it names your request, not a parcel. You can still send it, and HMV looks for your file.', 'Đây là mã tư vấn, không phải mã vận đơn: mã này chỉ yêu cầu của bạn, không chỉ một kiện hàng. Bạn vẫn gửi được, HMV sẽ tìm hồ sơ theo mã này.'),
+    registration: t('This is the registration code of a parcel, not a tracking number: you have it before you hand the parcel over. You can still send it, and HMV looks for your order.', 'Đây là mã đăng ký gửi kiện, chưa phải mã vận đơn: mã này có trước khi bạn giao kiện. Bạn vẫn gửi được, HMV sẽ tìm đơn theo mã này.'),
     detail: t('No code? Tell us when and where you handed it over, and the destination', 'Không có mã? Cho biết ngày, nơi giao kiện và nước nhận'),
     name: t('Your name', 'Tên của bạn'),
     phone: t('Phone number', 'Số điện thoại'),
@@ -50,6 +51,8 @@ const content = {
     items: [
       { term: t('Tracking number', 'Mã vận đơn'), text: t('Given once a parcel has been handed over, by the carrier or on HMV’s receipt. It names one parcel.', 'Có sau khi bạn giao kiện, do hãng vận chuyển cấp hoặc ghi trên biên nhận của HMV. Mỗi mã ứng với một kiện.') },
       { term: t('Inquiry reference', 'Mã tư vấn'), text: t('Shown when you send a form on this site: HMV, the year and six characters. It names your request. No parcel is moving yet because of it.', 'Hiện ra khi bạn gửi biểu mẫu trên trang này: HMV, năm và sáu ký tự. Mã này chỉ yêu cầu của bạn, chưa có nghĩa là kiện đã được gửi đi.') },
+      /** Shown while parcels can be registered on the site (src/next/pageOpen.ts). */
+      { id: 'registration', term: t('Registration code', 'Mã đăng ký gửi kiện'), text: t('Shown when you register a parcel on this site: HMV, the letter P, the year and six characters. Write it on the box. It becomes a shipment once HMV has the parcel and gives it a tracking number.', 'Hiện ra khi bạn tự đăng ký gửi kiện trên trang này: HMV, chữ P, năm và sáu ký tự. Bạn ghi mã lên thùng. Khi HMV nhận kiện, kiện mới có mã vận đơn.') },
     ],
   },
   slow: {
@@ -61,5 +64,7 @@ const content = {
     ],
   },
   gifts: t('Want to send a gift? Ask HMV here', 'Muốn gửi quà? Hỏi HMV tại đây'),
+  /** In its place once the page of parcels both ways is open: whoever asks here may have sent one to Vietnam. */
+  parcels: t('Want to send another parcel? Describe it here', 'Muốn gửi thêm kiện? Khai kiện tại đây'),
 };
 export const statusCopy = lang => resolve(content, lang);

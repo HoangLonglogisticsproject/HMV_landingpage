@@ -18,6 +18,8 @@ const HOME = {
     about: t('About HMV Global', 'Về HMV Global'),
     // For a visitor who only has a shipment to move: straight to the request (data/logistics/freight.js).
     quote: t('Request a freight quote', 'Yêu cầu báo giá vận chuyển'),
+    // For somebody with a parcel of their own, all year, once the page of parcels both ways is open.
+    parcels: t('Send a personal parcel, either way', 'Gửi hàng cá nhân hai chiều'),
     photoAlt: t('Container ship under way on a blue sea, seen from above', 'Tàu container đang chạy trên biển xanh, nhìn từ trên cao'),
   },
   ecosystem: {

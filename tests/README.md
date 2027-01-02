@@ -50,6 +50,7 @@ Nothing automated may reach Google Sheets, Telegram, the webhook or the CMS. An 
 | **A form sent in the browser:** `agri-trade.desktop`, `cassava-korea`, `cassava-procurement`, `consolidation`, `contact`, `ecosystem`, `passion-fruit`, `passion-fruit.desktop`, `quick-rfq`, `quick-rfq.mobile`, `trade-desk` | The test, with a `page.route` set before the form is sent | `Example Co`, `Example Foods B.V.`, `example.com` (a domain reserved for examples, nobody's mailbox) | No: it never leaves the browser |
 | **A refused request to a real endpoint:** `consolidation`, `contact`, `ecosystem`, `passion-fruit`, `route-lookups`, `trade-desk` (400, 415); `next`, `next-cms/cms` (401 of `/api/revalidate`) | The server | Wrong on purpose | No: it is refused before the adapter |
 | **A valid request to each of the four real endpoints:** `inquiry-endpoints.local-build`, the only one | The server: 503, no adapter | `HMV TEST`, `TEST - ignore`, `test@example.com` | No: its server has no delivery, and a `*.local-build` file never runs against a hosted preview |
+| **A parcel registered, from the first question to its code:** `parcels.local-build`, the only one | The server of this machine, which keeps it in its memory (`src/next/parcels/store.js`) | `Nguoi Thu Mot`, numbers and addresses of nobody | No: that endpoint has no delivery at all, and the file never runs against a hosted preview |
 | **Accepted inquiries, retries, duplicates and the four adapters:** `tests/unit/` | Doubles in the same process | Made up | No: `fetch` without a double fails |
 | **The CMS suites:** `next-cms/` | A mock CMS on this machine | No inquiry | No |
 | **All the others**, `next-visual/` included | | Nothing is sent; `trade-solutions` and `commercial-intelligence` check that | No |
@@ -57,7 +58,7 @@ Nothing automated may reach Google Sheets, Telegram, the webhook or the CMS. An 
 What keeps it so:
 
 - The suites start their own server, never one that is already running, with `INQUIRY_DELIVERY` empty whatever the shell or an `.env` file says (`playwright.next.config.js`, `next-cms/env.js`).
-- Every spec takes `test` and `expect` from `tests/support/e2e.js`. A page's request to `/api/` that the server has answered fails the test, except `GET /api/gift-lanes`, which takes nothing in and says what the gift lanes show anyway. Against a hosted preview, which may have a delivery, the request is stopped as well.
+- Every spec takes `test` and `expect` from `tests/support/e2e.js`. A page's request to `/api/` that the server has answered fails the test, except `GET /api/gift-lanes`, which takes nothing in and says what the gift lanes show anyway, and `POST /api/parcel-quote`, which works out a price, knows nobody and keeps nothing. A `*.local-build` spec that registers a parcel names the endpoint itself (`test.use({ simulated: [...] })`). Against a hosted preview, which may have a delivery, the request is stopped as well.
 - `tests/support/dom.js` takes the network away from the unit tests.
 - `tests/scripts/no-delivery.test.js` fails when one of these goes missing.
 

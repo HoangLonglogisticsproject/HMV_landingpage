@@ -5,21 +5,32 @@ import { test, expect } from '../support/e2e.js';
  * The season's campaign on the homepage (src/features/gift-parcels/HomeEvent.jsx), on viewports of its own: understood at once by a
  * first-time visitor, one step from the request, with HMV's own hero right after it; and gone when the season is over, without a gap.
  * The homepage is made ahead with the real clock, so once the season is over there is no event to test: home.spec.js has the page then.
+ * Every way in leads to the page of parcels both ways, which this build may show (src/next/pageOpen.ts); where it is closed they lead to the gift
+ * page's form, always from Vietnam (tests/unit/features/gift-parcels/HomeEvent.test.js).
  */
 const LANGS = [
-  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', text: 'the US, the UK, Australia, Canada and many other countries', choose: 'Choose a country', japan: 'Japan', otherJapan: 'Nhật Bản', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', lane: 'Advice and quotation', check: 'Check this route', poland: 'Poland', otherPoland: 'Ba Lan', other: '/vi/gui-qua-tu-viet-nam', menu: 'Tiếng Việt' },
-  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', text: 'Mỹ, Anh, Úc, Canada và nhiều nước khác', choose: 'Chọn nước nhận', japan: 'Nhật Bản', otherJapan: 'Japan', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', lane: 'Tư vấn & báo giá', check: 'Kiểm tra tuyến', poland: 'Ba Lan', otherPoland: 'Poland', other: '/send-gifts-from-vietnam', menu: 'English' },
+  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', text: 'Send gifts and personal parcels both ways between Vietnam and the US, the UK, Australia, Canada and many other countries.', choose: 'Choose a route', japan: 'Japan', otherJapan: 'Nhật Bản', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', familyIn: 'In Vietnam? Ask your family abroad to send', go: 'Describe the parcel', home: 'To Vietnam', poland: 'Poland', otherPoland: 'Ba Lan', parcels: '/international-parcels', other: '/vi/gui-hang-quoc-te', menu: 'Tiếng Việt' },
+  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', text: 'Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và Mỹ, Anh, Úc, Canada cùng nhiều quốc gia khác.', choose: 'Chọn tuyến gửi', japan: 'Nhật Bản', otherJapan: 'Japan', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', familyIn: 'Bạn ở Việt Nam? Nhờ người thân gửi về', go: 'Khai kiện hàng', home: 'Gửi về Việt Nam', poland: 'Ba Lan', otherPoland: 'Poland', parcels: '/vi/gui-hang-quoc-te', other: '/international-parcels', menu: 'English' },
 ];
 const TET = Date.parse('2027-02-06T00:00:00+07:00');
 const strip = page => page.locator('[data-home-event]');
 const h1 = page => page.locator('h1');
+/** In the page of parcels both ways: the direction, and a country by its name. */
+const way = (page, id) => page.locator(`input[name=parcel-way][value=${id}]`);
+const country = (page, name) => page.getByRole('radio', { name, exact: true });
 const NINE = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
 const NO_TERMS = { cutoff: null, regular: false, waitlist: false, advice: true };
 const each = value => Object.fromEntries(NINE.map(id => [id, value]));
-/** What the site answers of the lanes: by default a lane that takes parcels for Tết until its eve. */
+/** What the site answers of the lanes: by default one from Vietnam that takes parcels for Tết until its eve, and none to it that HMV has confirmed. */
 const say = (page, over = {}) => page.route('**/api/gift-lanes', async route => {
   const now = await page.evaluate(() => Date.now());
-  await route.fulfill({ json: { now, event: NINE, season: true, until: TET, invites: { US: TET }, taking: true, elsewhere: 'check', changesAt: TET, ...over, lanes: { ...each('pending'), US: 'season', ...over.lanes }, terms: { ...each(NO_TERMS), US: { ...NO_TERMS, cutoff: '2027-01-20T17:00:00+07:00' }, ...over.terms } } });
+  const said = { event: NINE, season: true, until: TET, invites: { US: TET }, taking: true, elsewhere: 'check', changesAt: TET, ...over };
+  await route.fulfill({
+    json: {
+      now, ...said, lanes: { ...each('pending'), US: 'season', ...over.lanes }, terms: { ...each(NO_TERMS), US: { ...NO_TERMS, cutoff: '2027-01-20T17:00:00+07:00' }, ...over.terms },
+      inbound: { ...said, lanes: each('pending'), terms: each({ ...NO_TERMS, listed: true, supplied: false }) },
+    },
+  });
 });
 
 test.beforeEach(async ({ page }) => {
@@ -49,54 +60,101 @@ for (const l of LANGS) {
     }
   });
 
-  test(`${l.path}: the country chosen there is chosen in the form, what HMV does with it is said, and the other language keeps it`, async ({ page }) => {
+  test(`${l.path}: the country chosen there is chosen in the form, from Vietnam unless they say otherwise, and the other language keeps it`, async ({ page }) => {
     await page.goto(l.path, { waitUntil: 'networkidle' });
     const go = strip(page).locator('a[href*="home_destination"]');
-    await expect(go).toHaveText(l.lane);
+    await expect(go).toHaveText(l.go);
     const to = page.locator('#home-destination');
     await to.click();
     await expect(strip(page).getByRole('listbox')).toBeVisible();
     await to.pressSequentially('ba lan');
     await page.keyboard.press('Enter');
     await expect(to).toHaveValue(l.poland);
-    await expect(go).toHaveText(l.check);
     await go.click();
-    await page.waitForURL(url => url.pathname === l.gifts);
-    expect(new URL(page.url()).search).toBe('?from=home_destination&to=pl');
-    await expect(page.locator('#request h2').first()).toBeInViewport();
-    await expect(page.locator('#inquiry-to')).toHaveValue(l.poland);
-    await page.locator('#inquiry-name').fill('Nguyen Van Test');
+    await page.waitForURL(url => url.pathname === l.parcels);
+    expect(new URL(page.url()).search).toBe('?from=home_destination&way=out&to=pl');
+    await expect(way(page, 'out')).toBeChecked();
+    await expect(page.locator('#parcel-other')).toHaveValue(l.poland);
+    await page.locator('#parcel-i0-name').fill('Test scarf');
     await page.locator('button.hmv-lang-trigger:visible').first().click();
     await page.getByRole('menuitem', { name: l.menu }).click();
     await page.waitForURL(url => url.pathname === l.other);
-    await expect(page.locator('#inquiry-name')).toHaveValue('Nguyen Van Test');
-    await expect(page.locator('#inquiry-to')).toHaveValue(l.otherPoland);
+    await expect(page.locator('#parcel-i0-name')).toHaveValue('Test scarf');
+    await expect(page.locator('#parcel-other')).toHaveValue(l.otherPoland);
   });
 
-  test(`${l.path}: someone abroad asks their family: the role is chosen, the country is theirs to say`, async ({ page }) => {
+  for (const width of [1280, 390]) test(`${l.path} at ${width} px: somebody in Japan sends to Vietnam: each way in from the campaign goes that way, and Back, a reload and the other language keep it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const [other] = LANGS.filter(({ path }) => path !== l.path);
+    await page.goto(l.path, { waitUntil: 'networkidle' });
+    await strip(page).locator('label').filter({ hasText: l.home }).click();
+    await strip(page).getByRole('button', { name: l.japan }).click();
+    const chosen = async at => {
+      await expect(strip(page).locator('input[name=home-way][value=in]')).toBeChecked();
+      await expect(page.locator('#home-destination')).toHaveValue(at.japan);
+    };
+    const opened = async (at, search) => {
+      await page.waitForURL(url => url.pathname === at.parcels);
+      await expect(way(page, 'in')).toBeChecked();
+      await expect(country(page, at.japan)).toBeChecked();
+      expect(new URL(page.url()).search).toBe(search);
+    };
+    for (const [name, search] of [[l.send, '?from=home&way=in&to=jp'], [l.go, '?from=home_destination&way=in&to=jp'], [l.familyIn, '?from=home_family&way=in&to=jp&as=family']]) {
+      await strip(page).getByRole('link', { name }).click();
+      await opened(l, search);
+      await page.goBack();
+      await chosen(l);
+    }
+    // Forward again, to what the last of them said; loaded again; and in the other language, with who they are.
+    await page.goForward();
+    await opened(l, '?from=home_family&way=in&to=jp&as=family');
+    await page.reload({ waitUntil: 'networkidle' });
+    await opened(l, '?from=home_family&way=in&to=jp&as=family');
+    if (width < 1024) await page.getByRole('button', { name: /^(Mở menu|Open navigation)$/ }).click();
+    await page.locator('button.hmv-lang-trigger:visible').first().click();
+    await page.getByRole('menuitem', { name: l.menu }).click();
+    await opened(other, '?from=home_family&way=in&to=jp&as=family');
+    // The homepage of that language, loaded afresh, has the same two words and leads the same way.
+    await page.goto(other.path, { waitUntil: 'networkidle' });
+    await chosen(other);
+    await strip(page).getByRole('link', { name: other.send }).click();
+    await opened(other, '?from=home&way=in&to=jp');
+    // Turned round there, it is turned round on the homepage too.
+    await page.locator('label').filter({ has: way(page, 'out') }).click();
+    await expect.poll(() => new URL(page.url()).search).toBe('?from=home&way=out&to=jp');
+    await page.goBack();
+    await expect(strip(page).locator('input[name=home-way][value=out]')).toBeChecked();
+    await expect(strip(page).getByRole('link', { name: other.send })).toHaveAttribute('href', `${other.parcels}?from=home&way=out&to=jp`);
+  });
+
+  test(`${l.path}: someone abroad asks their family: the link says who they are, the parcel leaves from Vietnam, the country is theirs to say`, async ({ page }) => {
     await page.goto(l.path, { waitUntil: 'networkidle' });
     await strip(page).getByRole('link', { name: l.family }).click();
-    await page.waitForURL(url => url.pathname === l.gifts);
-    await expect(page.locator('#request [role=radio][value=family]')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('#inquiry-to')).toHaveValue('');
+    await page.waitForURL(url => url.pathname === l.parcels);
+    // What the page makes of it, at the order: parcels.local-build.spec.js.
+    expect(new URL(page.url()).search).toBe('?from=home_family&way=out&as=family');
+    await expect(way(page, 'out')).toBeChecked();
+    await expect(page.locator('input[name=parcel-country]:checked')).toHaveCount(0);
   });
 
-  test(`${l.path}: a country chosen, then “ask your family”: the form keeps both, in the other language and after going back and forth`, async ({ page }) => {
+  test(`${l.path}: a country chosen, then “ask your family”: the form keeps both; back on the homepage the choice is there, and the gift page keeps its own`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(l.path, { waitUntil: 'networkidle' });
     await strip(page).getByRole('link', { name: l.choose }).click();
     await strip(page).getByRole('button', { name: l.japan }).click();
     await strip(page).getByRole('link', { name: l.family }).click();
-    await page.waitForURL(url => url.pathname === l.gifts);
-    const family = page.locator('#request [role=radio][value=family]');
+    await page.waitForURL(url => url.pathname === l.parcels);
+    expect(new URL(page.url()).search).toBe('?from=home_family&way=out&to=jp&as=family');
+    await expect(country(page, l.japan)).toBeChecked();
     const to = page.locator('#inquiry-to');
-    await expect(to).toHaveValue(l.japan);
-    await expect(family).toHaveAttribute('aria-checked', 'true');
-    // Back on the homepage the choice is there; the red button takes it along as well.
+    // Back on the homepage the choice is there; the red button takes it along as well, and says nothing of who they are: its link does not.
     await page.goBack();
     await expect(page.locator('#home-destination')).toHaveValue(l.japan);
     await strip(page).getByRole('link', { name: l.send }).click();
-    await page.waitForURL(url => url.pathname === l.gifts && url.searchParams.get('to') === 'jp');
+    await page.waitForURL(url => url.pathname === l.parcels && url.searchParams.get('from') === 'home');
+    await expect(country(page, l.japan)).toBeChecked();
+    expect(new URL(page.url()).search).toBe('?from=home&way=out&to=jp');
+    await page.goto(`${l.gifts}?to=jp#request`, { waitUntil: 'networkidle' });
     await expect(to).toHaveValue(l.japan);
     // Changed in the form: kept when another page is opened and left again.
     await to.click();
@@ -108,14 +166,14 @@ for (const l of LANGS) {
     await page.goBack();
     await expect(to).toHaveValue(australia);
     const heard = await page.evaluate(() => /** @type {any} */ (window).dataLayer.filter(({ event }) => event === 'destination_select').map(({ destination }) => destination));
-    expect(heard).toEqual(['jp', 'au']);
+    expect(heard).toEqual(['au']);
   });
 }
 
 test('the country suggested to everybody is reported as nobody’s choice', async ({ page }) => {
   await page.goto('/vi', { waitUntil: 'networkidle' });
   await strip(page).locator('a[href*="home_destination"]').click();
-  await expect(page.locator('#inquiry-to')).toHaveValue('Mỹ');
+  await expect(country(page, 'Mỹ')).toBeChecked();
   const heard = await page.evaluate(() => /** @type {any} */ (window).dataLayer);
   expect(heard.filter(({ event }) => event === 'destination_select')).toEqual([]);
   expect(heard.find(({ event }) => event === 'campaign_click')).not.toHaveProperty('destination');
@@ -133,10 +191,10 @@ test('by keyboard: the skip link and the header first, then the campaign, then t
       return outlined ? place : `${place}, not seen`;
     }));
   }
-  // Three links, the field, its way on, nine destinations and the family's link.
-  expect(order.filter(place => place === 'event')).toHaveLength(15);
+  // Three links, the direction, the field, its way on, nine destinations and the family's link.
+  expect(order.filter(place => place === 'event')).toHaveLength(16);
   expect(order.at(-1)).toBe('hero');
-  expect(order.indexOf('event')).toBe(order.length - 16);
+  expect(order.indexOf('event')).toBe(order.length - 17);
 });
 
 test('the same moment for a visitor anywhere: the figures count to midnight in Vietnam', async ({ browser, baseURL }) => {
@@ -195,6 +253,18 @@ test('past the last handover: the event stays until Tết, says that a parcel ma
   await expect(strip(page)).toContainText('Kiện gửi từ nay có thể đến sau Tết.');
   await expect(strip(page)).toContainText(/7 ngày 15:00:00/);
   await expect(strip(page)).not.toContainText(/Hạn giao kiện:|Gửi quà Tết|Gửi Tết Việt/);
+});
+
+test('a schedule is of one direction: the last handover from Vietnam is never said of a parcel to it', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-01-10T09:00:00+07:00'));
+  await say(page);
+  await page.goto('/vi', { waitUntil: 'networkidle' });
+  await expect(strip(page)).toContainText('Hạn giao kiện: Mỹ 17:00 20/1');
+  await strip(page).locator('label').filter({ hasText: 'Gửi về Việt Nam' }).click();
+  await expect(strip(page)).not.toContainText('17:00 20/1');
+  await expect(strip(page)).toContainText('Hạn giao kiện tùy từng tuyến');
+  await expect(page.locator('#home-destinations')).toContainText('HMV kiểm tra khả năng vận chuyển của tuyến này rồi liên hệ với bạn.');
+  await expect(page.locator('#home-destinations')).not.toContainText('Lịch và hạn giao kiện');
 });
 
 test('HMV ends the event early, or operations stop every country: gone for the next visitor, and for an open tab when they come back to it', async ({ page }) => {

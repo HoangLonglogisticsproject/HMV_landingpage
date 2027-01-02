@@ -11,6 +11,8 @@ export const STATUS_LIMITS = { code: 60, detail: 300 };
 
 /** The site's own inquiry reference (next/inquiry/reference.js), as people type it. */
 export const isInquiryReference = code => /^HMV-?\d{4}-?[A-Z0-9]{6}$/i.test(code.trim());
+/** The code of a parcel registered on this site (next/parcels/store.js), as people type it: given before the parcel is handed over. */
+export const isRegistrationCode = code => /^HMV-?P-?\d{4}-?[A-Z0-9]{6}$/i.test(code.trim());
 const isCode = code => /^[\p{L}\p{N}][\p{L}\p{N}\s./_-]{3,}$/u.test(code);
 
 /** @param {any} input the request body */
@@ -32,9 +34,10 @@ export function validateStatus(input) {
   };
 }
 
-/** The code as the logistics team reads it: which of the two kinds it looks like. */
+/** The code as the logistics team reads it: which of the three kinds it looks like. */
 function codeLine(code) {
   if (!code) return 'No code given';
+  if (isRegistrationCode(code)) return `Parcel registration code (not a tracking number): ${code}`;
   return `${isInquiryReference(code) ? 'Inquiry reference (not a tracking number)' : 'Tracking number or receipt code'}: ${code}`;
 }
 

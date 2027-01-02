@@ -134,7 +134,7 @@ const CUTOFF = '2027-01-31T17:00:00+07:00';
 const open = { listed: true, status: 'open', cutoff: CUTOFF, yearRound: false, waitlist: false, updatedBy: 'test', updatedAt: '2026-12-29T08:00:00+07:00' };
 const ordinary = { ...open, yearRound: true };
 const three = lane => ({ US: lane, AU: lane, CA: lane });
-const none = { cutoff: null, regular: false, waitlist: false, advice: true };
+const none = { cutoff: null, regular: false, waitlist: false, advice: true, listed: true, supplied: true };
 const seen = (time, lanes, season = SEASON) => seasonAt(T(time), { lanes, season });
 
 test('the season ends at midnight of 6 February in Vietnam, on any device; what is confirmed besides goes on', () => {

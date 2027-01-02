@@ -1,3 +1,4 @@
+import { accented, findable, plain, searchNames } from '../../lib/nameSearch.js';
 import { own } from '../../lib/own.js';
 
 // Every country and territory a gift parcel from Vietnam can be asked about: who HMV looks into it for, never a list of lanes HMV runs. What
@@ -255,15 +256,10 @@ export const FEATURED = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
 /** Next in the list: the other communities of Vietnamese people HMV wants to try. An order of a list, no proof of demand. */
 const NEXT = ['TW', 'NZ', 'NL', 'PL', 'CZ', 'MY', 'ID', 'TH', 'KH', 'LA', 'CN', 'HK', 'NO', 'SE', 'DK', 'FI', 'BE', 'CH', 'AT', 'IT', 'ES', 'SK', 'HU', 'RU'];
 
-/** Letters and digits without accents or case, words one space apart: "Hàn Quốc" is `han quoc`, "U.S." is `us`. */
-const plain = text => String(text ?? '').normalize('NFD').replaceAll(/\p{M}/gu, '').replaceAll(/đ/gi, 'd').toLowerCase().replaceAll('.', '').replaceAll(/[^\p{L}\p{N}]+/gu, ' ').trim();
-/** The same with its accents: "Mỹ" is not "My", "Áo" is not "ao". */
-const accented = text => String(text ?? '').normalize('NFC').toLowerCase().replaceAll('.', '').replaceAll(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
 const PLACES = TABLE.trim().split('\n').map(line => {
   const [id, en, vi = '', also = ''] = line.split('|');
   const names = [en, vi || en, ...also.split(', ')].filter(Boolean);
-  return { id, en, vi: vi || en, names: names.map(accented), words: [...new Set(names.map(plain))] };
+  return { id, en, vi: vi || en, ...findable(names) };
 });
 const BY_ID = new Map(PLACES.map(place => [place.id, place]));
 
@@ -276,27 +272,11 @@ const rank = new Map([...FEATURED, ...NEXT].map((id, i) => [id, i]));
 const placeOf = id => rank.get(id) ?? rank.size;
 const LISTS = Object.fromEntries(['en', 'vi'].map(lang => {
   const byName = new Intl.Collator(lang).compare;
-  return [lang, [...PLACES].sort((a, b) => placeOf(a.id) - placeOf(b.id) || byName(a[lang], b[lang])).map(({ id }) => id)];
+  return [lang, [...PLACES].sort((a, b) => placeOf(a.id) - placeOf(b.id) || byName(a[lang], b[lang]))];
 }));
 
-/** How well `place` answers `typed`, the lowest first; Infinity: not at all. */
-function distance({ id, words, names }, typed, exact) {
-  if (names.includes(exact)) return 0;
-  if (words.includes(typed)) return 1;
-  if (words.some(word => word.startsWith(typed))) return 2;
-  if (id.toLowerCase() === typed) return 3;
-  return words.some(word => word.includes(` ${typed}`)) ? 4 : Number.POSITIVE_INFINITY;
-}
-
 /** The codes that answer what was typed, in either language, by any name, with or without accents; the whole list for nothing. */
-export function searchDestinations(query, lang) {
-  const typed = plain(query);
-  const list = LISTS[lang === 'vi' ? 'vi' : 'en'];
-  if (!typed) return list;
-  const exact = accented(query);
-  return list.map(id => ({ id, far: distance(BY_ID.get(id), typed, exact) })).filter(({ far }) => far < Number.POSITIVE_INFINITY)
-    .sort((a, b) => a.far - b.far).map(({ id }) => id);
-}
+export const searchDestinations = (query, lang) => searchNames(LISTS[lang === 'vi' ? 'vi' : 'en'], query);
 
 /**
  * The places a whole text names: by its accents when it has the right ones ("Áo" is Austria), otherwise all it may mean ("MY" is the United

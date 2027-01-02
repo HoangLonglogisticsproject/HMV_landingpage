@@ -86,6 +86,7 @@ attribution is classified all the same.
 | The same, while the lane has no schedule or is past Tết's: advice, or a quotation, as the customer chose | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
 | Short gift request (same page), to one of the nine featured destinations | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
 | Short gift request to any other country or territory, `Somewhere else` included | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Route Inquiry` |
+| A parcel either way (`/international-parcels`, not on the public site; `PARCEL_JOURNEY.md`): registered at a price the customer saw; a price HMV owes; a route nobody has confirmed | Logistics | HMV Global Logistics | `International Parcels` | `Parcel Registration`; `Parcel Quotation`; `Parcel Route Inquiry` |
 | Where is my parcel (`/parcel-status`): support, not a sales lead | Logistics | HMV Global Logistics | `Customer Support` | `Parcel Status Request` |
 | Import of HMV Global AgriTrade, U.S. corn and soybeans (same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
@@ -125,7 +126,7 @@ Four **optional** columns, for both sheets, to the right of the existing ones:
 
 | Column | Value |
 | --- | --- |
-| `Messaging Preference` | `WhatsApp`, `WeChat`, `Zalo`, `Telegram`, `LINE`, `KakaoTalk`, `Email`, or blank |
+| `Messaging Preference` | `WhatsApp`, `WeChat`, `Zalo`, `Telegram`, `LINE`, `KakaoTalk`, `Email`, or blank. `Phone call` from the form of parcels both ways alone, which asks for it |
 | `Messaging Contact` | The number or ID on that app; blank for Email (see `Business Email`) |
 | `Inquiry Processing Consent` | `Yes`: the form's general checkbox ("HMV may process this inquiry and reply to me"), without which nothing is accepted. `Consent At` is when the server received it, not when the box was ticked |
 | `Messaging Contact Consent` | `Yes`: the chosen app's own checkbox. `Not provided`: no app was chosen (or email), so HMV must not write on one. Never derived from the first |
@@ -166,6 +167,24 @@ For the reports of a campaign, five more **optional** headers (2027-01, R5.2): `
 `Paid`, `Organic social`, `Email`, `Campaign`, `Organic search`, `Referral`, `Direct or unknown`; `src/next/inquiry/traffic.js`), and of a gift request `Destination Code`
 (`US`, `JP`, `OTHER`), `Requester Role` (`VN_SENDER`, `OVERSEAS_FAMILY`) and `Campaign` (`TET_2027`, `REGULAR`). HMV adds them at the right end of row 1, in
 any order; until then a request is stored exactly as before, and the same facts are in `Notes` and `Raw Payload`.
+
+**A parcel's way, in columns of their own** (2027-01-02, for parcels both ways). One `Destination` cannot say where a parcel comes from, where it goes and which market it is business with, so each has a header, optional like the five above:
+
+| Header | Says | A gift from Vietnam to Japan | A parcel from the U.S. to Vietnam |
+| --- | --- | --- | --- |
+| `Shipping Direction` | `OUTBOUND_FROM_VN`, `INBOUND_TO_VN` | `OUTBOUND_FROM_VN` | `INBOUND_TO_VN` |
+| `Origin Country Code` | where the parcel leaves from | `VN` | `US` |
+| `Destination Country Code` | where it is delivered | `JP` | `VN` |
+| `International Market` | the country HMV does this business with, whichever end it is | `JP` | `US` |
+| `Requester Role` | who asks, and on which side | `VN_SENDER` or `OVERSEAS_FAMILY` | `OVERSEAS_SENDER`, `VN_RECIPIENT`, `ORGANISER` |
+| `Payer Role` | who pays, the same words | blank: the gift form does not ask | `VN_RECIPIENT` |
+| `Campaign` | the season the site was in; never a promise of a date | `TET_2027` or `REGULAR` | the same |
+
+- **Rows that are there already stay as they are.** `Destination Code` keeps working: it is the same value as `Destination Country Code`, under the older name. A report over both fills the older rows with
+  `=IF(NewColumn<>"", NewColumn, OldColumn)`; every older gift row is `OUTBOUND_FROM_VN`, origin `VN`.
+- `OVERSEAS_FAMILY` (the gift form) and `OVERSEAS_RECIPIENT` (the two-way form) are the same person: somebody abroad who receives a parcel from Vietnam. The gift form keeps its word, so that a request sent twice is still known as one.
+- Freight requests leave these blank: that form asks for places in the customer's own words, and nobody guesses a code from them.
+- `UTM …` say which post or advert brought the visitor, `Campaign` which season the site was in, `Service Category` which service, `Inquiry Type` what is asked. Four questions, never one column.
 
 **Required headers, otherwise the delivery fails and nothing is written** (so no essential field disappears because
 its column was named differently):
@@ -827,6 +846,7 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 | Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
 | Stop requests to one other country | a row with its name or code, `closed` | not possible |
 | **Stop requests to every country without a lane** (the nine featured ones have a lane: each is stopped by its own row) | a row `Others` (`Nước khác`), `closed` | `ELSEWHERE.on: false` |
+| HMV can no longer be sure it supplies a lane: take requests, and look into the route before any word on a price or a schedule | `check` | `supplied: false` |
 | Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
 
 **To put the tab in service** (read on Production alone, never on a Preview). The tab comes first and the variable last: with the variable set and no
@@ -835,7 +855,8 @@ tab, no header or no access, every country stops within a minute, on purpose.
 1. In the logistics sheet (`GOOGLE_SHEETS_CONSOL_ID`), save the template below as a `.csv` file (UTF-8), then File → Import → Upload → **Insert new sheet(s)**. Never *Replace spreadsheet* or *Replace current sheet*: they
    overwrite the leads. Rename the new tab `Gift Lanes`. The service account that writes the leads already reads the whole file.
 2. The tab has, in row 1, `Lane`, `Status`, `Updated By`, `Updated At`, and
-   twelve rows with `open`. The last column, `Country`, is for people: the site does not read it. Give `Status` a drop-down (`open`, `full`, `closed`) and leave column A alone.
+   twelve rows with `open`. The last column, `Country`, is for people: the site does not read it. Give `Status` a drop-down (`open`, `full`, `check`, `closed`) and leave column A alone.
+   The word `check` is understood from the deployment that brings parcels both ways (R5.3): an older one closes the lane on it, which is the safe side.
    `Updated By` and `Updated At` may stay empty while no schedule is confirmed (below).
 3. In Vercel, `GIFT_LANES_TAB` = the tab's name, environment **Production** only; redeploy.
 4. Open `https://www.hmv-global.com/api/gift-lanes` and read `lanesTab`, near the beginning: it must be `"on"`. Then write `closed` for one country, open the address again after a
@@ -876,6 +897,8 @@ TET,open,,,Chiến dịch Tết (không phải nước)
 - **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
   without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
   still to come counts when it comes. An unsigned `full` ends the Tết offer and holds back the ordinary service and the waiting list; questions are still taken.
+- **`check` is between `open` and `closed`**: the lane's Tết offer and its ordinary service are held back, and the short gift request and a parcel of `/international-parcels` become route inquiries, as to a country without a lane
+  (the gift page's longer form, item by item, still asks for advice or a quotation, with `SCHEDULE_NOT_CONFIRMED`). On such a country, and in the row `Others`, it changes nothing: HMV looks into the route there anyway.
 - A country is written as people say it, in either language, or by its code: `US`, `USA`, `Mỹ`, `Hoa Kỳ`; `Japan`, `Nhật Bản`, `JP` (`src/data/logistics/destinations.js`).
   Two capital letters are always a country's code: `MY` is Malaysia, `US` the U.S.; `Mỹ`, with its accent, is the U.S. Only `My` or `my`, which can be either, stops both, and `lanesTab` says `check`. A row that stops something under a name nobody knows (`Jappan`)
   **does not stop the country it was meant for**: until it is corrected `lanesTab` says `check`, every country outside the nine is stopped, and the nine go back to advice and quotations, without a schedule. To stop one of them, correct the name. Any other word closes its lane; of two rows
@@ -890,12 +913,13 @@ TET,open,,,Chiến dịch Tết (không phải nước)
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
   and at most one more for each request that is sent.
 - The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
-- To check: open `/api/gift-lanes` on the site. It shows the server's time, `lanesTab` and what the site says of each lane, nothing else.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time, `lanesTab` and what the site says of each lane, nothing else. Once the page of parcels both ways is published, also `inboundTab`, with the same four words,
+  for the tab of the lanes **to** Vietnam (`INBOUND_LANES_TAB`), and under `inbound` what the site says of those (`PARCEL_JOURNEY.md`, "Lanes"). The row `TET` of this tab ends the campaign for both directions.
 - **Taking questions is not a confirmed schedule.** Under `lanes`, `"pending"` is a country HMV advises and quotes on, with no schedule confirmed: this is how all nine are today, and
   `open` in the tab changes nothing of it. `"season"`, with a `cutoff` under `terms`, is a schedule HMV confirmed in `giftSeason.js` **and** a signed row: from that day on, a row without
   `Updated By` and `Updated At` holds the schedule back (the country returns to `"pending"`), so sign the country's row when its schedule is published. `"closed"` takes nothing.
-- **`full` is not a stop.** It ends the Tết offer of a country, which still takes requests for advice and quotations; on a country outside the nine it changes nothing. Only `closed` stops every request of that country. In the rows `Others`
-  and `TET` any word but `open` stops: `full` there is the same as `closed`.
+- **`full` is not a stop.** It ends the Tết offer of a country, which still takes requests for advice and quotations; on a country outside the nine it changes nothing. Only `closed` stops every request of that country. In the row `TET` any word but `open`
+  stops, and in the row `Others` any but `open` and `check`: `full` there is the same as `closed`.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
 ### A lane without a schedule: advice and quotations
@@ -924,7 +948,7 @@ hand after checking that the person may be told. The code goes to `Requirements`
 
 ### Telling gift requests apart, and following them to revenue
 
-The columns the sheet already has answer these; the five optional ones (above) make them easier to filter.
+The columns the sheet already has answer these; the optional ones (above) make them easier to filter.
 
 | Question | Where |
 | --- | --- |

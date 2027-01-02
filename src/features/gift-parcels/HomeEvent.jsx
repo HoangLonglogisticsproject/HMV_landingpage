@@ -3,17 +3,18 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowDown, ArrowRight, Clock3, LocateFixed, MapPin } from 'lucide-react';
 import { PhotoHero } from '@/components/common/PhotoHero';
 import { FOCUS, WIDTH } from '@/components/common/pageClasses';
+import { WaySwitch } from '@/components/common/WaySwitch';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { FEATURED, destinationName } from '@/data/logistics/destinations';
-import { campaignText, familyPhoto } from '@/data/logistics/giftCampaign';
+import { campaignText, familyPhoto, twoWayText } from '@/data/logistics/giftCampaign';
 import { SEASON } from '@/data/logistics/giftSeason';
 import { quotePath } from '@/data/logistics/freight';
-import { GIFTS_PATH, STATUS_PATH } from '@/i18n/routes';
+import { GIFTS_PATH, PARCELS_PATH, STATUS_PATH } from '@/i18n/routes';
 import { track } from '@/lib/analytics';
 import { askGiftLanes } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { keepCountry, useChosenCountry } from './chosenCountry';
+import { keepCountry, keepWay, useChosenCountry, useChosenWay } from './chosen';
 import { DestinationPicker } from './DestinationPicker';
 import { DestinationState } from './DestinationState';
 import { Headline } from './Headline';
@@ -41,36 +42,48 @@ function deadlines(c, lang, { lanes, terms, invites }, now) {
   return `${c.deadline} ${dated.map(({ id, name }) => `${name} ${vietnamTime(terms[id].cutoff, lang, true)}`).join(' · ')}`;
 }
 
-/** The way to the gift page from the link `from`, with the country the visitor chose, if they did. */
-const giftsPath = (from, chosen) => `${GIFTS_PATH}?from=${from}${chosen && '&to='}${chosen.toLowerCase()}`;
+/**
+ * The way to the form from the link `from`, with all the visitor has said: the country, if they chose one, and who they are (`as`), if the link says
+ * it. `way`: the parcel's direction, where the page of parcels both ways is open; '' leads to the request of the gift page, always from Vietnam.
+ */
+function formPath(from, { way, to, as }) {
+  const said = new URLSearchParams(Object.entries({ from, way, to: to.toLowerCase(), as }).filter(([, word]) => word));
+  return way ? `${PARCELS_PATH}?${said}` : `${GIFTS_PATH}?${said}#request`;
+}
 
 /**
  * From Vietnam to where: one field, the nine featured destinations one press away, and what HMV does with a request there. Until the visitor
  * chooses (`chosen`), the first of them is suggested: their form opens with it when they go on from here, where they see it, and no report
- * calls it a choice.
+ * calls it a choice. `way`: the direction they chose, where they may say which way theirs goes, and `state` what HMV says of the lanes of that one; '':
+ * from Vietnam alone.
  */
-function Destination({ lang, c, state, now, chosen, onChoose, onGo }) {
+function Destination({ lang, c, state, now, chosen, way, onChoose, onGo }) {
   const to = chosen || FEATURED[0];
+  const isHome = way === 'in';
+  const taken = requestOf(state, to);
+  const goLabel = way && taken ? c.parcels.go : c.go[taken ?? 'closed'];
   return (
     <div id="home-destinations" className={cn(WIDTH, 'relative z-20 -mt-10 scroll-mt-24 lg:-mt-14')}>
-      <div className="grid gap-x-8 gap-y-3.5 rounded-[20px] border border-sky-deep bg-white p-4 shadow-[0_24px_60px_-34px_rgb(0_29_89/0.5)] sm:p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] lg:items-center lg:px-8 lg:pt-5 lg:pb-4">
-        <div className="flex items-center gap-3.5 border-border max-lg:hidden lg:border-r">
-          <LocateFixed className="size-6 shrink-0 text-brand" aria-hidden="true" />
-          <p className="grid text-[13px] font-medium text-ink-muted">{c.from}<strong className="font-display text-[17px] font-bold text-navy">{c.vietnam}</strong></p>
-        </div>
+      <div className={cn('grid gap-x-8 gap-y-3.5 rounded-[20px] border border-sky-deep bg-white p-4 shadow-[0_24px_60px_-34px_rgb(0_29_89/0.5)] sm:p-5 lg:items-center lg:px-8 lg:pt-5 lg:pb-4', way ? 'lg:grid-cols-[minmax(0,auto)_minmax(15rem,1fr)_auto]' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]')}>
+        {way ? <WaySwitch name="home-way" way={way} words={c.parcels.way} onChange={keepWay} /> : (
+          <div className="flex items-center gap-3.5 border-border max-lg:hidden lg:border-r">
+            <LocateFixed className="size-6 shrink-0 text-brand" aria-hidden="true" />
+            <p className="grid text-[13px] font-medium text-ink-muted">{c.from}<strong className="font-display text-[17px] font-bold text-navy">{c.vietnam}</strong></p>
+          </div>
+        )}
         <div className="flex items-center gap-3">
           <MapPin className="size-6 shrink-0 text-brand" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <label htmlFor="home-destination" className="text-[13px] font-medium text-ink-muted">{c.to}</label>
+            <label htmlFor="home-destination" className="text-[13px] font-medium text-ink-muted">{isHome ? c.parcels.sender : c.to}</label>
             <DestinationPicker id="home-destination" lang={lang} value={to} onChange={onChoose} className="-ml-2 h-9 border-transparent px-2 font-display text-[17px] font-bold text-navy hover:bg-sky/60" />
           </div>
         </div>
-        <Link to={`${giftsPath('home_destination', to)}#request`} prefetch={false} onClick={() => onGo('destination')} className={cn(buttonVariants({ size: 'pill' }), 'px-7')}>
-          {c.go[requestOf(state, to) ?? 'closed']}
+        <Link to={formPath('home_destination', { way, to })} prefetch={false} onClick={() => onGo('destination')} className={cn(buttonVariants({ size: 'pill' }), 'px-7')}>
+          {goLabel}
           <ArrowRight aria-hidden="true" />
         </Link>
         <div className="flex flex-wrap items-center gap-1.5 lg:col-span-3">
-          <span className="mr-1 text-[13px] text-ink-muted max-lg:w-full">{c.featured}</span>
+          {!isHome && <span className="mr-1 text-[13px] text-ink-muted max-lg:w-full">{c.featured}</span>}
           {FEATURED.map(code => (
             <button key={code} type="button" aria-pressed={code === to} onClick={() => onChoose(code)} className={cn('flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors max-lg:min-h-10', code === to ? 'bg-sky-deep text-brand-dark' : 'bg-sky text-navy hover:bg-sky-deep', FOCUS)}>
               <LaneFlag id={code} className="w-4" />
@@ -80,10 +93,10 @@ function Destination({ lang, c, state, now, chosen, onChoose, onGo }) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 border-t border-border pt-2 text-[13px] lg:col-span-3">
           <div className="text-ink-muted">
-            <DestinationState state={state} id={to} lang={lang} now={now} className="min-h-5" />
-            <p>{c.need}</p>
+            <DestinationState state={state} id={to} lang={lang} way={way || 'out'} now={now} className="min-h-5" />
+            <p>{way ? c.parcels.need : c.need}</p>
           </div>
-          <Link to={`${giftsPath('home_family', chosen)}&as=family#request`} prefetch={false} onClick={() => onGo('family')} className={cn(QUIET, 'text-[13px]')}>{c.family}</Link>
+          <Link to={formPath('home_family', { way, to: chosen, as: 'family' })} prefetch={false} onClick={() => onGo('family')} className={cn(QUIET, 'text-[13px]')}>{isHome ? c.parcels.family : c.family}</Link>
           <Link to={STATUS_PATH} prefetch={false} onClick={() => onGo('status')} className={cn(QUIET, 'text-[13px] lg:hidden')}>{c.status}</Link>
         </div>
       </div>
@@ -100,8 +113,10 @@ function Destination({ lang, c, state, now, chosen, onChoose, onGo }) {
  * before it, by the clock or by HMV's word, it says so and no longer speaks of Tết gifts, in a tab left open too. The state is asked for again
  * once the page works, every minute while it is looked at and whenever they come back to the tab: ended by HMV, it goes and leaves no gap.
  * `children`: the homepage's hero. The script comes after it, because the browser stops at a script while it reads the page.
+ * `parcels`: the page of parcels both ways is open (`state.inbound`: the lanes to Vietnam). The visitor then says which way theirs goes, and every
+ * way in leads to that page with it: what is said here of schedules is of the direction they chose.
  */
-export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
+export function HomeEvent({ lang, c, ends, state: made, photo, parcels = false, children }) {
   const [state, setState] = useState({ ...made, ahead: 0 });
   const box = useRef(/** @type {HTMLDivElement | null} */ (null));
   // null: the server's page, and the first moment of taking it over.
@@ -112,7 +127,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       if (document.hidden) return;
       void askGiftLanes().then(said => {
         // Nothing, or not an answer this page knows: it goes on with what it has.
-        if (!said?.invites || said.event === undefined || !said.elsewhere) return;
+        if (!said?.invites || said.event === undefined || !said.elsewhere || (parcels && !said.inbound?.invites)) return;
         const off = said.now - Date.now();
         setState({ ...said, ahead: Math.abs(off) > TOLERANCE_MS ? off : 0 });
       });
@@ -126,7 +141,7 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
       document.removeEventListener('visibilitychange', ask);
       window.removeEventListener('pageshow', ask);
     };
-  }, []);
+  }, [parcels]);
   // Seen, once per page: half of it on the screen, or of the screen filled by it.
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return undefined;
@@ -139,20 +154,23 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
     return () => watch.disconnect();
   }, [lang]);
   const chosen = useChosenCountry();
+  const kept = useChosenWay();
+  const way = parcels ? kept || 'out' : '';
+  const shown = way === 'in' ? state.inbound : state;
   const onChoose = code => {
     if (code === chosen) return;
     keepCountry(code);
     track('destination_select', { destination: code.toLowerCase(), source: 'home', locale: lang });
   };
-  const onGo = source => track('campaign_click', { campaign: CAMPAIGN, source, destination: chosen.toLowerCase(), locale: lang });
+  const onGo = source => track('campaign_click', { campaign: CAMPAIGN, source, destination: chosen.toLowerCase(), way, locale: lang });
 
   // The server's page is the one it was made with: what the clock has ended since goes as the page works.
   const on = (now ?? 0) < ends && isCampaign(state);
-  const phase = state.until === null || (now ?? 0) >= state.until ? 'after' : 'season';
+  const phase = shown.until === null || (now ?? 0) >= shown.until ? 'after' : 'season';
   const [days, hours, minutes, secs] = (now ? leftUntil(ends, now) : ['–', '–', '–', '–']).map((text, i) => <span key={i} data-figure suppressHydrationWarning>{text}</span>);
   const FIGURE = 'font-display text-[18px] font-extrabold text-[#b3192e] tabular-nums lg:text-[20px]';
   const { alt, note } = familyPhoto(lang);
-  const served = FEATURED.filter(id => requestOf(state, id));
+  const served = FEATURED.filter(id => requestOf(state, id) && (!parcels || requestOf(state.inbound, id))).slice(0, 4);
   return (
     <>
       <div ref={box} data-home-event data-phase={phase} hidden={!on} suppressHydrationWarning className="mb-[calc(var(--site-content-clearance)+2.5rem)] lg:mb-[calc(var(--site-content-clearance)+3.5rem)]">
@@ -169,14 +187,14 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
             {c.brand}<span aria-hidden="true">·</span>{c.name}
           </p>
           <p id="home-event-title"><Headline lines={c.title[phase]} className="text-[clamp(38px,11.6vw,58px)] leading-[1.1] lg:text-[60px] xl:text-[74px] xl:leading-[1.06]" /></p>
-          <p className="max-w-[490px] text-[15.5px] leading-[1.6] text-ink lg:text-[17px]">{campaignText(lang, served.slice(0, 4))}</p>
+          <p className="max-w-[490px] text-[15.5px] leading-[1.6] text-ink lg:text-[17px]">{(parcels ? twoWayText : campaignText)(lang, served)}</p>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 lg:gap-x-6">
-            <Link to={`${giftsPath('home', chosen)}#request`} prefetch={false} onClick={() => onGo('hero')} className={cn(buttonVariants({ size: 'pill' }), 'bg-[#b3192e] px-6 hover:bg-[#8f1225]')}>
+            <Link to={formPath('home', { way, to: chosen })} prefetch={false} onClick={() => onGo('hero')} className={cn(buttonVariants({ size: 'pill' }), 'bg-[#b3192e] px-6 hover:bg-[#8f1225]')}>
               {c.send[phase]}
               <ArrowRight aria-hidden="true" />
             </Link>
             <Link to={STATUS_PATH} prefetch={false} onClick={() => onGo('status')} className={cn(QUIET, 'text-[14.5px] max-lg:hidden')}>{c.status}</Link>
-            <a href="#home-destinations" className={cn(QUIET, 'gap-1.5 text-[14.5px] lg:hidden')}>{c.choose}<ArrowDown className="size-4" aria-hidden="true" /></a>
+            <a href="#home-destinations" className={cn(QUIET, 'gap-1.5 text-[14.5px] lg:hidden')}>{parcels ? c.parcels.choose : c.choose}<ArrowDown className="size-4" aria-hidden="true" /></a>
           </div>
           <div className="grid gap-0.5">
             <p role="timer" aria-live="off" className="flex items-center gap-1.5 text-[14px] text-ink noscript:hidden">
@@ -184,14 +202,14 @@ export function HomeEvent({ lang, c, ends, state: made, photo, children }) {
               <strong className={FIGURE}>{days}</strong>{` ${c.days} `}
               <strong className={FIGURE}>{hours}:{minutes}<span className="motion-reduce:hidden">:{secs}</span></strong>{` ${c.until}`}
             </p>
-            <p className="text-[13px] leading-snug text-ink-muted">{c.clock} {phase === 'after' ? c.after : deadlines(c, lang, state, now ?? 0)}</p>
+            <p className="text-[13px] leading-snug text-ink-muted">{c.clock} {phase === 'after' ? c.after : deadlines(c, lang, shown, now ?? 0)}</p>
           </div>
           <p className="text-[13.5px] leading-snug text-ink">
             {c.business}{' '}
             <Link to={quotePath({ from: 'home' })} onClick={() => onGo('business')} className={cn(QUIET, 'min-h-0 text-brand lg:min-h-0')}>{c.quote}</Link>
           </p>
         </PhotoHero>
-        <Destination lang={lang} c={c} state={state} now={now ?? 0} chosen={chosen} onChoose={onChoose} onGo={onGo} />
+        <Destination lang={lang} c={c} state={shown} now={now ?? 0} chosen={chosen} way={way} onChoose={onChoose} onGo={onGo} />
       </div>
       {children}
       {/* Runs in the server's page only; opened from another page, React has the right figures from the start (Next.js, "Preventing flash before hydration"). */}

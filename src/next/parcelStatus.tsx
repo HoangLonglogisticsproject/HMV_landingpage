@@ -1,10 +1,10 @@
 import { notFound } from 'next/navigation';
 import { SiteShell } from '@/components/layout/SiteShell';
-import { STATUS_PATH } from '@/i18n/routes';
+import { PARCELS_PATH, STATUS_PATH } from '@/i18n/routes';
 import { statusMeta } from '@/views/meta';
 import { ParcelStatusView } from '@/views/parcel-status/ParcelStatusView';
 import { isIntakeOpen } from './inquiry/intake';
-import { openImports } from './openImports';
+import { openMenu } from './openImports';
 import { isPageOpen, isTrial } from './pageOpen';
 import { pageMetadata, type Lang } from './seo';
 
@@ -15,8 +15,8 @@ export function statusRoute(lang: Lang) {
     Page: () => {
       if (!isPageOpen(STATUS_PATH)) notFound();
       return (
-        <SiteShell lang={lang} desk={false} imports={openImports()}>
-          <ParcelStatusView lang={lang} intake={isIntakeOpen('status', process.env)} trial={isTrial()} />
+        <SiteShell lang={lang} desk={false} {...openMenu()}>
+          <ParcelStatusView lang={lang} intake={isIntakeOpen('status', process.env)} trial={isTrial()} parcels={isPageOpen(PARCELS_PATH)} />
         </SiteShell>
       );
     },

@@ -1,4 +1,5 @@
 import { ELSEWHERE, LANES, SEASON } from '@/data/logistics/giftSeason';
+import { INBOUND_ELSEWHERE } from '@/data/logistics/parcelLanes';
 import { own } from '@/lib/own';
 
 /** The calendar day in Vietnam (UTC+7, no summer time) at `now`, as YYYY-MM-DD: never the device's own day. */
@@ -60,7 +61,7 @@ export const needsWord = (state, offer) => offer === 'waitlist' || (offer === 'r
  * null); `lanes`, each lane's state: 'pending' (to be confirmed by
  * operations), 'season' (inquiries for Tết), 'full', 'late' (after its cut-off), 'regular' (outside the campaign) or 'closed'; `terms`, for
  * each lane its `cutoff` while it takes inquiries for Tết (else null), whether its ordinary service does (`regular`) and whether HMV takes
- * names for after Tết (`waitlist`) or a question (`advice`); `taking`, whether HMV takes anything for any lane; `changesAt`, the next moment this answer changes by
+ * names for after Tết (`waitlist`) or a question (`advice`), whether the site names it (`listed`) and whether HMV can supply it (`supplied`); `taking`, whether HMV takes anything for any lane; `changesAt`, the next moment this answer changes by
  * itself, or null. `elsewhere`: 'check' while HMV looks into the route to any other country, else 'closed'.
  */
 export function seasonAt(now, { season = SEASON, lanes = LANES, others = ELSEWHERE } = {}) {
@@ -73,7 +74,8 @@ export function seasonAt(now, { season = SEASON, lanes = LANES, others = ELSEWHE
     const { state, regular, waitlist, advice } = laneAt(lane, now, ends);
     const inviting = state === 'season' || (state === 'pending' && lane.unread !== true && now < confirmBy);
     const until = state === 'season' ? instant(lane.cutoff) : confirmBy;
-    return { id, state, until: ends !== null && lane.listed !== false && inviting ? until : null, terms: { cutoff: state === 'season' ? lane.cutoff : null, regular, waitlist, advice } };
+    const terms = { cutoff: state === 'season' ? lane.cutoff : null, regular, waitlist, advice, listed: lane.listed !== false, supplied: lane.supplied !== false };
+    return { id, state, until: ends !== null && lane.listed !== false && inviting ? until : null, terms };
   });
   const named = entries.filter(({ state, terms }) => state !== 'closed' && terms.advice);
   const cutoffs = list => list.filter(({ terms }) => terms.cutoff).map(({ terms }) => instant(terms.cutoff));
@@ -95,18 +97,37 @@ export function seasonAt(now, { season = SEASON, lanes = LANES, others = ELSEWHE
 }
 
 /**
- * What a request about destination `id` is, by what `seasonAt` says now: 'lane', on one HMV offers, for advice or a quotation; 'check', to
- * look into the route first, anywhere else; null, nothing: the lane or everything elsewhere is stopped. Never a booking.
+ * Both directions at `now`, as `{ out, in }`: one campaign, which operations end for the two in the gift lanes' tab, and for each direction the
+ * schedule of its own lanes. That a parcel belongs to the campaign never says that it arrives before Tết: only its lane does, once confirmed.
+ */
+export function bothWays(now, lanes, inbound) {
+  const isEnded = Object.values(lanes).some(lane => lane.eventOff === true);
+  return {
+    out: seasonAt(now, { lanes }),
+    in: seasonAt(now, { season: { ...SEASON, on: SEASON.on && !isEnded }, lanes: inbound, others: INBOUND_ELSEWHERE }),
+  };
+}
+
+/**
+ * What a request about country `id` is, by what `seasonAt` says now of the lanes of one direction, and never by the other's: 'lane', on one HMV can
+ * supply, for advice or a quotation; 'check', to look into the route first, where nobody has confirmed that; null, nothing: the lane or everything
+ * elsewhere is stopped. Never a booking, and no word on a schedule or a price: each is known, or not, apart (docs/inbound/PARCEL_JOURNEY.md, "Four questions of a lane").
  */
 export function requestOf({ lanes, terms, elsewhere }, id) {
   const state = own(lanes, id);
   if (state === 'closed') return null;
-  if (own(LANES, id)?.listed) return offerOf(state, terms[id]) ? 'lane' : null;
-  return elsewhere === 'check' ? 'check' : null;
+  // `=== false`: the answer of a server from before these two words were said (GET /api/gift-lanes) speaks of lanes that were both.
+  const lane = own(terms, id);
+  if (!lane || lane.listed === false) return elsewhere === 'check' ? 'check' : null;
+  if (!offerOf(state, lane)) return null;
+  return lane.supplied === false ? 'check' : 'lane';
 }
 
-/** Whether the campaign is on: until Tết, for any destination HMV still takes a request for. */
-export const isCampaign = ({ event, elsewhere }) => Array.isArray(event) && (event.length > 0 || elsewhere === 'check');
+/**
+ * Whether the campaign is on: until Tết, for any country HMV still takes a request for, in either direction where the site speaks of both (`inbound`).
+ * @param {{ event: string[] | null, elsewhere: string, inbound?: any }} state @returns {boolean}
+ */
+export const isCampaign = ({ event, elsewhere, inbound }) => (Array.isArray(event) && (event.length > 0 || elsewhere === 'check')) || (inbound !== undefined && isCampaign(inbound));
 
 /** The lanes HMV advises and quotes on, in their order. */
 const offered = lanes => Object.keys(lanes).filter(id => lanes[id].listed !== false);

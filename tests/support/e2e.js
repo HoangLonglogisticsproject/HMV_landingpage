@@ -1,20 +1,24 @@
 import { test as base, expect } from '@playwright/test';
 
-// `GET /api/gift-lanes` is the one endpoint a page may ask without a double: it takes nothing in and says what the gift lanes show anyway
-// (the homepage in season, an open gift page).
-const LANES = '/api/gift-lanes';
+// The endpoints a page may ask without a double, because nothing comes of it: `GET /api/gift-lanes` takes nothing in and says what the gift
+// lanes show anyway (the homepage in season, an open gift page); `POST /api/parcel-quote` works out what a parcel would cost, knows nobody
+// and keeps nothing.
+const ASKS = new Set(['/api/gift-lanes', '/api/parcel-quote']);
 
 // `test` of every Playwright suite. A form is submitted against the test's own `page.route`, never against the server: a page's
 // request to /api/ that the server has answered fails the test. A hosted preview may have a delivery configured, so there the
 // request is stopped too; only there, because an interception also turns the browser's cache off. tests/README.md, "No test
 // sends an inquiry".
-const isApi = url => url.pathname.startsWith('/api/') && url.pathname !== LANES;
+const isApi = url => url.pathname.startsWith('/api/') && !ASKS.has(url.pathname);
 
 export const test = base.extend({
-  context: async ({ context }, run) => {
+  /** The endpoints whose records stay in the memory of this machine's server (next/parcels/store.js), for a *.local-build spec that says so. */
+  simulated: [/** @type {string[]} */ ([]), { option: true }],
+  context: async ({ context, simulated }, run) => {
     const answers = [];
     context.on('response', response => {
-      if (!isApi(new URL(response.url()))) return;
+      const url = new URL(response.url());
+      if (!isApi(url) || simulated.includes(url.pathname)) return;
       // An answer from `page.route` has no server address.
       answers.push(response.serverAddr().then(server => (server ? `${response.request().method()} ${response.url()}` : '')));
     });

@@ -34,6 +34,16 @@ const SERVICES = new Map([
   ['gift-parcel-review', lead('Logistics', 'HMV Global Logistics', 'International Gift Parcels', 'Gift Parcel Review')],
   // A customer who asks where a parcel is (features/parcel-status): for the logistics team, never a sales lead.
   ['parcel-status-request', lead('Logistics', 'HMV Global Logistics', 'Customer Support', 'Parcel Status Request')],
+  // A parcel its customer registered without anyone's help (features/parcels). Prepared, not connected: no such record is sent to a sheet or a channel yet.
+  ['parcel-registration', lead('Logistics', 'HMV Global Logistics', 'International Parcels', 'Parcel Registration')],
+]);
+/**
+ * The same form where a person at HMV has to answer first (features/parcels/contract.js requestKind): `quotation`, with a price, on a way HMV supplies;
+ * `route`, with whether it can take anything that way, which nobody has confirmed.
+ */
+const PARCEL_REQUESTS = new Map([
+  ['quotation', lead('Logistics', 'HMV Global Logistics', 'International Parcels', 'Parcel Quotation')],
+  ['route', lead('Logistics', 'HMV Global Logistics', 'International Parcels', 'Parcel Route Inquiry')],
 ]);
 /** A general logistics inquiry by what the customer chose, checked against the list by the server (data/logistics/freight.js NEEDS). */
 const LOGISTICS_NEEDS = new Map([
@@ -72,6 +82,7 @@ const UNCLASSIFIED = lead('Unclassified', 'Unclassified', 'Unclassified', 'Manua
 export function classify(record) {
   if (record.service?.id === 'general-logistics-inquiry' && LOGISTICS_NEEDS.has(record.service.need)) return LOGISTICS_NEEDS.get(record.service.need);
   if (record.service?.id === 'gift-parcel-review' && GIFT_REQUESTS.has(record.service.request)) return GIFT_REQUESTS.get(record.service.request);
+  if (record.service?.id === 'parcel-registration' && PARCEL_REQUESTS.has(record.service.request)) return PARCEL_REQUESTS.get(record.service.request);
   if (record.service) return SERVICES.get(record.service.id) ?? UNCLASSIFIED;
   if (record.kind === 'agri-import') return importLead(record);
   if (record.kind === 'non-catalog') return record.sourcing ? SOURCING : UNCLASSIFIED;

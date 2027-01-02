@@ -27,17 +27,26 @@ const EVENTS = {
   gift_draft: ['destination', 'role', 'locale'],
   gift_copy: ['destination', 'role', 'locale'],
   // The gift campaign, in the order of its funnel. `campaign_view`: at least half of it was on the screen, once per page; `campaign_click`:
-  // `source` is the place of the link; `destination_select`: a country's code, or 'other', never what was typed; `form_start`: the first
-  // answer in a form. None is a lead: only the server's acceptance is (trackLead).
+  // `source` is the place of the link, `way` the parcel's direction where the homepage asks it ('out' from Vietnam, 'in' to it); `destination_select`: the code of the country at
+  // the other end, or 'other', never what was typed; `form_start`: the first answer in a form. None is a lead: only the server's acceptance is (trackLead).
   campaign_view: ['campaign', 'locale'],
-  campaign_click: ['campaign', 'source', 'destination', 'locale'],
+  campaign_click: ['campaign', 'source', 'destination', 'way', 'locale'],
   destination_select: ['destination', 'source', 'locale'],
   form_start: ['product', 'locale'],
+  // The two-way parcel journey (features/parcels), in the order of its funnel; `country`: the one at the other end, never a place in it. What HMV
+  // answers about a parcel (`outcome`: 'priced' | 'confirm' | 'route' | 'stopped'), the package, each service added or taken out again. Then one of two, never
+  // both: `parcel_registration`, a customer completed their order by themselves, which is no lead; or a request HMV has to price, which is one
+  // (generate_lead). There is no payment yet, so no event of one.
+  parcel_price_view: ['way', 'country', 'outcome', 'locale'],
+  parcel_package_select: ['way', 'country', 'package', 'locale'],
+  parcel_service_add: ['way', 'country', 'service', 'locale'],
+  parcel_service_remove: ['way', 'country', 'service', 'locale'],
+  parcel_registration: ['way', 'country', 'package', 'locale'],
   // A call to action that takes the buyer to the page's Quick RFQ (not a lead); `source`: its place (features/inquiries/RfqButton).
   // The calls to action that open the Trade Desk are counted by trade_desk_open.
   home_supply_plan_click: ['source', 'locale'],
   // An accepted inquiry of either lane; `source` is set by the Quick RFQ.
-  generate_lead: ['product', 'locale', 'route', 'source', 'category', 'destination', 'role', 'campaign'],
+  generate_lead: ['product', 'locale', 'route', 'source', 'category', 'destination', 'role', 'campaign', 'way', 'country'],
   // A customer asks where a parcel is (features/parcel-status): HMV has the question. Service to a customer, never a lead.
   parcel_status_request: ['locale'],
   // HMV Global AgriTrade's imports (features/agri-imports): interest shown on the page, never a lead. `product` is the application's id
@@ -70,16 +79,19 @@ export function onTrack(listen) {
   return () => { listener = null; };
 }
 
-const REFERENCE = /^HMV-\d{4}-[A-Z0-9]{6}$/;
+/** An inquiry's reference, or the registration code of a parcel (`HMV-P-…`). */
+const REFERENCE = /^HMV-(P-)?\d{4}-[A-Z0-9]{6}$/;
 /** References already counted in this tab: a request sent again after a lost answer is one lead. */
 const counted = new Set();
 
 /**
- * Counts a lead: only what the server accepted with a reference, never a TEST record, once per reference. The reference itself goes nowhere.
- * @param {{ reference?: string, test?: boolean } | null} accepted the server's answer @param {Record<string, unknown>} params
+ * Counts what the server accepted with a reference, never a TEST record, once per reference. The reference itself goes nowhere.
+ * @param {keyof typeof EVENTS} event @param {{ reference?: string, test?: boolean } | null} accepted the server's answer @param {Record<string, unknown>} params
  */
-export function trackLead(accepted, params) {
+export function trackAccepted(event, accepted, params) {
   if (!accepted || accepted.test || !REFERENCE.test(accepted.reference ?? '') || counted.has(accepted.reference)) return;
   counted.add(accepted.reference);
-  track('generate_lead', params);
+  track(event, params);
 }
+/** Counts a lead. @param {{ reference?: string, test?: boolean } | null} accepted @param {Record<string, unknown>} params */
+export const trackLead = (accepted, params) => trackAccepted('generate_lead', accepted, params);

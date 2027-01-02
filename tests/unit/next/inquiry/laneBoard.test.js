@@ -134,6 +134,25 @@ test('the row “Others” stops every country without a lane of its own, and no
   assert.equal(requestOf(await seen([['tuyến X', 'closed']]), 'NZ'), null);
 });
 
+test('“check”: HMV no longer vouches for the lane; requests come in, as a question about the route, with no offer for Tết; it opens nothing, and stops nothing', async () => {
+  const seen = async (rows, over = {}) => seasonAt(NOW, { lanes: await laneSource(ON, { read: async () => rows, lanes: { ...lanes, ...over }, now: () => NOW })() });
+  const all = { US: 'open', AU: 'open', CA: 'open' };
+  for (const word of ['check', ' Check ', 'CHECK']) {
+    const now = await seen(board({ ...all, US: word }));
+    assert.deepEqual([requestOf(now, 'US'), now.lanes.US, now.terms.US.regular, requestOf(now, 'AU'), now.lanes.AU], ['check', 'pending', false, 'lane', 'season'], word);
+  }
+  // Without a signature too; of two rows the one that says less counts, and a stop is a stop.
+  const asked = async rows => requestOf(await seen([...board({ AU: 'open', CA: 'open' }), ...rows]), 'US');
+  assert.equal(await asked([['US', 'check']]), 'check');
+  assert.equal(await asked([['US', 'open', 'Tester', '04/01/2027 08:30'], ['US', 'check']]), 'check');
+  assert.equal(await asked([['US', 'closed'], ['US', 'check']]), null);
+  // A lane the site closed stays closed; "open" makes none of one it has not confirmed.
+  assert.equal(requestOf(await seen(board({ ...all, US: 'check' }), { US: { ...OPEN, status: 'closed' } }), 'US'), null);
+  assert.equal(requestOf(await seen(board(all), { US: { ...OPEN, supplied: false } }), 'US'), 'check');
+  // Every other country is looked into first anyway.
+  for (const name of ['Others', 'New Zealand']) assert.equal(requestOf(await seen([...board(all), [name, 'check']]), 'NZ'), 'check', name);
+});
+
 test('read once for the pages of a quarter of a minute, and again for a request being sent', async () => {
   let clock = NOW;
   let rows = board({ US: 'open', AU: 'open', CA: 'open' });

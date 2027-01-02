@@ -13,6 +13,7 @@ import { GiftCheck } from '@/features/gift-parcels/GiftCheck';
 import { GiftInquiry } from '@/features/gift-parcels/GiftInquiry';
 import { Headline } from '@/features/gift-parcels/Headline';
 import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
+import { ParcelsLink } from '@/features/gift-parcels/ParcelsLink';
 import { CHECKED } from '@/features/gift-parcels/rules';
 import { namedOf, requestOf, seasonAt } from '@/features/gift-parcels/season';
 import { GIFTS_PATH, STATUS_PATH } from '@/i18n/routes';
@@ -33,8 +34,9 @@ function ReviewNote({ c, intake, tried }) {
 // what can go, how to pack, the check of each item for the two lanes HMV has rules for, the conditions of each destination, where a parcel
 // already handed over is, the questions people ask. For individuals: no company, no catalogue, no B2B form, no Trade Desk. `now`: the
 // server's clock; `trial`: a review copy, with made-up lanes when `tried`; `intake`: HMV takes requests here; `watch`: operations can close a
-// lane while the page is open; `photo`: the season's or the year's, when this build has it (next/gifts.tsx).
-export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, intake, watch, photo }) {
+// lane while the page is open; `photo`: the season's or the year's, when this build has it (next/gifts.tsx); `parcels`: a parcel can be
+// registered on a page of its own (features/parcels), for who does not need advice.
+export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, intake, watch, photo, parcels = false }) {
   const state = seasonAt(now, { lanes });
   const c = giftCopy(lang, state.season, namedOf(state, lanes));
   const next = requestWords(lang).next;
@@ -95,6 +97,12 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
                 </li>
               ))}
             </ol>
+            {parcels && (
+              <p className="grid gap-1 border-t border-border pt-4 text-[14.5px] text-ink">
+                {c.request.self.title}
+                <ParcelsLink className={cn(TEXT_LINK, 'min-h-11')}>{c.request.self.link}</ParcelsLink>
+              </p>
+            )}
           </aside>
         </div>
       </Section>

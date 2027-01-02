@@ -43,6 +43,8 @@ const content = {
   request: {
     title: t('Tell HMV about your gift', 'Cho HMV biết món quà của bạn'),
     text: t('About a minute. No company details, no account.', 'Khoảng một phút. Không cần tên công ty hay tài khoản.'),
+    /** To the page of parcels both ways, while it may be shown (src/next/pageOpen.ts). */
+    self: { title: t('Know what is in the parcel?', 'Đã biết rõ trong kiện có gì?'), link: t('Describe it and register it yourself', 'Khai kiện và tự đăng ký') },
   },
   gifts: {
     title: t('What you could send', 'Những món có thể cân nhắc gửi'),

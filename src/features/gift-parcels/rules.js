@@ -3,6 +3,7 @@
 // (contract.js), so both give the same answer. The size limits only decide when to warn: they are not rules of a country or of every
 // carrier, operations confirm them before the intake opens, and the page states no figure.
 import { SEASON } from '@/data/logistics/giftSeason';
+import { postalCode as codeIn } from '@/data/logistics/postal';
 import { hasOwn } from '@/lib/own';
 import { TET_OVER, needsWord, offerOf } from './season';
 
@@ -22,23 +23,13 @@ export const LIMITS = { origin: 80, item: 120 };
 const dayOf = time => (time ?? '').slice(0, 10);
 const isBeforeTet = day => day < dayOf(SEASON.endsAt);
 
-const POSTAL = {
-  US: /^\d{5}(-\d{4})?$/,
-  AU: /^\d{4}$/,
-  CA: /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTVWXYZ] ?\d[ABCEGHJ-NPRSTVWXYZ]\d$/,
-};
 /** Hawaii, Alaska: outside the service. 96799 is American Samoa, a territory. */
-const US_EXCLUDED = /^(96[78](?!99)|968|99[5-9])/;
+export const US_EXCLUDED = /^(96[78](?!99)|968|99[5-9])/;
 /** Military mail, Puerto Rico, the Virgin Islands, Guam, American Samoa, prefixes no state has: a person checks the delivery. */
-const US_TO_CHECK = /^(00[0-46-9]|09\d|340|96[2-69]|96799)/;
+export const US_TO_CHECK = /^(00[0-46-9]|09\d|340|96[2-69]|96799)/;
 
-/** A postal code as the country writes it, or '' when it is not one. A string always: Boston is 02108, Darwin 0800. */
-export function postalCode(route, value) {
-  if (!ROUTES.includes(route) || typeof value !== 'string') return '';
-  const code = value.trim().toUpperCase();
-  if (!POSTAL[route].test(code) || /^0+(-0+)?$/.test(code)) return '';
-  return route === 'CA' ? `${code.slice(0, 3)} ${code.slice(-3)}` : code;
-}
+/** A postal code of one of this check's countries as it is written there, or '' when it is not one. */
+export const postalCode = (route, value) => (ROUTES.includes(route) ? codeIn(route, value) : '');
 
 /** A positive measurement written with a comma or a point ("2,5"), at most three decimals; NaN otherwise. */
 export function measure(value) {
@@ -83,7 +74,7 @@ const SIZE_RULES = {
     extra: p => p.kg > 22 || p.side >= 120 || p.girth >= 330,
   },
 };
-const sizeOf = (route, parcel) => ['refuse', 'check', 'extra'].find(level => SIZE_RULES[route][level](sizes(parcel)));
+export const sizeOf = (route, parcel) => ['refuse', 'check', 'extra'].find(level => SIZE_RULES[route][level](sizes(parcel)));
 
 function checkParcels(form, errors) {
   const parcels = Array.isArray(form.parcels) ? form.parcels : [];

@@ -1,14 +1,16 @@
-/* global process -- the server environment: GIFT_LANES_TAB and the sheet's service account */
+/* global process -- the server environment: GIFT_LANES_TAB, INBOUND_LANES_TAB and the sheet's service account */
 import { DESTINATION_IDS, destinationsNamed, isDestination } from '@/data/logistics/destinations';
 import { LANES } from '@/data/logistics/giftSeason';
+import { INBOUND } from '@/data/logistics/parcelLanes';
 import { instant } from '@/features/gift-parcels/season';
 import { own } from '@/lib/own';
 import { isPreview } from './intake';
 import { privateKeyFrom, sheetTarget, tableReader } from './sheets';
 
 // The lanes as operations stop them by hand, without a deployment: a small tab of the logistics sheet (GIFT_LANES_TAB), one row per
-// lane: `Lane` (one of the nine lanes, or any country, by its name or code), `Status` (open, full, closed), `Updated By` and `Updated At` (Vietnam time). It only ever narrows what
-// giftSeason.js allows, one lane at a time: no cell opens a lane the site has not confirmed. The row `Others`
+// lane: `Lane` (one of the nine lanes, or any country, by its name or code), `Status` (open, full, check, closed), `Updated By` and `Updated At` (Vietnam time). It only ever narrows what
+// giftSeason.js allows, one lane at a time: no cell opens a lane the site has not confirmed. `check`: HMV can no longer say that it supplies the lane, and looks into
+// the route first (requests still come in, without a word on a price or a schedule). The row `Others`
 // stops every country without a lane of its own. One more row, `TET`, ends the event on the site and touches no lane. Without the variable nothing is read and
 // giftSeason.js decides alone.
 
@@ -51,8 +53,10 @@ function timeOf(cell) {
 }
 
 const UNSAID = { word: '', signed: false };
+/** The words of a row, from the least to the most it stops. Anything else is `closed`. */
+const WORDS = ['open', 'full', 'check'];
 /**
- * What the board says of each lane, as `id => ({ word, signed })`. `word`: '' without a row; anything else than the three words is
+ * What the board says of each lane, as `id => ({ word, signed })`. `word`: '' without a row; anything else than WORDS is
  * `closed`; several rows of one lane take the strictest. `signed`: every row of the lane says who wrote it and when, not ahead of the clock:
  * a lane takes inquiries only then, and stops without it. A row that stops a lane nobody knows by that name may mean any of them: until it
  * is corrected none is signed, and no country without a lane is taken.
@@ -75,28 +79,30 @@ export function wordsOf(rows, now) {
     if (!mine.length) return UNSAID;
     const words = mine.map(({ word }) => word);
     const signed = !unclear && mine.every(row => row.signed);
-    if (words.some(word => word !== 'open' && word !== 'full')) return { word: 'closed', signed };
-    return { word: words.includes('full') ? 'full' : 'open', signed };
+    if (words.some(word => !WORDS.includes(word))) return { word: 'closed', signed };
+    return { word: WORDS.findLast(word => words.includes(word)), signed };
   };
 }
 
 /** Whether operations ended the event: any word on its row but `open`, signed or not. Without the row the site's own switch decides (giftSeason.js). */
 const isEventOff = wordFor => !['', 'open'].includes(wordFor(EVENT).word);
 
-/** Whether operations stopped every country without a lane of its own: any word but `open`, signed or not. */
-const isElsewhereOff = wordFor => !['', 'open'].includes(wordFor(OTHERS).word);
+/** What changes nothing for a country without a lane of its own: HMV looks into its route first anyway. */
+const AS_IT_IS = ['', 'open', 'check'];
+/** Whether operations stopped every country without a lane of its own, signed or not. */
+const isElsewhereOff = wordFor => !AS_IT_IS.includes(wordFor(OTHERS).word);
 /** The countries without a lane here that a row stops or calls full, as lanes the site does not offer. A word on any other changes nothing. */
 const namedElsewhere = (wordFor, lanes) => Object.fromEntries(DESTINATION_IDS.filter(id => !Object.hasOwn(lanes, id)).map(id => [id, wordFor(id).word])
-  .filter(([, word]) => !['', 'open'].includes(word))
+  .filter(([, word]) => !AS_IT_IS.includes(word))
   .map(([id, status]) => [id, { listed: false, status, cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' }]));
 
 /** One lane after the board's word. `unread`: the board cannot be read now, and `word` is the last it said. */
 function narrowed(lane, { word, signed }, unread) {
   if (word === 'closed') return { ...lane, status: 'closed', unread };
-  // Not signed: the lane is not confirmed, and takes nothing.
-  const held = signed && !unread ? lane : { ...lane, updatedBy: '' };
+  // Not signed: the lane is not confirmed, and takes nothing. Nor is the schedule of one HMV has to look into again.
+  const held = signed && !unread && word !== 'check' ? lane : { ...lane, updatedBy: '' };
   const status = word === 'full' && ['pending', 'open'].includes(lane.status) ? 'full' : lane.status;
-  return { ...held, status, unread };
+  return { ...held, status, unread, ...(word === 'check' && { supplied: false }) };
 }
 
 function readerFrom(env) {
@@ -165,3 +171,7 @@ export function laneSource(env, { now = Date.now, read = readerFrom(env), lanes 
 }
 
 export const giftLanes = laneSource(process.env);
+/** The environment as the lanes to Vietnam read it: a tab of their own, INBOUND_LANES_TAB, once HMV makes it. */
+export const inboundEnv = env => ({ ...env, GIFT_LANES_TAB: env.INBOUND_LANES_TAB });
+/** The same for the lanes to Vietnam: without their tab nothing is read, and data/logistics/parcelLanes.js decides alone. */
+export const inboundLanes = laneSource(inboundEnv(process.env), { lanes: INBOUND });
