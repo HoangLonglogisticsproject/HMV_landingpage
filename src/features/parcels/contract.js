@@ -6,13 +6,13 @@ import { localityLine } from '@/data/logistics/localities';
 import { checkPerson } from '@/features/gift-parcels/contract';
 import { errorList } from '@/features/trade-desk/validation';
 import { hasOwn, own } from '@/lib/own';
-import { MAX_ITEMS, writesCity } from './rules';
+import { MAX_ITEMS, asksRoute, writesCity } from './rules';
 
 export const PARCEL_SERVICE = { id: 'parcel-registration', name: 'International Parcels' };
 /** The words the customer agreed to on this form (data/logistics/parcels.js): a draft, until HMV approves them and the privacy notice says the same. */
 export const PARCEL_CONSENT = 'parcels-draft-2027-01-02';
 /** Where the registration began, by the word of the link that led to the page (`?from=`), as HMV's records name it: never the direction of a parcel. */
-export const ENTRIES = { home: 'home_event', home_destination: 'home_event_destination', home_family: 'home_event_family', home_hero: 'home_hero_parcels', logistics: 'logistics_parcels', menu: 'menu_parcels', gifts: 'gifts_parcels', status: 'status_parcels' };
+export const ENTRIES = { home: 'home_event', home_destination: 'home_event_destination', home_family: 'home_event_family', home_hero: 'home_hero_parcels', logistics: 'logistics_parcels', menu: 'menu_parcels', gifts: 'gifts_parcels', status: 'status_parcels', contact: 'contact_parcels' };
 
 /** Who the person who registers is in this order. `other`: neither sends nor receives, they arrange it for the two. */
 export const ROLES = ['sender', 'recipient', 'other'];
@@ -94,11 +94,15 @@ export const declaredOf = ({ items }, { amounts }) => items.reduce((total, _, i)
 
 /** The form's own names for what the shared contact rules find. */
 const CONTACT = { 'contact.name': 'name', 'contact.phone': 'phone', 'contact.reach': 'phone', 'contact.email': 'email', 'contact.messaging': 'phone', 'consent.contact': 'agree', 'consent.messaging': 'messaging' };
-/** The one who registers, by the rules of every other form of the site (gift-parcels/contract.js checkPerson): the contact, and its errors. */
+/**
+ * The one who registers, by the rules of every other form of the site (gift-parcels/contract.js checkPerson): the contact, with the way they asked to be
+ * reached, and its errors. A call needs no account and no leave of its own, so those rules have no word for it: it is added here.
+ */
 function contactOf({ name, phone, channel, email, agree, messaging }) {
   const isApp = channel === 'zalo' || channel === 'whatsapp';
   const check = errorList();
-  const contact = checkPerson({ contact: { name, phone, ...(channel === 'email' && { email }), ...(isApp && { preference: channel, messaging: phone }) }, consent: { contact: agree, messaging } }, check);
+  const asked = { name, phone, ...(channel === 'email' && { email }), ...(channel !== 'phone' && { preference: channel }), ...(isApp && { messaging: phone }) };
+  const contact = { ...checkPerson({ contact: asked, consent: { contact: agree, messaging } }, check), preference: channel };
   const errors = Object.fromEntries(check.errors.map(code => [CONTACT[code] ?? code, CONTACT[code] ?? code]));
   // The courier calls, whatever the customer prefers to be written on.
   if (!isPhone(phone)) errors.phone = 'phone';
@@ -135,13 +139,25 @@ export const namesOthers = (order, parcel, addOns, firm) =>
   fieldsOf(order.role, parcel, addOns).some(field => /^(sender|recipient)/.test(field) && (firm || order[field] !== ''));
 
 /**
- * `registered`: everything is there, and the customer hands the parcel over; `awaiting`: HMV prices it first. The others follow HMV's own scale: `approval`, the
+ * `registered`: everything is there, and the customer hands the parcel over; `awaiting`: HMV prices it first; `route`: HMV has not confirmed that it can take
+ * anything that way, and looks into it before it speaks of a price. The others follow HMV's own scale: `approval`, the
  * price has gone up and waits for the customer's yes; `confirmed`, the price is final; `declined`, the customer does not send it at that price.
  * Nothing later is known here.
  */
 export const STATES = {
-  registered: 'REGISTERED_AWAITING_HANDOVER', awaiting: 'AWAITING_HMV_PRICE', approval: 'AWAITING_CUSTOMER_APPROVAL', confirmed: 'PRICE_CONFIRMED', declined: 'DECLINED_BY_CUSTOMER',
+  registered: 'REGISTERED_AWAITING_HANDOVER', awaiting: 'AWAITING_HMV_PRICE', route: 'AWAITING_ROUTE_CHECK', approval: 'AWAITING_CUSTOMER_APPROVAL', confirmed: 'PRICE_CONFIRMED',
+  declined: 'DECLINED_BY_CUSTOMER',
 };
+/**
+ * What the customer sends with this parcel and this choice: a `registration`, a `quotation` HMV has to make, or a question about the `route`. Three
+ * different things to promise, and to work on: the page's words and HMV's records take theirs from here alone. `asks`: rules.js orderOf.
+ */
+export function requestKind(quote, asks) {
+  if (asksRoute(quote)) return 'route';
+  return asks ? 'quotation' : 'registration';
+}
+/** The state each of them begins in. */
+export const BEGINS = { registration: STATES.registered, quotation: STATES.awaiting, route: STATES.route };
 
 /** What customs is told, line by line, or null while nothing of it is known: a request that HMV prices first may leave it for later. */
 function declarationOf({ items }, { amounts, currency, origin, madeIn }) {
@@ -172,7 +188,7 @@ export function registrationOf(value, { reference, createdAt, recordType }) {
     note: order.note,
     consent: {
       version: PARCEL_CONSENT, receivedAt: createdAt, processing: 'Yes', othersInformed: isNamed ? 'Yes' : 'Not asked', goodsDeclared: order.goods ? 'Yes' : 'Not asked',
-      messagingContact: contact.preference ? 'Yes' : 'Not provided', reminders: order.reminders ? 'Yes' : 'No',
+      messagingContact: contact.messaging ? 'Yes' : 'Not provided', reminders: order.reminders ? 'Yes' : 'No',
     },
     source: { ...value.context, cta: value.entry },
   };
@@ -188,6 +204,9 @@ const KINDS_EN = {
   cosmetics: 'Cosmetics', supplements: 'Food supplements', electronics: 'Electronics', other: 'Other, to be checked', excluded: 'Excluded',
 };
 const PURPOSE_EN = { gift: 'Gift, nobody pays for the goods', own: 'Own belongings', bought: 'Goods the recipient bought' };
+/** The last part of the way costs more to a shop or a company than to a home, and nothing goes to a box. */
+const ADDRESS_EN = { home: 'Home', business: 'Shop or company', unsure: 'To be confirmed' };
+const SPEED_EN = { saving: 'A lower price', fast: 'A faster delivery' };
 const placeLine = ({ country, place, region, city }) => [localityLine(country, region, 'en') || city, country === OTHER ? `${place} (written by the customer)` : destinationName(country, 'en')].filter(Boolean).join(', ');
 
 const WAY_CODES = { out: 'OUTBOUND_FROM_VN', in: 'INBOUND_TO_VN' };
@@ -197,14 +216,23 @@ function roleCode(role, way) {
   return `${(role === 'sender') === (way === 'out') ? 'VN' : 'OVERSEAS'}_${role.toUpperCase()}`;
 }
 
+const HEADS = { registration: 'PARCEL REGISTRATION', quotation: 'PARCEL QUOTATION', route: 'PARCEL ROUTE INQUIRY' };
+/** What the price stands on, where there is one: the version of the tariff, and the weight it was charged for. */
+const shownOf = ({ total, price, weight }) => (total === null
+  ? 'None: HMV prices it'
+  : [`${total.toLocaleString('en-US')} VND`, price?.version && `tariff ${price.version}`, weight && `charged for ${weight.billed} kg`].filter(Boolean).join(', '));
+/** The services asked for; one without a price is a quotation HMV still owes. */
+const servicesOf = ({ choice, open }) => choice.addOns.map(id => (open.includes(id) ? `${id} (HMV to price)` : id)).join(', ');
+
 /**
  * The registration as the CRM would take it: one row of the logistics sheet and one message of its channel (next/inquiry/sheets.js, telegram.js),
- * in the shape of the site's other shipment records. Prepared and tested, not connected: nothing is sent to either. The other people, the
- * addresses and the declared value stay with the transaction; the sheet has the one who registered and what Logistics works by.
+ * in the shape of the site's other shipment records. Prepared and tested, not connected: nothing is sent to either. It holds all that whoever answers
+ * the customer needs, their own words included. The key of its link, the other people, the street addresses and what customs is told stay with the
+ * transaction: nobody works on those in the sheet (docs/inbound/PARCEL_JOURNEY.md, "Where each answer goes").
  */
 export function leadOf(registration) {
-  const { reference, createdAt, recordType, state, locale, campaign, parcel, choice, total, people, reasons, source, consent } = registration;
-  const firm = state === STATES.registered;
+  const { reference, createdAt, recordType, state, locale, campaign, parcel, choice, people, reasons, source, consent, note } = registration;
+  const request = Object.keys(BEGINS).find(kind => BEGINS[kind] === state) ?? 'registration';
   const [from, to] = parcel.way === 'out' ? ['VN', parcel.country] : [parcel.country, 'VN'];
   const ends = [[localityLine('VN', parcel.vn, 'en'), 'Vietnam'].join(', '), [placeLine(parcel), parcel.zip].filter(Boolean).join(', ')];
   const [origin, destination] = parcel.way === 'out' ? ends : ends.toReversed();
@@ -213,20 +241,26 @@ export function leadOf(registration) {
     reference, createdAt, recordType, locale,
     kind: 'logistics',
     product: { ...PARCEL_SERVICE },
-    service: { ...PARCEL_SERVICE, request: firm ? 'registration' : 'quotation' },
+    service: { ...PARCEL_SERVICE, request },
     origin, destination,
     volume: size || 'size to follow',
     application: '', transport: '',
     requirements: [
       { key: 'purpose', label: 'Purpose', value: PURPOSE_EN[parcel.purpose] },
       { key: 'cargo', label: 'Parcel', value: parcel.items.map(({ name, kind, qty }) => `${qty} × ${name} (${hasOwn(KINDS_EN, kind) ? KINDS_EN[kind] : ''})`).join('; ') },
-      { key: 'package', label: 'Package', value: choice.pkg || (choice.speed && `Prefers: ${choice.speed}`) },
-      { key: 'services', label: 'Added services', value: choice.addOns.join(', ') },
-      { key: 'total', label: 'Total shown', value: total === null ? 'None: HMV prices it' : `${total.toLocaleString('en-US')} VND` },
+      { key: 'address', label: 'Delivered to', value: ADDRESS_EN[parcel.address] },
+      { key: 'package', label: 'Package', value: choice.pkg },
+      { key: 'speed', label: 'Matters more', value: SPEED_EN[choice.speed] },
+      { key: 'services', label: 'Added services', value: servicesOf(registration) },
+      { key: 'total', label: 'Total shown', value: shownOf(registration) },
       { key: 'review', label: 'Review', value: reasons.join(', ') },
       { key: 'payer', label: 'Pays', value: people.payer },
     ].filter(({ value }) => value),
-    notes: [firm ? 'PARCEL REGISTRATION' : 'PARCEL QUOTATION', state, `${from} → ${to}`, `registered by the ${people.registrant.role === 'other' ? 'organiser' : people.registrant.role}`].join(' · '),
+    notes: [
+      HEADS[request], state, `${from} → ${to}`, `registered by the ${people.registrant.role === 'other' ? 'organiser' : people.registrant.role}`,
+      // Their own words come last, after all that is HMV's: the message is cut from its end.
+      note && `The customer writes: ${note}`,
+    ].filter(Boolean).join(' · '),
     contact: (({ role: _role, ...contact }) => contact)(people.registrant),
     // For HMV's reports (sheets.js): the two ends of the way, each by its own code, and the country HMV does this business with, whichever end it is.
     facts: {
@@ -234,6 +268,6 @@ export function leadOf(registration) {
       role: roleCode(people.registrant.role, parcel.way), payer: roleCode(people.payer === 'registrant' ? people.registrant.role : people.payer, parcel.way),
     },
     source,
-    consent: { inquiryProcessing: consent.processing, messagingContact: consent.messagingContact, processingReceivedAt: consent.receivedAt, version: consent.version },
+    consent: { inquiryProcessing: consent.processing, messagingContact: consent.messagingContact, reminders: consent.reminders, processingReceivedAt: consent.receivedAt, version: consent.version },
   };
 }

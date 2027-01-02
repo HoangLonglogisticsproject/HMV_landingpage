@@ -105,12 +105,17 @@ test('a lane closed since, goods that are refused and the season that ended stop
   assert.deepEqual(await fields({ seen: { at: now, total: 1_700_000 } }), ['quoteChanged']);
 });
 
-test('where HMV prices first, the request says so, has no total and asks only for who to answer', async () => {
-  const answer = await service()(inbound, {});
-  assert.equal(answer.status, 'accepted');
-  const [record] = kept();
-  assert.deepEqual([record.state, record.total, record.open, record.reasons, record.choice.speed], [STATES.awaiting, null, ['pickup'], ['noPrice'], 'fast']);
-  assert.equal(record.consent.othersInformed, 'Not asked');
+/** From Vietnam to Japan, which HMV supplies and quotes parcel by parcel. */
+const quoted = { ...inbound, idempotencyKey: 'parcel-key-0003', parcel: { ...parcel, country: 'JP', region: 'tokyo', zip: '' }, order: { ...inbound.order, phone: '+84 900 000 003' } };
+
+test('where a person answers first, the request says what it is, with a price or about the route, has no total and asks only for who to answer', async () => {
+  for (const [body, state, reasons] of [[inbound, STATES.route, ['route']], [quoted, STATES.awaiting, ['noPrice', 'laneCheck']]]) {
+    globalThis.hmvTrialParcels.clear();
+    assert.equal((await service()(body, {})).status, 'accepted');
+    const [record] = kept();
+    assert.deepEqual([record.state, record.total, record.open, record.reasons, record.choice.speed], [state, null, ['pickup'], reasons, 'fast']);
+    assert.equal(record.consent.othersInformed, 'Not asked');
+  }
   // A pickup HMV has no fee for makes an order with a priced package wait as well: 1,500,000 and a fee to come.
   const open = await service()({ ...firm, choice: { pkg: 'priority', addOns: ['pickup'], speed: '' }, seen: { at: NOW, total: 1_500_000 } }, {});
   assert.equal(open.status, 'accepted');
@@ -259,12 +264,12 @@ test('without a store nothing is taken and no code is given', async () => {
 
 test('the CRM’s row and message, prepared: who registered and what Logistics works by, and no other person, address or value', async () => {
   const at = { reference: 'HMV-P-2027-ABC234' };
-  await service()(firm, {});
-  await service()(inbound, {});
-  const [registered, asked] = kept().map(record => leadOf({ ...record, ...at }));
-  assert.deepEqual(classify(registered), { leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Parcels', inquiryType: 'Parcel Registration' });
-  assert.equal(classify(asked).inquiryType, 'Parcel Quotation');
-  assert.equal(destinationOf(registered), 'consol');
+  for (const body of [firm, quoted, inbound]) await service()(body, {});
+  const [registered, priced, asked] = kept().map(record => leadOf({ ...record, ...at }));
+  // Three things a customer may send here, and never one for another; the fourth, about a parcel HMV has, is another form's (classification.test.js).
+  const type = inquiryType => ({ leadGroup: 'Logistics', brand: 'HMV Global Logistics', serviceCategory: 'International Parcels', inquiryType });
+  assert.deepEqual([registered, priced, asked].map(classify), [type('Parcel Registration'), type('Parcel Quotation'), type('Parcel Route Inquiry')]);
+  for (const lead of [registered, priced, asked]) assert.equal(destinationOf(lead), 'consol');
   const row = name => cellOf(registered, name);
   assert.equal(row('Origin'), 'Ho Chi Minh City (formerly Binh Duong), Vietnam');
   assert.equal(row('Destination'), 'California, United States, 92683');
@@ -274,13 +279,41 @@ test('the CRM’s row and message, prepared: who registered and what Logistics w
   assert.equal(row('CTA Source'), 'home_event');
   assert.equal(row('UTM Source'), 'facebook');
   assert.match(row('Notes'), /^PARCEL REGISTRATION · REGISTERED_AWAITING_HANDOVER · VN → US/);
-  assert.match(cellOf(asked, 'Notes'), /^PARCEL QUOTATION · AWAITING_HMV_PRICE · US → VN/);
+  assert.match(cellOf(priced, 'Notes'), /^PARCEL QUOTATION · AWAITING_HMV_PRICE · VN → JP/);
+  assert.match(cellOf(asked, 'Notes'), /^PARCEL ROUTE INQUIRY · AWAITING_ROUTE_CHECK · US → VN/);
   assert.equal(cellOf(asked, 'Origin'), 'California, United States');
   assert.match(cellOf(asked, 'Requirements'), /Total shown: None: HMV prices it/);
-  for (const lead of [registered, asked]) {
+  for (const lead of [registered, priced, asked]) {
     assert.doesNotMatch(JSON.stringify(lead), /Tran Thi|Test Street|Westminster|1500000|1\.500\.000|view-key/);
     assert.ok(leadMessage(lead, 'sheet-id').includes('HMV-P-2027-ABC234'));
   }
+});
+
+test('nothing the customer said for whoever answers them is lost on the way: their note, the kind of address, the way to reach them, what matters more, each service and whether it has a price', async () => {
+  /** The cells of the CRM's row for an order whose sender said this. */
+  const row = async (body, said = {}) => {
+    globalThis.hmvTrialParcels.clear();
+    assert.equal((await service()({ ...body, ...said, order: { ...body.order, ...said.order }, parcel: { ...body.parcel, ...said.parcel } }, {})).status, 'accepted', JSON.stringify(said));
+    const lead = leadOf(kept()[0]);
+    return Object.fromEntries(['Notes', 'Requirements', 'Messaging Preference', 'Messaging Contact', 'Messaging Contact Consent', 'Business Email', 'WhatsApp / Phone', 'Raw Payload'].map(name => [name, cellOf(lead, name)]));
+  };
+  const note = 'Gọi sau 18 giờ';
+  for (const body of [firm, quoted, inbound]) assert.ok((await row(body, { order: { note } })).Notes.endsWith(`The customer writes: ${note}`));
+  assert.doesNotMatch((await row(firm)).Notes, /customer writes/);
+  // The last part of the way costs more to a company than to a home.
+  for (const [address, words] of [['home', 'Home'], ['business', 'Shop or company'], ['unsure', 'To be confirmed']]) assert.match((await row(inbound, { parcel: { address } })).Requirements, new RegExp(`Delivered to: ${words}`));
+  // Four ways to be reached, each told from the others; only an app needs a leave of its own.
+  const reached = async (channel, order) => { const cells = await row(quoted, { order: { channel, email: '', messaging: false, ...order } }); return ['Messaging Preference', 'Messaging Contact', 'Messaging Contact Consent', 'Business Email'].map(name => cells[name]); };
+  const phone = quoted.order.phone;
+  assert.deepEqual(await reached('phone'), ['Phone call', '', 'Not provided', '']);
+  assert.deepEqual(await reached('email', { email: 'test@example.com' }), ['Email', '', 'Not provided', 'test@example.com']);
+  assert.deepEqual(await reached('zalo', { messaging: true }), ['Zalo', phone, 'Yes', '']);
+  assert.deepEqual(await reached('whatsapp', { messaging: true }), ['WhatsApp', phone, 'Yes', '']);
+  // What HMV still owes a price for, and what the price shown stood on.
+  assert.match((await row(quoted)).Requirements, /Matters more: A faster delivery; Added services: pickup \(HMV to price\); Total shown: None: HMV prices it/);
+  assert.match((await row(firm)).Requirements, /Package: priority; Added services: giftWrap; Total shown: 1,700,000 VND, tariff SAMPLE-2027-01, charged for 2 kg/);
+  // Their leave to be reminded of the next departures is theirs alone to give: HMV has to be able to see it.
+  for (const reminders of [true, false]) assert.equal(JSON.parse((await row(firm, { order: { reminders } }))['Raw Payload']).consent.reminders, reminders ? 'Yes' : 'No');
 });
 
 const REPORT = ['Shipping Direction', 'Origin Country Code', 'Destination Country Code', 'International Market', 'Requester Role', 'Payer Role', 'Campaign', 'Service Category', 'Inquiry Type', 'UTM Source'];
@@ -294,12 +327,13 @@ test('what HMV counts its parcels by: the way, each end by its own code, the mar
   };
   const family = { ...inbound, order: { ...inbound.order, role: 'recipient', payer: 'sender', senderName: 'Le Van Test', senderPhone: '+1 714 555 0101', people: true } };
   const arranged = { ...firm, order: { ...order, role: 'other', senderName: 'Pham Thi Test', senderPhone: '+84 900 000 001', payer: 'recipient' } };
-  const [PARCELS, ORDER, ASK, FACEBOOK] = ['International Parcels', 'Parcel Registration', 'Parcel Quotation', 'facebook'];
+  const [PARCELS, ORDER, ASK, ROUTE, FACEBOOK] = ['International Parcels', 'Parcel Registration', 'Parcel Quotation', 'Parcel Route Inquiry', 'facebook'];
   const cases = [
     [firm, ['OUTBOUND_FROM_VN', 'VN', 'US', 'US', 'VN_SENDER', 'VN_SENDER', 'TET_2027', PARCELS, ORDER, FACEBOOK]],
     [arranged, ['OUTBOUND_FROM_VN', 'VN', 'US', 'US', 'ORGANISER', 'OVERSEAS_RECIPIENT', 'TET_2027', PARCELS, ORDER, FACEBOOK]],
-    [inbound, ['INBOUND_TO_VN', 'US', 'VN', 'US', 'OVERSEAS_SENDER', 'OVERSEAS_SENDER', 'TET_2027', PARCELS, ASK, FACEBOOK]],
-    [family, ['INBOUND_TO_VN', 'US', 'VN', 'US', 'VN_RECIPIENT', 'OVERSEAS_SENDER', 'TET_2027', PARCELS, ASK, FACEBOOK]],
+    [quoted, ['OUTBOUND_FROM_VN', 'VN', 'JP', 'JP', 'VN_SENDER', 'VN_SENDER', 'TET_2027', PARCELS, ASK, FACEBOOK]],
+    [inbound, ['INBOUND_TO_VN', 'US', 'VN', 'US', 'OVERSEAS_SENDER', 'OVERSEAS_SENDER', 'TET_2027', PARCELS, ROUTE, FACEBOOK]],
+    [family, ['INBOUND_TO_VN', 'US', 'VN', 'US', 'VN_RECIPIENT', 'OVERSEAS_SENDER', 'TET_2027', PARCELS, ROUTE, FACEBOOK]],
   ];
   for (const [body, columns] of cases) assert.deepEqual(await reported(body), columns);
   // After Tết the same parcels, and no campaign.

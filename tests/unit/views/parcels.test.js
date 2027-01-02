@@ -103,10 +103,12 @@ test('every page that leads here does so once it is open, with what the visitor 
 
 test('in season both directions say the campaign, and neither that the parcel arrives before Tết; after it, neither word is there', async () => {
   const at = async (time, query) => html('vi', query, { states: (await situationOf({ at: time })).states });
-  for (const query of ['?way=out&to=us', '?way=in&to=us']) {
+  // Of a lane HMV supplies, that its schedule is still to be confirmed; of one it does not, that the route is, and no schedule at all.
+  for (const [query, line] of [['?way=out&to=us', /Lịch và hạn giao kiện chờ xác nhận/], ['?way=in&to=us', /HMV chưa xác nhận tuyến này\..*?<\/output>/]]) {
     const season = await at('2027-01-10T09:00', query);
     assert.match(season, /data-season="true"[^>]*>Gửi Tết Việt, gần nhau hơn\./, query);
-    assert.match(season, /Lịch và hạn giao kiện chờ xác nhận/, query);
+    assert.match(season, line, query);
+    assert.equal(/Lịch và hạn giao kiện/.test(season), query.includes('way=out'), query);
     assert.doesNotMatch(season, /kịp Tết|trước Tết/, query);
     assert.doesNotMatch(await at('2027-02-10T09:00', query), /Tết|data-season|Lịch và hạn giao kiện/, query);
   }

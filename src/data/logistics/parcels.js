@@ -38,6 +38,8 @@ const content = {
     lane: {
       priced: t('This page shows prices for ordinary parcels on this route.', 'Tuyến này có giá ngay trên trang cho kiện thông thường.'),
       quoted: t('HMV quotes each parcel on this route. You send one request, without filling it in again.', 'Tuyến này HMV báo giá theo từng kiện. Bạn gửi một lần, không phải khai lại.'),
+      /** Nobody has confirmed the way: no word here may sound as if HMV carried parcels on it. */
+      check: t('HMV has not confirmed this route. Send a request: HMV looks into the route first, then answers you.', 'HMV chưa xác nhận tuyến này. Bạn gửi yêu cầu, HMV kiểm tra tuyến trước rồi trả lời.'),
       closed: t('HMV is not taking parcels on this route at the moment.', 'HMV đang tạm ngưng nhận hàng trên chiều này.'),
     },
     vn: { out: t('Province or city in Vietnam', 'Tỉnh, thành phố gửi hàng'), in: t('Province or city in Vietnam', 'Tỉnh, thành phố nhận hàng') },
@@ -127,6 +129,7 @@ const content = {
     wish: t('Preference', 'Ưu tiên'),
     plus: t(names => `plus ${names}, quoted by HMV`, names => `chưa gồm ${names}, HMV báo sau`),
     waits: t('Waiting for HMV’s quotation', 'Chờ HMV báo giá'),
+    checks: t('Waiting for HMV to check the route', 'Chờ HMV kiểm tra tuyến'),
     note: t('HMV weighs and measures the parcel again when it arrives. If the price goes up, HMV asks you before sending it.', 'HMV cân đo lại khi nhận kiện. Nếu cước tăng, HMV hỏi bạn trước khi gửi đi.'),
     example: t('Example price, not HMV’s tariff.', 'Giá ví dụ, không phải biểu giá của HMV.'),
     unpaid: t('Nothing is charged on this page.', 'Trang này không thu tiền.'),
@@ -192,7 +195,7 @@ const content = {
       until: t(time => `This price holds until ${time}, Vietnam time.`, time => `Giá này giữ đến ${time}, giờ Việt Nam.`),
     },
     next: t('Continue', 'Tiếp tục'),
-    ask: t('Request a quotation', 'Yêu cầu báo giá'),
+    ask: { quotation: t('Request a quotation', 'Yêu cầu báo giá'), route: t('Ask HMV to check this route', 'Nhờ HMV kiểm tra tuyến') },
     loading: t('Working out the price…', 'Đang tính cước…'),
     failed: t('The price could not be loaded. What you filled in is still here.', 'Chưa tải được giá. Thông tin bạn đã khai vẫn còn.'),
     retry: t('Try again', 'Thử lại'),
@@ -202,11 +205,16 @@ const content = {
     renewed: t('The earlier price no longer holds. This is the new one: please check it before you continue.', 'Giá trước không còn hiệu lực. Đây là giá mới, bạn xem lại trước khi tiếp tục.'),
   },
 
+  /** What HMV answers by hand: with a price (`quotation`), or first of all with whether it can serve the way (`route`; features/parcels/contract.js requestKind). */
   confirm: {
-    title: t('HMV checks this parcel before quoting', 'HMV xem kiện này trước khi báo giá'),
-    text: t('Send the request once. HMV answers with a quotation, and you decide.', 'Bạn gửi yêu cầu một lần. HMV trả lời bằng báo giá để bạn quyết định.'),
+    title: { quotation: t('HMV checks this parcel before quoting', 'HMV xem kiện này trước khi báo giá'), route: t('HMV checks this route first', 'HMV kiểm tra tuyến này trước') },
+    text: {
+      quotation: t('Send the request once. HMV answers with a quotation, and you decide.', 'Bạn gửi yêu cầu một lần. HMV trả lời bằng báo giá để bạn quyết định.'),
+      route: t('HMV has not confirmed this route. Send the request once: HMV answers whether it can serve it, and quotes only then.', 'HMV chưa xác nhận tuyến này. Bạn gửi yêu cầu một lần, HMV trả lời tuyến có đi được không rồi mới báo giá.'),
+    },
     why: t('What HMV checks', 'HMV cần xem'),
     reasons: {
+      route: t('The route: whether HMV can take, carry and deliver a parcel this way.', 'Tuyến này: HMV có nhận, vận chuyển và giao được kiện hay không.'),
       noPrice: { out: t('This route has no price on this page yet.', 'Tuyến này chưa có giá trên trang.'), in: t('Parcels to Vietnam have prices of their own, quoted one by one.', 'Chiều gửi về Việt Nam có giá riêng, HMV báo theo từng kiện.') },
       laneCheck: t('The schedule of this route.', 'Lịch gửi của tuyến này.'),
       purpose: t('The papers of bought goods: customs treats them as a purchase, not as a gift.', 'Hồ sơ của hàng mua: hải quan coi là hàng mua bán, không phải quà tặng.'),
@@ -239,7 +247,7 @@ const content = {
   },
 
   order: {
-    title: { firm: t('Confirm your order', 'Xác nhận đơn gửi'), ask: t('Request a quotation', 'Yêu cầu báo giá') },
+    title: { registration: t('Confirm your order', 'Xác nhận đơn gửi'), quotation: t('Request a quotation', 'Yêu cầu báo giá'), route: t('Ask HMV to check this route', 'Nhờ HMV kiểm tra tuyến') },
     role: t('Who are you in this shipment?', 'Bạn là ai trong đơn này?'),
     roles: {
       out: { sender: t(() => 'I am sending it, in Vietnam', () => 'Tôi gửi, đang ở Việt Nam'), recipient: t(place => `I receive it, in ${place}`, place => `Tôi nhận, đang ở ${place}`), other: t(() => 'I arrange it for two other people', () => 'Tôi đặt giúp người gửi và người nhận') },
@@ -320,9 +328,13 @@ const content = {
       ],
       trial: t('On this trial copy they stay in the memory of the trial server and are deleted after 24 hours.', 'Ở bản chạy thử, thông tin chỉ nằm trong bộ nhớ máy chủ thử và bị xóa sau 24 giờ.'),
     },
-    send: { firm: t('Register this parcel', 'Đăng ký gửi kiện'), ask: t('Send the request', 'Gửi yêu cầu báo giá') },
+    send: { registration: t('Register this parcel', 'Đăng ký gửi kiện'), quotation: t('Send the request', 'Gửi yêu cầu báo giá'), route: t('Send the request', 'Gửi yêu cầu kiểm tra tuyến') },
     sending: t('Sending…', 'Đang gửi…'),
-    notBooking: { firm: t('You pay nothing now. HMV tells you the schedule when it takes the parcel.', 'Bạn chưa phải thanh toán. HMV báo lịch gửi khi nhận kiện.'), ask: t('A request is not a booking, and costs nothing.', 'Gửi yêu cầu chưa phải đặt chỗ và không mất phí.') },
+    notBooking: {
+      registration: t('You pay nothing now. HMV tells you the schedule when it takes the parcel.', 'Bạn chưa phải thanh toán. HMV báo lịch gửi khi nhận kiện.'),
+      quotation: t('A request is not a booking, and costs nothing.', 'Gửi yêu cầu chưa phải đặt chỗ và không mất phí.'),
+      route: t('HMV has not agreed to carry this parcel. A request is not a booking, and costs nothing.', 'HMV chưa nhận vận chuyển kiện này. Gửi yêu cầu chưa phải đặt chỗ và không mất phí.'),
+    },
     off: t('Registration is not open at the moment.', 'Hiện chưa mở đăng ký.'),
     offLink: t('Write to HMV on the contact page', 'Gửi cho HMV tại trang liên hệ'),
   },
@@ -330,11 +342,13 @@ const content = {
   done: {
     title: {
       REGISTERED_AWAITING_HANDOVER: t('Your parcel is registered', 'Đã đăng ký gửi kiện'), AWAITING_HMV_PRICE: t('HMV has your request', 'HMV đã nhận yêu cầu báo giá'),
+      AWAITING_ROUTE_CHECK: t('HMV has your question about this route', 'HMV đã nhận yêu cầu kiểm tra tuyến'),
       AWAITING_CUSTOMER_APPROVAL: t('The price has gone up: you decide', 'Cước đã tăng, chờ bạn quyết định'), PRICE_CONFIRMED: t('The price is final', 'Cước đã chốt'),
       DECLINED_BY_CUSTOMER: t('This parcel will not be sent', 'Kiện này dừng gửi'),
     },
     state: {
       REGISTERED_AWAITING_HANDOVER: t('Waiting for the parcel to reach HMV', 'Chờ giao kiện cho HMV'), AWAITING_HMV_PRICE: t('Waiting for HMV’s quotation', 'Chờ HMV báo giá'),
+      AWAITING_ROUTE_CHECK: t('Waiting for HMV to check the route', 'Chờ HMV kiểm tra tuyến'),
       AWAITING_CUSTOMER_APPROVAL: t('Weighed by HMV, waiting for your answer', 'HMV đã cân, chờ bạn trả lời'), PRICE_CONFIRMED: t('Weighed by HMV, price agreed', 'HMV đã cân, cước đã chốt'),
       DECLINED_BY_CUSTOMER: t('Stopped by you after weighing', 'Bạn đã dừng sau khi cân'),
     },
@@ -359,6 +373,11 @@ const content = {
         read: t('HMV checks the route, the goods and the conditions of the country.', 'HMV kiểm tra tuyến, món hàng và điều kiện của nước nhận.'),
         answer: t('HMV sends you a quotation the way you chose, or asks for what is missing.', 'HMV gửi báo giá qua kênh bạn chọn, hoặc hỏi thêm điều còn thiếu.'),
         decide: t('You hand the parcel over only once you have agreed to the price.', 'Bạn chỉ giao kiện sau khi đã đồng ý với giá.'),
+      },
+      AWAITING_ROUTE_CHECK: {
+        check: t('HMV looks into whether it can take, carry and deliver a parcel this way.', 'HMV kiểm tra tuyến này có nhận, vận chuyển và giao được kiện hay không.'),
+        answer: t('HMV answers the way you chose, with a quotation if it can serve the route.', 'HMV trả lời qua kênh bạn chọn, kèm báo giá nếu tuyến đi được.'),
+        decide: t('Nothing is booked. You hand the parcel over only once HMV has confirmed the route and you have agreed to the price.', 'Chưa có gì được đặt chỗ. Bạn chỉ giao kiện sau khi HMV xác nhận tuyến và bạn đồng ý với giá.'),
       },
       AWAITING_CUSTOMER_APPROVAL: {
         wait: t('The parcel stays at HMV until you answer.', 'Kiện nằm tại HMV cho tới khi bạn trả lời.'),

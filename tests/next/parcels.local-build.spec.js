@@ -147,39 +147,40 @@ test.describe('three journeys, to the end', () => {
     await expect(registration(page)).toContainText('1.050.000');
   });
 
-  test('from the U.S. to Vietnam: no price of the other direction, a request HMV answers, and never 0 đồng', async ({ page }) => {
+  test('from the U.S. to Vietnam: HMV has not confirmed the route, and every step says so; a question HMV answers, and never 0 đồng', async ({ page }) => {
     await open(page, 'way=in&to=us');
     await field(page, 'zip').fill('77036');
     await expect(field(page, 'region')).toHaveValue('Texas');
     await describeParcel(page, { vn: 'can tho', zip: '', kg: '5', size: ['40', '30', '25'] });
     await button(page, 'Kiểm tra điều kiện').click();
-    await expect(step(page)).toHaveText('HMV xem kiện này trước khi báo giá');
+    await expect(step(page)).toHaveText('HMV kiểm tra tuyến này trước');
     await expect(page.locator('[data-package]')).toHaveCount(0);
-    await expect(total(page)).toHaveText('Chờ HMV báo giá');
+    await expect(total(page)).toHaveText('Chờ HMV kiểm tra tuyến');
     await page.getByRole('radio', { name: 'Nhận hàng nhanh' }).click();
-    await button(page, 'Yêu cầu báo giá').click();
+    await button(page, 'Nhờ HMV kiểm tra tuyến').click();
     await page.getByRole('radio', { name: 'Tôi gửi, đang ở Mỹ' }).click();
-    // What the United States takes is no word about a parcel that arrives in Vietnam.
-    await expect(page.locator('[data-duty]')).toHaveCount(0);
-    await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001' }, ['agree']);
-    await button(page, 'Gửi yêu cầu báo giá').click();
-    await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_HMV_PRICE');
+    // No street, no value and no other person for a route that may never be served.
+    for (const name of ['street', 'amount0', 'recipientName']) await expect(order(page, name)).toHaveCount(0);
+    await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001', note: 'Goi sau 18 gio' }, ['agree']);
+    await button(page, 'Gửi yêu cầu kiểm tra tuyến').click();
+    await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_ROUTE_CHECK');
     await expect(page.locator('[data-code]')).toHaveText(CODE);
-    await expect(registration(page)).toContainText('Chờ HMV báo giá');
+    await expect(registration(page)).toContainText('Chưa có gì được đặt chỗ');
     await expect(registration(page)).toContainText('Nhận hàng nhanh');
+    await expect(registration(page)).not.toContainText(/đã xác nhận|sẽ nhận kiện|Chờ HMV báo giá/);
     expect(await page.locator('main').innerText()).not.toMatch(/(^|[^\d.])0\s?(₫|đồng|VND)/);
   });
 });
 
-test('nine countries and any other, both ways: each asks for its own places; only the sample lane has a price', async ({ page }) => {
+test('nine countries and any other, both ways: each asks for its own places, and the page says what HMV can do on each: a price, a quotation, or only a look into the route', async ({ page }) => {
   await open(page);
   const note = page.locator('[data-lane]');
-  for (const way of ['Gửi từ Việt Nam', 'Gửi về Việt Nam']) {
+  for (const [way, answer] of [['Gửi từ Việt Nam', 'quoted'], ['Gửi về Việt Nam', 'check']]) {
     await choose(page, way);
     for (const [id, name] of NINE) {
       await choose(page, name);
       const isPriced = id === 'US' && way === 'Gửi từ Việt Nam';
-      await expect(note).toHaveAttribute('data-lane', isPriced ? 'priced' : 'quoted');
+      await expect(note).toHaveAttribute('data-lane', isPriced ? 'priced' : answer);
       await expect(button(page, isPriced ? 'Xem gói vận chuyển' : 'Kiểm tra điều kiện')).toBeVisible();
       // Many places in each country, as in Vietnam; a city-state is one.
       await expect(field(page, 'region')).toHaveCount(id === 'SG' ? 0 : 1);
@@ -188,19 +189,47 @@ test('nine countries and any other, both ways: each asks for its own places; onl
     // Any other country, by its name; one the list does not know is written.
     await choose(page, 'Nước khác');
     await pick(page, 'other', 'new zealand');
-    await expect(note).toHaveAttribute('data-lane', 'quoted');
+    await expect(note).toHaveAttribute('data-lane', 'check');
     await expect(field(page, 'city')).toBeVisible();
     expect(new URL(page.url()).searchParams.get('to')).toBe('nz');
+  }
+});
+
+test('every page that leads here leads to the same way: the direction and the country the visitor said stand, and a link that says its own goes before them', async ({ page }) => {
+  // Somebody in Vietnam waits for a parcel from Japan, and looks around the site before they describe it.
+  await open(page, 'way=in&to=jp');
+  const isOn = async (way, name, search) => {
+    await expect.poll(() => new URL(page.url()).search).toBe(search);
+    await expect(page.getByRole('radio', { name: way, exact: true })).toBeChecked();
+    await expect(country(page, name)).toBeChecked();
+  };
+  for (const [path, from] of [['/vi/logistics', 'logistics'], ['/vi/contact', 'contact'], ['/vi/tinh-trang-kien-hang', 'status']]) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await page.locator(`main a[href="${VI}?from=${from}"]`).first().click();
+    await isOn('Gửi về Việt Nam', 'Nhật Bản', `?from=${from}&way=in&to=jp`);
+  }
+  // A gift leaves from Vietnam, whatever was said before: its page says so in its link.
+  await page.goto(`/vi/gui-qua-tu-viet-nam?${SEASON}&to=kr`, { waitUntil: 'networkidle' });
+  await page.locator(`main a[href^="${VI}?from=gifts"]`).first().click();
+  await isOn('Gửi từ Việt Nam', 'Hàn Quốc', '?from=gifts&way=out&to=kr');
+  // A post's link in the same tab, then again in a tab whose storage is gone: the address alone is enough.
+  const post = `way=in&to=us&as=family&utm_source=facebook&utm_campaign=tet_2027`;
+  for (const prepare of [() => {}, () => page.evaluate(() => sessionStorage.clear())]) {
+    await prepare();
+    await page.goto(`${VI}?${post}`, { waitUntil: 'networkidle' });
+    await isOn('Gửi về Việt Nam', 'Mỹ', `?${post}`);
+    await page.reload({ waitUntil: 'networkidle' });
+    await isOn('Gửi về Việt Nam', 'Mỹ', `?${post}`);
   }
 });
 
 test('a lane HMV has stopped one way is stopped that way alone, on the page and for the server', async ({ page }) => {
   await open(page, 'closed=KR&closedIn=JP');
   const note = page.locator('[data-lane]');
-  for (const [way, closed, taken] of [['Gửi từ Việt Nam', 'Hàn Quốc', 'Nhật Bản'], ['Gửi về Việt Nam', 'Nhật Bản', 'Hàn Quốc']]) {
+  for (const [way, closed, taken, answer] of [['Gửi từ Việt Nam', 'Hàn Quốc', 'Nhật Bản', 'quoted'], ['Gửi về Việt Nam', 'Nhật Bản', 'Hàn Quốc', 'check']]) {
     await choose(page, way);
     await choose(page, taken);
-    await expect(note).toHaveAttribute('data-lane', 'quoted');
+    await expect(note).toHaveAttribute('data-lane', answer);
     // Said on the choice itself, before it is made.
     await choose(page, `${closed} tạm ngưng`);
     await expect(note).toHaveAttribute('data-lane', 'closed');
@@ -217,7 +246,7 @@ test('a lane HMV has stopped one way is stopped that way alone, on the page and 
   // Past the page's own check, the server says the same, and nothing can be registered.
   await page.evaluate(() => { location.hash = 'service'; });
   await expect(page.locator('[data-stopped]')).toBeVisible();
-  await expect(button(page, 'Yêu cầu báo giá')).toHaveCount(0);
+  for (const name of ['Yêu cầu báo giá', 'Nhờ HMV kiểm tra tuyến']) await expect(button(page, name)).toHaveCount(0);
 });
 
 test('goods for sale are cargo: said at the question, and the parcel goes no further than the way to the freight desk', async ({ page }) => {
@@ -343,12 +372,12 @@ test('the other direction is another price: the package, the services and the to
   await expect(field(page, 'i0-name')).toHaveValue('Áo dài lụa');
   await expect(page.locator('main')).not.toContainText('1.750.000');
   await button(page, 'Kiểm tra điều kiện').click();
-  await expect(step(page)).toHaveText('HMV xem kiện này trước khi báo giá');
+  await expect(step(page)).toHaveText('HMV kiểm tra tuyến này trước');
   await expect(page.locator('main')).not.toContainText('1.500.000');
-  // Who sent from Vietnam receives there now, at the address HMV was to collect from; the address in the U.S. is no address in Vietnam.
-  await button(page, 'Yêu cầu báo giá').click();
+  // Who sent from Vietnam receives there now.
+  await button(page, 'Nhờ HMV kiểm tra tuyến').click();
   await expect(page.getByRole('radio', { name: 'Tôi nhận, đang ở Việt Nam' })).toBeChecked();
-  for (const [name, value] of [['senderName', 'Nguoi Thu Hai'], ['street', '12 Duong Thu'], ['town', 'Phuong Thu'], ['amount0', '']]) await expect(order(page, name)).toHaveValue(value);
+  await expect(order(page, 'name')).toHaveValue('Nguoi Thu Mot');
   // And back: nothing is chosen for the customer.
   await choose(page, 'Gửi từ Việt Nam');
   await seePackages(page);
@@ -357,6 +386,12 @@ test('the other direction is another price: the package, the services and the to
   await button(page, 'Tiếp tục').click();
   await expect(step(page)).toHaveText('Chọn gói vận chuyển');
   await expect(page.getByText('Chọn một gói').first()).toBeVisible();
+  // Everybody is where they were; the address in the U.S., which was no address in Vietnam, and the values are asked again.
+  await page.locator('[data-package=priority]').click();
+  await page.locator('[data-addon=pickup]').click();
+  await button(page, 'Tiếp tục').click();
+  await expect(page.getByRole('radio', { name: 'Tôi gửi, đang ở Việt Nam' })).toBeChecked();
+  for (const [name, value] of [['recipientName', 'Nguoi Thu Hai'], ['pickupStreet', '12 Duong Thu'], ['pickupWard', 'Phuong Thu'], ['street', ''], ['amount0', '']]) await expect(order(page, name)).toHaveValue(value);
 });
 
 test('Back, a reload and the other language keep the parcel and the step; what was typed of people goes with the language and never into the address', async ({ page }) => {
@@ -393,22 +428,22 @@ test('a registration stands through Back, the other language and the site’s ot
   await field(page, 'zip').fill('77036');
   await describeParcel(page, { zip: '', kg: '5' });
   await button(page, 'Kiểm tra điều kiện').click();
-  await button(page, 'Yêu cầu báo giá').click();
+  await button(page, 'Nhờ HMV kiểm tra tuyến').click();
   await expect(page.getByRole('radio', { name: 'Tôi gửi, đang ở Mỹ' })).toBeChecked();
   await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001' }, ['agree']);
-  await button(page, 'Gửi yêu cầu báo giá').click();
+  await button(page, 'Gửi yêu cầu kiểm tra tuyến').click();
   const code = await page.locator('[data-code]').innerText();
   const addresses = [page.url()];
   page.on('framenavigated', () => { addresses.push(page.url()); });
   await page.goBack();
-  await expect(step(page)).toHaveText('HMV xem kiện này trước khi báo giá');
+  await expect(step(page)).toHaveText('HMV kiểm tra tuyến này trước');
   await page.goForward();
   await expect(page.locator('[data-code]')).toHaveText(code);
   if (isPhone(page)) await page.getByRole('button', { name: 'Mở menu' }).click();
   await page.locator('.hmv-lang-trigger, [aria-haspopup=menu]').filter({ hasText: 'Tiếng Việt' }).click();
   await page.getByRole('menuitem', { name: /English/ }).click();
   await expect(page.locator('[data-code]')).toHaveText(code);
-  await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_HMV_PRICE');
+  await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_ROUTE_CHECK');
   addresses.push(page.url());
   // Another page, and back to this one.
   await page.goto('/vi/logistics', { waitUntil: 'networkidle' });
@@ -507,10 +542,11 @@ test('after Tết: no wrapping for it and no campaign, and the way in from HMV G
 });
 
 test('a parcel to Vietnam is in the campaign too, and no date is promised for it; after Tết the page is the ordinary service, both ways', async ({ page }) => {
-  for (const way of ['in', 'out']) {
+  // A schedule to be confirmed is said of a lane HMV supplies alone: of any other there may never be one.
+  for (const [way, line] of [['in', 'HMV chưa xác nhận tuyến này.'], ['out', 'Lịch và hạn giao kiện chờ xác nhận.']]) {
     await open(page, `way=${way}&to=us`);
     await expect(page.locator('[data-season]')).toHaveText('Gửi Tết Việt, gần nhau hơn.');
-    await expect(page.locator('main')).toContainText('Lịch và hạn giao kiện chờ xác nhận.');
+    await expect(page.locator('[data-lane]')).toContainText(line);
     await expect(page.locator('main')).not.toContainText(/trước Tết|kịp Tết/);
     await page.goto(`${VI}?at=2027-02-06T00:00&way=${way}&to=us`, { waitUntil: 'networkidle' });
     await expect(button(page, way === 'out' ? 'Xem gói vận chuyển' : 'Kiểm tra điều kiện')).toBeVisible();

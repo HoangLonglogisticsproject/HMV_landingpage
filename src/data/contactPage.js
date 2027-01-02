@@ -25,6 +25,7 @@ const page = {
   others: {
     title: pair('Something else?', 'Bạn có nhu cầu khác?'),
     gift: pair('Individuals: send a gift parcel from Vietnam', 'Cá nhân: gửi quà từ Việt Nam ra nước ngoài'),
+    parcels: pair('Individuals: send a parcel from or to Vietnam', 'Cá nhân: gửi kiện từ Việt Nam đi, hoặc về Việt Nam'),
     status: pair('Ask about a parcel you handed to HMV', 'Hỏi tình trạng kiện đã giao cho HMV'),
     importBuyer: pair('Buyers in Vietnam: U.S. corn and soybeans', 'Bên mua tại Việt Nam: ngô, đậu nành Hoa Kỳ'),
     importSupplier: pair('U.S. suppliers: introduce your corn or soybeans', 'Nhà cung cấp Hoa Kỳ: giới thiệu ngô, đậu nành'),

@@ -5,7 +5,7 @@ registers it without anybody at HMV, where the lane and the goods allow it. Wher
 Company cargo is not here (`/contact`, service `logistics`), and the Tết gift page (`/send-gifts-from-vietnam`) stays as it is.
 
 **State on 2027-01-02: a trial, closed on the public site.** The page is *prepared* (`src/next/pageOpen.ts`): a local build and a Vercel Preview show it, and
-on Production the page and its two endpoints answer 404 and nothing links to them: the homepage's campaign, its hero, the gift page and the parcel status page lead here only where the page is open. Its prices are an invented example, its registrations stay in the
+on Production the page and its two endpoints answer 404 and nothing links to them: the homepage's campaign, its hero, the menu, the Logistics page, the gift page, the parcel status page and Contact lead here only where the page is open. Its prices are an invented example, its registrations stay in the
 memory of the trial's server, and it sends nothing to a sheet, a channel, a carrier or a bank.
 
 ## The way of a parcel
@@ -15,7 +15,8 @@ memory of the trial's server, and it sends nothing to a sheet, a channel, a carr
 2. **The service** (`ServiceStep.jsx`): `POST /api/parcel-quote` answers with one of three (`src/next/parcels/quote.js`):
    - `priced`: the packages that take this parcel, each with its price or "HMV báo giá", those that do not and why, the services that can be added, the fees that may come later,
      until when the price holds, and how the charged weight came about;
-   - `confirm`: a person at HMV prices it, and why. The page says "HMV báo giá", never 0 đồng;
+   - `confirm`: a person at HMV answers first, and why. The page says "HMV báo giá", never 0 đồng; where nobody has confirmed the way (`route`, always the first reason) it asks for a look
+     into the route, and speaks of no price and no schedule;
    - `stopped`: HMV does not take it, and why. There is no way on but to correct the parcel. The same rules apply under every country, "another country" included.
 3. **The order** (`OrderForm.jsx`, `contract.js`): who registers, who sends, who receives and who pays are four answers. Only what this order needs is asked. Customs reads the
    value of each line of goods and where they were made; a value that cannot be meant in its currency (60 đồng) is asked again.
@@ -28,11 +29,12 @@ A request sent twice, or again after a lost answer, has the same key and gets th
 | --- | --- |
 | `REGISTERED_AWAITING_HANDOVER` | Everything is there, at a price the customer accepted. Nothing is booked, paid or received |
 | `AWAITING_HMV_PRICE` | HMV owes a quotation: no price on the page, or the scale says more than the chosen package takes |
+| `AWAITING_ROUTE_CHECK` | HMV owes an answer on the route itself: nobody has confirmed that it can take anything that way. Nothing is booked, and no price or date has been spoken of |
 | `AWAITING_CUSTOMER_APPROVAL` | HMV's scale says more than the customer agreed to pay. The parcel waits for a yes |
 | `PRICE_CONFIRMED` | Weighed, and the price is final |
 | `DECLINED_BY_CUSTOMER` | The customer does not send it at the new price |
 
-The last three are **played on a review copy alone** ("When HMV's scale says something else"). The states after them belong to operations and have no data here. **Proposed**, for the system that will hold them:
+The other three are **played on a review copy alone** ("When HMV's scale says something else"). The states after them belong to operations and have no data here. **Proposed**, for the system that will hold them:
 `PAID` → `DEPARTED` (the courier's number exists from here on) → `DELIVERED`; and for a quotation `QUOTED` → `ACCEPTED`, or `EXPIRED`.
 
 ### When HMV's scale says something else
@@ -52,7 +54,8 @@ A standard parcel (a priced lane, ordinary goods, a gift or own belongings, a kn
 
 | Step | Today | What ends it |
 | --- | --- | --- |
-| A lane without prices: every lane but the example's, and every parcel to Vietnam | HMV quotes | A published version for the lane |
+| A lane HMV supplies, without prices: every lane from Vietnam but the example's | HMV quotes | A published version for the lane |
+| A lane nobody has confirmed: every parcel to Vietnam, and every country outside the nine | HMV looks into the route, then quotes | A partner, then `supplied: true` on that lane's own line |
 | Bought goods, food, cosmetics, electronics, doubtful words, an unclear address, an unknown size | HMV looks first | Nothing should, for most; a rule per group of goods for some |
 | Premium | HMV quotes each parcel | A contract with the carrier: its time in transit, its conditions, its price |
 | A pickup outside the priced areas | HMV quotes the fee | A fee per area, from whoever collects |
@@ -98,7 +101,7 @@ Whoever holds the link sees the state, the two places, the services, the total a
 | `way` | `out` from Vietnam, `in` to it | The direction. The page always writes it |
 | `to` | a country's code, `other` | The country at the other end, either way |
 | `as` | `sender`; `family`: their family sends, so they receive | Who the visitor is |
-| `from` | `home`, `home_destination`, `home_family`, `home_hero`, `logistics`, `menu`, `gifts`, `status` | The button that led here. **Never the direction** |
+| `from` | `home`, `home_destination`, `home_family`, `home_hero`, `logistics`, `menu`, `gifts`, `status`, `contact` | The button that led here. **Never the direction** |
 | `utm_*` | | Kept as they came |
 | `#service`, `#confirm`, `#done-1` | | The step, so that Back goes one step back |
 
@@ -239,8 +242,8 @@ This repository is public: no real tariff, cost or margin may ever be in it, in 
    A sheet is no store for orders: one request reads it five or six times (`src/next/inquiry/sheets.js`), and Google allows 60 reads a minute, so some ten orders in the same minute are its end.
 2. **The privacy notice and the agreements**, in both languages. The draft is on the privacy page of a review copy and in the form (`order.data` in `src/data/logistics/parcels.js`). Once it is approved: move it into `src/data/company/privacy.js`, take a new date for `PARCEL_CONSENT`.
 3. **Where a parcel is handed over:** `HANDOVER`, above. Without it the customer still waits for a call, which is the step this page is to save.
-4. **The lane is confirmed by operations**, with who and when (`giftSeason.js` from Vietnam: `yearRound: true`, or `status: 'open'` with its last handover; `parcelLanes.js` to it). On a real version a lane that
-   is not makes every parcel wait for a person (`laneCheck`), whatever its prices. All nine are unconfirmed on 2027-01-01.
+4. **The lane is confirmed**, with who and when: its supply (`supplied`) and its schedule (`yearRound: true`, or `status: 'open'` with its last handover), in `giftSeason.js` from Vietnam and in `parcelLanes.js` to it.
+   On a real version a lane whose schedule is not makes every parcel wait for a person (`laneCheck`), whatever its prices. No schedule is confirmed on 2027-01-02, either way.
 5. The row and the message below, once HMV has agreed to them.
 6. The path in `PAGES` (`src/i18n/routes.js`), which opens the page, its links and its place in the sitemap.
 
@@ -266,14 +269,46 @@ Prepared and tested (`contract.js leadOf`, `tests/unit/next/parcels/service.test
 | Column | Value |
 | --- | --- |
 | `Reference` | `HMV-P-2027-…` |
-| `Service Category` / `Inquiry Type` | `International Parcels` / `Parcel Registration`, or `Parcel Quotation` when HMV has to answer |
+| `Service Category` / `Inquiry Type` | `International Parcels` / `Parcel Registration`; `Parcel Quotation` when HMV has to price it; `Parcel Route Inquiry` when it has to look into the route first |
 | `Origin`, `Destination` | both places, in the direction of the parcel |
 | `Volume` | weight and sides |
-| `Requirements` | the items, the package, the services, the total shown or "None: HMV prices it", why it has to be looked at, who pays |
-| `Notes` | `PARCEL REGISTRATION · REGISTERED_AWAITING_HANDOVER · VN → US · registered by the sender` |
-| `CTA Source` | `home_event`, `home_event_destination`, `home_event_family`, `home_hero_parcels`, `logistics_parcels`, `menu_parcels`, `gifts_parcels`, `status_parcels`, or `parcels_page` |
+| `Requirements` | the purpose, the items, the kind of address, the package or what matters more, the services (each without a price marked `HMV to price`), the total shown with its tariff and charged weight or "None: HMV prices it", why it has to be looked at, who pays |
+| `Messaging Preference` | `Phone call`, `Zalo`, `WhatsApp` or `Email`: always what the customer chose |
+| `Notes` | `PARCEL REGISTRATION · REGISTERED_AWAITING_HANDOVER · VN → US · registered by the sender`, then `The customer writes: …`, last, because a message is cut from its end |
+| `CTA Source` | `home_event`, `home_event_destination`, `home_event_family`, `home_hero_parcels`, `logistics_parcels`, `menu_parcels`, `gifts_parcels`, `status_parcels`, `contact_parcels`, or `parcels_page` |
 
-The other people, their addresses and the declared value stay with the order.
+### Where each answer goes
+
+From the customer to the last place that holds it. **The order** is the record of the parcel itself (`contract.js registrationOf`); **the sheet** and **the channel** are the lead (`leadOf`); **counted** is what GA4 and Meta
+could ever see (`src/lib/analytics.js`; both are off). The page and the server check with the same functions (`rules.js parcelErrors`, `contract.js orderErrors`), and the server drops every field these tables do not name.
+
+| The customer's answer | Checked | The order | The sheet | The channel | Counted | Why there, and no further |
+| --- | --- | --- | --- | --- | --- | --- |
+| Direction | `out` or `in` | yes | `Shipping Direction`, `Notes` | `Notes` | `way` | Every rule after it depends on it |
+| Country at the other end, or the name of one that is not listed | a code of the list; a name of 2–80 characters that no listed country has | yes | `Origin`, `Destination`, both country codes, `International Market` | `Origin`, `Destination`, `Notes` | its code, or `other` | Demand by market. The name somebody typed is their text, so it is counted by nobody |
+| Area in Vietnam, place abroad, city, postal code | the lists of places; 2–80 characters; the country's postal format | yes | `Origin`, `Destination` | the same | no | The collection and the last part of the way are priced by them |
+| Kind of address | `home`, `business`, `unsure`; a PO box is refused | yes | `Requirements`, `Delivered to` | no | no | A shop or a company costs more to deliver to. **Was lost until 2027-01-02** |
+| Purpose | one of four; `sale` is refused | yes | `Requirements`, `Purpose` | no | no | What customs asks first |
+| Each item: its group, its name, how many | 1–10 lines; 2–120 characters; 1–999 | yes | `Requirements` and `Cargo` | `Cargo` | no | HMV checks the goods from it |
+| Weight and three sides, or "not known yet" | above 0, or said to be unknown | yes | `Volume` | `Volume` | no | What is charged |
+| Package, or what matters more (a lower price, a faster delivery) | one this answer offers | yes | `Requirements` | no | the package | |
+| Added services | those this answer offers | yes | `Requirements`, each without a price marked `HMV to price` | no | each, as it is added or taken out | |
+| The total the customer saw | equal to the server's own of that moment, else asked again | yes, line by line, with its tariff | `Requirements`, `Total shown` | no | no | A later question is answered by that day's prices |
+| Who registers, who pays | one of three each | yes | `Requester Role`, `Payer Role`, `Requirements`, `Notes` | `Notes` (who registers) | no | |
+| Name, phone number, email of the one who registers | the contact rules of every form of the site | yes | `Contact Name`, `WhatsApp / Phone`, `Business Email` | the same | **never** | HMV answers them |
+| The way they want to be reached: a call, Zalo, WhatsApp, email | one of four | yes | `Messaging Preference`, and the number in `Messaging Contact` for an app | the same | no | **Until 2027-01-02 a call and an email left the same blank** |
+| The sender or the recipient, when it is somebody else: name and number | 2–100 characters; 7 digits or more | yes | **no** | **no** | **never** | Another person, who has not written to HMV. Whoever collects or delivers reads them with the order |
+| Street and ward at both ends | 2–160 and 2–80 characters | yes | **no** | **no** | **never** | For the courier alone |
+| Value of each line, its currency, where it was made | a sum that can be meant in its currency | yes | **no** | **no** | **never** | For customs alone |
+| The customer's own words | up to 300 characters | yes | `Notes`, last | `Notes` | **never** | **Was lost until 2027-01-02** |
+| Agreement to be answered | ticked | with its version and the server's time | `Inquiry Processing Consent`, `Consent At`, `Raw Payload` | `Inquiry Processing Consent` | no | The proof of it |
+| Leave to write on an app | ticked when an app is chosen | the same | `Messaging Contact Consent` | the same | no | |
+| The other person knows; the goods are as described | ticked when they apply | the same | no | no | no | Belongs to the order |
+| Leave to send reminders | never ticked in advance | the same | `Raw Payload` | no | no | **Was lost until 2027-01-02.** Without it HMV writes only about this parcel |
+| The page, the link that led here, the campaign's own words | lengths and forms (`src/features/trade-desk/visit.js`) | yes | `Source Page`, `Landing Page`, `CTA Source`, `Referrer`, `UTM …`, `Traffic Type` | the same, but `Traffic Type` | HMV's own campaign words alone | Which post brought the customer. The first link of a visit counts: a second one opened in the same tab does not replace it |
+| The season the site was in | the server's clock | yes | `Campaign` | no | no | Never a promise of a date |
+| The registration code | made by the server | yes | `Reference` | `Reference` | **never** | |
+| The key of its link | made by the page | as it is | **no** | **no** | **never** | Whoever has it opens the registration |
 
 **One question, one column** (`contract.js leadOf`, `sheets.js COLUMNS`). Each is written only if the sheet has its header (`TRADE_DESK_DELIVERY.md`, the optional headers):
 
@@ -292,10 +327,41 @@ The other people, their addresses and the declared value stay with the order.
 
 ## Lanes: two directions, each with its own word
 
-From Vietnam, the lanes are those of the gift page: `giftSeason.js` and the tab `Gift Lanes`. To Vietnam they are in `src/data/logistics/parcelLanes.js`, all nine "HMV answers first" today.
+From Vietnam, the lanes are those of the gift page: `giftSeason.js` and the tab `Gift Lanes`. To Vietnam they are in `src/data/logistics/parcelLanes.js`. Neither is ever read for the other direction.
+
+### Four questions of a lane
+
+Each is answered by itself, for each direction apart. None follows from another: a lane may take requests without anybody knowing yet whether HMV can supply it, and may have a price and no schedule.
+
+| The question | Who answers it | Where | Until somebody has |
+| --- | --- | --- | --- |
+| Does HMV take a request about it? | operations | `status`, and the tab's `closed` | yes: a request costs the customer nothing, and promises nothing |
+| Can HMV supply it, and so quote on it? | management, once a partner or a contract is there | `supplied` on that lane's line; the tab's word `check` takes it back at once, without a deployment | from Vietnam, yes for the nine (the owner, 2027-01-01); to Vietnam, **no** |
+| Is there a schedule? | operations, with who and when | `cutoff` for Tết, `yearRound` for the rest of the year | no, and the page says so |
+| Can it be booked? | management: approved prices in force, on a lane with a schedule | the published version (`tariff.js`) | no: the customer asks, and HMV answers |
+
+What a customer meets follows from the four (`rules.js answerOn`, `quote.js laneOf`):
+
+| HMV has | The page | What is sent | `Inquiry Type` |
+| --- | --- | --- | --- |
+| Approved prices, a supply, a schedule | the price, packages and services; the customer registers alone | a registration | `Parcel Registration` |
+| A supply, and no price (or no schedule) | "HMV báo giá" | a request for a quotation | `Parcel Quotation` |
+| No confirmed supply | "HMV chưa xác nhận tuyến này", and no word on a price, a schedule or taking the parcel | a request to look into the route | `Parcel Route Inquiry` |
+| Stopped | that HMV takes nothing that way now | nothing | none |
+
+`Parcel Status Request` is a fourth thing, a question about a parcel that exists already (`/parcel-status`), and no lead.
+
+| On 2027-01-02 | US | GB | AU | CA | KR | JP | SG | DE | FR | Other countries |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| From Vietnam | quotation¹ | quotation | quotation | quotation | quotation | quotation | quotation | quotation | quotation | route inquiry |
+| To Vietnam | route inquiry | route inquiry | route inquiry | route inquiry | route inquiry | route inquiry | route inquiry | route inquiry | route inquiry | route inquiry |
+
+¹ A review copy shows prices for it, from the invented sample. The public site has none for any lane.
+
+This says nothing of freight: its markets are another list (`src/data/logistics/freight.js`), and neither limits the other.
 
 **The campaign and the schedule are two things** (`season.js bothWays`). The Tết campaign is one, for both directions: it is on by the date, `SEASON.on` and operations' row `TET` in the gift lanes' tab, and ends for both at once. The
-schedule belongs to each lane of each direction. A parcel from the U.S. to Vietnam is in the campaign, while the page says "Lịch và hạn giao kiện chờ xác nhận" until its own lane has a confirmed last handover. After Tết the campaign's words,
+schedule belongs to each lane of each direction. A parcel from the U.S. to Vietnam is in the campaign, while the page says that HMV looks into the route first, and no more, until its own lane has a partner and a confirmed last handover. After Tết the campaign's words,
 its gift wrapping and its counter go, and both directions stay open.
 
 **Proposed, not applied:** a second tab, `Inbound Lanes`, with the same four columns and the same words (`TRADE_DESK_DELIVERY.md`, "What a gift lane takes, and how to stop it").
@@ -314,6 +380,7 @@ FR,open,,,Pháp → Việt Nam
 Others,open,,,Mọi nước khác → Việt Nam
 ```
 
+- The words: `open` leaves what the site says; `check` says that HMV can no longer be sure it supplies the lane (requests come in, as route inquiries); `full` ends its Tết offer; `closed` stops every request. All of them only narrow.
 - The present tab is **not** touched, and no column is added to it: its reader takes every row as the lane from Vietnam, so a row such as `US → VN` there would stop or open the wrong direction.
 - The reader is built (`INBOUND_LANES_TAB`, `src/next/inquiry/laneBoard.js`). Without the variable nothing is read and the file decides alone. `/api/gift-lanes` says both, where the page is open: `lanesTab`, and for the lanes to Vietnam `inboundTab` and `inbound`.
 - The order matters: the tab first, then the variable on Production, then a new deployment. With the variable and no tab, every lane to Vietnam stops.
@@ -325,11 +392,11 @@ Names and rules: `src/lib/analytics.js`. GA4 and Meta stay off.
 
 | Event | When | Parameters |
 | --- | --- | --- |
-| `parcel_price_view` | An answer is seen, once per answer | `way`, `country`, `outcome` (`priced`, `confirm`, `stopped`), `locale` |
+| `parcel_price_view` | An answer is seen, once per answer | `way`, `country`, `outcome` (`priced`, `confirm`, `route`, `stopped`), `locale` |
 | `parcel_package_select` | A package is chosen | `way`, `country`, `package`, `locale` |
 | `parcel_service_add`, `parcel_service_remove` | A service is added, or taken out again | `way`, `country`, `service`, `locale` |
 | `parcel_registration` | The server recorded an order the customer completed alone. Not a lead | `way`, `country`, `package`, `locale` |
-| `generate_lead`, `product` = `parcel-registration` | The server recorded a request HMV has to price | `way`, `country`, `route`, `locale` |
+| `generate_lead`, `product` = `parcel-registration` | The server recorded a request HMV has to answer: `route` is `parcel_quotation` or `parcel_route` | `way`, `country`, `route`, `locale` |
 
 One recorded request is one of the last two, never both. A test record is neither. There is no event of a payment, because there is no payment. A question about a parcel is `parcel_status_request`.
 

@@ -1,6 +1,7 @@
 import { postalCode, regionOfPostal } from '@/data/logistics/postal';
 import { US_EXCLUDED, US_TO_CHECK, measure, sizeOf } from '@/features/gift-parcels/rules';
 import { isRefusedKind } from '@/features/gift-parcels/request';
+import { ROUTE } from '@/features/parcels/rules';
 import { offerOf, requestOf } from '@/features/gift-parcels/season';
 import { accented, plain } from '@/lib/nameSearch';
 import { own } from '@/lib/own';
@@ -39,11 +40,14 @@ export function chargeable({ kg, l, w, h }, divisor, rows) {
   return { actual, volume: round(volume), billed, divisor };
 }
 
-/** What HMV does on the way: `open`, it takes parcels; `check`, a person confirms the lane first; `closed`, nothing. */
+/**
+ * What HMV can say of the way: `open`, it supplies it and its schedule is confirmed; `quote`, it supplies it, without a confirmed schedule; `check`, nobody has
+ * confirmed that it can; `closed`, it takes nothing.
+ */
 function laneOf({ country }, { state }) {
   const asked = requestOf(state, country);
-  if (!asked) return 'closed';
-  return asked === 'lane' && ['tet', 'regular'].includes(offerOf(own(state.lanes, country), own(state.terms, country))) ? 'open' : 'check';
+  if (asked !== 'lane') return asked ?? 'closed';
+  return ['tet', 'regular'].includes(offerOf(own(state.lanes, country), own(state.terms, country))) ? 'open' : 'quote';
 }
 
 /** Why HMV does not take the parcel, if it does not. The rules of the U.S. service are of parcels to the U.S. alone. */
@@ -71,8 +75,10 @@ function doubtsOf(parcel, lane, tariff) {
   const isSized = isMeasured(parcel);
   const state = regionOfPostal(country, postalCode(country, zip));
   return [
+    // First of all: where nobody has confirmed the way, there is no price and no schedule to speak of yet.
+    lane === 'check' && ROUTE,
     // The example's lane is as if confirmed: nothing in a review copy is a booking.
-    lane !== 'open' && !tariff?.sample && 'laneCheck',
+    lane === 'quote' && !tariff?.sample && 'laneCheck',
     // Bought goods have an invoice, and no exemption of a gift.
     purpose === 'bought' && 'purpose',
     !isSized && 'size',
@@ -169,8 +175,8 @@ export function quoteOf(parcel, { at, tariffs, state, season }) {
   const wishes = addOnsOf({ addOns: WISHES[way] }, parcel, season);
   const ask = reasons => ({ status: 'confirm', reasons: [...new Set(reasons)], ...nothing, addOns: wishes });
   const doubts = doubtsOf(parcel, known, lane && tariff);
-  // A way without prices says so, and that is all there is to say of its lane.
-  if (!lane) return ask(['noPrice', ...doubts.filter(reason => reason !== 'laneCheck')]);
+  // That a way has no price yet is said of one HMV supplies: of any other there may never be one.
+  if (!lane) return ask(known === 'check' ? doubts : ['noPrice', ...doubts]);
 
   const { offered, left, ends } = packagesOf(lane, parcel, at);
   const isOffered = offered.some(({ price }) => price !== null);

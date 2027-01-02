@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createSign } from 'node:crypto';
-import { CHANNELS } from '../../features/inquiries/messaging.js';
+import { channelName } from '../../features/inquiries/messaging.js';
 import { classify, destinationOf, isClassified } from './classification.js';
 import { trafficOf } from './traffic.js';
 
@@ -69,7 +69,7 @@ export const COLUMNS = new Map(Object.entries({
   'WhatsApp / Phone': r => r.contact.phone,
   // The channel the buyer asked to be contacted on (features/inquiries/messaging.js). Optional headers; blank without a
   // preference. For email the contact stays blank: it is the Business Email column.
-  'Messaging Preference': r => CHANNELS[r.contact.preference]?.name ?? '',
+  'Messaging Preference': r => channelName(r.contact.preference),
   'Messaging Contact': r => r.contact.messaging ?? '',
   // Two consents, two columns (messaging.js consentRecord): the first is never read as the second.
   'Inquiry Processing Consent': r => r.consent.inquiryProcessing ?? '',

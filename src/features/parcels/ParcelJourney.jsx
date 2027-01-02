@@ -17,13 +17,13 @@ import { track, trackAccepted } from '@/lib/analytics';
 import { askParcelQuote, registrationUrl } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { CONSENTS, PARCEL_SERVICE, UNDECLARED, currenciesOf, isOrderField } from './contract';
+import { CONSENTS, PARCEL_SERVICE, UNDECLARED, currenciesOf, isOrderField, requestKind } from './contract';
 import { AFRESH, abroad, facing, go, isDone, keep, linkAt, placeOf, stay, useJourney } from './journey';
 import { OrderForm } from './OrderForm';
 import { ParcelForm } from './ParcelForm';
 import { Registration } from './Registration';
 import { RouteMap } from './RouteMap';
-import { EMPTY_ITEM, EMPTY_PARCEL, orderOf, parcelErrors, standing } from './rules';
+import { EMPTY_ITEM, EMPTY_PARCEL, asksRoute, orderOf, parcelErrors, standing } from './rules';
 import { ServiceStep } from './ServiceStep';
 import { PLACE } from './steps';
 import { Stepper } from './Stepper';
@@ -69,10 +69,9 @@ function Waiting({ c, heading, isError, onRetry }) {
 }
 
 /** The way to send the order, or where to write instead while nothing can be recorded here. */
-function Submit({ c, intake, asks, isSending }) {
+function Submit({ c, intake, kind, isSending }) {
   if (!intake) return <p className="text-[15px] font-semibold text-navy">{c.off} <Link to={quotePath({ need: 'unsure' })} className={TEXT_LINK}>{c.offLink}</Link></p>;
-  const label = c.send[asks ? 'ask' : 'firm'];
-  return <Button type="submit" form="parcel-order" size="pill" disabled={isSending} className="min-h-13 w-full text-[16px]">{isSending ? c.sending : label}</Button>;
+  return <Button type="submit" form="parcel-order" size="pill" disabled={isSending} className="min-h-13 w-full text-[16px]">{isSending ? c.sending : c.send[kind]}</Button>;
 }
 
 /**
@@ -95,6 +94,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
   const answer = useQuery({ queryKey: ['parcel-quote', parcel], queryFn: ({ signal }) => askQuote(parcel, signal), enabled: wantsQuote, staleTime: Infinity, retry: 1, networkMode: 'always' });
   const quote = answer.data;
   const step = stepOf(place, isSound, quote, choice);
+  const kind = quote && requestKind(quote, orderOf(quote, choice).asks);
   const filled = { ...order, currency: order.currency || currenciesOf(parcel)[0] };
   const about = { way: parcel.way, country: parcel.country.toLowerCase(), locale: lang };
 
@@ -109,7 +109,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
     if (isMoved) top.current?.scrollIntoView({ behavior: 'instant' });
   }, [step, shown]);
 
-  const seen = useEffectEvent(() => track('parcel_price_view', { ...about, outcome: quote.status }));
+  const seen = useEffectEvent(() => track('parcel_price_view', { ...about, outcome: asksRoute(quote) ? 'route' : quote.status }));
   const isShown = step === 'service' && Boolean(quote);
   useEffect(() => {
     if (!isShown || counted.has(quote)) return;
@@ -171,15 +171,15 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
     const key = viewKey || newKey();
     keep({ viewKey: key });
     const isPriced = quote.status === 'priced';
-    const { total, asks } = orderOf(quote, choice);
+    const { total } = orderOf(quote, choice);
     const held = standing(quote, choice);
     const accepted = await sending.send({
       service: PARCEL_SERVICE.id, locale: lang, from, viewKey: key, parcel, choice: held, order: filled,
       seen: { at: isPriced ? quote.at : null, total: isPriced ? total : null }, context: visitContext(),
     });
     if (!accepted) return;
-    if (asks) trackAccepted('generate_lead', accepted, { ...about, product: PARCEL_SERVICE.id, route: 'parcel_quotation' });
-    else trackAccepted('parcel_registration', accepted, { ...about, package: slug(held.pkg) });
+    if (kind === 'registration') trackAccepted('parcel_registration', accepted, { ...about, package: slug(held.pkg) });
+    else trackAccepted('generate_lead', accepted, { ...about, product: PARCEL_SERVICE.id, route: `parcel_${kind}` });
     const registered = placeOf(`${accepted.reference}.${key}`);
     // They may have left for another page meanwhile.
     if (top.current) go(registered, true);
@@ -236,12 +236,12 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
             <>
               <RouteCard c={c} lang={lang} parcel={parcel} onEdit={edit} />
               <div className={COLUMNS}>
-                <OrderForm c={c} lang={lang} parcel={parcel} addOns={standing(quote, choice).addOns} order={filled} firm={!orderOf(quote, choice).asks} refused={refused.filter(isOrderField)} trial={trial} handover={handover} heading={heading} onChange={write} onSend={send}>
+                <OrderForm c={c} lang={lang} parcel={parcel} addOns={standing(quote, choice).addOns} order={filled} kind={kind} refused={refused.filter(isOrderField)} trial={trial} handover={handover} heading={heading} onChange={write} onSend={send}>
                   <IntakeAnswer lang={lang} result={sending.result} maybeStored={sending.maybeStored} />
                 </OrderForm>
                 {summary(
                   <>
-                    <Submit c={c.order} intake={intake} asks={orderOf(quote, choice).asks} isSending={sending.sending} />
+                    <Submit c={c.order} intake={intake} kind={kind} isSending={sending.sending} />
                     {note}
                   </>,
                 )}

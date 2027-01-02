@@ -21,14 +21,14 @@ const country = (page, name) => page.getByRole('radio', { name, exact: true });
 const NINE = ['US', 'GB', 'AU', 'CA', 'KR', 'JP', 'SG', 'DE', 'FR'];
 const NO_TERMS = { cutoff: null, regular: false, waitlist: false, advice: true };
 const each = value => Object.fromEntries(NINE.map(id => [id, value]));
-/** What the site answers of the lanes: by default one from Vietnam that takes parcels for Tết until its eve, and none to it with a schedule yet. */
+/** What the site answers of the lanes: by default one from Vietnam that takes parcels for Tết until its eve, and none to it that HMV has confirmed. */
 const say = (page, over = {}) => page.route('**/api/gift-lanes', async route => {
   const now = await page.evaluate(() => Date.now());
   const said = { event: NINE, season: true, until: TET, invites: { US: TET }, taking: true, elsewhere: 'check', changesAt: TET, ...over };
   await route.fulfill({
     json: {
       now, ...said, lanes: { ...each('pending'), US: 'season', ...over.lanes }, terms: { ...each(NO_TERMS), US: { ...NO_TERMS, cutoff: '2027-01-20T17:00:00+07:00' }, ...over.terms },
-      inbound: { ...said, lanes: each('pending'), terms: each(NO_TERMS) },
+      inbound: { ...said, lanes: each('pending'), terms: each({ ...NO_TERMS, listed: true, supplied: false }) },
     },
   });
 });
@@ -263,7 +263,8 @@ test('a schedule is of one direction: the last handover from Vietnam is never sa
   await strip(page).locator('label').filter({ hasText: 'Gửi về Việt Nam' }).click();
   await expect(strip(page)).not.toContainText('17:00 20/1');
   await expect(strip(page)).toContainText('Hạn giao kiện tùy từng tuyến');
-  await expect(page.locator('#home-destinations')).toContainText('Lịch và hạn giao kiện chờ xác nhận.');
+  await expect(page.locator('#home-destinations')).toContainText('HMV kiểm tra khả năng vận chuyển của tuyến này rồi liên hệ với bạn.');
+  await expect(page.locator('#home-destinations')).not.toContainText('Lịch và hạn giao kiện');
 });
 
 test('HMV ends the event early, or operations stop every country: gone for the next visitor, and for an open tab when they come back to it', async ({ page }) => {

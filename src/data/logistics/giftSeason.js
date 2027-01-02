@@ -39,27 +39,28 @@ export const SEASON = {
  * service is not confirmed.
  * A lane that is offered and not closed also takes questions and requests for a quotation, whatever its schedule (season.js offerOf): a
  * person at HMV answers them, and nothing is accepted, booked or priced.
- * `listed`: whether HMV advises and quotes on the lane without looking into the route first (the owner, 2027-01-01, for these nine). One that
- * is not listed is a country like any other: HMV checks the route.
+ * `listed`: whether the site puts the lane first and names it. One that is not listed is a country like any other: `ELSEWHERE` decides.
+ * `supplied`: whether HMV has confirmed that it can supply the lane, so that it advises and quotes on it at once (the owner, 2027-01-01, for these
+ * nine). `false`: the site takes the request all the same, and HMV looks into the route before it speaks of a price or a schedule.
  * `unread`, `eventOff` and `othersOff` are never written here: laneBoard.js sets them, while it cannot read what operations say, once they ended the event and
  * once they stopped every other country.
- * @type {Record<string, { listed: boolean, status: string, cutoff: string | null, yearRound: boolean, waitlist: boolean, updatedBy: string, updatedAt: string, unread?: boolean, eventOff?: boolean, othersOff?: boolean }>}
+ * @type {Record<string, { listed: boolean, supplied: boolean, status: string, cutoff: string | null, yearRound: boolean, waitlist: boolean, updatedBy: string, updatedAt: string, unread?: boolean, eventOff?: boolean, othersOff?: boolean }>}
  */
 export const LANES = {
-  US: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  GB: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  AU: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  CA: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  KR: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  JP: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  SG: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  DE: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
-  FR: { listed: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  US: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  GB: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  AU: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  CA: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  KR: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  JP: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  SG: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  DE: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
+  FR: { listed: true, supplied: true, status: 'pending', cutoff: null, yearRound: false, waitlist: false, updatedBy: '', updatedAt: '' },
 };
 
 /**
  * Every other country and territory (destinations.js): HMV takes a request to look into the route, for the event and the year round, and
- * promises none. A lane above that is not `listed` counts among them. `on: false` ends that alone;
+ * promises none. A lane above that is not `listed` counts among them; one that is listed and not `supplied` does not. `on: false` ends that alone;
  * without a deployment: the row `Others` of the lanes tab, `closed`, or a row with the name of one country.
  */
 export const ELSEWHERE = { on: true };

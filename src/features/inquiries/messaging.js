@@ -17,6 +17,8 @@ export const CHANNELS = {
   kakaotalk: { name: 'KakaoTalk', account: 'id' },
   email: { name: 'Email' },
 };
+/** The way a customer asked to be reached, as HMV's records name it: one of the channels, or a call, which the forms of parcels also offer. */
+export const channelName = preference => (preference === 'phone' ? 'Phone call' : own(CHANNELS, preference)?.name ?? '');
 export const MESSAGING_LIMIT = 64;
 /** The fields' names in the request and in a 400, in screen order. */
 export const MESSAGING_FIELDS = ['contact.preference', 'contact.messaging', 'consent.messaging'];

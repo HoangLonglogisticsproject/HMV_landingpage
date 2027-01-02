@@ -13,6 +13,7 @@ import { localityLine } from '@/data/logistics/localities';
 import { vietnamTime } from '@/features/gift-parcels/season';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { requestKind } from './contract';
 import { SPEEDS, orderOf } from './rules';
 import { COLUMNS } from './Summary';
 import { figure, listed, money } from './words';
@@ -195,6 +196,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
   const c = words.service;
   const [isTried, setTried] = useState(false);
   const { chosen, asks } = orderOf(quote, choice);
+  const kind = requestKind(quote, asks);
   const isPriced = quote.status === 'priced';
   const title = text => <h2 ref={heading} id="step-title" tabIndex={-1} className={cn(H2, 'outline-none')}>{text}</h2>;
   if (quote.status === 'stopped') {
@@ -225,7 +227,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
   const isQuoted = chosen?.price === null;
   const isTimed = quote.packages.some(({ days }) => days);
   const toggle = (id, on) => onChoice({ addOns: quote.addOns.map(addOn => addOn.id).filter(other => (other === id ? on : choice.addOns.includes(other))) }, id, on);
-  const button = className => <Button type="button" size="pill" onClick={next} className={className}>{asks ? c.ask : c.next}<ArrowRight aria-hidden="true" /></Button>;
+  const button = className => <Button type="button" size="pill" onClick={next} className={className}>{c.ask[kind] ?? c.next}<ArrowRight aria-hidden="true" /></Button>;
   return (
     <div className={COLUMNS}>
       <div className="grid min-w-0 gap-7">
@@ -242,7 +244,7 @@ export function ServiceStep({ c: words, lang, parcel, quote, choice, notice, tri
           </div>
         ) : (
           <div className="grid gap-6">
-            <div className="grid gap-2">{title(words.confirm.title)}<p className="text-[15.5px] leading-relaxed text-ink">{words.confirm.text}</p></div>
+            <div className="grid gap-2">{title(words.confirm.title[kind])}<p className="text-[15.5px] leading-relaxed text-ink">{words.confirm.text[kind]}</p></div>
             <section aria-labelledby="why-title" className={cn(CARD, 'grid gap-3 border-border p-5 sm:p-6')}>
               <h3 id="why-title" className={H3}>{words.confirm.why}</h3>
               <Reasons items={quote.reasons.map(reason => (reason === 'noPrice' ? words.confirm.reasons.noPrice[parcel.way] : words.confirm.reasons[reason]))} />

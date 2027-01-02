@@ -127,7 +127,7 @@ test('the Tết wrap is offered only while a parcel may still arrive before Tế
   assert.equal(offered(turned(PARCEL, 'in'), NOW), false);
 });
 
-test('nine countries, both ways: a price from Vietnam to the U.S. alone; HMV confirms every other, and none has a price of nothing', () => {
+test('nine countries, both ways: a price from Vietnam to the U.S. alone; HMV quotes every other from Vietnam, and looks into the route of each to it; none has a price of nothing', () => {
   for (const country of FEATURED) {
     for (const way of ['out', 'in']) {
       const parcel = { ...turned(PARCEL, way), country, region: '', zip: '', ...PLACE[country] };
@@ -136,18 +136,35 @@ test('nine countries, both ways: a price from Vietnam to the U.S. alone; HMV con
       const priced = way === 'out' && country === 'US';
       assert.equal(quote.status, priced ? 'priced' : 'confirm', `${way} ${country}`);
       if (priced) continue;
-      assert.deepEqual([quote.reasons, quote.packages], [['noPrice'], []], `${way} ${country}`);
+      assert.deepEqual([quote.reasons, quote.packages], [way === 'out' ? ['noPrice', 'laneCheck'] : ['route'], []], `${way} ${country}`);
       assert.ok(quote.addOns.every(({ price }) => price === null));
       assert.equal(orderOf(quote, { pkg: 'priority', addOns: ['pickup'] }).total, null);
     }
   }
 });
 
+test('a way without a price is not a way nobody has confirmed: three answers, each direction by its own word, and no price where the route is in doubt', () => {
+  const reasons = (parcel, over) => ask(parcel, over).reasons;
+  const japan = { ...PARCEL, country: 'JP', zip: '', ...PLACE.JP };
+  // Supplied: HMV quotes it; its schedule is another question, which goes once operations have confirmed it.
+  assert.deepEqual(reasons(japan), ['noPrice', 'laneCheck']);
+  const signed = { ...LANES.JP, status: 'open', yearRound: true, updatedBy: 'test', updatedAt: '2027-01-05T09:00:00+07:00' };
+  assert.deepEqual(reasons(japan, { lanes: { ...LANES, JP: signed } }), ['noPrice']);
+  // Not supplied, whatever is signed: the route comes first, and no word on a price or a schedule.
+  assert.deepEqual(reasons(japan, { lanes: { ...LANES, JP: { ...signed, supplied: false } } }), ['route']);
+  assert.deepEqual(reasons(turned(japan, 'in')), ['route']);
+  assert.deepEqual(reasons(turned(japan, 'in'), { lanes: { ...INBOUND, JP: { ...INBOUND.JP, supplied: true } } }), ['noPrice', 'laneCheck']);
+  assert.deepEqual(reasons({ ...japan, country: 'NZ', region: '', city: 'Auckland' }), ['route']);
+  // What is not known of the parcel is asked with it, once.
+  assert.deepEqual(reasons({ ...turned(japan, 'in'), kg: '', l: '', w: '', h: '', unsized: true }), ['route', 'size']);
+  // A lane with prices that operations put back on a check shows none of them.
+  const held = ask(PARCEL, { lanes: { ...LANES, US: { ...LANES.US, supplied: false } } });
+  assert.deepEqual([held.status, held.reasons, held.packages], ['confirm', ['route'], []]);
+});
+
 test('any other country is asked about, both ways; one HMV stopped is not, each direction by its own word', () => {
   const dutch = { ...PARCEL, country: 'NL', region: '', city: 'Rotterdam', zip: '3011' };
-  assert.equal(ask(dutch).status, 'confirm');
-  assert.equal(ask(turned(dutch, 'in')).status, 'confirm');
-  assert.equal(ask({ ...dutch, country: 'OTHER', place: 'Sealand' }).status, 'confirm');
+  for (const parcel of [dutch, turned(dutch, 'in'), { ...dutch, country: 'OTHER', place: 'Sealand' }]) assert.deepEqual([ask(parcel).status, ask(parcel).reasons], ['confirm', ['route']]);
   const closed = { ...LANES, US: { ...LANES.US, status: 'closed' } };
   assert.deepEqual(ask(PARCEL, { lanes: closed }).reasons, ['laneClosed']);
   assert.equal(ask(turned(PARCEL, 'in')).status, 'confirm');
@@ -258,7 +275,7 @@ test('a quote is of its own day: the version in force then, and never longer tha
   const quote = ask(PARCEL, { tariffs: [before, next] });
   assert.deepEqual([quote.version, quote.until], ['SAMPLE-2027-01', Date.parse('2027-01-10T12:00:00+07:00')]);
   assert.equal(ask(PARCEL, { tariffs: [before, next], at: NOW + 3 * 3_600_000 }).version, 'SAMPLE-2027-02');
-  assert.deepEqual(ask(PARCEL, { tariffs: [] }).reasons, ['noPrice']);
+  assert.deepEqual(ask(PARCEL, { tariffs: [] }).reasons, ['noPrice', 'laneCheck']);
 });
 
 test('on a real tariff the lane has to be confirmed by operations', () => {

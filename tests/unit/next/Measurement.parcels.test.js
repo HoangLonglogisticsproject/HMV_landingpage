@@ -53,7 +53,7 @@ test.each([true, false])('a link from a post, to the registration and its own li
   await press(button('Kiểm tra điều kiện'));
   await until(() => $('#why-title'));
   assert.equal(location.hash, '#service');
-  await press(button('Yêu cầu báo giá'));
+  await press(button('Nhờ HMV kiểm tra tuyến'));
   // Who they are came with the link: the one in Vietnam, for whom the family sends.
   assert.equal(radio('Tôi nhận').getAttribute('aria-checked'), 'true');
   await writeAll({ 'order-name': 'Nguoi Thu Mot', 'order-phone': '+84 900000001' });
@@ -64,7 +64,7 @@ test.each([true, false])('a link from a post, to the registration and its own li
     const answer = await registrationResponse(new Request(`https://example.test${url}`, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
     return Response.json({ ...await answer.json(), test: false }, { status: answer.status });
   };
-  await press(button('Gửi yêu cầu báo giá'));
+  await press(button('Gửi yêu cầu kiểm tra tuyến'));
   await until(() => $('[data-code]'));
 
   const [record] = kept();
@@ -105,7 +105,7 @@ test.each([true, false])('a link from a post, to the registration and its own li
   sessionStorage.clear();
   seen = await measured('way=in&to=jp', { isFirst, hash: new URL(link).hash });
   await until(() => $('[data-code]'));
-  assert.deepEqual([text('[data-code]'), state(), location.hash], [record.reference, 'AWAITING_HMV_PRICE', '#done-1']);
+  assert.deepEqual([text('[data-code]'), state(), location.hash], [record.reference, 'AWAITING_ROUTE_CHECK', '#done-1']);
   const isStarted = () => seen.length > 0 || document.head.querySelector('script') !== null || window.gaLayer !== undefined || window.fbq !== undefined;
   assert.equal(isStarted(), false);
   await press(button('Đăng ký thêm kiện'));

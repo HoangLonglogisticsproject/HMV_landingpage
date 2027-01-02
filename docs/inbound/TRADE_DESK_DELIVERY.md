@@ -86,6 +86,7 @@ attribution is classified all the same.
 | The same, while the lane has no schedule or is past Tết's: advice, or a quotation, as the customer chose | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
 | Short gift request (same page), to one of the nine featured destinations | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Consultation` or `Gift Parcel Quotation` |
 | Short gift request to any other country or territory, `Somewhere else` included | Logistics | HMV Global Logistics | `International Gift Parcels` | `Gift Parcel Route Inquiry` |
+| A parcel either way (`/international-parcels`, not on the public site; `PARCEL_JOURNEY.md`): registered at a price the customer saw; a price HMV owes; a route nobody has confirmed | Logistics | HMV Global Logistics | `International Parcels` | `Parcel Registration`; `Parcel Quotation`; `Parcel Route Inquiry` |
 | Where is my parcel (`/parcel-status`): support, not a sales lead | Logistics | HMV Global Logistics | `Customer Support` | `Parcel Status Request` |
 | Import of HMV Global AgriTrade, U.S. corn and soybeans (same section) | Agricultural | HMV Global AgriTrade | `United States Imports` | `Buyer Interest` or `Supplier Introduction` |
 
@@ -125,7 +126,7 @@ Four **optional** columns, for both sheets, to the right of the existing ones:
 
 | Column | Value |
 | --- | --- |
-| `Messaging Preference` | `WhatsApp`, `WeChat`, `Zalo`, `Telegram`, `LINE`, `KakaoTalk`, `Email`, or blank |
+| `Messaging Preference` | `WhatsApp`, `WeChat`, `Zalo`, `Telegram`, `LINE`, `KakaoTalk`, `Email`, or blank. `Phone call` from the form of parcels both ways alone, which asks for it |
 | `Messaging Contact` | The number or ID on that app; blank for Email (see `Business Email`) |
 | `Inquiry Processing Consent` | `Yes`: the form's general checkbox ("HMV may process this inquiry and reply to me"), without which nothing is accepted. `Consent At` is when the server received it, not when the box was ticked |
 | `Messaging Contact Consent` | `Yes`: the chosen app's own checkbox. `Not provided`: no app was chosen (or email), so HMV must not write on one. Never derived from the first |
@@ -845,6 +846,7 @@ sheet, operations can also **stop** a lane from that tab, without a deployment (
 | Stop a lane in an emergency, everything on it | `closed`: the one word is enough | `status: 'closed'` |
 | Stop requests to one other country | a row with its name or code, `closed` | not possible |
 | **Stop requests to every country without a lane** (the nine featured ones have a lane: each is stopped by its own row) | a row `Others` (`Nước khác`), `closed` | `ELSEWHERE.on: false` |
+| HMV can no longer be sure it supplies a lane: take requests, and look into the route before any word on a price or a schedule | `check` | `supplied: false` |
 | Open a lane, or set its last handover | not possible | `status: 'open'`, `cutoff`, `updatedBy`, `updatedAt` |
 
 **To put the tab in service** (read on Production alone, never on a Preview). The tab comes first and the variable last: with the variable set and no
@@ -853,7 +855,8 @@ tab, no header or no access, every country stops within a minute, on purpose.
 1. In the logistics sheet (`GOOGLE_SHEETS_CONSOL_ID`), save the template below as a `.csv` file (UTF-8), then File → Import → Upload → **Insert new sheet(s)**. Never *Replace spreadsheet* or *Replace current sheet*: they
    overwrite the leads. Rename the new tab `Gift Lanes`. The service account that writes the leads already reads the whole file.
 2. The tab has, in row 1, `Lane`, `Status`, `Updated By`, `Updated At`, and
-   twelve rows with `open`. The last column, `Country`, is for people: the site does not read it. Give `Status` a drop-down (`open`, `full`, `closed`) and leave column A alone.
+   twelve rows with `open`. The last column, `Country`, is for people: the site does not read it. Give `Status` a drop-down (`open`, `full`, `check`, `closed`) and leave column A alone.
+   The word `check` is understood from the deployment that brings parcels both ways (R5.3): an older one closes the lane on it, which is the safe side.
    `Updated By` and `Updated At` may stay empty while no schedule is confirmed (below).
 3. In Vercel, `GIFT_LANES_TAB` = the tab's name, environment **Production** only; redeploy.
 4. Open `https://www.hmv-global.com/api/gift-lanes` and read `lanesTab`, near the beginning: it must be `"on"`. Then write `closed` for one country, open the address again after a
@@ -894,6 +897,8 @@ TET,open,,,Chiến dịch Tết (không phải nước)
 - **To stop, the word is enough. To go on, the row is signed**: a name and a time in Vietnam (`10/01/2027 08:00` or `2027-01-10 08:00`, with or
   without seconds). A time that does not exist (`07:75`), has anything after it (`08:30abc`, `08:30 PM`) or is still to come does not sign; one
   still to come counts when it comes. An unsigned `full` ends the Tết offer and holds back the ordinary service and the waiting list; questions are still taken.
+- **`check` is between `open` and `closed`**: the lane's Tết offer and its ordinary service are held back, and the short gift request and a parcel of `/international-parcels` become route inquiries, as to a country without a lane
+  (the gift page's longer form, item by item, still asks for advice or a quotation, with `SCHEDULE_NOT_CONFIRMED`). On such a country, and in the row `Others`, it changes nothing: HMV looks into the route there anyway.
 - A country is written as people say it, in either language, or by its code: `US`, `USA`, `Mỹ`, `Hoa Kỳ`; `Japan`, `Nhật Bản`, `JP` (`src/data/logistics/destinations.js`).
   Two capital letters are always a country's code: `MY` is Malaysia, `US` the U.S.; `Mỹ`, with its accent, is the U.S. Only `My` or `my`, which can be either, stops both, and `lanesTab` says `check`. A row that stops something under a name nobody knows (`Jappan`)
   **does not stop the country it was meant for**: until it is corrected `lanesTab` says `check`, every country outside the nine is stopped, and the nine go back to advice and quotations, without a schedule. To stop one of them, correct the name. Any other word closes its lane; of two rows
@@ -913,8 +918,8 @@ TET,open,,,Chiến dịch Tết (không phải nước)
 - **Taking questions is not a confirmed schedule.** Under `lanes`, `"pending"` is a country HMV advises and quotes on, with no schedule confirmed: this is how all nine are today, and
   `open` in the tab changes nothing of it. `"season"`, with a `cutoff` under `terms`, is a schedule HMV confirmed in `giftSeason.js` **and** a signed row: from that day on, a row without
   `Updated By` and `Updated At` holds the schedule back (the country returns to `"pending"`), so sign the country's row when its schedule is published. `"closed"` takes nothing.
-- **`full` is not a stop.** It ends the Tết offer of a country, which still takes requests for advice and quotations; on a country outside the nine it changes nothing. Only `closed` stops every request of that country. In the rows `Others`
-  and `TET` any word but `open` stops: `full` there is the same as `closed`.
+- **`full` is not a stop.** It ends the Tết offer of a country, which still takes requests for advice and quotations; on a country outside the nine it changes nothing. Only `closed` stops every request of that country. In the row `TET` any word but `open`
+  stops, and in the row `Others` any but `open` and `check`: `full` there is the same as `closed`.
 - The variable unset, nothing is read and `giftSeason.js` decides alone. On a Vercel Preview the tab is never read.
 
 ### A lane without a schedule: advice and quotations

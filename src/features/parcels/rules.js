@@ -5,6 +5,7 @@ import { OTHER, destinationsIn, isDestination } from '@/data/logistics/destinati
 import { hasLocalities, isLocality } from '@/data/logistics/localities';
 import { hasPostalFormat, postalCode } from '@/data/logistics/postal';
 import { measure } from '@/features/gift-parcels/rules';
+import { requestOf } from '@/features/gift-parcels/season';
 
 /** `out`: from Vietnam; `in`: to Vietnam. */
 export const wayOf = value => (value === 'in' ? 'in' : 'out');
@@ -96,6 +97,18 @@ export const elsewhere = (parcel, country) => (country === parcel.country ? parc
 export const EMPTY_CHOICE = { pkg: '', addOns: [], speed: '' };
 /** A choice from anywhere, like readParcel. */
 export const readChoice = choice => ({ pkg: text(choice?.pkg), addOns: (Array.isArray(choice?.addOns) ? choice.addOns : []).filter(id => typeof id === 'string').slice(0, MAX_ITEMS), speed: text(choice?.speed) });
+/** The reason a person looks at a parcel that is not about the parcel: nobody has confirmed that HMV can take anything that way. What is sent then asks about the route, not for a price. */
+export const ROUTE = 'route';
+export const asksRoute = ({ reasons }) => reasons.includes(ROUTE);
+/**
+ * What HMV can do on a way, before anything is known of the parcel: `priced`, this page has its prices; `quoted`, HMV supplies it and quotes each parcel; `check`, nobody
+ * has confirmed that it can; `closed`, it takes nothing. `state`: what HMV says of the lanes of this direction (gift-parcels/season.js); `priced`: the ways with prices.
+ */
+export function answerOn({ way, country }, state, priced) {
+  const asked = requestOf(state, country);
+  if (asked !== 'lane') return asked ?? 'closed';
+  return priced.includes(`${way}-${country}`) ? 'priced' : 'quoted';
+}
 /** What HMV can look for where it has no packages to show yet. */
 export const SPEEDS = ['saving', 'fast'];
 /** What still stands of the customer's choice under this answer: a package or a service it no longer offers is dropped, never replaced. */

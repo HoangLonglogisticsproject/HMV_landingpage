@@ -158,8 +158,8 @@ for (const lang of LOCALES) {
       const now = Date.parse(at);
       const home = localizePath('/', lang);
       await page.clock.setFixedTime(now);
-      // To Vietnam no lane has a schedule; the campaign, and everything stopped by hand, are of both directions.
-      const inbound = { ...ANSWER, ...(over.event === null && over) };
+      // To Vietnam HMV has confirmed no lane; the campaign, and everything stopped by hand, are of both directions.
+      const inbound = { ...ANSWER, terms: each({ ...NO_TERMS, listed: true, supplied: false }), ...(over.event === null && over) };
       await page.route('**/api/gift-lanes', route => route.fulfill({ json: { now, ...ANSWER, ...over, inbound } }));
       const answered = page.waitForResponse('**/api/gift-lanes');
       await page.goto(home);

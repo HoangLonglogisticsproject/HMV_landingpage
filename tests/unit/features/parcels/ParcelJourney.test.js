@@ -119,7 +119,7 @@ test('what customs asks: a value for each line, where it was made, and what the 
   for (const { textContent } of all('[data-duty]')) assert.match(textContent, /Hải quan (quyết định|xét từng kiện)/);
 });
 
-test('to Vietnam: no price of the other direction; one request, with no more than a way to answer it, and it is a lead', async () => {
+test('to Vietnam: HMV has not confirmed the route, and every step says so; one question, with no more than a way to answer it, and it is a lead', async () => {
   await open('way=in&to=us', { lang: 'en' });
   await pick('parcel-vn', 'da nang');
   await writeAll({ 'parcel-zip': '77036', 'parcel-i0-kind': 'clothes', 'parcel-i0-name': 'Coats', 'parcel-kg': '5' });
@@ -128,18 +128,18 @@ test('to Vietnam: no price of the other direction; one request, with no more tha
   await press(button('Check this parcel'));
   await until(() => $('#why-title'));
   assert.equal(all('[data-package]').length, 0);
-  assert.match(text('section[aria-labelledby=why-title]'), /prices of their own.*still missing/);
+  assert.equal(step(), 'HMV checks this route first');
+  assert.match(text('section[aria-labelledby=why-title]'), /whether HMV can take, carry and deliver.*still missing/);
+  // Nothing that sounds like a price on its way, or a route HMV runs.
+  assert.doesNotMatch(text(), /quotation, and you decide|HMV quotes each parcel|has no price/);
   await press(radio('A faster delivery'));
   assert.match(text('[data-addon=pickup]'), /checks whether it can collect/);
   await press($('[data-addon=pickup] [role=checkbox]'));
-  await press(button('Request a quotation'));
-  assert.equal($('#parcel-order details').open, false);
+  await press(button('Ask HMV to check this route'));
+  assert.equal(step(), 'Ask HMV to check this route');
+  // Nobody else's name, no address and no value, for a route that may never be served.
+  assert.deepEqual(['recipientName', 'street', 'amount0'].map(field => $(`#order-${field}`)), [null, null, null]);
   await press(radio('I am sending it, in the US'));
-  // What may wait stays open once the reader has opened it, also when they take back the only word they wrote there.
-  $('#parcel-order details').open = true;
-  await write('order-recipientName', 'N');
-  await write('order-recipientName', '');
-  assert.equal($('#parcel-order details').open, true);
   await press(radio('WhatsApp'));
   await writeAll({ 'order-name': 'Nguoi Thu Mot', 'order-phone': '+1 5550100001' });
   await press($('#order-agree'));
@@ -149,10 +149,35 @@ test('to Vietnam: no price of the other direction; one request, with no more tha
   await press($('#order-messaging'));
   await press(button('Send the request'));
   await until(() => $('[data-code]'));
-  assert.equal(state(), 'AWAITING_HMV_PRICE');
-  assert.match(text('[data-registration]'), /Waiting for HMV’s quotation.*A faster delivery/);
+  assert.equal(state(), 'AWAITING_ROUTE_CHECK');
+  assert.match(text('[data-registration]'), /Waiting for HMV to check the route.*A faster delivery.*Nothing is booked/);
   assert.equal($('[data-try]'), null);
   assert.deepEqual([kept()[0].total, kept()[0].parcel.way, kept()[0].declared], [null, 'in', null]);
+});
+
+test('from Vietnam to a country HMV quotes: a quotation is asked for, and what may wait stays open once the reader has opened it', async () => {
+  await open('to=jp');
+  assert.equal($('[data-lane]').dataset.lane, 'quoted');
+  await describe({ zip: '' });
+  await pick('parcel-region', 'tokyo');
+  await press(button('Kiểm tra điều kiện'));
+  await until(() => $('#why-title'));
+  assert.equal(step(), 'HMV xem kiện này trước khi báo giá');
+  assert.match(text('section[aria-labelledby=why-title]'), /chưa có giá trên trang.*Lịch gửi của tuyến này/);
+  await press(button('Yêu cầu báo giá'));
+  await press(radio('Tôi gửi'));
+  assert.equal($('#parcel-order details').open, false);
+  $('#parcel-order details').open = true;
+  // Also when they take back the only word they wrote there.
+  await write('order-recipientName', 'N');
+  await write('order-recipientName', '');
+  assert.equal($('#parcel-order details').open, true);
+  await writeAll({ 'order-name': 'Nguoi Thu Mot', 'order-phone': '+84 900000001' });
+  await press($('#order-agree'));
+  await press(button('Gửi yêu cầu báo giá'));
+  await until(() => $('[data-code]'));
+  assert.equal(state(), 'AWAITING_HMV_PRICE');
+  assert.match(text('[data-registration]'), /HMV đã nhận yêu cầu báo giá.*Chờ HMV báo giá/);
 });
 
 test('a way of writing by email asks for an address; somebody who arranges it names both people, and who pays', async () => {
@@ -197,7 +222,7 @@ test('the country: nine at a press and every other by its name, each with its ow
   await press(radio('Nước khác'));
   await pick('parcel-other', 'new zealand');
   await write('parcel-city', 'Auckland');
-  assert.deepEqual([$('[data-lane]').dataset.lane, new URL(location.href).searchParams.get('to')], ['quoted', 'nz']);
+  assert.deepEqual([$('[data-lane]').dataset.lane, new URL(location.href).searchParams.get('to')], ['check', 'nz']);
   await press(radio('Mỹ'));
   await write('parcel-zip', '96813');
   assert.match(text('form'), /chưa phục vụ mã ZIP này/);

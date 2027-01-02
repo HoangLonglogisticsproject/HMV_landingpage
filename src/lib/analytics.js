@@ -34,7 +34,7 @@ const EVENTS = {
   destination_select: ['destination', 'source', 'locale'],
   form_start: ['product', 'locale'],
   // The two-way parcel journey (features/parcels), in the order of its funnel; `country`: the one at the other end, never a place in it. What HMV
-  // answers about a parcel (`outcome`: 'priced' | 'confirm' | 'stopped'), the package, each service added or taken out again. Then one of two, never
+  // answers about a parcel (`outcome`: 'priced' | 'confirm' | 'route' | 'stopped'), the package, each service added or taken out again. Then one of two, never
   // both: `parcel_registration`, a customer completed their order by themselves, which is no lead; or a request HMV has to price, which is one
   // (generate_lead). There is no payment yet, so no event of one.
   parcel_price_view: ['way', 'country', 'outcome', 'locale'],

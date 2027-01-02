@@ -22,7 +22,7 @@ import { US_EXCLUDED } from '@/features/gift-parcels/rules';
 import { requestOf } from '@/features/gift-parcels/season';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { ADDRESSES, EMPTY_ITEM, KINDS, LIMITS, MAX_ITEMS, PURPOSES, needsPostal, parcelErrors, writesCity } from './rules';
+import { ADDRESSES, EMPTY_ITEM, KINDS, LIMITS, MAX_ITEMS, PURPOSES, answerOn, needsPostal, parcelErrors, writesCity } from './rules';
 
 const domId = field => `parcel-${field}`;
 const Hint = ({ children, className }) => <p className={cn('text-[13px] leading-snug text-ink-muted', className)}>{children}</p>;
@@ -68,11 +68,10 @@ function Countries({ c, lang, way, country, state, error, onChoose }) {
   );
 }
 
-/** What HMV does on this way, as soon as the country is known: prices on this page, a quotation, or nothing for now; before Tết, its schedule too. */
-function LaneLine({ c, lang, parcel, state, priced }) {
+/** What HMV does on this way, as soon as the country is known: prices on this page, a quotation, a look into the route first, or nothing for now; before Tết, its schedule too. */
+function LaneLine({ c, lang, parcel, state, answer }) {
   if (!parcel.country) return null;
-  if (requestOf(state, parcel.country) === null) return <Warning data-lane="closed">{c.lane.closed}</Warning>;
-  const answer = priced.includes(`${parcel.way}-${parcel.country}`) ? 'priced' : 'quoted';
+  if (answer === 'closed') return <Warning data-lane="closed">{c.lane.closed}</Warning>;
   return <output data-lane={answer} className="block rounded-lg bg-sky px-3.5 py-2.5 text-[14px] leading-snug text-navy">{c.lane[answer]} <LaneSchedule state={state} id={parcel.country} lang={lang} /></output>;
 }
 
@@ -192,7 +191,8 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
   const { way, country, items } = parcel;
   // The lines have no identity of their own, and every control in one shows its state: a line is its place.
   const lines = items.map((_, i) => `line ${i}`);
-  const isClosed = country !== '' && requestOf(state, country) === null;
+  const answer = answerOn(parcel, state, priced);
+  const isClosed = country !== '' && answer === 'closed';
   const errors = isTried ? { ...parcelErrors(parcel), ...(isClosed && { country: 'laneClosed' }) } : {};
   const message = field => words.errors[errors[field]];
   const setItem = (index, patch) => onChange({ items: items.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
@@ -218,7 +218,7 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
   const abroad = (
     <Group key="abroad" title={way === 'out' ? c.to : c.from}>
       <Countries c={c} lang={lang} way={way} country={country} state={state} error={message('country')} onChoose={onCountry} />
-      <LaneLine c={c} lang={lang} parcel={parcel} state={state} priced={priced} />
+      <LaneLine c={c} lang={lang} parcel={parcel} state={state} answer={answer} />
       {country && <Abroad c={c} lang={lang} parcel={parcel} outside={words.stopped.reasons.area} message={message} onChange={onChange} />}
       {country && way === 'out' && <AddressType c={c} parcel={parcel} message={message} onChange={onChange} />}
     </Group>
@@ -247,7 +247,7 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
         <Size c={c} parcel={parcel} message={message} onChange={onChange} />
       </Group>
       <Button type="submit" size="pill" className="min-h-13 justify-self-start px-9 text-[16px] max-sm:w-full">
-        {c.next[priced.includes(`${way}-${country}`) ? 'priced' : 'check']}
+        {c.next[answer === 'priced' ? 'priced' : 'check']}
         <ArrowRight aria-hidden="true" />
       </Button>
     </form>

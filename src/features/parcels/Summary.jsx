@@ -3,7 +3,7 @@ import { CARD, FOCUS, H3 } from '@/components/common/pageClasses';
 import { FEATURED } from '@/data/logistics/destinations';
 import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
 import { cn } from '@/lib/utils';
-import { orderOf } from './rules';
+import { asksRoute, orderOf } from './rules';
 import { endsOf, listed, money, parcelLine } from './words';
 
 const FLAGGED = new Set([...FEATURED, 'VN']);
@@ -47,10 +47,10 @@ const Line = ({ label, value, strong = false }) => (
   </div>
 );
 
-/** What the order comes to, in words: its total and what is not in it yet, or that HMV answers with a price. */
+/** What the order comes to, in words: its total and what is not in it yet, or that HMV answers, with a price or first about the route. */
 export function Total({ c, lang, quote, choice, className }) {
   const { chosen, open, total } = orderOf(quote, choice);
-  if (quote.status !== 'priced' || chosen?.price === null) return <output className={cn(className, 'text-[15.5px] leading-snug font-bold text-navy')}>{c.summary.waits}</output>;
+  if (quote.status !== 'priced' || chosen?.price === null) return <output className={cn(className, 'text-[15.5px] leading-snug font-bold text-navy')}>{asksRoute(quote) ? c.summary.checks : c.summary.waits}</output>;
   return (
     <output className={cn('font-display font-extrabold text-brand tabular-nums', className)}>
       {total === null ? <span className="font-sans text-[15px] font-medium text-ink-muted">{c.summary.noTotal}</span> : money(total, lang)}

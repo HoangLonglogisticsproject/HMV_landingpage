@@ -37,13 +37,29 @@ test('one campaign for both directions, each with its own schedule: nothing says
 test('operations end the campaign for both directions at once, and stop a lane in its own alone', () => {
   const ended = bothWays(NOW, { ...LANES, US: { ...LANES.US, eventOff: true } }, INBOUND);
   assert.deepEqual([ended.out.event, ended.in.event], [null, null]);
-  for (const way of ['out', 'in']) assert.equal(requestOf(ended[way], 'US'), 'lane', way);
+  assert.deepEqual([requestOf(ended.out, 'US'), requestOf(ended.in, 'US')], ['lane', 'check']);
   const stopped = bothWays(NOW, { ...LANES, JP: { ...LANES.JP, status: 'closed' } }, INBOUND);
-  assert.deepEqual([requestOf(stopped.out, 'JP'), requestOf(stopped.in, 'JP')], [null, 'lane']);
+  assert.deepEqual([requestOf(stopped.out, 'JP'), requestOf(stopped.in, 'JP')], [null, 'check']);
   // The site's own words say of each what it is: no lane to Vietnam takes the last handover of one from it.
   const confirmed = { listed: true, status: 'open', cutoff: '2027-01-20T17:00:00+07:00', yearRound: false, waitlist: false, updatedBy: 'test', updatedAt: '2027-01-05T09:00:00+07:00' };
   const both = bothWays(NOW, { ...LANES, US: confirmed }, INBOUND);
   assert.deepEqual([both.out.lanes.US, both.in.lanes.US], ['season', 'pending']);
+});
+
+test('what HMV can supply is said of each direction apart, and never read from the other: one lane confirmed, doubted or left out changes its own alone', () => {
+  const asked = (out, back, id = 'JP') => {
+    const now = bothWays(NOW, out, back);
+    return [requestOf(now.out, id), requestOf(now.in, id)];
+  };
+  assert.deepEqual(asked(LANES, INBOUND), ['lane', 'check']);
+  assert.deepEqual(asked(LANES, { ...INBOUND, JP: { ...INBOUND.JP, supplied: true } }), ['lane', 'lane']);
+  assert.deepEqual(asked({ ...LANES, JP: { ...LANES.JP, supplied: false } }, { ...INBOUND, JP: { ...INBOUND.JP, supplied: true } }), ['check', 'lane']);
+  // Not among the lanes of its direction: a country like any other there, though the other direction has it first.
+  const { JP: _ours, ...rest } = INBOUND;
+  assert.deepEqual(asked(LANES, rest), ['lane', 'check']);
+  assert.deepEqual(asked(LANES, { ...rest, US: { ...INBOUND.US, othersOff: true } }), ['lane', null]);
+  // One that is, and waits for a partner, is no "other country": that row does not stop it.
+  assert.deepEqual(asked(LANES, { ...INBOUND, US: { ...INBOUND.US, othersOff: true } }), ['lane', 'check']);
 });
 
 test('the tab proposed for the lanes to Vietnam, as the document hands it over: HMV answers for every country first, and a row stops its own alone', async () => {

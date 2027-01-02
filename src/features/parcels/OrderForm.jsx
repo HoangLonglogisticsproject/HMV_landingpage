@@ -114,13 +114,15 @@ function Customs({ c, lang, parcel, order, place, message, input, onChange }) {
 }
 
 /**
- * The third step: who registers, who sends, who receives and who pays are four questions, because they may be four people. `firm`: the order is
- * complete with this form; otherwise HMV prices it first, and everything but the way to answer may wait. `refused`: fields the server sent back.
+ * The third step: who registers, who sends, who receives and who pays are four questions, because they may be four people. `kind`: what is sent
+ * (contract.js requestKind). A registration is complete with this form. Otherwise HMV answers first, and everything but the way to answer may wait; of a route
+ * nobody has confirmed it is not even asked. `refused`: fields the server sent back.
  */
-export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused, trial, handover, heading, onChange, onSend, children }) {
+export function OrderForm({ c: words, lang, parcel, addOns, order, kind, refused, trial, handover, heading, onChange, onSend, children }) {
   const c = words.order;
   const [isTried, setTried] = useState(false);
   const form = useRef(/** @type {HTMLFormElement | null} */ (null));
+  const firm = kind === 'registration';
   const at = { parcel, addOns, firm };
   const errors = { ...(isTried && orderErrors(order, at)), ...Object.fromEntries(refused.map(field => [field, field])) };
   const message = field => {
@@ -162,7 +164,7 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
   );
   return (
     <form ref={form} id="parcel-order" noValidate onSubmit={send} aria-labelledby="step-title" className={cn(CARD, 'grid min-w-0 gap-6 border-border p-5 sm:p-7 [&_button]:scroll-mb-24 [&_input]:scroll-mb-24')}>
-      <h2 ref={heading} id="step-title" tabIndex={-1} className={cn(H2, 'outline-none')}>{c.title[firm ? 'firm' : 'ask']}</h2>
+      <h2 ref={heading} id="step-title" tabIndex={-1} className={cn(H2, 'outline-none')}>{c.title[kind]}</h2>
       <OneOf id={domId('role')} legend={c.role} options={ROLES.map(role => [role, c.roles[parcel.way][role](abroad)])} value={order.role} error={message('role')} onChange={role => onChange({ role })} />
       <Group title={c.you}>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -172,7 +174,8 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
         <OneOf id={domId('channel')} legend={c.channel} options={CHANNELS.map(id => [id, c.channels[id]])} value={order.channel} onChange={channel => onChange({ channel, messaging: false })} className="grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4" />
         {order.channel === 'email' && <div className="sm:max-w-[26rem]">{input('email', c.email, { type: 'email', autoComplete: 'email' })}</div>}
       </Group>
-      {firm ? travel : (
+      {firm && travel}
+      {kind === 'quotation' && (
         <details className="group rounded-xl border border-border px-4 open:pb-5" open={hasTravel || undefined}>
           <summary className="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[15px] leading-snug font-semibold text-brand focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">{c.early}<ChevronDown className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" /></summary>
           <div className="grid gap-6">{travel}</div>
@@ -194,7 +197,7 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
         </div>
         <DataNote c={c.data} trial={trial} />
       </Group>
-      <p className="flex gap-2.5 text-[14px] leading-relaxed text-ink-muted"><Info className="mt-1 size-4 shrink-0" aria-hidden="true" />{c.notBooking[firm ? 'firm' : 'ask']}</p>
+      <p className="flex gap-2.5 text-[14px] leading-relaxed text-ink-muted"><Info className="mt-1 size-4 shrink-0" aria-hidden="true" />{c.notBooking[kind]}</p>
       {children}
     </form>
   );

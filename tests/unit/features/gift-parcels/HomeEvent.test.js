@@ -103,7 +103,9 @@ test('both ways, once the page of parcels is open: every way in has the directio
   await suggest('Nhật Bản');
   assert.deepEqual(ways(), [`${PAGE}?from=home&way=in&to=jp`, `${PAGE}?from=home_destination&way=in&to=jp`, `${PAGE}?from=home_family&way=in&to=jp&as=family`]);
   const card = container.querySelector('#home-destinations');
-  assert.match(card.textContent, /Kiện gửi từ nước nào\?.*Lịch và hạn giao kiện chờ xác nhận\..*Bạn ở Việt Nam\? Nhờ người thân gửi về/);
+  // Nobody has confirmed a lane to Vietnam: HMV looks into it first, and says nothing of a schedule that may never be.
+  assert.match(card.textContent, /Kiện gửi từ nước nào\?.*HMV kiểm tra khả năng vận chuyển của tuyến này rồi liên hệ với bạn\..*Bạn ở Việt Nam\? Nhờ người thân gửi về/);
+  assert.doesNotMatch(card.textContent, /Lịch và hạn giao kiện|đang nhận tư vấn/);
   assert.match(strip().textContent, /Hạn giao kiện tùy từng tuyến/);
   assert.doesNotMatch(strip().innerHTML, /gui-qua-tu-viet-nam|kịp Tết/);
   await press(strip().querySelector('a'));
