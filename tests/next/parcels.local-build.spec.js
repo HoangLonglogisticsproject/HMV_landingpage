@@ -118,6 +118,8 @@ test.describe('three journeys, to the end', () => {
     // The key is the link's: the code alone opens nothing, and the key never reaches a server's log.
     expect(new URL((await answer).url()).search).toBe('');
     await guest.goto(link.replace(/\.[\w-]+$/, '.00000000-0000-4000-8000-000000000000'), { waitUntil: 'networkidle' });
+    // Put into the page that is open, and then loaded again: a reload in the same few milliseconds, as nobody can press, finds the address half changed.
+    await expect(registration(guest)).toHaveAttribute('data-registration', 'missing');
     await guest.reload();
     await expect(registration(guest)).toHaveAttribute('data-registration', 'missing');
   });
