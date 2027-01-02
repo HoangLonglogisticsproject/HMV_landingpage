@@ -34,12 +34,15 @@ const rowsOf = table => table.flatMap(({ from, step, perKg, ...row }) => {
   });
 });
 
+/** What an accountant has to have said of a tax before a price is made with it: how much, on what ground (one that is zero, or none at all, too), who, and when. */
+const isConfirmed = ({ rate, basis, confirmedBy, confirmedAt }, now) => rate >= 0 && rate < 1 && Boolean(basis && confirmedBy) && Date.parse(confirmedAt) <= now;
+
 /**
- * @param {any} draft
+ * @param {any} draft @param {number} [now]
  * @returns {{ faults: { where: string, code: string, price?: number, least?: number }[], tariff: any }} `tariff`: the version as the website reads it, or null while there is a fault
  */
-export function publishTariff(draft) {
-  const { version, sample = false, from, until, holds, bears = 0, fee, fx = {} } = draft;
+export function publishTariff(draft, now = Date.now()) {
+  const { version, sample = false, from, until, holds, bears = 0, fee, fx = {}, taxes = [] } = draft;
   const faults = [];
   const fault = (where, code, figures) => { faults.push({ where, code, ...figures }); };
   if (!(Date.parse(from) < Date.parse(until)) || !(holds > 0) || !version) fault('version', 'noPeriod');
@@ -48,8 +51,9 @@ export function publishTariff(draft) {
   const sold = (where, price, cost, rule, code = 'belowLeast') => {
     const asked = up(price);
     const least = leastPrice(cost, { fee, ...rule });
-    // Written so that what is missing, no number, is a fault as well.
+    // Written so that what is missing, no number, is a fault as well. Without its tax a price is not known to be enough: that fault is told already.
     if (!(asked > 0 && cost >= 0)) fault(where, 'badRow');
+    else if (rule.vat === null) return asked;
     else if (!(asked >= least)) fault(where, code, { price: asked, least });
     return asked;
   };
@@ -59,7 +63,25 @@ export function publishTariff(draft) {
     if (currency !== 'VND' && !fx[currency]) fault(where, 'noExchangeRate');
     return fx[currency] ?? { rate: 1 };
   };
-  const packageOf = (at, { vat, keeps, zones = [], addOns = [] }, pack) => {
+  /**
+   * The tax of `service` on the lane `at`, in force until `ends`: the one entry of `taxes` that names both, and stands as long as the price does. There is
+   * no rate by default and none for everything: what nobody confirmed for this service, this lane and this time is a fault (null).
+   */
+  const taxOf = (where, at, service, ends) => {
+    const during = taxes.filter(tax => tax.services?.includes(service) && tax.lanes?.includes(at) && Date.parse(tax.from) < Date.parse(ends) && Date.parse(tax.until) > Date.parse(from));
+    const [tax] = during;
+    const wrong = [
+      [!tax, 'noTax'],
+      // Two for one time, or a change while the price stands: the version ends where the tax changes.
+      [during.length > 1, 'taxTwice'],
+      [tax && (Date.parse(tax.from) > Date.parse(from) || Date.parse(tax.until) < Date.parse(ends)), 'taxEnds'],
+      [tax && !isConfirmed(tax, now), 'taxUnconfirmed'],
+    ].find(([isWrong]) => isWrong);
+    if (!wrong) return tax.rate;
+    fault(where, wrong[1]);
+    return null;
+  };
+  const packageOf = (at, { keeps, zones = [], addOns = [] }, pack) => {
     const { id, rate, days, takes, divisor, currency, fuel = 0, floor, includes = [], suggested = false, onRequest = false, rates = {}, promo } = pack;
     const where = `${at} ${id}`;
     const money = moneyOf(where, currency);
@@ -67,8 +89,10 @@ export function publishTariff(draft) {
     // The price of goods that come back is the carrier's for a refused parcel: nobody may book a parcel at it.
     if (rate !== 'standard') fault(where, 'notStandard');
     if (days && !days.confirmedBy) fault(where, 'daysUnconfirmed');
-    if (!(Date.parse(ends) > Date.parse(from))) fault(where, 'expired');
+    const isOver = !(Date.parse(ends) > Date.parse(from));
+    if (isOver) fault(where, 'expired');
     if (!takes?.kinds?.length || !(onRequest || divisor > 0)) fault(where, 'badRow');
+    const vat = onRequest || isOver ? null : taxOf(where, at, id, ends);
     // What it includes is paid for by its price, at the dearest line of that service. One the lane has no line of has no cost (-Infinity): every row is a fault.
     const carried = includes.reduce((total, service) => total + Math.max(...addOns.filter(addOn => addOn.id === service).map(line => line.cost * moneyOf(where, line.currency).rate)), 0);
     const table = (off, code) => Object.fromEntries(Object.entries(rates).map(([zone, rows]) => {
@@ -88,14 +112,14 @@ export function publishTariff(draft) {
     };
   };
   /** A service, a surcharge or a later fee: it pays for itself and keeps its part; the least sum is asked of the parcel alone. */
-  const lineOf = (at, { vat, keeps }, { cost, currency, price, policy, ...line }) => {
+  const lineOf = (at, { keeps }, { cost, currency, price, policy, ...line }) => {
     const where = `${at} ${line.id}`;
     const money = moneyOf(where, currency);
     // It is asked for as long as the version is in force, so its exchange rate has to last as long.
     if (Date.parse(money.until) < Date.parse(until)) fault(where, 'expired');
     // A promise to pay for a loss is one HMV can keep: it names the policy it stands on.
     if (line.id === 'protection' && !policy) fault(where, 'noPolicy');
-    return { ...line, price: sold(where, price, cost * money.rate, { vat, part: keeps.part }) };
+    return { ...line, price: sold(where, price, cost * money.rate, { vat: taxOf(where, at, line.id, until), part: keeps.part }) };
   };
   const laneOf = (at, lane) => {
     // What HMV bears after weighing comes out of what the order leaves: no more than that, or the order is a loss.

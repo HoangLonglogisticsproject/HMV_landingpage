@@ -14,10 +14,14 @@ export const CAMPAIGN_TAGS = {
  * `?product=` is none: the form has read it before the address is cleaned.
  */
 export const LINK_CHOICES = {
+  /** The direction of a parcel, as seen from Vietnam. */
+  way: ['out', 'in'],
   as: ['sender', 'family'],
   ask: ['advice', 'quote'],
-  from: ['home', 'home_destination', 'home_family', 'logistics', 'supply_chain', 'contact'],
+  from: ['home', 'home_destination', 'home_family', 'home_hero', 'logistics', 'supply_chain', 'contact', 'menu', 'gifts', 'status'],
   service: ['logistics', 'cross-border', 'sourcing', 'fulfillment'],
   need: ['sea', 'air', 'transit', 'customs', 'unsure'],
   market: ['us', 'indonesia', 'singapore', 'malaysia', 'taiwan', 'korea', 'canada', 'cambodia', 'other'],
 };
+/** The steps of a form that are a #place of its page without being an element of it: Back and a reload need them (features/parcels/journey.js). */
+export const STEP_PLACE = /^(service|confirm|done-\d{1,3})$/;

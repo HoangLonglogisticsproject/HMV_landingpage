@@ -15,6 +15,7 @@ import { FEATURED, OTHER, destinationName } from '@/data/logistics/destinations'
 import { hasLocalities, localityLine, localityName, searchLocalities } from '@/data/logistics/localities';
 import { POSTAL_EXAMPLES, hasPostalFormat, postalCode, regionOfPostal } from '@/data/logistics/postal';
 import { DestinationPicker } from '@/features/gift-parcels/DestinationPicker';
+import { LaneSchedule } from '@/features/gift-parcels/DestinationState';
 import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
 import { isRefusedKind } from '@/features/gift-parcels/request';
 import { US_EXCLUDED } from '@/features/gift-parcels/rules';
@@ -67,12 +68,12 @@ function Countries({ c, lang, way, country, state, error, onChoose }) {
   );
 }
 
-/** What HMV does on this way, as soon as the country is known: prices on this page, a quotation, or nothing for now. */
-function LaneLine({ c, parcel, state, priced }) {
+/** What HMV does on this way, as soon as the country is known: prices on this page, a quotation, or nothing for now; before Tết, its schedule too. */
+function LaneLine({ c, lang, parcel, state, priced }) {
   if (!parcel.country) return null;
   if (requestOf(state, parcel.country) === null) return <Warning data-lane="closed">{c.lane.closed}</Warning>;
   const answer = priced.includes(`${parcel.way}-${parcel.country}`) ? 'priced' : 'quoted';
-  return <output data-lane={answer} className="block rounded-lg bg-sky px-3.5 py-2.5 text-[14px] leading-snug text-navy">{c.lane[answer]}</output>;
+  return <output data-lane={answer} className="block rounded-lg bg-sky px-3.5 py-2.5 text-[14px] leading-snug text-navy">{c.lane[answer]} <LaneSchedule state={state} id={parcel.country} lang={lang} /></output>;
 }
 
 /** The place in the other country: what its parcels are priced by comes first, and a code that names its state fills it in. `outside`: what to say of a code the U.S. service does not reach. */
@@ -217,7 +218,7 @@ export function ParcelForm({ c: words, lang, parcel, state, priced, heading, onC
   const abroad = (
     <Group key="abroad" title={way === 'out' ? c.to : c.from}>
       <Countries c={c} lang={lang} way={way} country={country} state={state} error={message('country')} onChoose={onCountry} />
-      <LaneLine c={c} parcel={parcel} state={state} priced={priced} />
+      <LaneLine c={c} lang={lang} parcel={parcel} state={state} priced={priced} />
       {country && <Abroad c={c} lang={lang} parcel={parcel} outside={words.stopped.reasons.area} message={message} onChange={onChange} />}
       {country && way === 'out' && <AddressType c={c} parcel={parcel} message={message} onChange={onChange} />}
     </Group>

@@ -64,5 +64,7 @@ const content = {
     ],
   },
   gifts: t('Want to send a gift? Ask HMV here', 'Muốn gửi quà? Hỏi HMV tại đây'),
+  /** In its place once the page of parcels both ways is open: whoever asks here may have sent one to Vietnam. */
+  parcels: t('Want to send another parcel? Describe it here', 'Muốn gửi thêm kiện? Khai kiện tại đây'),
 };
 export const statusCopy = lang => resolve(content, lang);

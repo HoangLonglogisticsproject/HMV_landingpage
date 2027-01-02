@@ -8,7 +8,7 @@ import { WaySwitch } from '@/components/common/WaySwitch';
 import { Button } from '@/components/ui/button';
 import { parcelWords } from '@/data/logistics/parcels';
 import { quotePath } from '@/data/logistics/freight';
-import { keepCountry } from '@/features/gift-parcels/chosenCountry';
+import { campaignTitle } from '@/data/logistics/giftCampaign';
 import { IntakeAnswer } from '@/features/inquiries/IntakeAnswer';
 import { useIntake } from '@/features/inquiries/useIntake';
 import { newKey } from '@/features/trade-desk/submission';
@@ -17,28 +17,26 @@ import { track, trackAccepted } from '@/lib/analytics';
 import { askParcelQuote, registrationUrl } from '@/lib/inquiry';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { CONSENTS, PARCEL_SERVICE, UNDECLARED, currenciesOf, isOrderField, orderTurned } from './contract';
-import { go, keep, stay, useJourney } from './journey';
+import { CONSENTS, PARCEL_SERVICE, UNDECLARED, currenciesOf, isOrderField } from './contract';
+import { AFRESH, abroad, facing, go, isDone, keep, linkAt, placeOf, stay, useJourney } from './journey';
 import { OrderForm } from './OrderForm';
 import { ParcelForm } from './ParcelForm';
 import { Registration } from './Registration';
 import { RouteMap } from './RouteMap';
-import { EMPTY_CHOICE, EMPTY_ITEM, EMPTY_PARCEL, elsewhere, orderOf, parcelErrors, standing, turned } from './rules';
+import { EMPTY_ITEM, EMPTY_PARCEL, orderOf, parcelErrors, standing } from './rules';
 import { ServiceStep } from './ServiceStep';
 import { PLACE } from './steps';
 import { Stepper } from './Stepper';
 import { COLUMNS, EditButton, Route, Summary, Total } from './Summary';
 import { parcelLine } from './words';
 
-/** The #place of a registration: its code and its key. */
-const REGISTERED = /^HMV-P-\d{4}-[A-Z0-9]{6}\.[\w-]{8,}$/;
 /** What the server refuses because the price, the lane or the season is no longer what the page shows. */
 const STALE = new Set(['quoteExpired', 'quoteChanged', 'stopped', 'parcel']);
 
 const canConfirm = (quote, choice) => quote?.status === 'confirm' || (quote?.status === 'priced' && orderOf(quote, choice).chosen !== null);
 /** The step the address asks for, as far as the parcel and the choice go. */
 function stepOf(place, isSound, quote, choice) {
-  if (REGISTERED.test(place)) return 'done';
+  if (isDone(place)) return 'done';
   if (!isSound || !['service', 'confirm'].includes(place)) return 'parcel';
   return place === 'confirm' && canConfirm(quote, choice) ? 'confirm' : 'service';
 }
@@ -79,7 +77,7 @@ function Submit({ c, intake, asks, isSending }) {
 
 /**
  * The two-way journey: the parcel, its price and its services, who it travels between, and the registration. `states`: what HMV says of the lanes
- * of each direction now; `priced`: the ways this deployment has prices for; `trial`: a review copy; `intake`: a registration can be recorded
+ * of each direction now, and whether the season's campaign is on, which both belong to; `priced`: the ways this deployment has prices for; `trial`: a review copy; `intake`: a registration can be recorded
  * here; `handover`: where HMV takes parcels, in the page's language, and the page's clock (Handover.jsx); `crumbs`: the page's trail, made by the server. The view draws
  * the map's land (#world-land).
  */
@@ -142,24 +140,26 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
       order: { ...order, ...(isOther && { goods: false }), ...(patch.items && patch.items.length !== parcel.items.length && { amounts: [] }) },
     });
   };
-  // Another way is another tariff: what was chosen on this one goes with it.
-  const afresh = { choice: EMPTY_CHOICE, notice: '' };
   const turn = way => {
     // From a registration, the next parcel: what is in this one has its code.
     const last = step === 'done' ? following() : { parcel, order };
     sending.clear();
-    keep({ ...last, ...afresh, parcel: turned(last.parcel, way), order: orderTurned(last.order, way) });
+    keep({ ...last, ...facing(last, way) });
     if (step === 'parcel') stay();
     else go('');
   };
   const choose = country => {
-    change(elsewhere(parcel, country));
-    // Other money, and from Vietnam another address to deliver to.
-    keep({ ...afresh, order: { ...order, ...UNDECLARED, ...(parcel.way === 'out' && { street: '', town: '' }) } });
+    const there = abroad({ parcel, order }, country);
+    change(there.parcel);
+    keep(there);
     stay();
-    if (!country) return;
-    keepCountry(country);
-    track('destination_select', { destination: country.toLowerCase(), source: 'parcels', locale: lang });
+    if (country) track('destination_select', { destination: country.toLowerCase(), source: 'parcels', locale: lang });
+  };
+  const write = patch => {
+    sending.clear();
+    keep({ order: { ...order, ...patch }, ...(patch.role && { linked: false }) });
+    // Who they are is in the address, as in the link that may have said it.
+    if (patch.role) stay();
   };
   const pick = (patch, id, isOn) => {
     keep({ choice: { ...standing(quote, choice), ...patch }, touched: true, notice: '' });
@@ -180,9 +180,12 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
     if (!accepted) return;
     if (asks) trackAccepted('generate_lead', accepted, { ...about, product: PARCEL_SERVICE.id, route: 'parcel_quotation' });
     else trackAccepted('parcel_registration', accepted, { ...about, package: slug(held.pkg) });
-    go(`${accepted.reference}.${key}`, true);
+    const registered = placeOf(`${accepted.reference}.${key}`);
+    // They may have left for another page meanwhile.
+    if (top.current) go(registered, true);
   };
-  const isNew = viewKey !== '' && place.endsWith(viewKey);
+  const link = linkAt(place);
+  const isNew = viewKey !== '' && link.endsWith(viewKey);
   /** The next parcel, between the places of `last` and the same people: what is in it, how large it is and every agreement are asked again. */
   const following = (last = parcel) => ({
     parcel: { ...last, purpose: '', items: [EMPTY_ITEM], kg: '', l: '', w: '', h: '', unsized: false }, viewKey: '',
@@ -192,7 +195,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
   const again = recorded => {
     const { way, country, vn, region } = recorded ?? EMPTY_PARCEL;
     sending.clear();
-    keep({ ...following(isNew ? parcel : { ...EMPTY_PARCEL, way, country, vn, region }), ...afresh });
+    keep({ ...following(isNew ? parcel : { ...EMPTY_PARCEL, way, country, vn, region }), ...AFRESH });
     go('');
   };
 
@@ -206,6 +209,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
         <div className={cn(WIDTH, 'grid justify-items-start gap-4 pt-5 pb-6 lg:gap-5 lg:pt-7 lg:pb-11')}>
           {crumbs}
           <h1 id="page-title" className={H1}>{c.h1}</h1>
+          {states[parcel.way].event && <p data-season className="-mt-2 text-[16px] font-semibold text-brand lg:text-[18px]">{campaignTitle(lang, states[parcel.way].season).join(' ')}</p>}
           <WaySwitch name="parcel-way" way={parcel.way} words={c.way} onChange={turn} className="w-full sm:w-auto" />
         </div>
       </section>
@@ -232,7 +236,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
             <>
               <RouteCard c={c} lang={lang} parcel={parcel} onEdit={edit} />
               <div className={COLUMNS}>
-                <OrderForm c={c} lang={lang} parcel={parcel} addOns={standing(quote, choice).addOns} order={filled} firm={!orderOf(quote, choice).asks} refused={refused.filter(isOrderField)} trial={trial} handover={handover} heading={heading} onChange={patch => { sending.clear(); keep({ order: { ...order, ...patch } }); }} onSend={send}>
+                <OrderForm c={c} lang={lang} parcel={parcel} addOns={standing(quote, choice).addOns} order={filled} firm={!orderOf(quote, choice).asks} refused={refused.filter(isOrderField)} trial={trial} handover={handover} heading={heading} onChange={write} onSend={send}>
                   <IntakeAnswer lang={lang} result={sending.result} maybeStored={sending.maybeStored} />
                 </OrderForm>
                 {summary(
@@ -244,7 +248,7 @@ function Journey({ lang, states, priced, trial, intake, handover, crumbs }) {
               </div>
             </>
           )}
-          {step === 'done' && <Registration c={c} lang={lang} held={place} isNew={isNew} handover={{ ...handover, trial }} heading={heading} onAgain={again} />}
+          {step === 'done' && <Registration c={c} lang={lang} held={link} isNew={isNew} handover={{ ...handover, trial }} heading={heading} onAgain={again} />}
         </div>
       </div>
     </>

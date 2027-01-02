@@ -1,6 +1,7 @@
-/* global process -- the server environment: GIFT_LANES_TAB and the sheet's service account */
+/* global process -- the server environment: GIFT_LANES_TAB, INBOUND_LANES_TAB and the sheet's service account */
 import { DESTINATION_IDS, destinationsNamed, isDestination } from '@/data/logistics/destinations';
 import { LANES } from '@/data/logistics/giftSeason';
+import { INBOUND } from '@/data/logistics/parcelLanes';
 import { instant } from '@/features/gift-parcels/season';
 import { own } from '@/lib/own';
 import { isPreview } from './intake';
@@ -165,3 +166,7 @@ export function laneSource(env, { now = Date.now, read = readerFrom(env), lanes 
 }
 
 export const giftLanes = laneSource(process.env);
+/** The environment as the lanes to Vietnam read it: a tab of their own, INBOUND_LANES_TAB, once HMV makes it. */
+export const inboundEnv = env => ({ ...env, GIFT_LANES_TAB: env.INBOUND_LANES_TAB });
+/** The same for the lanes to Vietnam: without their tab nothing is read, and data/logistics/parcelLanes.js decides alone. */
+export const inboundLanes = laneSource(inboundEnv(process.env), { lanes: INBOUND });

@@ -13,7 +13,8 @@ import { trafficOf } from './traffic.js';
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
-const REFERENCE = /^HMV-\d{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
+/** An inquiry's reference, or the registration code of a parcel (`HMV-P-…`). */
+const REFERENCE = /^HMV-(P-)?\d{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
 const SHEET_ID = /^[\w-]{20,100}$/;
 
 const normalise = header => String(header).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -24,6 +25,12 @@ function inquiryKind(record) {
   if (record.service) return 'Logistics';
   return record.kind === 'non-catalog' ? 'Non-catalog' : 'Catalog';
 }
+
+/**
+ * What a parcel's record says of its way and its people (`facts`). The gift forms name the destination and the requester alone, and always send from
+ * Vietnam: the rest is read here, never written into their records, which a request sent again is compared with (`content`).
+ */
+const factsOf = ({ facts }) => (facts ? { direction: 'OUTBOUND_FROM_VN', origin: 'VN', market: facts.destination, ...facts } : {});
 
 /**
  * The columns the adapter knows, by header (matched ignoring case, spaces and punctuation). The first block is the
@@ -74,13 +81,19 @@ export const COLUMNS = new Map(Object.entries({
   'UTM Source': r => r.source.utm?.source ?? '',
   'UTM Medium': r => r.source.utm?.medium ?? '',
   'UTM Campaign': r => r.source.utm?.campaign ?? '',
-  // Optional, for the reports of a campaign (docs/architecture/ANALYTICS.md §5): the advert, how the visit came, and of a gift parcel its
-  // country's code, who asks and the campaign the site was in. Blank for what a form does not know.
+  // Optional, for the reports of a campaign (docs/architecture/ANALYTICS.md §5): the advert, how the visit came, and of a parcel its way, the
+  // codes of its two ends, the market abroad, who asks, who pays and the campaign the site was in. Blank for what a form does not know.
   'UTM Content': r => r.source.utm?.content ?? '',
   'Traffic Type': r => trafficOf(r.source),
-  'Destination Code': r => r.facts?.destination ?? '',
-  'Requester Role': r => r.facts?.role ?? '',
-  'Campaign': r => r.facts?.campaign ?? '',
+  'Shipping Direction': r => factsOf(r).direction ?? '',
+  'Origin Country Code': r => factsOf(r).origin ?? '',
+  'Destination Country Code': r => factsOf(r).destination ?? '',
+  // The same under the name it had until 2027-01: the sheets that have it keep it.
+  'Destination Code': r => factsOf(r).destination ?? '',
+  'International Market': r => factsOf(r).market ?? '',
+  'Requester Role': r => factsOf(r).role ?? '',
+  'Payer Role': r => factsOf(r).payer ?? '',
+  'Campaign': r => factsOf(r).campaign ?? '',
   'Notes': r => r.notes,
   // When the server received the consent, not when the box was ticked (messaging.js consentRecord).
   'Consent At': r => r.consent.processingReceivedAt,

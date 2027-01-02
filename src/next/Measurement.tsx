@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { CAMPAIGN_TAGS, LINK_CHOICES } from '@/data/linkTags';
+import { CAMPAIGN_TAGS, LINK_CHOICES, STEP_PLACE } from '@/data/linkTags';
 import { rememberVisit } from '@/features/trade-desk/visit';
 import { onTrack } from '@/lib/analytics';
-import { cleanAddress, cleanReferrer, publicAddress } from '@/lib/measurementRules';
+import { cleanAddress, cleanReferrer, isRecord, publicAddress } from '@/lib/measurementRules';
 import type { PageLang } from './seo';
 
 const KEY = 'hmv_measurement';
@@ -31,15 +31,19 @@ function gtag(..._args: unknown[]) {
 }
 /* eslint-enable prefer-rest-params */
 
+/** The #place this document was opened at. The browser keeps it in its own record of the visit, where any script reads it, whatever the address has become. */
+const openedAt = () => performance.getEntriesByType?.('navigation')[0]?.name.split('#')[1] ?? '';
 /**
  * Before anything is handed to a provider: their scripts read the address and the page before by themselves, Meta's at every event. So both
  * are made clean where they are read, once HMV's own record of the visit has its words. False on a page that is not one of the site's (404,
- * `noindex`): its address is whatever somebody typed.
+ * `noindex`): its address is whatever somebody typed; and where the address is the link to a customer's own registration, or the visit began
+ * with one: no provider starts before the next page is loaded.
  */
 function isReadable() {
-  if (document.querySelector('meta[name="robots"][content*="noindex"]')) return false;
+  if (document.querySelector('meta[name="robots"][content*="noindex"]') || [location.hash, openedAt()].some(isRecord)) return false;
   rememberVisit();
-  const address = publicAddress(location.href, { tags: CAMPAIGN_TAGS, choices: LINK_CHOICES, hasPlace: (id: string) => id !== '' && document.getElementById(id) !== null });
+  const hasPlace = (id: string) => STEP_PLACE.test(id) || (id !== '' && document.getElementById(id) !== null);
+  const address = publicAddress(location.href, { tags: CAMPAIGN_TAGS, choices: LINK_CHOICES, hasPlace });
   // With the router's own state: the page stays as it is, and so does Back.
   if (address !== location.href) history.replaceState(history.state, '', address);
   const referrer = cleanReferrer(document.referrer);

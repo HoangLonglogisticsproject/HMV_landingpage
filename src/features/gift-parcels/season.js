@@ -1,4 +1,5 @@
 import { ELSEWHERE, LANES, SEASON } from '@/data/logistics/giftSeason';
+import { INBOUND_ELSEWHERE } from '@/data/logistics/parcelLanes';
 import { own } from '@/lib/own';
 
 /** The calendar day in Vietnam (UTC+7, no summer time) at `now`, as YYYY-MM-DD: never the device's own day. */
@@ -95,6 +96,18 @@ export function seasonAt(now, { season = SEASON, lanes = LANES, others = ELSEWHE
 }
 
 /**
+ * Both directions at `now`, as `{ out, in }`: one campaign, which operations end for the two in the gift lanes' tab, and for each direction the
+ * schedule of its own lanes. That a parcel belongs to the campaign never says that it arrives before Tết: only its lane does, once confirmed.
+ */
+export function bothWays(now, lanes, inbound) {
+  const isEnded = Object.values(lanes).some(lane => lane.eventOff === true);
+  return {
+    out: seasonAt(now, { lanes }),
+    in: seasonAt(now, { season: { ...SEASON, on: SEASON.on && !isEnded }, lanes: inbound, others: INBOUND_ELSEWHERE }),
+  };
+}
+
+/**
  * What a request about destination `id` is, by what `seasonAt` says now: 'lane', on one HMV offers, for advice or a quotation; 'check', to
  * look into the route first, anywhere else; null, nothing: the lane or everything elsewhere is stopped. Never a booking.
  */
@@ -105,8 +118,11 @@ export function requestOf({ lanes, terms, elsewhere }, id) {
   return elsewhere === 'check' ? 'check' : null;
 }
 
-/** Whether the campaign is on: until Tết, for any destination HMV still takes a request for. */
-export const isCampaign = ({ event, elsewhere }) => Array.isArray(event) && (event.length > 0 || elsewhere === 'check');
+/**
+ * Whether the campaign is on: until Tết, for any country HMV still takes a request for, in either direction where the site speaks of both (`inbound`).
+ * @param {{ event: string[] | null, elsewhere: string, inbound?: any }} state @returns {boolean}
+ */
+export const isCampaign = ({ event, elsewhere, inbound }) => (Array.isArray(event) && (event.length > 0 || elsewhere === 'check')) || (inbound !== undefined && isCampaign(inbound));
 
 /** The lanes HMV advises and quotes on, in their order. */
 const offered = lanes => Object.keys(lanes).filter(id => lanes[id].listed !== false);

@@ -303,7 +303,7 @@ const content = {
     people: t('The other people named here have agreed that I give HMV their details for this parcel.', 'Người gửi, người nhận có tên trong đơn đã đồng ý để tôi cung cấp thông tin của họ cho HMV.'),
     goods: t('I have listed everything in the parcel, with its true purpose, origin and value. It holds no medicine, nicotine, flammable, dangerous or counterfeit goods.', 'Tôi đã khai đủ hàng trong kiện, đúng mục đích gửi, nơi sản xuất và giá trị. Kiện không có thuốc, nicotine, hàng dễ cháy, nguy hiểm hoặc hàng giả.'),
     messaging: t(app => `HMV may contact me on ${app} about this order.`, app => `Tôi đồng ý để HMV liên hệ qua ${app} về đơn này.`),
-    reminders: t('Remind me of the next sending dates, such as before Tết. Optional, and I can stop it at any time.', 'Nhắc tôi lịch gửi sắp tới, ví dụ trước Tết. Không bắt buộc, tôi có thể dừng bất cứ lúc nào.'),
+    reminders: t('Remind me of the next sending dates, such as before the holidays. Optional, and I can stop it at any time.', 'Nhắc tôi lịch gửi sắp tới, ví dụ trước các dịp lễ. Không bắt buộc, tôi có thể dừng bất cứ lúc nào.'),
     data: {
       title: t('How HMV uses these details', 'HMV dùng thông tin này thế nào'),
       /** The same on the privacy notice's page, wherever the journey is open (views/privacy/PrivacyView.jsx). */
@@ -313,6 +313,7 @@ const content = {
         t('Kept: names, phone numbers, email and street addresses of whoever registers, sends and receives, the goods, their purpose, origin and value.', 'Lưu: tên, số điện thoại, email, địa chỉ của người đăng ký, người gửi, người nhận, hàng trong kiện, mục đích gửi, nơi sản xuất và giá trị hàng.'),
         t('Used: to quote, collect and deliver the parcel, declare it to customs and contact you about it. Reminders of sending dates only if you tick that box.', 'Dùng để: báo giá, lấy và giao kiện, khai hải quan và liên hệ với bạn về đơn. Chỉ nhắc lịch gửi khi bạn đánh dấu ô đó.'),
         t('Shared: with the carrier, the delivery company and customs, in Vietnam and abroad, and only what each needs.', 'Chia sẻ: với hãng vận chuyển, đơn vị giao hàng và hải quan trong, ngoài nước, chỉ phần mỗi bên cần.'),
+        t('On your own device, in this browser tab until you close it: the direction, the country, the parcel you described and the links to the registrations you opened. Names, phone numbers and street addresses are there only while you change the language.', 'Trên thiết bị của bạn, trong thẻ trình duyệt này tới khi bạn đóng thẻ: chiều gửi, nước, kiện hàng bạn khai và liên kết xem lại các đơn bạn đã mở. Tên, số điện thoại và địa chỉ nhà chỉ nằm ở đó trong lúc bạn đổi ngôn ngữ.'),
         t('Kept for as long as the parcel, its payment and any claim need, unless the law requires otherwise.', 'Thời gian lưu: trong lúc cần để giao kiện, thanh toán và giải quyết khiếu nại, trừ khi pháp luật có yêu cầu khác.'),
         t('Never sold, and never used for advertising without a separate agreement.', 'Không bán, không dùng để quảng cáo nếu chưa có sự đồng ý riêng.'),
         t('You, the sender and the recipient can ask HMV to show, correct or delete these details.', 'Bạn, người gửi và người nhận có thể yêu cầu HMV cho xem, sửa hoặc xóa các thông tin này.'),
@@ -399,6 +400,8 @@ const content = {
     againNote: t('The places and the people are filled in for you.', 'Nơi gửi, nơi nhận và người nhận được điền sẵn.'),
     loading: t('Loading your registration…', 'Đang mở đơn của bạn…'),
     missing: t('There is no registration at this link, or it has been deleted.', 'Không tìm thấy đơn theo liên kết này, hoặc đơn đã bị xóa.'),
+    /** The address in the browser's bar names no registration: only the tab that opened one knows which it is (features/parcels/journey.js). */
+    elsewhere: t('This address shows your registration only in the tab where you opened it. Use the link you copied to see it here.', 'Địa chỉ này chỉ mở được đơn ở thẻ bạn đã dùng. Để xem ở đây, bạn mở bằng liên kết xem lại đơn đã chép.'),
     failed: t('The details could not be loaded. Your code is still valid.', 'Chưa tải được chi tiết đơn. Mã của bạn vẫn có giá trị.'),
     start: t('Start a new parcel', 'Khai kiện mới'),
   },
@@ -420,7 +423,7 @@ const content = {
     items: [
       { title: t('Goods HMV does not take', 'Hàng HMV không nhận'), text: t('Medicine, nicotine, flammable, dangerous or counterfeit goods. To the U.S., also anything with meat, egg, dairy or bird’s nest.', 'Thuốc, nicotine, hàng dễ cháy, nguy hiểm hoặc hàng giả. Riêng chiều đi Mỹ, không nhận cả món có thịt, trứng, sữa hoặc yến.') },
       { title: t('Measure the closed box', 'Cân đo khi thùng đã đóng kín'), text: t('A large light box is charged by its volume. Use a box that fits the goods, with padding on every side.', 'Thùng to mà nhẹ vẫn tính cước theo thể tích. Bạn chọn thùng vừa với hàng, chèn lót đủ các mặt.') },
-      { title: t('Sending a gift for Tết?', 'Gửi quà Tết?'), text: t('See what can go and how to pack food and fragile gifts.', 'Xem món nào gửi được, cách đóng gói thực phẩm và đồ dễ vỡ.'), link: t('Gifts from Vietnam', 'Gửi quà từ Việt Nam'), to: 'gifts' },
+      { title: t('Sending a gift to your family?', 'Gửi quà cho người thân?'), text: t('See what can go and how to pack food and fragile gifts.', 'Xem món nào gửi được, cách đóng gói thực phẩm và đồ dễ vỡ.'), link: t('Gifts from Vietnam', 'Gửi quà từ Việt Nam'), to: 'gifts' },
       { title: t('Company goods or pallets?', 'Hàng của công ty hoặc hàng pallet?'), text: t('Commercial freight has its own quotation, by sea, air or road.', 'Hàng thương mại có báo giá riêng cho đường biển, đường hàng không và đường bộ.'), link: t('Freight quotation', 'Báo giá vận chuyển'), to: 'freight' },
     ],
   },

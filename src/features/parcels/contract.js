@@ -10,9 +10,9 @@ import { MAX_ITEMS, writesCity } from './rules';
 
 export const PARCEL_SERVICE = { id: 'parcel-registration', name: 'International Parcels' };
 /** The words the customer agreed to on this form (data/logistics/parcels.js): a draft, until HMV approves them and the privacy notice says the same. */
-export const PARCEL_CONSENT = 'parcels-draft-2027-01-01';
+export const PARCEL_CONSENT = 'parcels-draft-2027-01-02';
 /** Where the registration began, by the word of the link that led to the page (`?from=`), as HMV's records name it: never the direction of a parcel. */
-export const ENTRIES = { home: 'home_event', home_destination: 'home_event_destination', home_family: 'home_event_family', logistics: 'logistics_parcels', menu: 'menu_parcels', gifts: 'gifts_parcels' };
+export const ENTRIES = { home: 'home_event', home_destination: 'home_event_destination', home_family: 'home_event_family', home_hero: 'home_hero_parcels', logistics: 'logistics_parcels', menu: 'menu_parcels', gifts: 'gifts_parcels', status: 'status_parcels' };
 
 /** Who the person who registers is in this order. `other`: neither sends nor receives, they arrange it for the two. */
 export const ROLES = ['sender', 'recipient', 'other'];
@@ -152,7 +152,7 @@ function declarationOf({ items }, { amounts, currency, origin, madeIn }) {
 
 /**
  * The transaction as it is stored, apart from the CRM: every field the order has, and none it does not. `value`: what the server validated, with its
- * own price (next/parcels/service.js). `price`: that price as the customer accepted it, line by line, with the fees it was told of: what every later
+ * own price (next/parcels/service.js). `campaign`: the one the site was in, which says nothing of when the parcel arrives. `price`: that price as the customer accepted it, line by line, with the fees it was told of: what every later
  * question about money is answered from, whatever the tariff has become.
  */
 export function registrationOf(value, { reference, createdAt, recordType }) {
@@ -160,7 +160,7 @@ export function registrationOf(value, { reference, createdAt, recordType }) {
   const isNamed = namesOthers(order, parcel, choice.addOns, false);
   const { contact } = contactOf(order);
   return {
-    reference, createdAt, recordType, state: value.state, locale: value.locale, viewKey: value.viewKey,
+    reference, createdAt, recordType, state: value.state, locale: value.locale, viewKey: value.viewKey, campaign: value.campaign,
     parcel, choice, total: value.total, open: value.open, price: value.price, weight: value.weight, reasons: value.reasons,
     people: {
       registrant: { ...contact, role: order.role },
@@ -190,13 +190,20 @@ const KINDS_EN = {
 const PURPOSE_EN = { gift: 'Gift, nobody pays for the goods', own: 'Own belongings', bought: 'Goods the recipient bought' };
 const placeLine = ({ country, place, region, city }) => [localityLine(country, region, 'en') || city, country === OTHER ? `${place} (written by the customer)` : destinationName(country, 'en')].filter(Boolean).join(', ');
 
+const WAY_CODES = { out: 'OUTBOUND_FROM_VN', in: 'INBOUND_TO_VN' };
+/** Who somebody is in HMV's records, and on which side: `VN_SENDER`, `OVERSEAS_RECIPIENT`… Nobody's side is known of who arranges it for the two. */
+function roleCode(role, way) {
+  if (role === 'other') return 'ORGANISER';
+  return `${(role === 'sender') === (way === 'out') ? 'VN' : 'OVERSEAS'}_${role.toUpperCase()}`;
+}
+
 /**
  * The registration as the CRM would take it: one row of the logistics sheet and one message of its channel (next/inquiry/sheets.js, telegram.js),
  * in the shape of the site's other shipment records. Prepared and tested, not connected: nothing is sent to either. The other people, the
  * addresses and the declared value stay with the transaction; the sheet has the one who registered and what Logistics works by.
  */
 export function leadOf(registration) {
-  const { reference, createdAt, recordType, state, locale, parcel, choice, total, people, reasons, source, consent } = registration;
+  const { reference, createdAt, recordType, state, locale, campaign, parcel, choice, total, people, reasons, source, consent } = registration;
   const firm = state === STATES.registered;
   const [from, to] = parcel.way === 'out' ? ['VN', parcel.country] : [parcel.country, 'VN'];
   const ends = [[localityLine('VN', parcel.vn, 'en'), 'Vietnam'].join(', '), [placeLine(parcel), parcel.zip].filter(Boolean).join(', ')];
@@ -221,7 +228,11 @@ export function leadOf(registration) {
     ].filter(({ value }) => value),
     notes: [firm ? 'PARCEL REGISTRATION' : 'PARCEL QUOTATION', state, `${from} → ${to}`, `registered by the ${people.registrant.role === 'other' ? 'organiser' : people.registrant.role}`].join(' · '),
     contact: (({ role: _role, ...contact }) => contact)(people.registrant),
-    facts: { destination: parcel.country, role: people.registrant.role.toUpperCase(), campaign: '' },
+    // For HMV's reports (sheets.js): the two ends of the way, each by its own code, and the country HMV does this business with, whichever end it is.
+    facts: {
+      direction: WAY_CODES[parcel.way], origin: from, destination: to, market: parcel.country, campaign,
+      role: roleCode(people.registrant.role, parcel.way), payer: roleCode(people.payer === 'registrant' ? people.registrant.role : people.payer, parcel.way),
+    },
     source,
     consent: { inquiryProcessing: consent.processing, messagingContact: consent.messagingContact, processingReceivedAt: consent.receivedAt, version: consent.version },
   };

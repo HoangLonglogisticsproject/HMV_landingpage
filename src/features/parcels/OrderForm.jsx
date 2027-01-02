@@ -7,6 +7,7 @@ import { CARD, H2, H3 } from '@/components/common/pageClasses';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { placeIn } from '@/data/logistics/destinations';
 import { PrivacyLink } from '@/features/inquiries/IntakeAnswer';
 import { own } from '@/lib/own';
 import { cn } from '@/lib/utils';
@@ -128,7 +129,9 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
     return words.errors[field === 'town' && parcel.way === 'in' ? 'ward' : (MESSAGE[field] ?? field)];
   };
   const [from, to] = endsOf(parcel, lang, words.vietnam);
-  const abroad = (from.id === 'VN' ? to : from).name || words.abroad;
+  /** The country of an end of the way, as a sentence has it: "the US". */
+  const inside = ({ id, name }) => placeIn(id, lang) || name || words.abroad;
+  const abroad = inside(from.id === 'VN' ? to : from);
   const input = (field, label, props) => (
     <FormField key={field} id={domId(field)} label={label} error={message(field)}>
       {aria => <Input id={domId(field)} value={order[field]} maxLength={ORDER_LIMITS[field]} onChange={event => onChange({ [field]: event.target.value })} {...props} {...aria} />}
@@ -154,7 +157,7 @@ export function OrderForm({ c: words, lang, parcel, addOns, order, firm, refused
   const travel = (
     <>
       <Travel c={c} lang={lang} vietnam={words.vietnam} parcel={parcel} order={order} addOns={addOns} input={input} handover={{ c: words.handover, trial, ...handover }} />
-      <Customs c={c} lang={lang} parcel={parcel} order={order} place={from.name || words.abroad} message={message} input={input} onChange={onChange} />
+      <Customs c={c} lang={lang} parcel={parcel} order={order} place={inside(from)} message={message} input={input} onChange={onChange} />
     </>
   );
   return (

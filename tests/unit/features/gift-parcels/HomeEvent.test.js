@@ -9,13 +9,15 @@ import { TestRouter } from '../../../support/TestRouter.jsx';
 import { FEATURED, destinationName } from '@/data/logistics/destinations.js';
 import { giftEvent } from '@/data/logistics/giftCampaign.js';
 import { LANES, SEASON } from '@/data/logistics/giftSeason.js';
+import { INBOUND } from '@/data/logistics/parcelLanes.js';
 import { HomeEvent } from '@/features/gift-parcels/HomeEvent.jsx';
 import { leftUntil } from '@/features/gift-parcels/countdown.js';
-import { instant, seasonAt } from '@/features/gift-parcels/season.js';
+import { bothWays, instant, seasonAt } from '@/features/gift-parcels/season.js';
 
 // The season's event on the homepage: what it says and to whom, whose clock it follows, and that it goes when the season does.
 const lanesNow = vi.hoisted(() => vi.fn());
-vi.mock('@/next/inquiry/laneBoard', () => ({ giftLanes: lanesNow }));
+const inboundNow = vi.hoisted(() => vi.fn());
+vi.mock('@/next/inquiry/laneBoard', () => ({ giftLanes: lanesNow, inboundLanes: inboundNow }));
 // Next.js keeps the answer for five minutes; here it is asked each time.
 vi.mock('next/cache', () => ({ unstable_cache: ask => ask }));
 
@@ -32,6 +34,12 @@ const strip = () => container.querySelector('[data-home-event]');
 const figures = () => [...container.querySelectorAll('[data-figure]')].map(span => span.textContent);
 /** What GET /api/gift-lanes says, by the server's clock: `ahead` of this device's. */
 const server = (lanes, ahead = 0) => vi.fn(async () => Response.json({ now: Date.now() + ahead, ...seasonAt(Date.now() + ahead, { lanes }) }));
+/** The same where the page of parcels both ways is open. */
+const bothAt = (now, lanes, back) => {
+  const { out, in: inbound } = bothWays(now, lanes, back);
+  return { ...out, inbound };
+};
+const serverBoth = (lanes, back) => vi.fn(async () => Response.json({ now: Date.now(), ...bothAt(Date.now(), lanes, back) }));
 const mount = async element => {
   await act(() => root.render(element));
   await act(() => vi.advanceTimersByTimeAsync(10));
@@ -74,27 +82,69 @@ test('the campaign for a first-time visitor, in both languages: the headline, wh
   }
 });
 
-test('both ways, once the page of parcels may be shown: the visitor says which way theirs goes, and the link says it apart from where it was pressed', async () => {
+test('both ways, once the page of parcels is open: every way in has the direction, the country and who they are, and they are there on coming back', async () => {
   const now = T('2027-01-04T09:00:00');
   vi.setSystemTime(now);
   const lanes = { ...LANES, AU: { ...OPEN, status: 'closed' } };
-  vi.stubGlobal('fetch', server(lanes));
-  await mount(event('vi', now, lanes, { parcels: true }));
-  const card = container.querySelector('#home-destinations');
-  const links = () => [...card.querySelectorAll('a')].map(a => a.getAttribute('href'));
+  const both = lang => event(lang, now, lanes, { parcels: true, state: bothAt(now, lanes, INBOUND) });
+  vi.stubGlobal('fetch', serverBoth(lanes, INBOUND));
+  window.dataLayer = [];
+  await mount(both('vi'));
   const press = el => act(() => el.click());
-  assert.deepEqual(links(), ['/vi/gui-hang-quoc-te?from=home_destination&to=us', '/vi/gui-hang-quoc-te?from=home_family&as=family', '/vi/tinh-trang-kien-hang']);
-  await press(card.querySelector('input[value=in]'));
-  assert.deepEqual(links(), ['/vi/gui-hang-quoc-te?from=home_destination&way=in&to=us', '/vi/tinh-trang-kien-hang']);
-  assert.match(card.textContent, /Kiện gửi từ nước nào\?.*Chiều về Việt Nam có giá riêng/);
-  // What is stopped on the way out is said of the way out alone.
-  const australia = [...card.querySelectorAll('button')].find(button => button.textContent === 'Úc');
-  await press(australia);
-  assert.deepEqual([links()[0], card.querySelector('a').textContent], ['/vi/gui-hang-quoc-te?from=home_destination&way=in&to=au', 'Khai kiện hàng']);
-  await press(card.querySelector('input[value=out]'));
-  assert.deepEqual([links()[0], card.querySelector('a').textContent], ['/vi/gui-hang-quoc-te?from=home_destination&to=au', 'Xem chi tiết']);
-  // The campaign's own button goes where it went.
-  assert.equal(strip().querySelector('a').getAttribute('href'), '/vi/gui-qua-tu-viet-nam?from=home&to=au#request');
+  const suggest = name => press([...container.querySelectorAll('button')].find(button => button.textContent === name));
+  /** Where the campaign's button, the finder's and the family's link lead. */
+  const ways = () => ['home', 'home_destination', 'home_family'].map(from => [...container.querySelectorAll('a')].find(a => new URL(a.href).searchParams.get('from') === from).getAttribute('href'));
+  const PAGE = '/vi/gui-hang-quoc-te';
+  assert.match(strip().textContent, /Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và Mỹ, Anh, Canada, Hàn Quốc cùng nhiều quốc gia khác\./);
+  assert.deepEqual(ways(), [`${PAGE}?from=home&way=out`, `${PAGE}?from=home_destination&way=out&to=us`, `${PAGE}?from=home_family&way=out&as=family`]);
+
+  // Somebody in Japan sends to Vietnam.
+  await press(container.querySelector('input[value=in]'));
+  await suggest('Nhật Bản');
+  assert.deepEqual(ways(), [`${PAGE}?from=home&way=in&to=jp`, `${PAGE}?from=home_destination&way=in&to=jp`, `${PAGE}?from=home_family&way=in&to=jp&as=family`]);
+  const card = container.querySelector('#home-destinations');
+  assert.match(card.textContent, /Kiện gửi từ nước nào\?.*Lịch và hạn giao kiện chờ xác nhận\..*Bạn ở Việt Nam\? Nhờ người thân gửi về/);
+  assert.match(strip().textContent, /Hạn giao kiện tùy từng tuyến/);
+  assert.doesNotMatch(strip().innerHTML, /gui-qua-tu-viet-nam|kịp Tết/);
+  await press(strip().querySelector('a'));
+  assert.deepEqual(window.dataLayer.at(-1), { event: 'campaign_click', campaign: 'tet_2027', source: 'hero', destination: 'jp', way: 'in', locale: 'vi' });
+  delete window.dataLayer;
+
+  // Back from the other page, and in the other language.
+  await mount(null);
+  await mount(both('vi'));
+  assert.deepEqual(ways()[0], `${PAGE}?from=home&way=in&to=jp`);
+  await mount(null);
+  await mount(both('en'));
+  assert.deepEqual(ways(), ['home', 'home_destination', 'home_family'].map((from, i) => `/international-parcels?from=${from}&way=in&to=jp${i === 2 ? '&as=family' : ''}`));
+
+  // A lane stopped on the way out is stopped there alone.
+  await suggest('Australia');
+  assert.match(card.ownerDocument.querySelector('#home-destinations a').textContent, /Describe the parcel/);
+  await press(container.querySelector('input[value=out]'));
+  assert.match(container.querySelector('#home-destinations').textContent, /not taking requests/i);
+});
+
+test('each direction by its own schedule: the last handover of the way chosen, and after it, that one alone speaks of after Tết', async () => {
+  const now = T('2027-01-21T09:00:00');
+  vi.setSystemTime(now);
+  const late = { ...OPEN, cutoff: '2027-01-25T17:00:00+07:00' };
+  // From Vietnam the last handover is past; from Japan it is four days off, signed by operations.
+  const [lanes, back] = [Object.fromEntries(Object.keys(LANES).map(id => [id, OPEN])), { ...Object.fromEntries(Object.keys(INBOUND).map(id => [id, { ...OPEN, status: 'full' }])), JP: late }];
+  vi.stubGlobal('fetch', serverBoth(lanes, back));
+  await mount(event('vi', now, lanes, { parcels: true, state: bothAt(now, lanes, back) }));
+  assert.equal(strip().dataset.phase, 'after');
+  await act(() => container.querySelector('input[value=in]').click());
+  assert.equal(strip().dataset.phase, 'season');
+  assert.match(strip().textContent, /Hạn giao kiện: Nhật Bản 17:00 25\/1/);
+  // An answer of a server that knows one direction alone changes nothing here.
+  vi.stubGlobal('fetch', server({ ...lanes, US: { ...OPEN, eventOff: true } }));
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  assert.equal(strip().hidden, false);
+  // Operations end the campaign: for both directions.
+  vi.stubGlobal('fetch', serverBoth({ ...lanes, US: { ...OPEN, eventOff: true } }, back));
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  assert.equal(strip().hidden, true);
 });
 
 test('the page the server keeps is the same however often it is made, until what HMV says of a lane changes', () => {
@@ -239,6 +289,23 @@ test('the same moment for everyone: a device days off follows the server; in ano
 
 /** The homepage's own part of it (src/next/homeEvent.tsx): whether there is an event at all. */
 const { SeasonEvent } = await import('@/next/homeEvent.tsx');
+test('where the page of parcels both ways is open, a stopped direction does not end the campaign of the other', async () => {
+  vi.setSystemTime(T('2027-01-10T09:00:00'));
+  const stopped = Object.fromEntries(Object.entries(LANES).map(([id, lane]) => [id, { ...lane, status: 'closed', othersOff: true }]));
+  const shows = async () => {
+    const made = await SeasonEvent({ lang: 'vi', children: () => 'HERO' });
+    return made === 'HERO' ? null : made.props;
+  };
+  // A local build or a review copy: both pages are open.
+  vi.stubEnv('SITE_INDEXABLE', '');
+  lanesNow.mockReset().mockResolvedValue(stopped);
+  inboundNow.mockReset().mockResolvedValue(INBOUND);
+  const both = await shows();
+  assert.deepEqual([both.parcels, both.state.event, both.state.inbound.event.includes('JP')], [true, [], true]);
+  // Ended by hand, in the gift lanes' tab: both.
+  lanesNow.mockResolvedValue({ ...LANES, US: { ...LANES.US, eventOff: true } });
+  assert.equal(await shows(), null);
+});
 test('the homepage has the event until Tết, only while its page is published and HMV takes a request for any country', async () => {
   const at = async (time, lanes = LANES) => {
     vi.setSystemTime(T(time));

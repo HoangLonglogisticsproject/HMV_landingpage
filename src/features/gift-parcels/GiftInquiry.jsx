@@ -23,7 +23,7 @@ import { track, trackLead } from '@/lib/analytics';
 import { Link, useRefresh, useSearchParams } from '@/lib/navigation';
 import { useLanguageHandoff } from '@/lib/useLanguageHandoff';
 import { cn } from '@/lib/utils';
-import { keepCountry } from './chosenCountry';
+import { keepCountry } from './chosen';
 import { ChosenDestination } from './chosenDestination';
 import { DestinationPicker } from './DestinationPicker';
 import { DestinationState } from './DestinationState';

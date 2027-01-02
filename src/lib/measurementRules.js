@@ -50,6 +50,15 @@ export function publicAddress(href, { tags, choices, hasPlace }) {
   return hasPlace(url.hash.slice(1)) ? clean + url.hash : clean;
 }
 
+/**
+ * Whether the #place of an address is somebody's own record, by HMV's code for it, as in the link to a registration. Only the page it is of can
+ * read it, and takes it out of the address as it does (features/parcels/journey.js). Until then the address is no provider's to read, and not
+ * to be cleaned either: that would take the customer's registration from them.
+ */
+export const isRecord = hash => /^#?HMV-/i.test(hash);
+/** Told to the page that such a record was put into the address of (`detail`), once it is out of the address (src/next/AnchorHistory.tsx). */
+export const RECORD_GIVEN = 'hmv:record-given';
+
 /** The page before, as a provider may read it: the name of its site alone. */
 export function cleanReferrer(referrer) {
   if (!URL.canParse(referrer)) return '';

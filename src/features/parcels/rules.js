@@ -6,7 +6,7 @@ import { hasLocalities, isLocality } from '@/data/logistics/localities';
 import { hasPostalFormat, postalCode } from '@/data/logistics/postal';
 import { measure } from '@/features/gift-parcels/rules';
 
-/** `out`: from Vietnam; `in`: to Vietnam. A link that names no direction is one from before there were two. */
+/** `out`: from Vietnam; `in`: to Vietnam. */
 export const wayOf = value => (value === 'in' ? 'in' : 'out');
 /** What a parcel can hold, each direction its own list. `animal`: meat, egg, dairy or bird's nest; `excluded`: what HMV takes nowhere. */
 export const KINDS = {

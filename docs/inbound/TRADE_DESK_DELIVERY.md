@@ -167,6 +167,24 @@ For the reports of a campaign, five more **optional** headers (2027-01, R5.2): `
 (`US`, `JP`, `OTHER`), `Requester Role` (`VN_SENDER`, `OVERSEAS_FAMILY`) and `Campaign` (`TET_2027`, `REGULAR`). HMV adds them at the right end of row 1, in
 any order; until then a request is stored exactly as before, and the same facts are in `Notes` and `Raw Payload`.
 
+**A parcel's way, in columns of their own** (2027-01-02, for parcels both ways). One `Destination` cannot say where a parcel comes from, where it goes and which market it is business with, so each has a header, optional like the five above:
+
+| Header | Says | A gift from Vietnam to Japan | A parcel from the U.S. to Vietnam |
+| --- | --- | --- | --- |
+| `Shipping Direction` | `OUTBOUND_FROM_VN`, `INBOUND_TO_VN` | `OUTBOUND_FROM_VN` | `INBOUND_TO_VN` |
+| `Origin Country Code` | where the parcel leaves from | `VN` | `US` |
+| `Destination Country Code` | where it is delivered | `JP` | `VN` |
+| `International Market` | the country HMV does this business with, whichever end it is | `JP` | `US` |
+| `Requester Role` | who asks, and on which side | `VN_SENDER` or `OVERSEAS_FAMILY` | `OVERSEAS_SENDER`, `VN_RECIPIENT`, `ORGANISER` |
+| `Payer Role` | who pays, the same words | blank: the gift form does not ask | `VN_RECIPIENT` |
+| `Campaign` | the season the site was in; never a promise of a date | `TET_2027` or `REGULAR` | the same |
+
+- **Rows that are there already stay as they are.** `Destination Code` keeps working: it is the same value as `Destination Country Code`, under the older name. A report over both fills the older rows with
+  `=IF(NewColumn<>"", NewColumn, OldColumn)`; every older gift row is `OUTBOUND_FROM_VN`, origin `VN`.
+- `OVERSEAS_FAMILY` (the gift form) and `OVERSEAS_RECIPIENT` (the two-way form) are the same person: somebody abroad who receives a parcel from Vietnam. The gift form keeps its word, so that a request sent twice is still known as one.
+- Freight requests leave these blank: that form asks for places in the customer's own words, and nobody guesses a code from them.
+- `UTM …` say which post or advert brought the visitor, `Campaign` which season the site was in, `Service Category` which service, `Inquiry Type` what is asked. Four questions, never one column.
+
 **Required headers, otherwise the delivery fails and nothing is written** (so no essential field disappears because
 its column was named differently):
 
@@ -890,7 +908,8 @@ TET,open,,,Chiến dịch Tết (không phải nước)
 - Reading the tab uses the same Google quota as the inquiries (60 reads a minute): at most four a minute for the pages of one server instance,
   and at most one more for each request that is sent.
 - The log says `gift lanes:` with each lane's word when it changes (`(not signed)` when it is not), and when the tab could not be read; never a name.
-- To check: open `/api/gift-lanes` on the site. It shows the server's time, `lanesTab` and what the site says of each lane, nothing else.
+- To check: open `/api/gift-lanes` on the site. It shows the server's time, `lanesTab` and what the site says of each lane, nothing else. Once the page of parcels both ways is published, also `inboundTab`, with the same four words,
+  for the tab of the lanes **to** Vietnam (`INBOUND_LANES_TAB`), and under `inbound` what the site says of those (`PARCEL_JOURNEY.md`, "Lanes"). The row `TET` of this tab ends the campaign for both directions.
 - **Taking questions is not a confirmed schedule.** Under `lanes`, `"pending"` is a country HMV advises and quotes on, with no schedule confirmed: this is how all nine are today, and
   `open` in the tab changes nothing of it. `"season"`, with a `cutoff` under `terms`, is a schedule HMV confirmed in `giftSeason.js` **and** a signed row: from that day on, a row without
   `Updated By` and `Updated At` holds the schedule back (the country returns to `"pending"`), so sign the country's row when its schedule is published. `"closed"` takes nothing.
@@ -924,7 +943,7 @@ hand after checking that the person may be told. The code goes to `Requirements`
 
 ### Telling gift requests apart, and following them to revenue
 
-The columns the sheet already has answer these; the five optional ones (above) make them easier to filter.
+The columns the sheet already has answer these; the optional ones (above) make them easier to filter.
 
 | Question | Where |
 | --- | --- |

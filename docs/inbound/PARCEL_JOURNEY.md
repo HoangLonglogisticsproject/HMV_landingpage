@@ -4,8 +4,8 @@
 registers it without anybody at HMV, where the lane and the goods allow it. Where they do not, the same form asks HMV for a quotation, once.
 Company cargo is not here (`/contact`, service `logistics`), and the Tết gift page (`/send-gifts-from-vietnam`) stays as it is.
 
-**State on 2027-01-01: a trial, closed on the public site.** The page is *prepared* (`src/next/pageOpen.ts`): a local build and a Vercel Preview show it, and
-on Production the page and its two endpoints answer 404 and nothing links to them. Its prices are an invented example, its registrations stay in the
+**State on 2027-01-02: a trial, closed on the public site.** The page is *prepared* (`src/next/pageOpen.ts`): a local build and a Vercel Preview show it, and
+on Production the page and its two endpoints answer 404 and nothing links to them: the homepage's campaign, its hero, the gift page and the parcel status page lead here only where the page is open. Its prices are an invented example, its registrations stay in the
 memory of the trial's server, and it sends nothing to a sheet, a channel, a carrier or a bank.
 
 ## The way of a parcel
@@ -85,23 +85,31 @@ manifest (19 CFR 10.153(d)). That is work for operations, and the reason why the
 
 `/parcel-status` tells them apart (`src/features/parcel-status/contract.js`).
 
-The link to a registration is `…/gui-hang-quoc-te?to=us#<code>.<key>`. The key is behind the `#`, which browsers send to nobody; the page sends it in a header, so it is in no log of addresses.
+The link to a registration is `…/gui-hang-quoc-te?way=out&to=us#<code>.<key>`. The key is behind the `#`, which browsers send to nobody; the page sends it in a header, so it is in no log of addresses.
+As it opens, the page takes the code and the key **out of the address**, which then says `#done-1` (the first registration this tab has opened). An address is read by whoever measures visits and stays in the
+browser's history. Put into the address of a page that is already open, the link is taken out by `src/next/AnchorHistory.tsx`, which every document has listening first, before any provider's script.
+The price: the address in the browser's bar opens nothing in another tab, and the page says so. The link to keep or to pass on is the one the page shows and copies.
 Whoever holds the link sees the state, the two places, the services, the total and what the scale said, never a name, a number, an address, the goods or a word the customer wrote (`contract.js viewOf`).
 
 ## The words of an address
 
 | Word | Values | Meaning |
 | --- | --- | --- |
-| `way` | `in`; left out: from Vietnam | The direction. An old link without it is one from Vietnam |
+| `way` | `out` from Vietnam, `in` to it | The direction. The page always writes it |
 | `to` | a country's code, `other` | The country at the other end, either way |
-| `as` | `sender`, `family` | Who the visitor is |
-| `from` | `home_destination`, `home_family`, `logistics`, `menu`, `gifts` | The button that led here. **Never the direction** |
+| `as` | `sender`; `family`: their family sends, so they receive | Who the visitor is |
+| `from` | `home`, `home_destination`, `home_family`, `home_hero`, `logistics`, `menu`, `gifts`, `status` | The button that led here. **Never the direction** |
 | `utm_*` | | Kept as they came |
-| `#service`, `#confirm`, `#<code>.<key>` | | The step, so that Back goes one step back |
+| `#service`, `#confirm`, `#done-1` | | The step, so that Back goes one step back |
+
+**Whose word counts:** the link's; for what the link leaves out, the last one said in this tab, on the homepage or here (`features/gift-parcels/chosen.js`); then the parcel as it was; then from Vietnam. So a visitor in Japan
+who chose "to Vietnam" on the homepage keeps the direction and the country through every button, the other language, a reload and Back. A role that only a link had said is not carried to the next link.
+A new word for one of these is added to `src/data/linkTags.js` as well, or measurement takes it out of the address (`tests/unit/next/Measurement.parcels.test.js` runs the two together).
 
 On a review copy alone: `at=2027-02-10T09:00` (Vietnam time) shows another day; `closed=KR,JP` stops lanes from Vietnam and `closedIn=US` lanes to it.
 
-The parcel and the choice are kept in this tab (`journey.js`), so Back, a reload and the other language keep them. The order names people: it is in the page's memory alone and is gone with it.
+The parcel, the choice and the links to the registrations it has opened are kept in this tab's storage (`journey.js`), so Back, a reload and the other language keep them; they are gone when the tab is closed. The order names people:
+it is in the page's memory alone and is gone with it.
 
 ## Places: many in every country, Vietnam included
 
@@ -153,7 +161,8 @@ computer of HMV's), and `scripts/publish-parcel-tariff.mjs` checks it and makes 
 | Cost, agent price, retail price | a row: `cost`, without VAT; `agent` and `retail`, VAT in them; up to `upTo` kg, or `perKg` from `from` to `upTo` by `step` |
 | Promotion | `promo`: `off`, `from`, `until`. Checked by the same rules as the ordinary price |
 | Least price, least contribution | `floor` of a package; `keeps` of a lane: `part` of the price without VAT, and `least` đồng per parcel. What HMV bears after weighing, `bears`, is never more than `least` |
-| Cost of a payment, VAT | `fee`, `vat` |
+| Cost of a payment | `fee` |
+| VAT | `taxes`, below: never a rate for everything |
 | Exchange rate, fuel | `fx` by currency, with its end; `currency` of a package, a surcharge, a service or a fee; `fuel` of a package |
 | Validity | `from`, `until` of the version, of a package, of an exchange rate, of a promotion. The earliest wins |
 | Country, zone, postal code, direction | `lanes` (`out-US`, `in-US`), `zones` by `zips`, `regions` or `areas` |
@@ -161,7 +170,19 @@ computer of HMV's), and `scripts/publish-parcel-tariff.mjs` checks it and makes 
 | Surcharges, services, later fees | `surcharges`, `addOns`, `fees`, each with `cost` and `price`. Several lines of one service: a price for each group of `areas` |
 
 Faults: `belowLeast`, `promotionBelowLeast` (each with the least price that would do), `falls` (a heavier parcel cheaper than a lighter one), `badRow`, `unknownZone`, `expired`, `noExchangeRate`,
-`daysUnconfirmed`, `noPolicy`, `noPeriod`, `bearsTooMuch`, and `notStandard`: a price for goods that come back (RTO) is no price for a parcel somebody books.
+`daysUnconfirmed`, `noPolicy`, `noPeriod`, `bearsTooMuch`, `noTax`, `taxTwice`, `taxEnds`, `taxUnconfirmed`, and `notStandard`: a price for goods that come back (RTO) is no price for a parcel somebody books.
+
+**Tax is the accountant's word, service by service.** The code knows no rate and decides nothing about HMV's duties. Each entry of `taxes` says:
+
+| Field | What it says |
+| --- | --- |
+| `rate` | 0.1 for 10 %. Zero is a rate as well, and has to be confirmed like any other |
+| `services`, `lanes` | Each package, service, surcharge and fee by its `id`, each lane by its own (`out-US`, `in-US`). There is no "all": a new service or lane has no tax until somebody says so |
+| `from`, `until` | When it is in force. It has to stand as long as the price does: where a rate changes, the version ends and another begins |
+| `basis` | The ground, in the accountant's words: the article, and whether the service is taxed at zero or not taxed at all. The two differ for what HMV may deduct, so for what its costs are |
+| `confirmedBy`, `confirmedAt` | Who, and when |
+
+A price without exactly one such entry is not published. The published version has the price the customer pays, the tax in it, and neither the rate nor the ground.
 
 An example, **every figure invented** (the tests read it here):
 
@@ -169,9 +190,15 @@ An example, **every figure invented** (the tests read it here):
 {
   "version": "EXAMPLE-2027-02", "sample": true, "from": "2027-02-01T00:00:00+07:00", "until": "2027-03-01T00:00:00+07:00", "holds": 24, "bears": 20000, "fee": 0.02,
   "fx": { "USD": { "rate": 20000, "until": "2027-02-20T00:00:00+07:00" } },
+  "taxes": [
+    { "rate": 0.1, "services": ["economy", "priority", "remote"], "lanes": ["out-US"], "from": "2027-01-01T00:00:00+07:00", "until": "2027-07-01T00:00:00+07:00",
+      "basis": "invented for this example", "confirmedBy": "the accountant", "confirmedAt": "2026-12-28T09:00:00+07:00" },
+    { "rate": 0.08, "services": ["pickup", "repack"], "lanes": ["out-US"], "from": "2027-01-01T00:00:00+07:00", "until": "2027-07-01T00:00:00+07:00",
+      "basis": "invented for this example", "confirmedBy": "the accountant", "confirmedAt": "2026-12-28T09:00:00+07:00" }
+  ],
   "lanes": {
     "out-US": {
-      "vat": 0.1, "keeps": { "part": 0.1, "least": 100000 },
+      "keeps": { "part": 0.1, "least": 100000 },
       "zones": [{ "id": "west", "regions": ["CA"] }],
       "packages": [
         {
@@ -198,7 +225,7 @@ An example, **every figure invented** (the tests read it here):
 
 This repository is public: no real tariff, cost or margin may ever be in it, in a commit, a test, a log or a picture.
 
-1. HMV approves a rate card: each lane and direction, the packages that exist with their benefits, the time in transit and from when it counts, VAT, what is included, pickup by area. The command above refuses a
+1. HMV approves a rate card: each lane and direction, the packages that exist with their benefits, the time in transit and from when it counts, what is included, pickup by area; and the accountant confirms the tax of each service (`taxes`). The command above refuses a
    card that is no sample anywhere inside this repository's folder.
 2. The **published version alone** is kept in a private place the server can read (a private table, or the back office's endpoint). `tariffsOf` reads it there. This is the one function to change.
 3. One person writes a version and another approves it: who, when, from, until.
@@ -244,13 +271,32 @@ Prepared and tested (`contract.js leadOf`, `tests/unit/next/parcels/service.test
 | `Volume` | weight and sides |
 | `Requirements` | the items, the package, the services, the total shown or "None: HMV prices it", why it has to be looked at, who pays |
 | `Notes` | `PARCEL REGISTRATION · REGISTERED_AWAITING_HANDOVER · VN → US · registered by the sender` |
-| `CTA Source` | `home_event_destination`, `home_event_family`, `logistics_parcels`, `menu_parcels`, `gifts_parcels`, or `parcels_page` |
+| `CTA Source` | `home_event`, `home_event_destination`, `home_event_family`, `home_hero_parcels`, `logistics_parcels`, `menu_parcels`, `gifts_parcels`, `status_parcels`, or `parcels_page` |
 
 The other people, their addresses and the declared value stay with the order.
+
+**One question, one column** (`contract.js leadOf`, `sheets.js COLUMNS`). Each is written only if the sheet has its header (`TRADE_DESK_DELIVERY.md`, the optional headers):
+
+| Column | U.S. → Vietnam, the sender registers, the recipient pays | Vietnam → U.S., the sender registers and pays |
+| --- | --- | --- |
+| `Shipping Direction` | `INBOUND_TO_VN` | `OUTBOUND_FROM_VN` |
+| `Origin Country Code` | `US` | `VN` |
+| `Destination Country Code` | `VN` | `US` |
+| `International Market` (the country HMV does this business with, whichever end it is) | `US` | `US` |
+| `Requester Role` | `OVERSEAS_SENDER` | `VN_SENDER` |
+| `Payer Role` | `VN_RECIPIENT` | `VN_SENDER` |
+| `Campaign` (the season the site was in, never a promise of a date) | `TET_2027`, or `REGULAR` after it | the same |
+| `UTM …` (the post or the advert that brought them) | as the link had them | the same |
+
+`ORGANISER` is somebody who arranges it for two others. A country HMV does not list is `OTHER` in the codes; its name is in `Origin` or `Destination`.
 
 ## Lanes: two directions, each with its own word
 
 From Vietnam, the lanes are those of the gift page: `giftSeason.js` and the tab `Gift Lanes`. To Vietnam they are in `src/data/logistics/parcelLanes.js`, all nine "HMV answers first" today.
+
+**The campaign and the schedule are two things** (`season.js bothWays`). The Tết campaign is one, for both directions: it is on by the date, `SEASON.on` and operations' row `TET` in the gift lanes' tab, and ends for both at once. The
+schedule belongs to each lane of each direction. A parcel from the U.S. to Vietnam is in the campaign, while the page says "Lịch và hạn giao kiện chờ xác nhận" until its own lane has a confirmed last handover. After Tết the campaign's words,
+its gift wrapping and its counter go, and both directions stay open.
 
 **Proposed, not applied:** a second tab, `Inbound Lanes`, with the same four columns and the same words (`TRADE_DESK_DELIVERY.md`, "What a gift lane takes, and how to stop it").
 
@@ -269,7 +315,7 @@ Others,open,,,Mọi nước khác → Việt Nam
 ```
 
 - The present tab is **not** touched, and no column is added to it: its reader takes every row as the lane from Vietnam, so a row such as `US → VN` there would stop or open the wrong direction.
-- The reader is built (`INBOUND_LANES_TAB`, `src/next/parcels/situation.js`). Without the variable nothing is read and the file decides alone.
+- The reader is built (`INBOUND_LANES_TAB`, `src/next/inquiry/laneBoard.js`). Without the variable nothing is read and the file decides alone. `/api/gift-lanes` says both, where the page is open: `lanesTab`, and for the lanes to Vietnam `inboundTab` and `inbound`.
 - The order matters: the tab first, then the variable on Production, then a new deployment. With the variable and no tab, every lane to Vietnam stops.
 - Going back is deleting the variable.
 
@@ -291,9 +337,13 @@ One recorded request is one of the last two, never both. A test record is neithe
 - **Bought more** = orders with a service ÷ orders, from the store.
 - **Difference after weighing** = the final price against the one accepted, once operations record it.
 
-**Before measurement is switched on**, the list of words an address may pass on (`src/data/linkTags.js`, which comes with pull request 68) needs `way`: `in`, and for `from`: `menu`, `gifts`. The rest is in it already.
+**What the address gives away** (`src/next/Measurement.tsx`, `src/lib/measurementRules.js`, `src/data/linkTags.js`): `way`, `to`, `as`, `from`, the campaign's own words and the step. Never a registration. Where the address is the link to one, nothing is
+measured and nothing is cleaned, because cleaning would take the customer's link from them; the page takes it out itself. A visit that began with such a link is not measured until another page is loaded: the browser keeps the first address in a
+record that any script can read (found in a real browser on 2027-01-02). So whoever comes back to their registration is in no report, and a parcel they add in the same visit is in the sheet alone. `tests/unit/next/Measurement.parcels.test.js` runs the real measurement against the real journey, both loading orders,
+and reads what a provider's script would.
 
 ## To try it
 
-`npm run dev`, then `http://localhost:4175/vi/gui-hang-quoc-te`. The tests: `tests/scripts/publish-parcel-tariff.test.js` (the rate card above), `tests/unit/next/parcels/` (prices, refusals, registrations, weighing),
-`tests/unit/features/parcels/` (the journey against the server's own handlers), `tests/unit/data/logistics/localities.test.js` and, in a browser from the first question to the code, `tests/next/parcels.local-build.spec.js`.
+`npm run dev`, then `http://localhost:4175/vi/gui-hang-quoc-te`. The tests: `tests/scripts/publish-parcel-tariff.test.js` (the rate card above), `tests/unit/next/parcels/` (prices, refusals, registrations, weighing, the row of each direction),
+`tests/unit/features/parcels/` (the journey against the server's own handlers), `tests/unit/next/Measurement.parcels.test.js` (with measurement on), `tests/unit/data/logistics/localities.test.js`; in a browser from the first question to the code,
+`tests/next/parcels.local-build.spec.js`, and from the homepage, `tests/next/home.event.desktop.spec.js`. The pictures of the ten states, in both languages and on two screens: `tests/next-visual/visual.spec.js`, "a parcel both ways".

@@ -27,10 +27,10 @@ const EVENTS = {
   gift_draft: ['destination', 'role', 'locale'],
   gift_copy: ['destination', 'role', 'locale'],
   // The gift campaign, in the order of its funnel. `campaign_view`: at least half of it was on the screen, once per page; `campaign_click`:
-  // `source` is the place of the link; `destination_select`: a country's code, or 'other', never what was typed; `form_start`: the first
-  // answer in a form. None is a lead: only the server's acceptance is (trackLead).
+  // `source` is the place of the link, `way` the parcel's direction where the homepage asks it ('out' from Vietnam, 'in' to it); `destination_select`: the code of the country at
+  // the other end, or 'other', never what was typed; `form_start`: the first answer in a form. None is a lead: only the server's acceptance is (trackLead).
   campaign_view: ['campaign', 'locale'],
-  campaign_click: ['campaign', 'source', 'destination', 'locale'],
+  campaign_click: ['campaign', 'source', 'destination', 'way', 'locale'],
   destination_select: ['destination', 'source', 'locale'],
   form_start: ['product', 'locale'],
   // The two-way parcel journey (features/parcels), in the order of its funnel; `country`: the one at the other end, never a place in it. What HMV

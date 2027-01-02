@@ -14,6 +14,7 @@ import { homeCopy } from '@/data/home';
 import { FREIGHT, quotePath } from '@/data/logistics/freight';
 import { ArticleGrid } from '@/features/articles/ArticleGrid';
 import Image from '@/lib/image';
+import { PARCELS_PATH } from '@/i18n/routes';
 import { Link } from '@/lib/navigation';
 import { assetSrc, cn } from '@/lib/utils';
 
@@ -42,7 +43,7 @@ function TradeArcs() {
   );
 }
 
-function Hero({ hero, below }) {
+function Hero({ hero, below, parcels }) {
   return (
     <PhotoHero photo={OCEAN} alt={hero.photoAlt} overlay={<TradeArcs />} below={below} className="gap-6 pt-12 sm:pt-16 lg:w-[50%] lg:pt-24 lg:pb-28 xl:pt-28 xl:pb-32">
       <h1 id="page-title" className={cn(H1, 'text-[46px] leading-[1.02] sm:text-[64px] xl:text-[76px]')}>
@@ -57,12 +58,15 @@ function Hero({ hero, below }) {
         </a>
         <Link to="/about" className={BUTTON_SECONDARY}>{hero.about}</Link>
       </div>
-      {FREIGHT.on && (
-        <Link to={quotePath({ from: 'home' })} className={cn(TEXT_LINK, 'min-h-11 text-[17px]')}>
-          {hero.quote}
-          <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-      )}
+      {/* One under the other at every width: beside the first, the second would lie on the photograph. */}
+      <div className="grid justify-items-start">
+        {[FREIGHT.on && [quotePath({ from: 'home' }), hero.quote], parcels && [`${PARCELS_PATH}?from=home_hero`, hero.parcels]].filter(Boolean).map(([to, label]) => (
+          <Link key={to} to={to} className={cn(TEXT_LINK, 'min-h-11 text-[17px]')}>
+            {label}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        ))}
+      </div>
     </PhotoHero>
   );
 }
@@ -177,13 +181,14 @@ function Network({ copy: c, corridors, labels, lang }) {
 // belong together, the four brands and what each is for, how a trade runs through them, where HMV works, what it knows, and
 // how to start. It names no product and carries no form: those belong to the brands (HMV Global AgriTrade has the Quick RFQ).
 // `articles`: the HMV Insights list state (src/next/content.ts). `event`: puts the season's campaign above the hero
-// (src/next/homeEvent.tsx), whose photograph then waits (`below`); the hero alone for most of the year.
-export function HomeView({ lang, articles, event = hero => hero(false) }) {
+// (src/next/homeEvent.tsx), whose photograph then waits (`below`); the hero alone for most of the year. `parcels`: the page of personal parcels is
+// open (src/next/pageOpen.ts): the hero leads to it in every season.
+export function HomeView({ lang, articles, parcels = false, event = hero => hero(false) }) {
   const c = homeCopy(lang);
   const { brands, labels, corridors, supplyChain } = ecosystem(lang);
   return (
     <>
-      {event(below => <Hero hero={c.hero} below={below} />)}
+      {event(below => <Hero hero={c.hero} below={below} parcels={parcels} />)}
       <Ecosystem copy={c.ecosystem} />
       <Section id="services" title={c.services.title} text={c.services.text} band>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">

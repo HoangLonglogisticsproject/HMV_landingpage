@@ -45,6 +45,20 @@ test('each situation, as HMV sees it in the logistics sheet: a lane’s advice o
   assert.match(messages[3].text, /Gift Parcel Route Inquiry[\s\S]*UTM Content: me_va_con/);
 });
 
+test('a sheet with the columns of both directions: this form always sends from Vietnam, and its record is the one it was, so a request sent before is still the same one', async () => {
+  const WAY = ['Shipping Direction', 'Origin Country Code', 'Destination Country Code', 'International Market', 'Requester Role', 'Payer Role'];
+  const { adapter, rowsOf } = standIns([...EXTRA, ...WAY.filter(name => !EXTRA.includes(name))]);
+  assert.equal((await service(adapter)(request({ to: 'JP' }))).status, 'accepted');
+  const [row] = rowsOf('consol');
+  // Who pays is not asked here: the cell stays empty.
+  assert.deepEqual(WAY.map(name => row[name]), ['OUTBOUND_FROM_VN', 'VN', 'JP', 'JP', 'VN_SENDER', '']);
+  assert.equal(row['Destination Code'], 'JP');
+  assert.deepEqual(JSON.parse(row['Raw Payload']).facts, { destination: 'JP', role: 'VN_SENDER', campaign: 'TET_2027' });
+  // The same key again, as after a lost answer: one row.
+  assert.equal((await service(adapter)(request({ to: 'JP' }))).status, 'accepted');
+  assert.equal(rowsOf('consol').length, 1);
+});
+
 test('the nine featured destinations: advice and a quotation for either side of the family, in season, past the handover and after Tết; stopped, each takes nothing', async () => {
   const { adapter, messages, rowsOf } = standIns(EXTRA);
   let sent = 0;

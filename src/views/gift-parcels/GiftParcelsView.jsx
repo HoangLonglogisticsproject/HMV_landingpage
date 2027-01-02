@@ -13,9 +13,10 @@ import { GiftCheck } from '@/features/gift-parcels/GiftCheck';
 import { GiftInquiry } from '@/features/gift-parcels/GiftInquiry';
 import { Headline } from '@/features/gift-parcels/Headline';
 import { LaneFlag } from '@/features/gift-parcels/LaneFlag';
+import { ParcelsLink } from '@/features/gift-parcels/ParcelsLink';
 import { CHECKED } from '@/features/gift-parcels/rules';
 import { namedOf, requestOf, seasonAt } from '@/features/gift-parcels/season';
-import { GIFTS_PATH, PARCELS_PATH, STATUS_PATH } from '@/i18n/routes';
+import { GIFTS_PATH, STATUS_PATH } from '@/i18n/routes';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
@@ -99,7 +100,7 @@ export function GiftParcelsView({ lang, now, live, lanes, hint, trial, tried, in
             {parcels && (
               <p className="grid gap-1 border-t border-border pt-4 text-[14.5px] text-ink">
                 {c.request.self.title}
-                <Link to={`${PARCELS_PATH}?from=gifts`} prefetch={false} className={cn(TEXT_LINK, 'min-h-11')}>{c.request.self.link}</Link>
+                <ParcelsLink className={cn(TEXT_LINK, 'min-h-11')}>{c.request.self.link}</ParcelsLink>
               </p>
             )}
           </aside>

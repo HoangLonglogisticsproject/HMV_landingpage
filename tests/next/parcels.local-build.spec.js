@@ -98,13 +98,21 @@ test.describe('three journeys, to the end', () => {
     await expect(registration(page)).not.toContainText(/đã đặt chỗ|đã thanh toán|đã nhận kiện|đang vận chuyển/i);
     expect(await page.evaluate(() => /** @type {any} */ (window).dataLayer.map(({ event }) => event))).not.toContain('parcel_registration');
 
+    // The address has the way, the source and the campaign, and no word of this registration: whoever measures visits reads addresses.
+    const own = new URL(page.url());
+    expect([own.hash, ...['way', 'to', 'as', 'from', 'utm_source'].map(name => own.searchParams.get(name))]).toEqual(['#done-1', 'out', 'us', 'sender', 'home_destination', 'zalo']);
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.locator('[data-code]')).toHaveText(code);
+
     // Somebody the link was sent to: another tab, which knows nothing of this one. It says the way, not the campaign that brought the customer here.
     const link = await page.getByRole('textbox', { name: 'Liên kết xem lại đơn' }).inputValue();
-    expect([new URL(link).search, new URL(link).hash]).toEqual(['?to=us', new URL(page.url()).hash]);
+    expect(new URL(link).search).toBe('?way=out&to=us');
+    expect(new URL(link).hash.startsWith(`#${code}.`)).toBe(true);
     const guest = await context.newPage();
     const answer = guest.waitForResponse(response => response.url().includes(REGISTER));
     await guest.goto(link, { waitUntil: 'networkidle' });
     await expect(guest.locator('[data-code]')).toHaveText(code);
+    expect(new URL(guest.url()).hash).toBe('#done-1');
     const seen = [link, await guest.locator('main').innerText(), await (await answer).text(), (await answer).url()];
     for (const secret of PRIVATE) for (const text of seen) expect(text.replaceAll(/[\s-]/g, '')).not.toContain(secret.replaceAll(' ', ''));
     // The key is the link's: the code alone opens nothing, and the key never reaches a server's log.
@@ -368,7 +376,7 @@ test('Back, a reload and the other language keep the parcel and the step; what w
   await expect(step(page)).toHaveText('Confirm your order');
   const after = new URL(page.url());
   expect(after.pathname).toBe('/international-parcels');
-  expect([after.hash, after.searchParams.get('from'), after.searchParams.get('utm_source'), after.searchParams.get('to')]).toEqual([before.hash, 'home_destination', 'zalo', 'us']);
+  expect([after.hash, ...['from', 'utm_source', 'way', 'to'].map(name => after.searchParams.get(name))]).toEqual([before.hash, 'home_destination', 'zalo', 'out', 'us']);
   await expect(order(page, 'name')).toHaveValue('Nguoi Thu Mot');
   // An agreement is to words: it is asked again in the other language.
   await expect(order(page, 'agree')).not.toBeChecked();
@@ -376,6 +384,52 @@ test('Back, a reload and the other language keep the parcel and the step; what w
   await expect(page.locator('main')).toContainText('1,750,000');
   for (const secret of PRIVATE) expect(decodeURIComponent(page.url())).not.toContain(secret);
   expect(await page.evaluate(() => JSON.stringify([{ ...sessionStorage }, { ...localStorage }, document.cookie]))).not.toMatch(/Nguoi|900000001/);
+});
+
+test('a registration stands through Back, the other language and the site’s other pages, and its code is never in the address', async ({ page }) => {
+  await open(page, 'way=in&to=us&as=sender');
+  await field(page, 'zip').fill('77036');
+  await describeParcel(page, { zip: '', kg: '5' });
+  await button(page, 'Kiểm tra điều kiện').click();
+  await button(page, 'Yêu cầu báo giá').click();
+  await expect(page.getByRole('radio', { name: 'Tôi gửi, đang ở Mỹ' })).toBeChecked();
+  await fillOrder(page, { name: 'Nguoi Thu Mot', phone: '+1 5550100001' }, ['agree']);
+  await button(page, 'Gửi yêu cầu báo giá').click();
+  const code = await page.locator('[data-code]').innerText();
+  const addresses = [page.url()];
+  page.on('framenavigated', () => { addresses.push(page.url()); });
+  await page.goBack();
+  await expect(step(page)).toHaveText('HMV xem kiện này trước khi báo giá');
+  await page.goForward();
+  await expect(page.locator('[data-code]')).toHaveText(code);
+  if (isPhone(page)) await page.getByRole('button', { name: 'Mở menu' }).click();
+  await page.locator('.hmv-lang-trigger, [aria-haspopup=menu]').filter({ hasText: 'Tiếng Việt' }).click();
+  await page.getByRole('menuitem', { name: /English/ }).click();
+  await expect(page.locator('[data-code]')).toHaveText(code);
+  await expect(registration(page)).toHaveAttribute('data-registration', 'AWAITING_HMV_PRICE');
+  addresses.push(page.url());
+  // Another page, and back to this one.
+  await page.goto('/vi/logistics', { waitUntil: 'networkidle' });
+  await page.goBack();
+  await expect(page.locator('[data-code]')).toHaveText(code);
+  addresses.push(page.url());
+  expect(addresses.join(' ')).toContain('way=in&to=us&as=sender#done-1');
+  expect(addresses.join(' ')).not.toMatch(/HMV-P-|Nguoi|5550100001/);
+  // Its link put into the address of the page while it is open: shown again, and whoever listens after the site's own code never hears of it.
+  const link = new URL(await page.locator('section[aria-labelledby=link-title] input').inputValue());
+  expect(link.hash).toContain(`#${code}.`);
+  await button(page, 'Register another parcel').click();
+  await expect(page).not.toHaveURL(/#/);
+  await page.evaluate(hash => {
+    const heard = /** @type {any} */ (window).heard = [];
+    for (const name of ['popstate', 'hashchange']) window.addEventListener(name, event => heard.push(location.href, /** @type {any} */ (event).newURL));
+    location.hash = hash;
+  }, link.hash);
+  await expect(page.locator('[data-code]')).toHaveText(code);
+  await expect(page).toHaveURL(/#done-1$/);
+  const heard = await page.evaluate(() => /** @type {any} */ (window).heard.join(' '));
+  expect(heard).toContain('way=in&to=us&as=sender#done-1');
+  expect(heard).not.toContain('HMV-P-');
 });
 
 test('the answer is lost on the way: sent again, it is one registration; pressed twice, too', async ({ page }) => {
@@ -441,12 +495,25 @@ test('after Tết: no wrapping for it and no campaign, and the way in from HMV G
   await page.getByRole('button', { name: 'Dịch vụ', exact: true }).click();
   await (isPhone(page) ? page.getByRole('button', { name: 'Logistics', exact: true }) : page.getByRole('menuitem', { name: 'Logistics', exact: true })).click();
   await (isPhone(page) ? page.getByRole('navigation').getByRole('link', { name: 'Gửi hàng quốc tế', exact: true }) : page.getByRole('menuitem', { name: 'Gửi hàng quốc tế', exact: true })).click();
-  await expect(page).toHaveURL(`${VI}?from=menu`);
+  await expect(page).toHaveURL(`${VI}?from=menu&way=out`);
   await page.goto(`${VI}?at=2027-02-20T09:00&to=us`, { waitUntil: 'networkidle' });
+  await expect(page.locator('main')).not.toContainText(/Tết/);
   await describeParcel(page);
   await seePackages(page);
   await expect(page.locator('[data-addon]')).toHaveCount(2);
   await expect(page.locator('[data-addon=giftWrap]')).toHaveCount(0);
+});
+
+test('a parcel to Vietnam is in the campaign too, and no date is promised for it; after Tết the page is the ordinary service, both ways', async ({ page }) => {
+  for (const way of ['in', 'out']) {
+    await open(page, `way=${way}&to=us`);
+    await expect(page.locator('[data-season]')).toHaveText('Gửi Tết Việt, gần nhau hơn.');
+    await expect(page.locator('main')).toContainText('Lịch và hạn giao kiện chờ xác nhận.');
+    await expect(page.locator('main')).not.toContainText(/trước Tết|kịp Tết/);
+    await page.goto(`${VI}?at=2027-02-06T00:00&way=${way}&to=us`, { waitUntil: 'networkidle' });
+    await expect(button(page, way === 'out' ? 'Xem gói vận chuyển' : 'Kiểm tra điều kiện')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(/Tết|Lịch và hạn giao kiện/);
+  }
 });
 
 test('a postal code far from everything costs more, said as a line of its own before the customer goes on', async ({ page }) => {

@@ -4,7 +4,7 @@ import { H1, H3, HERO_SKY, LEAD, TEXT, TEXT_LINK, WIDTH } from '@/components/com
 import { architecture } from '@/data/ecosystem/architecture';
 import { statusCopy } from '@/data/logistics/parcelStatus';
 import { StatusRequest } from '@/features/parcel-status/StatusRequest';
-import { GIFTS_PATH, STATUS_PATH } from '@/i18n/routes';
+import { GIFTS_PATH, PARCELS_PATH, STATUS_PATH } from '@/i18n/routes';
 import { Link } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +23,7 @@ export function ParcelStatusView({ lang, intake, trial, parcels }) {
             <h1 id="page-title" className={H1}>{c.h1}</h1>
             <p className={cn(LEAD, 'text-ink')}>{c.lead}</p>
             <p className="border-l-2 border-brand/50 pl-4 text-[15px] leading-relaxed text-navy">{c.honest}</p>
-            <Link to={GIFTS_PATH} className={cn(TEXT_LINK, 'min-h-11')}>{c.gifts}</Link>
+            <Link to={parcels ? `${PARCELS_PATH}?from=status` : GIFTS_PATH} className={cn(TEXT_LINK, 'min-h-11')}>{parcels ? c.parcels : c.gifts}</Link>
           </div>
           <StatusRequest lang={lang} intake={intake} trial={trial} />
         </div>

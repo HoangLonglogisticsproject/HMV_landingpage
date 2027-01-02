@@ -9,11 +9,15 @@ import { GIFTS_PATH, PAGES, PARCELS_PATH, localizePath, switchHref } from '@/i18
 import { openMenu } from '@/next/openImports.ts';
 import { parcelsRoute } from '@/next/parcels/page.tsx';
 import { situationOf } from '@/next/parcels/situation.js';
+import { LANES } from '@/data/logistics/giftSeason.js';
 import { EMPTY_CHOICE, EMPTY_PARCEL } from '@/features/parcels/rules.js';
 import { ServiceStep } from '@/features/parcels/ServiceStep.jsx';
 import { parcelWords } from '@/data/logistics/parcels.js';
 import { BorderTradeView } from '@/views/brands/BorderTradeView.jsx';
+import { GiftParcelsView } from '@/views/gift-parcels/GiftParcelsView.jsx';
+import { HomeView } from '@/views/home/HomeView.jsx';
 import { parcelsMeta } from '@/views/meta.js';
+import { ParcelStatusView } from '@/views/parcel-status/ParcelStatusView.jsx';
 import { ParcelsView } from '@/views/parcels/ParcelsView.jsx';
 import { PrivacyView } from '@/views/privacy/PrivacyView.jsx';
 
@@ -84,6 +88,28 @@ test('a prepared page: 404 and named nowhere on the public site, shown on a revi
   assert.equal(props.desk, false);
   assert.ok(logistics().includes(`${PARCELS_PATH}?from=logistics`));
   assert.match(String(route.generateMetadata().alternates.canonical), /\/vi\/gui-hang-quoc-te$/);
+});
+
+test('every page that leads here does so once it is open, with what the visitor has said there; until then each leads where it did', () => {
+  const links = (path, view) => [...renderToStaticMarkup(h(TestRouter, { path }, view)).matchAll(/href="([^"]*)"/g)].map(([, href]) => href.replaceAll('&amp;', '&'));
+  const PAGE = localizePath(PARCELS_PATH, 'vi');
+  const home = parcels => links('/vi', h(HomeView, { lang: 'vi', articles: [], parcels }));
+  const gifts = parcels => links('/vi/gui-qua-tu-viet-nam?to=jp&as=sender&utm_source=zalo', h(GiftParcelsView, { lang: 'vi', now: Date.parse('2027-01-10T09:00:00+07:00'), live: false, lanes: LANES, hint: { route: 'JP', role: 'sender', from: '' }, trial: false, intake: true, photo: null, parcels }));
+  const status = parcels => links('/vi/tinh-trang-kien-hang', h(ParcelStatusView, { lang: 'vi', intake: true, trial: false, parcels }));
+  assert.deepEqual([home, gifts, status].map(page => page(true).filter(href => href.startsWith(PAGE))), [[`${PAGE}?from=home_hero`], [`${PAGE}?from=gifts&way=out&to=jp&as=sender`], [`${PAGE}?from=status`]]);
+  for (const page of [home, gifts, status]) assert.ok(!page(false).some(href => href.startsWith(PAGE)));
+  assert.ok(status(false).includes(localizePath(GIFTS_PATH, 'vi')));
+});
+
+test('in season both directions say the campaign, and neither that the parcel arrives before Tết; after it, neither word is there', async () => {
+  const at = async (time, query) => html('vi', query, { states: (await situationOf({ at: time })).states });
+  for (const query of ['?way=out&to=us', '?way=in&to=us']) {
+    const season = await at('2027-01-10T09:00', query);
+    assert.match(season, /data-season="true"[^>]*>Gửi Tết Việt, gần nhau hơn\./, query);
+    assert.match(season, /Lịch và hạn giao kiện chờ xác nhận/, query);
+    assert.doesNotMatch(season, /kịp Tết|trước Tết/, query);
+    assert.doesNotMatch(await at('2027-02-10T09:00', query), /Tết|data-season|Lịch và hạn giao kiện/, query);
+  }
 });
 
 test('its address in the other language, with what the link carried', () => {

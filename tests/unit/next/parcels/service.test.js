@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import { LANES } from '@/data/logistics/giftSeason';
 import { INBOUND } from '@/data/logistics/parcelLanes';
-import { seasonAt } from '@/features/gift-parcels/season';
+import { bothWays } from '@/features/gift-parcels/season';
 import { EMPTY_ORDER, STATES, leadOf } from '@/features/parcels/contract';
 import { EMPTY_PARCEL, turned } from '@/features/parcels/rules';
 import { classify, destinationOf } from '@/next/inquiry/classification';
@@ -30,7 +30,7 @@ const inbound = {
 
 let now = NOW;
 let lanes = LANES;
-const situation = async () => ({ now, live: true, states: { out: seasonAt(now, { lanes }), in: seasonAt(now, { season: { on: false, endsAt: '' }, lanes: INBOUND }) } });
+const situation = async () => ({ now, live: true, states: bothWays(now, lanes, INBOUND) });
 const service = () => registrationService({ store: trialStore, tariffs: [SAMPLE], situation });
 const kept = () => [...globalThis.hmvTrialParcels.values()].map(({ record }) => record);
 beforeEach(() => {
@@ -281,4 +281,30 @@ test('the CRM’s row and message, prepared: who registered and what Logistics w
     assert.doesNotMatch(JSON.stringify(lead), /Tran Thi|Test Street|Westminster|1500000|1\.500\.000|view-key/);
     assert.ok(leadMessage(lead, 'sheet-id').includes('HMV-P-2027-ABC234'));
   }
+});
+
+const REPORT = ['Shipping Direction', 'Origin Country Code', 'Destination Country Code', 'International Market', 'Requester Role', 'Payer Role', 'Campaign', 'Service Category', 'Inquiry Type', 'UTM Source'];
+test('what HMV counts its parcels by: the way, each end by its own code, the market, who asks, who pays and the campaign, a column each', async () => {
+  /** The report's columns for an order, as the service records it at this moment. */
+  const reported = async body => {
+    globalThis.hmvTrialParcels.clear();
+    assert.equal((await service()(body, {})).status, 'accepted');
+    const lead = leadOf(kept()[0]);
+    return REPORT.map(name => cellOf(lead, name));
+  };
+  const family = { ...inbound, order: { ...inbound.order, role: 'recipient', payer: 'sender', senderName: 'Le Van Test', senderPhone: '+1 714 555 0101', people: true } };
+  const arranged = { ...firm, order: { ...order, role: 'other', senderName: 'Pham Thi Test', senderPhone: '+84 900 000 001', payer: 'recipient' } };
+  const [PARCELS, ORDER, ASK, FACEBOOK] = ['International Parcels', 'Parcel Registration', 'Parcel Quotation', 'facebook'];
+  const cases = [
+    [firm, ['OUTBOUND_FROM_VN', 'VN', 'US', 'US', 'VN_SENDER', 'VN_SENDER', 'TET_2027', PARCELS, ORDER, FACEBOOK]],
+    [arranged, ['OUTBOUND_FROM_VN', 'VN', 'US', 'US', 'ORGANISER', 'OVERSEAS_RECIPIENT', 'TET_2027', PARCELS, ORDER, FACEBOOK]],
+    [inbound, ['INBOUND_TO_VN', 'US', 'VN', 'US', 'OVERSEAS_SENDER', 'OVERSEAS_SENDER', 'TET_2027', PARCELS, ASK, FACEBOOK]],
+    [family, ['INBOUND_TO_VN', 'US', 'VN', 'US', 'VN_RECIPIENT', 'OVERSEAS_SENDER', 'TET_2027', PARCELS, ASK, FACEBOOK]],
+  ];
+  for (const [body, columns] of cases) assert.deepEqual(await reported(body), columns);
+  // After Tết the same parcels, and no campaign.
+  now = Date.parse('2027-02-10T10:00:00+07:00');
+  assert.deepEqual((await reported(inbound))[6], 'REGULAR');
+  const unwrapped = { ...firm, choice: { ...PRIORITY, addOns: [] }, seen: { at: now, total: 1_500_000 } };
+  assert.deepEqual((await reported(unwrapped))[6], 'REGULAR');
 });

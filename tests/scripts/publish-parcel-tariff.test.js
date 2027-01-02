@@ -92,6 +92,40 @@ test('one fault and nothing is published; it says where, and what would do', () 
   assert.deepEqual(faults(({ draft }) => { draft.until = draft.from; }).includes('version: noPeriod'), true);
 });
 
+test('no price is made with a tax that nobody confirmed for this service, this lane and this time; there is no rate for everything', () => {
+  const PRICED = ['economy', 'priority', 'remote', 'pickup', 'pickup', 'repack'].map(id => `out-US ${id}`);
+  const all = code => PRICED.map(where => `${where}: ${code}`);
+  // What HMV quotes by hand has no price here, so no tax either. A rate written on the lane is not read.
+  assert.deepEqual(faults(({ draft }) => { delete draft.taxes; }), all('noTax'));
+  assert.deepEqual(faults(({ draft, lane }) => { delete draft.taxes; lane.vat = 0.1; }), all('noTax'));
+  const services = change => faults(({ draft }) => change(draft.taxes[1]));
+  assert.deepEqual(services(tax => { tax.services = ['pickup']; }), ['out-US repack: noTax']);
+  assert.deepEqual(services(tax => { tax.lanes = ['in-US']; }), all('noTax').slice(3));
+  assert.deepEqual(services(tax => { tax.services = ['*']; }), all('noTax').slice(3));
+  assert.deepEqual(services(tax => { tax.services.push('economy'); }), ['out-US economy: taxTwice']);
+  for (const missing of ['rate', 'basis', 'confirmedBy', 'confirmedAt']) assert.deepEqual(services(tax => { delete tax[missing]; }), all('taxUnconfirmed').slice(3), missing);
+  // Ten for a tenth, and a confirmation that is still to come.
+  for (const wrong of [{ rate: 10 }, { rate: -0.1 }, { confirmedAt: '2099-01-01T00:00:00+07:00' }]) assert.deepEqual(services(tax => { Object.assign(tax, wrong); }), all('taxUnconfirmed').slice(3), JSON.stringify(wrong));
+  // It has to stand as long as each price does: Economy's ends on 20 February with its exchange rate, the version's on 1 March.
+  assert.deepEqual(faults(({ draft }) => { draft.taxes[0].until = '2027-02-25T00:00:00+07:00'; }), ['out-US priority: taxEnds', 'out-US remote: taxEnds']);
+  // A rate that changes while the price stands: the version ends there, and the next one has the next rate.
+  const next = '2027-02-25T00:00:00+07:00';
+  const changed = draft => { draft.taxes[0].until = next; draft.taxes.push({ ...draft.taxes[0], rate: 0.2, from: next, until: '2027-07-01T00:00:00+07:00' }); };
+  assert.deepEqual(faults(({ draft }) => changed(draft)), ['out-US priority: taxTwice', 'out-US remote: taxTwice']);
+  assert.deepEqual(faults(({ draft }) => { changed(draft); draft.until = next; }), []);
+});
+
+test('the least price follows the confirmed rate of its own service, one that is zero as well', () => {
+  const least = rate => {
+    const draft = card();
+    draft.taxes[1].rate = rate;
+    draft.lanes['out-US'].fees[0] = { id: 'repack', cost: 50_000, price: 1000 };
+    return publishTariff(draft).faults.map(({ where, code, least: needs }) => [where, code, needs]);
+  };
+  assert.deepEqual(least(0.08), [['out-US repack', 'belowLeast', 62_000]]);
+  assert.deepEqual(least(0), [['out-US repack', 'belowLeast', 57_000]]);
+});
+
 test('a price that is over, that has no exchange rate, or that is for goods that come back, is no price of a parcel somebody books', () => {
   assert.deepEqual(faults(({ priority }) => { priority.rate = 'return'; }), ['out-US priority: notStandard']);
   assert.deepEqual(faults(({ priority }) => { delete priority.rate; }), ['out-US priority: notStandard']);
@@ -102,11 +136,12 @@ test('a price that is over, that has no exchange rate, or that is for goods that
 test('nothing is promised that nobody stands behind: a time in transit, a payment for a loss', () => {
   assert.deepEqual(faults(({ priority }) => { delete priority.days.confirmedBy; }), ['out-US priority: daysUnconfirmed']);
   const protection = { id: 'protection', cost: 20_000, price: 50_000 };
-  assert.deepEqual(faults(({ lane }) => { lane.addOns.push(protection); }), ['out-US protection: noPolicy']);
-  assert.deepEqual(faults(({ lane }) => { lane.addOns.push({ ...protection, policy: 'PROTECT-2027-01' }); }), []);
+  // A service new to the card has neither its policy nor its tax.
+  assert.deepEqual(faults(({ lane }) => { lane.addOns.push(protection); }), ['out-US protection: noPolicy', 'out-US protection: noTax']);
+  assert.deepEqual(faults(({ draft, lane }) => { draft.taxes[0].services.push('protection'); lane.addOns.push({ ...protection, policy: 'PROTECT-2027-01' }); }), []);
   assert.deepEqual(faults(({ lane }) => { lane.fees[0].cost = 60_000; }), ['out-US repack: belowLeast']);
   // What a package includes is paid for by its price, at its dearest line; one the lane has no line of has no known cost.
-  assert.deepEqual(faults(({ lane, priority }) => { lane.addOns.push({ id: 'packing', cost: 300_000, price: 500_000 }); priority.includes = ['packing']; }), ['out-US priority * 5 kg: belowLeast']);
+  assert.deepEqual(faults(({ draft, lane, priority }) => { draft.taxes[1].services.push('packing'); lane.addOns.push({ id: 'packing', cost: 300_000, price: 500_000 }); priority.includes = ['packing']; }), ['out-US priority * 5 kg: belowLeast']);
   assert.deepEqual(faults(({ lane, priority }) => { lane.addOns.push({ id: 'pickup', areas: ['ca-mau'], cost: 300_000, price: 500_000 }); priority.includes = ['pickup']; }), ['out-US priority * 5 kg: belowLeast']);
   assert.deepEqual(faults(({ priority }) => { priority.includes = ['pickup']; }), []);
   assert.deepEqual(faults(({ priority }) => { priority.includes = ['packing']; }), ['out-US priority * 5 kg: badRow']);

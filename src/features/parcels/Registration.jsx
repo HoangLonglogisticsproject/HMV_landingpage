@@ -7,12 +7,13 @@ import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { localityLine } from '@/data/logistics/localities';
+import { measure } from '@/features/gift-parcels/rules';
 import { vietnamTime } from '@/features/gift-parcels/season';
 import { amendRegistration, readRegistration } from '@/lib/inquiry';
 import { cn } from '@/lib/utils';
 import { STATES } from './contract';
 import { Handover } from './Handover';
-import { countryName, listed, money } from './words';
+import { countryName, figure, listed, money } from './words';
 import { Route } from './Summary';
 
 /** Whether the parcel is brought to one of HMV's points: nobody has to call to agree on a place. */
@@ -29,11 +30,12 @@ function stepsOf(c, view, handover) {
 function Weighed({ c, lang, fees: names, view, change }) {
   const { state, total, weighed: { kg, l, w, h, was, fees } } = view;
   const isAsked = state === STATES.approval;
+  const measured = value => figure(measure(value), lang);
   return (
     <section aria-labelledby="weighed-title" data-weighed className="grid gap-4 rounded-2xl border border-border px-5 py-5">
       <h3 id="weighed-title" className={cn(H3, 'text-[18px]')}>{c.title}</h3>
       <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-3">
-        <Fact label={`${l} × ${w} × ${h} cm`}>{kg} kg</Fact>
+        <Fact label={`${[l, w, h].map(measured).join(' × ')} cm`}>{measured(kg)} kg</Fact>
         <Fact label={c.was}>{money(was, lang)}</Fact>
         {total !== null && <Fact label={c.now}>{money(total, lang)}</Fact>}
       </dl>
@@ -92,7 +94,7 @@ function TryScale({ c: words, lang, fees, change }) {
  */
 function LinkBack({ c, held, parcel: { way, country } }) {
   const [isCopied, setCopied] = useState(false);
-  const link = `${location.origin}${location.pathname}?${new URLSearchParams({ ...(way === 'in' && { way }), to: country.toLowerCase() })}#${held}`;
+  const link = `${location.origin}${location.pathname}?${new URLSearchParams({ way, to: country.toLowerCase() })}#${held}`;
   const copy = () => navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false));
   return (
     <section aria-labelledby="link-title" className="grid gap-2.5 border-t border-border pt-6">
@@ -121,7 +123,7 @@ function Recorded({ c: words, lang, view, handover, children }) {
       <Route c={words} lang={lang} parcel={{ ...parcel, place: words.parcel.other, city: '', zip: '' }} />
       <dl className="grid gap-x-8 gap-y-4 min-[360px]:grid-cols-2">
         <Fact label={c.status}>{c.state[view.state]}</Fact>
-        <Fact label={c.created}>{vietnamTime(view.createdAt, lang, true)}</Fact>
+        <Fact label={c.created}><time dateTime={view.createdAt}>{vietnamTime(view.createdAt, lang, true)}</time></Fact>
         <Fact label={words.summary.from}>{from}</Fact>
         <Fact label={words.summary.to}>{to}</Fact>
         {service.length > 0 && <Fact label={c.services}>{service.join(', ')}</Fact>}
@@ -149,7 +151,7 @@ function Recorded({ c: words, lang, view, handover, children }) {
 
 /**
  * The last step, and what the link to a registration opens: read from the server each time, by its code and key (`held`), so that what it says was
- * recorded is what is there. `onAgain`: another parcel; `isNew`: the one who registered it is still here, with the people they wrote; `handover`: where HMV
+ * recorded is what is there. No `held`: the address of another tab's, which has them. `onAgain`: another parcel; `isNew`: the one who registered it is still here, with the people they wrote; `handover`: where HMV
  * takes parcels (Handover.jsx), and whether this is a review copy, which can play HMV's scale.
  */
 export function Registration({ c: words, lang, held, isNew, handover, heading, onAgain }) {
@@ -157,7 +159,7 @@ export function Registration({ c: words, lang, held, isNew, handover, heading, o
   const [code] = held.split('.');
   const queries = useQueryClient();
   const queryKey = ['parcel-registration', held];
-  const { data: view, isPending, isError, refetch } = useQuery({ queryKey, queryFn: () => readRegistration(held), retry: 1, staleTime: Infinity, networkMode: 'always' });
+  const { data: view, isPending, isError, refetch } = useQuery({ queryKey, queryFn: () => (held ? readRegistration(held) : null), retry: 1, staleTime: Infinity, networkMode: 'always' });
   const change = useMutation({ mutationFn: said => amendRegistration(held, said), onSuccess: after => queries.setQueryData(queryKey, after), networkMode: 'always' });
   const title = text => <h2 ref={heading} id="step-title" tabIndex={-1} className={cn(H2, 'outline-none')}>{text}</h2>;
   const box = cn(CARD, 'mx-auto grid w-full max-w-[52rem] gap-6 border-border p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-9');
@@ -165,7 +167,7 @@ export function Registration({ c: words, lang, held, isNew, handover, heading, o
   if (!view) {
     return (
       <div data-registration={isError ? 'unread' : 'missing'} className={box}>
-        <div className="flex gap-3.5"><TriangleAlert className="mt-1 size-7 shrink-0 text-amber-700" aria-hidden="true" />{title(isError ? `${c.code}: ${code}` : c.missing)}</div>
+        <div className="flex gap-3.5"><TriangleAlert className="mt-1 size-7 shrink-0 text-amber-700" aria-hidden="true" />{title(isError ? `${c.code}: ${code}` : c[held ? 'missing' : 'elsewhere'])}</div>
         {isError && <p className="text-[15.5px] text-ink">{c.failed}</p>}
         <Button type="button" size="pill" className="justify-self-start" onClick={() => (isError ? void refetch() : onAgain())}>{isError ? words.service.retry : c.start}</Button>
       </div>

@@ -1,4 +1,5 @@
 /* global process -- the server environment: whether this is a review copy */
+import { SEASON } from '@/data/logistics/giftSeason';
 import { ENTRIES, PARCEL_SERVICE, STATES, orderErrors, readOrder, registrationOf, viewOf } from '@/features/parcels/contract';
 import { orderOf, parcelErrors, readChoice, readParcel, standing } from '@/features/parcels/rules';
 import { KEY, sourceContext } from '@/features/trade-desk/validation';
@@ -28,7 +29,7 @@ const reviewOf = request => {
   const address = new URL(request.url).searchParams;
   return Object.fromEntries(REVIEW_NAMES.map(name => [name, address.get(name)]));
 };
-const quoteAt = (parcel, at, { states }, tariffs) => quoteOf(parcel, { at, tariffs, state: states[parcel.way], season: parcel.way === 'out' && states.out.season });
+const quoteAt = (parcel, at, { states }, tariffs) => quoteOf(parcel, { at, tariffs, state: states[parcel.way], season: states[parcel.way].season });
 
 /** POST /api/parcel-quote: a parcel (rules.js) → 200, its answer (quote.js) | 400 { error: 'invalid', fields } | 404 | 413 | 415 | 429. */
 export async function quoteResponse(request, env = process.env) {
@@ -88,7 +89,7 @@ export function registrationService({ store, tariffs, situation = situationOf })
         kind: 'parcel', idempotencyKey: key, request: body, viewKey: body.viewKey, locale: body.locale === 'vi' ? 'vi' : 'en', service: PARCEL_SERVICE.id,
         parcel, choice: held, order, state: asks ? STATES.awaiting : STATES.registered, total, open, weight: chosen?.weight ?? null, reasons: quote.reasons,
         price: { version: quote.version ?? '', at: quote.at ?? null, package: chosen?.price ?? null, surcharges: quote.surcharges, addOns: extras, fees: quote.fees },
-        context: sourceContext(body.context), entry: own(ENTRIES, body.from) ?? 'parcels_page',
+        campaign: at.states[parcel.way].event ? SEASON.code : 'REGULAR', context: sourceContext(body.context), entry: own(ENTRIES, body.from) ?? 'parcels_page',
       },
     };
   };
