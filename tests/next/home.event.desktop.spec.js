@@ -9,8 +9,8 @@ import { test, expect } from '../support/e2e.js';
  * page's form, always from Vietnam (tests/unit/features/gift-parcels/HomeEvent.test.js).
  */
 const LANGS = [
-  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', text: 'Send gifts and personal parcels both ways between Vietnam and the US, the UK, Australia, Canada and many other countries.', choose: 'Direction and country', japan: 'Japan', otherJapan: 'Nhật Bản', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', familyIn: 'In Vietnam? Ask your family abroad to send', go: 'Describe the parcel', home: 'To Vietnam', poland: 'Poland', otherPoland: 'Ba Lan', parcels: '/international-parcels', other: '/vi/gui-hang-quoc-te', menu: 'Tiếng Việt' },
-  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', text: 'Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và Mỹ, Anh, Úc, Canada cùng nhiều quốc gia khác.', choose: 'Chọn chiều và nước', japan: 'Nhật Bản', otherJapan: 'Japan', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', familyIn: 'Bạn ở Việt Nam? Nhờ người thân gửi về', go: 'Khai kiện hàng', home: 'Gửi về Việt Nam', poland: 'Ba Lan', otherPoland: 'Poland', parcels: '/vi/gui-hang-quoc-te', other: '/international-parcels', menu: 'English' },
+  { path: '/', title: 'A gift of Tết, a little closer.', gifts: '/send-gifts-from-vietnam', text: 'Send gifts and personal parcels both ways between Vietnam and the US, the UK, Australia, Canada and many other countries.', choose: 'Choose a route', japan: 'Japan', otherJapan: 'Nhật Bản', send: 'Send a Tết gift', status: 'Ask about a parcel', quote: 'Get a freight quotation', family: 'Living abroad? Ask your family to send', familyIn: 'In Vietnam? Ask your family abroad to send', go: 'Describe the parcel', home: 'To Vietnam', poland: 'Poland', otherPoland: 'Ba Lan', parcels: '/international-parcels', other: '/vi/gui-hang-quoc-te', menu: 'Tiếng Việt' },
+  { path: '/vi', title: 'Gửi Tết Việt, gần nhau hơn.', gifts: '/vi/gui-qua-tu-viet-nam', text: 'Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và Mỹ, Anh, Úc, Canada cùng nhiều quốc gia khác.', choose: 'Chọn tuyến gửi', japan: 'Nhật Bản', otherJapan: 'Japan', send: 'Gửi quà Tết', status: 'Hỏi tình trạng kiện', quote: 'Nhận báo giá vận chuyển', family: 'Bạn ở nước ngoài? Nhờ người thân gửi', familyIn: 'Bạn ở Việt Nam? Nhờ người thân gửi về', go: 'Khai kiện hàng', home: 'Gửi về Việt Nam', poland: 'Ba Lan', otherPoland: 'Poland', parcels: '/vi/gui-hang-quoc-te', other: '/international-parcels', menu: 'English' },
 ];
 const TET = Date.parse('2027-02-06T00:00:00+07:00');
 const strip = page => page.locator('[data-home-event]');
@@ -83,10 +83,11 @@ for (const l of LANGS) {
     await expect(page.locator('#parcel-other')).toHaveValue(l.otherPoland);
   });
 
-  test(`${l.path}: somebody in Japan sends to Vietnam: each way in from the campaign goes that way, and Back, a reload and the other language keep it`, async ({ page }) => {
+  for (const width of [1280, 390]) test(`${l.path} at ${width} px: somebody in Japan sends to Vietnam: each way in from the campaign goes that way, and Back, a reload and the other language keep it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
     const [other] = LANGS.filter(({ path }) => path !== l.path);
     await page.goto(l.path, { waitUntil: 'networkidle' });
-    await strip(page).getByRole('radio', { name: l.home }).check({ force: true });
+    await strip(page).locator('label').filter({ hasText: l.home }).click();
     await strip(page).getByRole('button', { name: l.japan }).click();
     const chosen = async at => {
       await expect(strip(page).locator('input[name=home-way][value=in]')).toBeChecked();
@@ -109,6 +110,7 @@ for (const l of LANGS) {
     await opened(l, '?from=home_family&way=in&to=jp&as=family');
     await page.reload({ waitUntil: 'networkidle' });
     await opened(l, '?from=home_family&way=in&to=jp&as=family');
+    if (width < 1024) await page.getByRole('button', { name: /^(Mở menu|Open navigation)$/ }).click();
     await page.locator('button.hmv-lang-trigger:visible').first().click();
     await page.getByRole('menuitem', { name: l.menu }).click();
     await opened(other, '?from=home_family&way=in&to=jp&as=family');
@@ -258,7 +260,7 @@ test('a schedule is of one direction: the last handover from Vietnam is never sa
   await say(page);
   await page.goto('/vi', { waitUntil: 'networkidle' });
   await expect(strip(page)).toContainText('Hạn giao kiện: Mỹ 17:00 20/1');
-  await strip(page).getByRole('radio', { name: 'Gửi về Việt Nam' }).check({ force: true });
+  await strip(page).locator('label').filter({ hasText: 'Gửi về Việt Nam' }).click();
   await expect(strip(page)).not.toContainText('17:00 20/1');
   await expect(strip(page)).toContainText('Hạn giao kiện tùy từng tuyến');
   await expect(page.locator('#home-destinations')).toContainText('Lịch và hạn giao kiện chờ xác nhận.');

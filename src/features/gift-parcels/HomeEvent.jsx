@@ -64,7 +64,7 @@ function Destination({ lang, c, state, now, chosen, way, onChoose, onGo }) {
   const goLabel = way && taken ? c.parcels.go : c.go[taken ?? 'closed'];
   return (
     <div id="home-destinations" className={cn(WIDTH, 'relative z-20 -mt-10 scroll-mt-24 lg:-mt-14')}>
-      <div className={cn('grid gap-x-8 gap-y-3.5 rounded-[20px] border border-sky-deep bg-white p-4 shadow-[0_24px_60px_-34px_rgb(0_29_89/0.5)] sm:p-5 lg:items-center lg:px-8 lg:pt-5 lg:pb-4', way ? 'lg:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_auto]' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]')}>
+      <div className={cn('grid gap-x-8 gap-y-3.5 rounded-[20px] border border-sky-deep bg-white p-4 shadow-[0_24px_60px_-34px_rgb(0_29_89/0.5)] sm:p-5 lg:items-center lg:px-8 lg:pt-5 lg:pb-4', way ? 'lg:grid-cols-[minmax(0,auto)_minmax(15rem,1fr)_auto]' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]')}>
         {way ? <WaySwitch name="home-way" way={way} words={c.parcels.way} onChange={keepWay} /> : (
           <div className="flex items-center gap-3.5 border-border max-lg:hidden lg:border-r">
             <LocateFixed className="size-6 shrink-0 text-brand" aria-hidden="true" />

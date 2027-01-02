@@ -21,10 +21,12 @@ export const familyPhoto = lang => ({ alt: photoAlt(lang), note: photoNote(lang)
 export const campaignText = (lang, ids) => t(`Gifts and personal parcels from Vietnam to ${placesIn(ids, lang, 'many other countries')}. HMV advises and quotes first.`,
   `Gửi quà, đồ cá nhân từ Việt Nam đến ${placesIn(ids, lang, 'nhiều nước khác')}. HMV tư vấn và báo giá trước.`)(lang);
 /** The same where the site takes parcels both ways, in the owner's words (2027-01-02); `ids`: countries HMV takes requests for in both directions. */
-export const twoWayText = (lang, ids) => t(
-  `Send gifts and personal parcels both ways between Vietnam and ${placesIn(ids, lang, 'many other countries')}.`,
-  `Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và ${ids.length ? `${ids.map(id => placeIn(id, lang)).join(', ')} cùng nhiều quốc gia khác` : 'nhiều quốc gia'}.`,
-)(lang);
+export function twoWayText(lang, ids) {
+  const named = ids.map(id => placeIn(id, 'vi')).join(', ');
+  const abroad = named ? `${named} cùng nhiều quốc gia khác` : 'nhiều quốc gia';
+  return t(`Send gifts and personal parcels both ways between Vietnam and ${placesIn(ids, 'en', 'many other countries')}.`,
+    `Gửi quà và hàng cá nhân hai chiều giữa Việt Nam và ${abroad}.`)(lang);
+}
 
 const event = {
   brand: 'HMV Global Logistics',
@@ -54,11 +56,11 @@ const event = {
   /** Both ways, once the page of parcels from and to Vietnam may be shown (src/next/homeEvent.tsx). */
   parcels: {
     way: { legend: t('Direction', 'Chiều gửi'), out: t('From Vietnam', 'Gửi từ Việt Nam'), in: t('To Vietnam', 'Gửi về Việt Nam') },
-    sender: t('Which country does the parcel leave from?', 'Kiện gửi từ nước nào?'),
+    sender: t('Which country is it sent from?', 'Kiện gửi từ nước nào?'),
     go: t('Describe the parcel', 'Khai kiện hàng'),
     need: t('You see how it is charged before leaving any contact details.', 'Bạn xem cách tính cước trước khi để lại thông tin liên hệ.'),
     /** On a phone, where both questions are further down. */
-    choose: t('Direction and country', 'Chọn chiều và nước'),
+    choose: t('Choose a route', 'Chọn tuyến gửi'),
     family: t('In Vietnam? Ask your family abroad to send', 'Bạn ở Việt Nam? Nhờ người thân gửi về'),
   },
 };

@@ -30,3 +30,5 @@ export async function SeasonEvent({ lang, children }: Readonly<{ lang: Lang; chi
   const state = sayOf(await recentLanes(), parcels ? await recentInbound() : INBOUND);
   return isCampaign(state) ? <HomeEvent lang={lang} c={giftEvent(lang)} ends={instant(SEASON.endsAt)} state={state} photo={giftPhoto(true)} parcels={parcels}>{children(true)}</HomeEvent> : children(false);
 }
+/** What the homepage puts above its hero, in a language (HomeView.jsx `event`). */
+export const seasonEvent = (lang: Lang) => (hero: (below: boolean) => ReactNode) => <SeasonEvent lang={lang}>{hero}</SeasonEvent>;

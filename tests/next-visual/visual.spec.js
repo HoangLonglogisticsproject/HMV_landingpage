@@ -70,7 +70,8 @@ for (const lang of LOCALES) {
       await page.goto(`${localizePath(key, lang)}${ON_A_DAY[key] ?? ''}`);
       await settle(page);
       const name = `${lang}-${key.slice(1).replaceAll('/', '-') || 'home'}`;
-      if (lang === 'en') await expect(page, 'first viewport').toHaveScreenshot(`${name}-viewport.png`);
+      // Soft: where both differ, one run shows both.
+      if (lang === 'en') await expect.soft(page, 'first viewport').toHaveScreenshot(`${name}-viewport.png`);
       await expectFullPage(page, `${name}.png`);
     });
   }
@@ -172,7 +173,7 @@ for (const lang of LOCALES) {
       } else {
         await expect(event).toHaveAttribute('data-phase', state === 'late' ? 'after' : 'season');
         if (state === 'to-vietnam') {
-          await event.locator('input[name=home-way][value=in]').check({ force: true });
+          await event.locator('label').filter({ has: page.locator('input[name=home-way][value=in]') }).click();
           await event.locator('button').filter({ hasText: /^(Japan|Nhật Bản)$/ }).click();
         }
         await settle(page, true);
@@ -185,7 +186,9 @@ for (const lang of LOCALES) {
   test(`${lang} express destinations`, async ({ page }) => {
     await page.goto(`${localizePath('/send-gifts-from-vietnam', lang)}${ON_A_DAY['/send-gifts-from-vietnam']}`);
     await settle(page);
-    await expectPart(page, page.locator('#countries'), `${lang}-express-destinations.png`);
+    const destinations = page.locator('#countries');
+    await expect(destinations).toBeVisible();
+    await expectPart(page, destinations, `${lang}-express-destinations.png`);
   });
 }
 

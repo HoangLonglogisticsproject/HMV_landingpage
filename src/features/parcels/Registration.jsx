@@ -165,9 +165,10 @@ export function Registration({ c: words, lang, held, isNew, handover, heading, o
   const box = cn(CARD, 'mx-auto grid w-full max-w-[52rem] gap-6 border-border p-5 shadow-[0_18px_40px_-28px_rgb(0_41_123/.35)] sm:p-9');
   if (isPending) return <div className={box}>{title(c.loading)}</div>;
   if (!view) {
+    const unseen = held ? c.missing : c.elsewhere;
     return (
       <div data-registration={isError ? 'unread' : 'missing'} className={box}>
-        <div className="flex gap-3.5"><TriangleAlert className="mt-1 size-7 shrink-0 text-amber-700" aria-hidden="true" />{title(isError ? `${c.code}: ${code}` : c[held ? 'missing' : 'elsewhere'])}</div>
+        <div className="flex gap-3.5"><TriangleAlert className="mt-1 size-7 shrink-0 text-amber-700" aria-hidden="true" />{title(isError ? `${c.code}: ${code}` : unseen)}</div>
         {isError && <p className="text-[15.5px] text-ink">{c.failed}</p>}
         <Button type="button" size="pill" className="justify-self-start" onClick={() => (isError ? void refetch() : onAgain())}>{isError ? words.service.retry : c.start}</Button>
       </div>
